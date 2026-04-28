@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Loader2, MapPin, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Loader2, MapPin, Printer, ShieldAlert, Trash2, Users, SunMedium, Sunset } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -66,6 +66,9 @@ export default function AsistenciasPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
+  const [turnosAsignados, setTurnosAsignados] = useState<Record<string, FichajeTurno>>({});
+  const [guardandoTurnoId, setGuardandoTurnoId] = useState<string | null>(null);
+
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) router.replace('/');
@@ -105,6 +108,7 @@ export default function AsistenciasPage() {
         { data: feriadoData },
         { data: vacData },
         { data: ausenciasData },
+        { data: turnosData },
       ] = await Promise.all([
         supabase.from('empleados').select('id, nombre, apellido')
           .not('rol', 'eq', 'developer').order('nombre'),
@@ -116,6 +120,7 @@ export default function AsistenciasPage() {
         (supabase as any).from('empleados_vacaciones').select('empleado_id')
           .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
         (supabase as any).from('empleados_ausencias').select('*').eq('fecha', fecha),
+        (supabase as any).from('empleados_turnos').select('empleado_id, turno').eq('fecha', fecha),
       ]);
 
       if (cancelado) return;
@@ -144,6 +149,11 @@ export default function AsistenciasPage() {
       const vacSet = new Set<string>((vacData || []).map((v: any) => v.empleado_id as string));
       const ausenciasMap = new Map<string, EmpleadoAusencia>();
       for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
+
+      const turnosMap: Record<string, FichajeTurno> = {};
+      for (const t of (turnosData || []) as { empleado_id: string; turno: string }[])
+        turnosMap[t.empleado_id] = t.turno as FichajeTurno;
+      if (!cancelado) setTurnosAsignados(turnosMap);
 
       // Estado por empleado
       const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
@@ -197,6 +207,20 @@ export default function AsistenciasPage() {
       }),
     );
     setEliminandoId(null);
+  };
+
+  const guardarTurno = async (empleadoId: string, nuevoTurno: FichajeTurno | null) => {
+    setGuardandoTurnoId(empleadoId);
+    // Primero borramos cualquier asignación existente del empleado para esa fecha
+    await (supabase as any).from('empleados_turnos').delete()
+      .eq('empleado_id', empleadoId).eq('fecha', fecha);
+    if (nuevoTurno !== null) {
+      await (supabase as any).from('empleados_turnos').insert({ empleado_id: empleadoId, fecha, turno: nuevoTurno });
+      setTurnosAsignados((prev) => ({ ...prev, [empleadoId]: nuevoTurno }));
+    } else {
+      setTurnosAsignados((prev) => { const n = { ...prev }; delete n[empleadoId]; return n; });
+    }
+    setGuardandoTurnoId(null);
   };
 
   const resumen = useMemo(() => {
@@ -323,6 +347,90 @@ export default function AsistenciasPage() {
         </div>
       )}
 
+      {/* Turnos del día — admin + developer */}
+      {autorizado && filas.length > 0 && (
+        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <Clock className="h-4 w-4 text-[#c77a1f]" />
+              Turnos del día
+            </h2>
+            <p className="text-xs text-slate-400 dark:text-slate-500">
+              Asigná cada empleado al turno que le corresponde. Se guarda al instante.
+            </p>
+          </div>
+          <div className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
+            {(['manana', 'tarde'] as FichajeTurno[]).map((turno) => {
+              const asignados = filas.filter((f) => turnosAsignados[f.emp.id] === turno);
+              const sinAsignar = filas.filter((f) => !turnosAsignados[f.emp.id]);
+              return (
+                <div key={turno} className="p-4">
+                  <div className="mb-3 flex items-center gap-2">
+                    {turno === 'manana'
+                      ? <SunMedium className="h-4 w-4 text-amber-500" />
+                      : <Sunset className="h-4 w-4 text-indigo-500" />}
+                    <span className={`text-sm font-semibold ${turno === 'manana' ? 'text-amber-600 dark:text-amber-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                      {turno === 'manana' ? 'Mañana' : 'Tarde'}
+                    </span>
+                    <span className="ml-auto text-xs text-slate-400">{turno === 'manana' ? '06:00–13:00' : '13:00–20:00'}</span>
+                  </div>
+                  <div className="space-y-1">
+                    {asignados.map(({ emp }) => (
+                      <div key={emp.id} className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/10 text-[10px] font-bold text-[#c77a1f]">
+                            {iniciales(emp.nombre, emp.apellido)}
+                          </div>
+                          <span className="text-sm text-slate-700 dark:text-slate-200">
+                            {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={guardandoTurnoId === emp.id}
+                          onClick={() => guardarTurno(emp.id, null)}
+                          className="rounded px-2 py-0.5 text-xs text-slate-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                          title="Quitar del turno"
+                        >
+                          {guardandoTurnoId === emp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : '×'}
+                        </button>
+                      </div>
+                    ))}
+                    {asignados.length === 0 && (
+                      <p className="py-1 text-xs text-slate-400">Sin empleados asignados.</p>
+                    )}
+                    {sinAsignar.length > 0 && (
+                      <div className="mt-2 border-t border-dashed border-slate-200 pt-2 dark:border-slate-700">
+                        <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">Agregar</p>
+                        <div className="flex flex-wrap gap-1">
+                          {sinAsignar.map(({ emp }) => (
+                            <button
+                              key={emp.id}
+                              type="button"
+                              disabled={guardandoTurnoId === emp.id}
+                              onClick={() => guardarTurno(emp.id, turno)}
+                              className={`rounded-full border px-2 py-0.5 text-xs font-medium transition disabled:opacity-40 ${
+                                turno === 'manana'
+                                  ? 'border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/40'
+                                  : 'border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-950/40'
+                              }`}
+                            >
+                              {guardandoTurnoId === emp.id
+                                ? '…'
+                                : `+ ${[emp.nombre, emp.apellido].filter(Boolean).join(' ')}`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Tabla principal */}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {cargando ? (
@@ -348,6 +456,7 @@ export default function AsistenciasPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filas.map(({ emp, status, fichajes, ausencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
+                const turnoMostrado = turnosAsignados[emp.id] ?? (fichajePrincipal?.turno as FichajeTurno | undefined);
                 return (
                   <tr key={emp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     {/* Empleado */}
@@ -397,8 +506,19 @@ export default function AsistenciasPage() {
                     </td>
 
                     {/* Turno */}
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
-                      {fichajePrincipal ? etiquetaTurno(fichajePrincipal.turno as FichajeTurno) : '—'}
+                    <td className="px-3 py-2.5">
+                      {turnoMostrado ? (
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          turnoMostrado === 'manana'
+                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                            : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
+                        }`}>
+                          {turnoMostrado === 'manana'
+                            ? <SunMedium className="h-3 w-3" />
+                            : <Sunset className="h-3 w-3" />}
+                          {etiquetaTurno(turnoMostrado)}
+                        </span>
+                      ) : <span className="text-slate-400">—</span>}
                     </td>
 
                     {/* Distancia */}
