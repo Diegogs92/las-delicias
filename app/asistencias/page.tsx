@@ -364,10 +364,10 @@ export default function AsistenciasPage() {
             <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr>
                 <th className="px-3 py-2 text-left">Empleado</th>
+                <th className="px-3 py-2 text-left">Turno</th>
                 <th className="px-3 py-2 text-left">Estado</th>
                 <th className="px-3 py-2 text-left">Entrada</th>
                 <th className="px-3 py-2 text-left">Salida</th>
-                <th className="px-3 py-2 text-left">Turno</th>
                 <th className="px-3 py-2 text-left">Distancia</th>
                 <th className="px-3 py-2 text-left">Justificación</th>
                 {isDeveloper && <th className="px-3 py-2" />}
@@ -389,6 +389,45 @@ export default function AsistenciasPage() {
                           {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
                         </span>
                       </div>
+                    </td>
+
+                    {/* Turno — editable por admin/developer */}
+                    <td className="px-3 py-2.5">
+                      {autorizado ? (
+                        <div className="flex gap-1">
+                          {(['manana', 'tarde'] as FichajeTurno[]).map((t) => {
+                            const activo = turnosBase[emp.id] === t;
+                            return (
+                              <button
+                                key={t}
+                                type="button"
+                                disabled={guardandoBaseId === emp.id}
+                                onClick={() => guardarTurnoBase(emp.id, activo ? null : t)}
+                                title={activo ? 'Quitar turno' : (t === 'manana' ? 'Mañana' : 'Tarde')}
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition disabled:opacity-40 ${
+                                  activo
+                                    ? t === 'manana'
+                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                                      : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
+                                    : 'bg-slate-100 text-slate-400 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:hover:bg-slate-700'
+                                }`}
+                              >
+                                {guardandoBaseId === emp.id
+                                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                                  : t === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
+                                {t === 'manana' ? 'Mañana' : 'Tarde'}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        turnoMostrado
+                          ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${turnoMostrado === 'manana' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
+                              {turnoMostrado === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
+                              {etiquetaTurno(turnoMostrado)}
+                            </span>
+                          : <span className="text-slate-400">—</span>
+                      )}
                     </td>
 
                     {/* Estado */}
@@ -423,45 +462,6 @@ export default function AsistenciasPage() {
                     {/* Salida */}
                     <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
                       {formatearHora(fichajePrincipal?.hora_salida)}
-                    </td>
-
-                    {/* Turno — editable por admin/developer */}
-                    <td className="px-3 py-2.5">
-                      {autorizado ? (
-                        <div className="flex gap-1">
-                          {(['manana', 'tarde'] as FichajeTurno[]).map((t) => {
-                            const activo = turnosBase[emp.id] === t;
-                            return (
-                              <button
-                                key={t}
-                                type="button"
-                                disabled={guardandoBaseId === emp.id}
-                                onClick={() => guardarTurnoBase(emp.id, activo ? null : t)}
-                                title={activo ? 'Quitar turno' : (t === 'manana' ? 'Mañana' : 'Tarde')}
-                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition disabled:opacity-40 ${
-                                  activo
-                                    ? t === 'manana'
-                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                                      : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
-                                    : 'bg-slate-100 text-slate-400 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:hover:bg-slate-700'
-                                }`}
-                              >
-                                {guardandoBaseId === emp.id
-                                  ? <Loader2 className="h-3 w-3 animate-spin" />
-                                  : t === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
-                                {t === 'manana' ? 'M' : 'T'}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        turnoMostrado
-                          ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${turnoMostrado === 'manana' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'}`}>
-                              {turnoMostrado === 'manana' ? <SunMedium className="h-3 w-3" /> : <Sunset className="h-3 w-3" />}
-                              {etiquetaTurno(turnoMostrado)}
-                            </span>
-                          : <span className="text-slate-400">—</span>
-                      )}
                     </td>
 
                     {/* Distancia */}
