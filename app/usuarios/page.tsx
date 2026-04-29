@@ -475,46 +475,46 @@ export default function UsuariosPage() {
                   </div>
                 </div>
 
-                {/* Fila 5: Sucursal + Puesto — solo para empleados, lado a lado */}
+                {/* Sucursal — solo para empleados */}
                 {form.rol === 'empleado' && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
-                        <MapPin className="h-3 w-3" />
-                        Sucursal
-                      </label>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(Object.keys(SUCURSAL_META) as Sucursal[]).map((s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
-                            className={`rounded-xl border-2 px-2 py-2 text-center text-sm font-bold transition ${
-                              form.sucursal === s
-                                ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                            }`}
-                          >
-                            {s === 'ambas' ? 'Ambas' : s}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Puesto</label>
-                      <select
-                        value={form.lugar_trabajo}
-                        onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value }))}
-                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      >
-                        <option value="">— Sin asignar —</option>
-                        {puestos.map((p) => (
-                          <option key={p} value={p}>{p}</option>
-                        ))}
-                      </select>
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                      <MapPin className="h-3 w-3" />
+                      Sucursal
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(Object.keys(SUCURSAL_META) as Sucursal[]).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
+                          className={`rounded-xl border-2 px-2 py-2 text-center text-sm font-bold transition ${
+                            form.sucursal === s
+                              ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
+                          }`}
+                        >
+                          {s === 'ambas' ? 'Ambas' : s}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
+
+                {/* Puesto — todos los roles */}
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Puesto</label>
+                  <select
+                    value={form.lugar_trabajo}
+                    onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value }))}
+                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    <option value="">— Sin asignar —</option>
+                    {puestos.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
 
                 <div className="flex gap-3 pt-1">
                   <button type="button" onClick={closeModal} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
