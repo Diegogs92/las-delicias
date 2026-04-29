@@ -236,6 +236,8 @@ export default function AsistenciasPage() {
     setGuardandoBaseId(null);
   };
 
+  const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'ausentes'>('todos');
+
   const resumen = useMemo(() => {
     let ficharon = 0, ausentes = 0, vacaciones = 0, feriadoLibre = 0;
     for (const f of filas) {
@@ -246,6 +248,12 @@ export default function AsistenciasPage() {
     }
     return { ficharon, ausentes, vacaciones, feriadoLibre };
   }, [filas]);
+
+  const filasFiltradas = useMemo(() => {
+    if (filtroEstado === 'presentes') return filas.filter((f) => f.status === 'fichado');
+    if (filtroEstado === 'ausentes') return filas.filter((f) => f.status !== 'fichado');
+    return filas;
+  }, [filas, filtroEstado]);
 
   if (isLoading) {
     return (
@@ -360,13 +368,35 @@ export default function AsistenciasPage() {
         </div>
       )}
 
+      {/* Filtros */}
+      <div className="flex items-center gap-2">
+        {(['todos', 'presentes', 'ausentes'] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setFiltroEstado(f)}
+            className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+              filtroEstado === f
+                ? f === 'presentes'
+                  ? 'bg-emerald-500 text-white'
+                  : f === 'ausentes'
+                  ? 'bg-red-500 text-white'
+                  : 'bg-[#c77a1f] text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            {f === 'todos' ? `Todos (${filas.length})` : f === 'presentes' ? `Presentes (${resumen.ficharon})` : `Ausentes (${filas.length - resumen.ficharon})`}
+          </button>
+        ))}
+      </div>
+
       {/* Tabla principal */}
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {cargando ? (
           <div className="flex items-center justify-center py-12 text-slate-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando fichajes…
           </div>
-        ) : filas.length === 0 ? (
+        ) : filasFiltradas.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500">Sin empleados registrados.</div>
         ) : (
           <table className="w-full text-sm">
@@ -383,7 +413,7 @@ export default function AsistenciasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filas.map(({ emp, status, fichajes, ausencia }) => {
+              {filasFiltradas.map(({ emp, status, fichajes, ausencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
                 return (
