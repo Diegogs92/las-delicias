@@ -30,8 +30,6 @@ const SUCURSAL_META: Record<Sucursal, string> = {
 
 const ROLE_OPTIONS = (Object.keys(ROLE_META) as UserRole[]).filter((v) => v !== 'developer');
 
-const PUESTOS = ['Pastelero', 'Despacho', 'Panadero', 'Cadete', 'Sanguchería', 'Administración', 'Sistemas y Procesos'] as const;
-type Puesto = typeof PUESTOS[number];
 
 interface RawEmpleado {
   id: string;
@@ -54,7 +52,7 @@ interface FormState {
   dni: string;
   rol: UserRole;
   sucursal: Sucursal | '';
-  lugar_trabajo: Puesto | '';
+  lugar_trabajo: string;
 }
 
 const EMPTY: FormState = {
@@ -72,6 +70,7 @@ export default function UsuariosPage() {
 
   const [empleados, setEmpleados] = useState<RawEmpleado[]>([]);
   const [loading, setLoading]     = useState(true);
+  const [puestos, setPuestos]     = useState<string[]>([]);
 
   const [modalOpen, setModalOpen]   = useState(false);
   const [editTarget, setEditTarget] = useState<RawEmpleado | null>(null);
@@ -107,6 +106,12 @@ export default function UsuariosPage() {
     else setLoading(false);
   }, [isAdmin, fetchEmpleados]);
 
+  useEffect(() => {
+    supabase.from('empleados_puestos' as any).select('nombre').order('nombre').then(({ data }) => {
+      if (data) setPuestos((data as { nombre: string }[]).map((p) => p.nombre));
+    });
+  }, []);
+
   const openCreate = () => {
     setEditTarget(null);
     setForm({ ...EMPTY });
@@ -128,7 +133,7 @@ export default function UsuariosPage() {
       dni:      emp.dni?.trim() ?? '',
       rol:           (emp.rol as UserRole) ?? 'empleado',
       sucursal:      (emp.sucursal as Sucursal) ?? '',
-      lugar_trabajo: (PUESTOS.includes(emp.lugar_trabajo as Puesto) ? emp.lugar_trabajo : '') as Puesto | '',
+      lugar_trabajo: emp.lugar_trabajo ?? '',
     });
     setShowPass(false);
     setModalOpen(true);
@@ -499,11 +504,11 @@ export default function UsuariosPage() {
                       <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Puesto</label>
                       <select
                         value={form.lugar_trabajo}
-                        onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value as Puesto | '' }))}
+                        onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value }))}
                         className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       >
                         <option value="">— Sin asignar —</option>
-                        {PUESTOS.map((p) => (
+                        {puestos.map((p) => (
                           <option key={p} value={p}>{p}</option>
                         ))}
                       </select>
