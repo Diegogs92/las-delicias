@@ -124,7 +124,7 @@ export default function AsistenciasPage() {
     ] = await Promise.all([
       supabase.from('empleados').select('id, nombre, apellido').order('nombre'),
       supabase.from('empleados_fichajes')
-        .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
+        .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, motivo_salida_temprana, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
         .eq('fecha', fecha)
         .order('hora_entrada', { ascending: true }),
       (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
@@ -489,7 +489,21 @@ export default function AsistenciasPage() {
 
                     {/* Salida */}
                     <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
-                      {formatearHora(fichajePrincipal?.hora_salida)}
+                      <div className="flex flex-col gap-1">
+                        <span>{formatearHora(fichajePrincipal?.hora_salida)}</span>
+                        {fichajePrincipal?.motivo_salida_temprana && (
+                          <span
+                            className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              fichajePrincipal.motivo_salida_temprana === 'enfermedad'
+                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                                : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+                            }`}
+                            title="Salida anticipada"
+                          >
+                            {fichajePrincipal.motivo_salida_temprana === 'enfermedad' ? 'Enfermedad' : 'Particular'}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Distancia */}

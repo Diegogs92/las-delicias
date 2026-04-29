@@ -198,9 +198,12 @@ export interface EmpleadoFichaje {
   distancia_entrada_m?: number | null;
   distancia_salida_m?: number | null;
   observaciones?: string | null;
+  motivo_salida_temprana?: 'enfermedad' | 'particular' | null;
   created_at: string;
   updated_at: string;
 }
+
+export type MotivoSalidaTemprana = 'enfermedad' | 'particular';
 
 export interface Feriado {
   id: string;

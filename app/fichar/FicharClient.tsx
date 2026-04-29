@@ -6,14 +6,17 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  HeartPulse,
   Loader2,
   LogIn,
   LogOut,
   MapPin,
   ShieldAlert,
+  UserRound,
 } from 'lucide-react';
 
 type Coords = { lat: number; lng: number; accuracy: number };
+type MotivoSalida = 'enfermedad' | 'particular';
 type Resultado = {
   tipo: 'entrada' | 'salida';
   empleado: string;
@@ -24,9 +27,10 @@ type Resultado = {
   fecha: string;
   sucursal: string;
   distanciaMetros: number;
+  motivoSalidaTemprana?: MotivoSalida | null;
 };
 
-type Paso = 'ubicacion' | 'dni' | 'enviando' | 'resultado' | 'error';
+type Paso = 'ubicacion' | 'dni' | 'enviando' | 'motivo_salida' | 'resultado' | 'error';
 
 export default function FicharClient() {
   const searchParams = useSearchParams();
@@ -42,6 +46,7 @@ export default function FicharClient() {
   const [coordsError, setCoordsError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [enviarError, setEnviarError] = useState<string | null>(null);
+  const [horaSalidaEsperada, setHoraSalidaEsperada] = useState<string | null>(null);
 
   const qrValido = Boolean(codigo && token);
 
@@ -97,8 +102,7 @@ export default function FicharClient() {
     if (qrValido) pedirUbicacion();
   }, [qrValido, pedirUbicacion]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const enviarFichaje = useCallback(async (motivoSalida?: MotivoSalida) => {
     if (!dni || !coords) return;
     setPaso('enviando');
     setEnviarError(null);
@@ -113,9 +117,15 @@ export default function FicharClient() {
           lat: coords.lat,
           lng: coords.lng,
           accuracy: coords.accuracy,
+          ...(motivoSalida ? { motivo_salida_temprana: motivoSalida } : {}),
         }),
       });
       const json = await res.json();
+      if (res.status === 422 && json?.requiere_motivo_salida) {
+        setHoraSalidaEsperada(json.hora_salida_esperada || null);
+        setPaso('motivo_salida');
+        return;
+      }
       if (!res.ok) throw new Error(json?.error || 'No se pudo registrar.');
       setResultado(json as Resultado);
       setPaso('resultado');
@@ -123,6 +133,11 @@ export default function FicharClient() {
       setEnviarError(err instanceof Error ? err.message : 'Error registrando fichaje.');
       setPaso('dni');
     }
+  }, [dni, coords, codigo, token]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await enviarFichaje();
   };
 
   const reiniciar = () => {
@@ -130,6 +145,7 @@ export default function FicharClient() {
     setDni('');
     setEnviarError(null);
     setCoords(null);
+    setHoraSalidaEsperada(null);
     setPaso('ubicacion');
     pedirUbicacion();
   };
@@ -146,6 +162,63 @@ export default function FicharClient() {
             <h2 className="text-xl font-bold text-red-600">QR inválido</h2>
             <p className="mt-2 text-sm text-slate-500">{cargaError || 'Faltan parámetros.'}</p>
           </div>
+        </div>
+      </PantallaBase>
+    );
+  }
+
+  // ── Motivo salida temprana ────────────────────────────────────────────────
+  if (paso === 'motivo_salida') {
+    return (
+      <PantallaBase sucursal={sucursalNombre}>
+        <div className="space-y-5">
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
+              <AlertTriangle className="h-8 w-8 text-amber-600" />
+            </div>
+            <h2 className="mt-3 text-xl font-bold text-slate-900">Salida anticipada</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {horaSalidaEsperada
+                ? <>Tu horario de salida es <strong>{horaSalidaEsperada}</strong>. Indicá el motivo:</>
+                : <>Estás saliendo antes de tu horario habitual. Indicá el motivo:</>}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => enviarFichaje('enfermedad')}
+            className="flex w-full items-center gap-3 rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-4 text-left transition hover:border-rose-300 hover:bg-rose-100"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-200">
+              <HeartPulse className="h-6 w-6 text-rose-700" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-rose-800">Retiro por enfermedad</p>
+              <p className="text-xs text-rose-600">Salida por motivos de salud</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => enviarFichaje('particular')}
+            className="flex w-full items-center gap-3 rounded-xl border-2 border-sky-200 bg-sky-50 px-4 py-4 text-left transition hover:border-sky-300 hover:bg-sky-100"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-200">
+              <UserRound className="h-6 w-6 text-sky-700" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-sky-800">Razones particulares</p>
+              <p className="text-xs text-sky-600">Trámite, asunto personal, etc.</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setPaso('dni'); setHoraSalidaEsperada(null); }}
+            className="w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-700"
+          >
+            Cancelar
+          </button>
         </div>
       </PantallaBase>
     );
@@ -193,6 +266,17 @@ export default function FicharClient() {
           {!esSalida && (
             <div className={`w-full rounded-xl border px-4 py-3 text-base font-bold ${colorEstado}`}>
               {resultado.estadoEtiqueta}
+            </div>
+          )}
+
+          {esSalida && resultado.motivoSalidaTemprana && (
+            <div className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600">
+                Salida anticipada
+              </p>
+              <p className="mt-0.5 text-sm font-bold text-amber-800">
+                {resultado.motivoSalidaTemprana === 'enfermedad' ? 'Retiro por enfermedad' : 'Razones particulares'}
+              </p>
             </div>
           )}
 

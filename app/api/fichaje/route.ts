@@ -23,6 +23,7 @@ type Body = {
   lat?: number;
   lng?: number;
   accuracy?: number;
+  motivo_salida_temprana?: 'enfermedad' | 'particular';
 };
 
 export async function POST(request: Request) {
@@ -37,6 +38,10 @@ export async function POST(request: Request) {
   const lat = typeof body.lat === 'number' ? body.lat : null;
   const lng = typeof body.lng === 'number' ? body.lng : null;
   const accuracy = typeof body.accuracy === 'number' ? body.accuracy : null;
+  const motivoSalida =
+    body.motivo_salida_temprana === 'enfermedad' || body.motivo_salida_temprana === 'particular'
+      ? body.motivo_salida_temprana
+      : null;
 
   if (!codigo || !token || !dni || lat === null || lng === null) {
     return NextResponse.json(
@@ -138,6 +143,28 @@ export async function POST(request: Request) {
 
   // 6a. SALIDA ------------------------------------------------------------
   if (abierto) {
+    // Detectar salida anticipada según el horario configurado del empleado
+    const { data: horarioBaseSalida } = await admin
+      .from('empleados_turnos_base' as any)
+      .select('hora_salida')
+      .eq('empleado_id', empleado.id)
+      .maybeSingle();
+
+    const horaSalidaConfigurada = (horarioBaseSalida as any)?.hora_salida as string | undefined;
+    const salidaMin = horaSalidaConfigurada ? horaAMinutos(horaSalidaConfigurada) : null;
+    const esSalidaTemprana = salidaMin !== null && totalMinutos < salidaMin;
+
+    if (esSalidaTemprana && !motivoSalida) {
+      return NextResponse.json(
+        {
+          requiere_motivo_salida: true,
+          hora_salida_esperada: horaSalidaConfigurada,
+          hora_actual: horaLocal,
+        },
+        { status: 422 },
+      );
+    }
+
     const { error: updateError } = await admin
       .from('empleados_fichajes')
       .update({
@@ -146,6 +173,7 @@ export async function POST(request: Request) {
         lng_salida: lng,
         precision_salida: accuracy,
         distancia_salida_m: Number(distancia.toFixed(2)),
+        motivo_salida_temprana: esSalidaTemprana ? motivoSalida : null,
       })
       .eq('id', abierto.id);
 
@@ -165,6 +193,7 @@ export async function POST(request: Request) {
       fecha: fechaIso,
       sucursal: sucursal.nombre,
       distanciaMetros: Math.round(distancia),
+      motivoSalidaTemprana: esSalidaTemprana ? motivoSalida : null,
     });
   }
 
