@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, HeartPulse, Home, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
+import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
+import ModalPortal from '@/components/ModalPortal';
 import type {
   EmpleadoAusencia,
   EmpleadoFichaje,
@@ -16,7 +18,7 @@ import type {
   Sucursal,
 } from '@/types/database';
 
-type EmpleadoBase = { id: string; nombre: string; apellido: string | null };
+type EmpleadoBase = { id: string; nombre: string; apellido: string | null; legajo?: string | null; lugar_trabajo?: string | null; foto_url?: string | null };
 
 type FichajeConRel = EmpleadoFichaje & {
   empleado?: { nombre: string | null; apellido: string | null; usuario: string | null } | null;
@@ -122,7 +124,7 @@ export default function AsistenciasPage() {
       { data: vacData },
       { data: ausenciasData },
     ] = await Promise.all([
-      supabase.from('empleados').select('id, nombre, apellido').order('nombre'),
+      supabase.from('empleados').select('id, nombre, apellido, legajo, lugar_trabajo, foto_url').order('nombre'),
       supabase.from('empleados_fichajes')
         .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, motivo_salida_temprana, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
         .eq('fecha', fecha)
@@ -237,6 +239,7 @@ export default function AsistenciasPage() {
   };
 
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'ausentes'>('todos');
+  const [empleadoModal, setEmpleadoModal] = useState<EmpleadoBase | null>(null);
 
   const resumen = useMemo(() => {
     let ficharon = 0, ausentes = 0, vacaciones = 0, feriadoLibre = 0;
@@ -273,6 +276,7 @@ export default function AsistenciasPage() {
   }
 
   return (
+    <>
     <div className="mx-auto max-w-6xl space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -391,96 +395,104 @@ export default function AsistenciasPage() {
       </div>
 
       {/* Tabla principal */}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
         {cargando ? (
           <div className="flex items-center justify-center py-12 text-slate-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando fichajes…
           </div>
         ) : filasFiltradas.length === 0 ? (
-          <div className="py-12 text-center text-sm text-slate-500">Sin empleados registrados.</div>
+          <div className="py-12 text-center text-sm text-slate-500">Sin registros para este filtro.</div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              <tr>
-                <th className="px-3 py-2 text-left">Empleado</th>
-                <th className="px-3 py-2 text-left">Horario</th>
-                <th className="px-3 py-2 text-left">Estado</th>
-                <th className="px-3 py-2 text-left">Entrada</th>
-                <th className="px-3 py-2 text-left">Salida</th>
-                <th className="px-3 py-2 text-left">Distancia</th>
-                <th className="px-3 py-2 text-left">Justificación</th>
-                {isDeveloper && <th className="px-3 py-2" />}
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-500">
+                <th className="px-4 py-3 text-left">Empleado</th>
+                <th className="px-4 py-3 text-left">Puesto</th>
+                <th className="px-4 py-3 text-left">Turno habitual</th>
+                <th className="px-4 py-3 text-left">Estado</th>
+                <th className="px-4 py-3 text-left">Entrada → Salida</th>
+                <th className="px-4 py-3 text-left">Distancia</th>
+                <th className="px-4 py-3 text-left">Justificación</th>
+                {isDeveloper && <th className="px-4 py-3" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filasFiltradas.map(({ emp, status, fichajes, ausencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
+
+                // Fondo y acento por estado
+                const rowBg =
+                  status === 'fichado'
+                    ? fichajePrincipal?.estado === 'tarde'
+                      ? 'bg-yellow-50 dark:bg-yellow-900/10'
+                      : 'bg-emerald-50 dark:bg-emerald-900/10'
+                    : status === 'ausente'
+                    ? 'bg-red-50 dark:bg-red-900/10'
+                    : status === 'vacaciones'
+                    ? 'bg-sky-50 dark:bg-sky-900/10'
+                    : 'bg-violet-50 dark:bg-violet-900/10';
+
+                const avatarRing =
+                  status === 'fichado'
+                    ? fichajePrincipal?.estado === 'tarde'
+                      ? 'ring-2 ring-yellow-400'
+                      : 'ring-2 ring-emerald-400'
+                    : status === 'ausente'
+                    ? 'ring-2 ring-red-400'
+                    : status === 'vacaciones'
+                    ? 'ring-2 ring-sky-400'
+                    : 'ring-2 ring-violet-400';
+
                 return (
-                  <tr key={emp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <tr key={emp.id} className={`transition-colors ${rowBg}`}>
                     {/* Empleado */}
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c77a1f]/10 text-xs font-bold text-[#c77a1f]">
-                          {iniciales(emp.nombre, emp.apellido)}
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setEmpleadoModal(emp)}
+                        className="flex items-center gap-3 text-left hover:opacity-80 transition-opacity"
+                        title="Ver ficha del empleado"
+                      >
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300 ${avatarRing}`}>
+                          {emp.foto_url ? (
+                            <img src={emp.foto_url} alt="" className="h-full w-full rounded-full object-cover" />
+                          ) : (
+                            iniciales(emp.nombre, emp.apellido)
+                          )}
                         </div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="font-semibold text-slate-800 hover:text-primary dark:text-slate-100 dark:hover:text-primary transition-colors">
                           {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
                         </span>
-                      </div>
+                      </button>
                     </td>
 
-                    {/* Horario — editable por admin/developer */}
-                    <td className="px-3 py-2.5">
+                    {/* Puesto */}
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {emp.lugar_trabajo || <span className="text-slate-300 dark:text-slate-600">—</span>}
+                      </span>
+                    </td>
+
+                    {/* Turno habitual — editable */}
+                    <td className="px-4 py-3">
                       {autorizado && editandoHorarioId === emp.id ? (
                         <div className="flex items-center gap-1">
-                          <input
-                            type="time"
-                            value={horarioEdit.entrada}
-                            onChange={(e) => setHorarioEdit((h) => ({ ...h, entrada: e.target.value }))}
-                            className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                          />
+                          <input type="time" value={horarioEdit.entrada} onChange={(e) => setHorarioEdit((h) => ({ ...h, entrada: e.target.value }))} className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
                           <span className="text-xs text-slate-400">–</span>
-                          <input
-                            type="time"
-                            value={horarioEdit.salida}
-                            onChange={(e) => setHorarioEdit((h) => ({ ...h, salida: e.target.value }))}
-                            className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                          />
-                          <button
-                            type="button"
-                            disabled={guardandoBaseId === emp.id}
-                            onClick={() => guardarHorario(emp.id, horarioEdit.entrada, horarioEdit.salida)}
-                            className="rounded bg-[#c77a1f] px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#b06a16] disabled:opacity-50"
-                          >
+                          <input type="time" value={horarioEdit.salida} onChange={(e) => setHorarioEdit((h) => ({ ...h, salida: e.target.value }))} className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                          <button type="button" disabled={guardandoBaseId === emp.id} onClick={() => guardarHorario(emp.id, horarioEdit.entrada, horarioEdit.salida)} className="rounded bg-[#c77a1f] px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#b06a16] disabled:opacity-50">
                             {guardandoBaseId === emp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'OK'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditandoHorarioId(null)}
-                            className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:text-slate-600"
-                          >
-                            ✕
-                          </button>
+                          <button type="button" onClick={() => setEditandoHorarioId(null)} className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:text-slate-600">✕</button>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-slate-700 dark:text-slate-200">
-                            {horario ? `${horario.hora_entrada.slice(0, 5)} – ${horario.hora_salida.slice(0, 5)}` : <span className="text-slate-400">—</span>}
+                          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+                            {horario ? `${horario.hora_entrada.slice(0, 5)} – ${horario.hora_salida.slice(0, 5)}` : <span className="text-slate-300 dark:text-slate-600">—</span>}
                           </span>
                           {autorizado && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHorarioEdit({
-                                  entrada: horario?.hora_entrada.slice(0, 5) ?? '08:00',
-                                  salida: horario?.hora_salida.slice(0, 5) ?? '16:00',
-                                });
-                                setEditandoHorarioId(emp.id);
-                              }}
-                              className="rounded p-0.5 text-slate-400 hover:text-[#c77a1f]"
-                              title="Editar horario"
-                            >
+                            <button type="button" onClick={() => { setHorarioEdit({ entrada: horario?.hora_entrada.slice(0, 5) ?? '08:00', salida: horario?.hora_salida.slice(0, 5) ?? '16:00' }); setEditandoHorarioId(emp.id); }} className="rounded p-0.5 text-slate-300 hover:text-[#c77a1f] dark:text-slate-600" title="Editar horario">
                               <Pencil className="h-3 w-3" />
                             </button>
                           )}
@@ -489,65 +501,57 @@ export default function AsistenciasPage() {
                     </td>
 
                     {/* Estado */}
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3">
                       {status === 'fichado' && fichajePrincipal && (
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${colorEstado(fichajePrincipal.estado as FichajeEstado)}`}>
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${colorEstado(fichajePrincipal.estado as FichajeEstado)}`}>
                           {etiquetaEstado(fichajePrincipal.estado as FichajeEstado)}
                         </span>
                       )}
-                      {status === 'vacaciones' && (
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
-                          Vacaciones
-                        </span>
-                      )}
-                      {status === 'feriado_libre' && (
-                        <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-                          Feriado libre
-                        </span>
-                      )}
-                      {status === 'ausente' && (
-                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
-                          Ausente
-                        </span>
-                      )}
+                      {status === 'vacaciones' && <span className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Vacaciones</span>}
+                      {status === 'feriado_libre' && <span className="inline-flex items-center rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">Feriado libre</span>}
+                      {status === 'ausente' && <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">Ausente</span>}
                     </td>
 
-                    {/* Entrada */}
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
-                      {formatearHora(fichajePrincipal?.hora_entrada)}
-                    </td>
-
-                    {/* Salida */}
-                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
-                      <div className="flex flex-col gap-1">
-                        <span>{formatearHora(fichajePrincipal?.hora_salida)}</span>
-                        {fichajePrincipal?.motivo_salida_temprana && (
-                          <span
-                            className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              fichajePrincipal.motivo_salida_temprana === 'enfermedad'
-                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                                : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
-                            }`}
-                            title="Salida anticipada"
-                          >
-                            {fichajePrincipal.motivo_salida_temprana === 'enfermedad' ? 'Enfermedad' : 'Particular'}
-                          </span>
+                    {/* Entrada → Salida unificadas */}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">
+                          {formatearHora(fichajePrincipal?.hora_entrada)}
+                        </span>
+                        {fichajePrincipal?.hora_salida && (
+                          <>
+                            <span className="text-slate-300 dark:text-slate-600">→</span>
+                            <span className="font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">
+                              {formatearHora(fichajePrincipal.hora_salida)}
+                            </span>
+                            {fichajePrincipal.motivo_salida_temprana && (
+                              fichajePrincipal.motivo_salida_temprana === 'enfermedad' ? (
+                                <span title="Retiro por enfermedad" className="inline-flex cursor-default rounded-full p-1 bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                                  <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                              ) : (
+                                <span title="Retiro por razones particulares" className="inline-flex cursor-default rounded-full p-1 bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
+                                  <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                                </span>
+                              )
+                            )}
+                          </>
                         )}
                       </div>
                     </td>
 
                     {/* Distancia */}
-                    <td className="px-3 py-2.5 text-xs text-slate-500">
+                    <td className="px-4 py-3">
                       {fichajePrincipal?.distancia_entrada_m != null ? (
-                        <>
-                          <MapPin className="mr-0.5 inline h-3 w-3" />
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                          <MapPin className="h-3 w-3" />
                           {Math.round(Number(fichajePrincipal.distancia_entrada_m))}m
-                        </>
-                      ) : '—'}
+                        </span>
+                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
                     </td>
 
                     {/* Justificación */}
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3">
                       {status === 'ausente' ? (
                         <select
                           value={ausencia?.justificacion ?? 'sin_certificado'}
@@ -558,23 +562,21 @@ export default function AsistenciasPage() {
                           <option value="con_certificado">Con certificado</option>
                           <option value="con_art">Con ART</option>
                         </select>
-                      ) : '—'}
+                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
                     </td>
 
                     {/* Acciones developer */}
                     {isDeveloper && (
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-4 py-3 text-right">
                         {fichajePrincipal && (
                           <button
                             type="button"
                             onClick={() => eliminarFichaje(fichajePrincipal.id)}
                             disabled={eliminandoId === fichajePrincipal.id}
-                            className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                            className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:text-slate-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                             title="Eliminar fichaje"
                           >
-                            {eliminandoId === fichajePrincipal.id
-                              ? <Loader2 className="h-4 w-4 animate-spin" />
-                              : <Trash2 className="h-4 w-4" />}
+                            {eliminandoId === fichajePrincipal.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                           </button>
                         )}
                       </td>
@@ -588,6 +590,27 @@ export default function AsistenciasPage() {
       </div>
 
     </div>
+
+    {/* Modal ficha empleado */}
+    {empleadoModal && (
+      <ModalPortal>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
+          onClick={() => setEmpleadoModal(null)}
+        >
+          <div
+            className="h-[90vh] w-full max-w-[92vw] xl:max-w-[1500px] max-h-[90vh] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <EmployeeProfilePanel
+              empleado={empleadoModal}
+              onClose={() => setEmpleadoModal(null)}
+            />
+          </div>
+        </div>
+      </ModalPortal>
+    )}
+    </>
   );
 }
 

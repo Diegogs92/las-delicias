@@ -93,5 +93,5 @@ export function etiquetaTurno(turno: FichajeTurno): string {
 }
 
 export function etiquetaEstado(estado: FichajeEstado): string {
-  return estado === 'puntual' ? 'Puntual' : estado === 'tarde' ? 'Llegada tarde' : 'Ausente';
+  return estado === 'puntual' ? 'Presente' : estado === 'tarde' ? 'Llegada tarde' : 'Ausente';
 }

@@ -30,6 +30,9 @@ const SUCURSAL_META: Record<Sucursal, string> = {
 
 const ROLE_OPTIONS = (Object.keys(ROLE_META) as UserRole[]).filter((v) => v !== 'developer');
 
+const PUESTOS = ['Pastelero', 'Despacho', 'Panadero', 'Cadete'] as const;
+type Puesto = typeof PUESTOS[number];
+
 interface RawEmpleado {
   id: string;
   nombre: string | null;
@@ -40,6 +43,7 @@ interface RawEmpleado {
   rol: string | null;
   dni: string | null;
   sucursal: string | null;
+  lugar_trabajo: string | null;
 }
 
 interface FormState {
@@ -50,11 +54,12 @@ interface FormState {
   dni: string;
   rol: UserRole;
   sucursal: Sucursal | '';
+  lugar_trabajo: Puesto | '';
 }
 
 const EMPTY: FormState = {
   nombre: '', apellido: '', usuario: '', password: '', dni: '',
-  rol: 'empleado', sucursal: '',
+  rol: 'empleado', sucursal: '', lugar_trabajo: '',
 };
 
 function initials(nombre: string, apellido: string) {
@@ -90,7 +95,7 @@ export default function UsuariosPage() {
     setLoading(true);
     const { data, error } = await (supabase as any)
       .from('empleados')
-      .select('id, nombre, apellido, usuario, password_hash, password_text, rol, dni, sucursal')
+      .select('id, nombre, apellido, usuario, password_hash, password_text, rol, dni, sucursal, lugar_trabajo')
       .order('apellido')
       .order('nombre');
     if (!error) setEmpleados((data as RawEmpleado[]) ?? []);
@@ -121,8 +126,9 @@ export default function UsuariosPage() {
       usuario:  emp.usuario ?? '',
       password: '',
       dni:      emp.dni?.trim() ?? '',
-      rol:      (emp.rol as UserRole) ?? 'empleado',
-      sucursal: (emp.sucursal as Sucursal) ?? '',
+      rol:           (emp.rol as UserRole) ?? 'empleado',
+      sucursal:      (emp.sucursal as Sucursal) ?? '',
+      lugar_trabajo: (PUESTOS.includes(emp.lugar_trabajo as Puesto) ? emp.lugar_trabajo : '') as Puesto | '',
     });
     setShowPass(false);
     setModalOpen(true);
@@ -146,6 +152,7 @@ export default function UsuariosPage() {
     try {
       const dniGuardar = form.dni.trim().replace(/\D/g, '') || null;
       const sucursalGuardar = (rol === 'empleado' && form.sucursal) ? form.sucursal : null;
+      const puestoGuardar = (rol === 'empleado' && form.lugar_trabajo) ? form.lugar_trabajo : null;
 
       if (editTarget) {
         const payload: Record<string, unknown> = {
@@ -155,6 +162,7 @@ export default function UsuariosPage() {
           rol,
           dni: dniGuardar,
           sucursal: sucursalGuardar,
+          lugar_trabajo: puestoGuardar,
         };
         if (form.password.trim()) {
           payload.password_hash = await hash(form.password.trim(), 10);
@@ -173,6 +181,7 @@ export default function UsuariosPage() {
           password_text: form.password.trim(),
           dni: dniGuardar,
           sucursal: sucursalGuardar,
+          lugar_trabajo: puestoGuardar,
         };
         const { error } = await (supabase as any).from('empleados').insert([payload]);
         if (error) throw error;
@@ -350,7 +359,7 @@ export default function UsuariosPage() {
       {modalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={closeModal}>
-            <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-xl rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
 
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -361,7 +370,8 @@ export default function UsuariosPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
+              <form onSubmit={handleSave} className="space-y-3 px-6 py-5">
+                {/* Fila 1: Nombre + Apellido */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Nombre</label>
@@ -383,29 +393,32 @@ export default function UsuariosPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Usuario</label>
-                  <input
-                    type="text" required placeholder="agarcia"
-                    value={form.usuario}
-                    onChange={(e) => setForm((p) => ({ ...p, usuario: e.target.value }))}
-                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
+                {/* Fila 2: Usuario + DNI */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Usuario</label>
+                    <input
+                      type="text" required placeholder="agarcia"
+                      value={form.usuario}
+                      onChange={(e) => setForm((p) => ({ ...p, usuario: e.target.value }))}
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                      <CreditCard className="h-3 w-3" />
+                      DNI <span className="normal-case font-normal text-slate-300">(fichaje)</span>
+                    </label>
+                    <input
+                      type="tel" inputMode="numeric" placeholder="12345678"
+                      value={form.dni}
+                      onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
-                    <CreditCard className="h-3 w-3" />
-                    DNI <span className="normal-case font-normal text-slate-300">(para fichaje)</span>
-                  </label>
-                  <input
-                    type="tel" inputMode="numeric" placeholder="12345678"
-                    value={form.dni}
-                    onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
-                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                </div>
-
+                {/* Fila 3: Contraseña */}
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
                     <KeyRound className="h-3 w-3" />
@@ -432,9 +445,10 @@ export default function UsuariosPage() {
                   </div>
                 </div>
 
+                {/* Fila 4: Rol — 3 columnas */}
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Rol</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {ROLE_OPTIONS.map((rol) => {
                       const meta = ROLE_META[rol];
                       return (
@@ -442,7 +456,7 @@ export default function UsuariosPage() {
                           key={rol}
                           type="button"
                           onClick={() => setForm((p) => ({ ...p, rol, sucursal: '' }))}
-                          className={`rounded-xl border-2 px-3 py-2.5 text-left transition ${
+                          className={`rounded-xl border-2 px-3 py-2 text-left transition ${
                             form.rol === rol
                               ? 'border-primary bg-primary/5 dark:border-primary dark:bg-primary/10'
                               : 'border-slate-200 bg-slate-50 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50'
@@ -456,28 +470,43 @@ export default function UsuariosPage() {
                   </div>
                 </div>
 
-                {/* Sucursal — solo para empleados */}
+                {/* Fila 5: Sucursal + Puesto — solo para empleados, lado a lado */}
                 {form.rol === 'empleado' && (
-                  <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
-                      <MapPin className="h-3 w-3" />
-                      Sucursal
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(Object.keys(SUCURSAL_META) as Sucursal[]).map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
-                          className={`rounded-xl border-2 px-3 py-2 text-center text-sm font-bold transition ${
-                            form.sucursal === s
-                              ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
-                          }`}
-                        >
-                          {s === 'ambas' ? 'Ambas' : s}
-                        </button>
-                      ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">
+                        <MapPin className="h-3 w-3" />
+                        Sucursal
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(Object.keys(SUCURSAL_META) as Sucursal[]).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
+                            className={`rounded-xl border-2 px-2 py-2 text-center text-sm font-bold transition ${
+                              form.sucursal === s
+                                ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
+                            }`}
+                          >
+                            {s === 'ambas' ? 'Ambas' : s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400">Puesto</label>
+                      <select
+                        value={form.lugar_trabajo}
+                        onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value as Puesto | '' }))}
+                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      >
+                        <option value="">— Sin asignar —</option>
+                        {PUESTOS.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 )}
