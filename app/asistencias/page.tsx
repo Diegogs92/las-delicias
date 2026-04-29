@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Clock, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -110,80 +110,91 @@ export default function AsistenciasPage() {
     setTogglingId(null);
   };
 
-  useEffect(() => {
+  const cargarDatos = useCallback(async (silent = false) => {
     if (!autorizado) return;
-    let cancelado = false;
-    setCargando(true);
+    if (!silent) setCargando(true);
     setError(null);
 
-    (async () => {
-      const [
-        { data: empData },
-        { data: fichajesData, error: fichajesErr },
-        { data: feriadoData },
-        { data: vacData },
-        { data: ausenciasData },
-      ] = await Promise.all([
-        supabase.from('empleados').select('id, nombre, apellido').order('nombre'),
-        supabase.from('empleados_fichajes')
-          .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
-          .eq('fecha', fecha)
-          .order('hora_entrada', { ascending: true }),
-        (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
-        (supabase as any).from('empleados_vacaciones').select('empleado_id')
-          .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
-        (supabase as any).from('empleados_ausencias').select('*').eq('fecha', fecha),
-      ]);
+    const [
+      { data: empData },
+      { data: fichajesData, error: fichajesErr },
+      { data: feriadoData },
+      { data: vacData },
+      { data: ausenciasData },
+    ] = await Promise.all([
+      supabase.from('empleados').select('id, nombre, apellido').order('nombre'),
+      supabase.from('empleados_fichajes')
+        .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
+        .eq('fecha', fecha)
+        .order('hora_entrada', { ascending: true }),
+      (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
+      (supabase as any).from('empleados_vacaciones').select('empleado_id')
+        .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
+      (supabase as any).from('empleados_ausencias').select('*').eq('fecha', fecha),
+    ]);
 
-      if (cancelado) return;
-      if (fichajesErr) { setError(fichajesErr.message); setCargando(false); return; }
+    if (fichajesErr) { setError(fichajesErr.message); setCargando(false); return; }
 
-      // Quiénes trabajan el feriado (si hay uno)
-      let feriadoEmpleadosSet = new Set<string>();
-      if (feriadoData) {
-        setFeriadoNombre(feriadoData.descripcion);
-        const { data: fe } = await (supabase as any)
-          .from('feriados_empleados').select('empleado_id').eq('feriado_id', feriadoData.id);
-        feriadoEmpleadosSet = new Set((fe || []).map((x: any) => x.empleado_id as string));
-      } else {
-        setFeriadoNombre(null);
-      }
+    let feriadoEmpleadosSet = new Set<string>();
+    if (feriadoData) {
+      setFeriadoNombre(feriadoData.descripcion);
+      const { data: fe } = await (supabase as any)
+        .from('feriados_empleados').select('empleado_id').eq('feriado_id', feriadoData.id);
+      feriadoEmpleadosSet = new Set((fe || []).map((x: any) => x.empleado_id as string));
+    } else {
+      setFeriadoNombre(null);
+    }
 
-      if (cancelado) return;
+    const fichajesMap = new Map<string, FichajeConRel[]>();
+    for (const f of (fichajesData as FichajeConRel[]) || []) {
+      const arr = fichajesMap.get(f.empleado_id) || [];
+      arr.push(f);
+      fichajesMap.set(f.empleado_id, arr);
+    }
+    const vacSet = new Set<string>((vacData || []).map((v: any) => v.empleado_id as string));
+    const ausenciasMap = new Map<string, EmpleadoAusencia>();
+    for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
 
-      // Mapas para lookup O(1)
-      const fichajesMap = new Map<string, FichajeConRel[]>();
-      for (const f of (fichajesData as FichajeConRel[]) || []) {
-        const arr = fichajesMap.get(f.empleado_id) || [];
-        arr.push(f);
-        fichajesMap.set(f.empleado_id, arr);
-      }
-      const vacSet = new Set<string>((vacData || []).map((v: any) => v.empleado_id as string));
-      const ausenciasMap = new Map<string, EmpleadoAusencia>();
-      for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
+    const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
+      const empFichajes = fichajesMap.get(emp.id) || [];
+      const fichado = empFichajes.some((f) => f.hora_entrada);
+      const esFeriado = feriadoData !== null;
+      const trabajaFeriado = feriadoEmpleadosSet.has(emp.id);
 
-      // Estado por empleado
-      const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
-        const empFichajes = fichajesMap.get(emp.id) || [];
-        const fichado = empFichajes.some((f) => f.hora_entrada);
-        const esFeriado = feriadoData !== null;
-        const trabajaFeriado = feriadoEmpleadosSet.has(emp.id);
+      let status: EstadoEmpleado;
+      if (fichado) status = 'fichado';
+      else if (vacSet.has(emp.id)) status = 'vacaciones';
+      else if (esFeriado && !trabajaFeriado) status = 'feriado_libre';
+      else status = 'ausente';
 
-        let status: EstadoEmpleado;
-        if (fichado) status = 'fichado';
-        else if (vacSet.has(emp.id)) status = 'vacaciones';
-        else if (esFeriado && !trabajaFeriado) status = 'feriado_libre';
-        else status = 'ausente';
+      return { emp, status, fichajes: empFichajes, ausencia: ausenciasMap.get(emp.id) };
+    });
 
-        return { emp, status, fichajes: empFichajes, ausencia: ausenciasMap.get(emp.id) };
-      });
+    setFilas(nuevasFilas);
+    setCargando(false);
+  }, [autorizado, fecha]);
 
-      setFilas(nuevasFilas);
-      setCargando(false);
-    })();
+  useEffect(() => {
+    cargarDatos(false);
+  }, [cargarDatos]);
 
-    return () => { cancelado = true; };
-  }, [fecha, autorizado]);
+  // Refresh automático: realtime de fichajes/ausencias del día + polling cada 30s como fallback.
+  useEffect(() => {
+    if (!autorizado) return;
+
+    const channel = supabase
+      .channel(`asistencias-${fecha}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'empleados_fichajes', filter: `fecha=eq.${fecha}` }, () => cargarDatos(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'empleados_ausencias', filter: `fecha=eq.${fecha}` }, () => cargarDatos(true))
+      .subscribe();
+
+    const interval = setInterval(() => cargarDatos(true), 30000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(interval);
+    };
+  }, [autorizado, fecha, cargarDatos]);
 
   const handleJustificacion = async (empleadoId: string, valor: JustificacionAusencia) => {
     await (supabase as any).from('empleados_ausencias').upsert(
