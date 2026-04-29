@@ -30,7 +30,7 @@ const SUCURSAL_META: Record<Sucursal, string> = {
 
 const ROLE_OPTIONS = (Object.keys(ROLE_META) as UserRole[]).filter((v) => v !== 'developer');
 
-const PUESTOS = ['Pastelero', 'Despacho', 'Panadero', 'Cadete'] as const;
+const PUESTOS = ['Pastelero', 'Despacho', 'Panadero', 'Cadete', 'Sanguchería', 'Administración'] as const;
 type Puesto = typeof PUESTOS[number];
 
 interface RawEmpleado {
