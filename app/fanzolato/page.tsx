@@ -512,8 +512,9 @@ export default function FanzolotoPage() {
   // ── Totales ────────────────────────────────────────────────────────────────
 
   const totales = useMemo(() => {
-    const ingresos = operaciones.filter((o) => o.tipo === 'ingreso').reduce((s, o) => s + o.importe, 0);
-    const egresos  = operaciones.filter((o) => o.tipo === 'egreso' ).reduce((s, o) => s + o.importe, 0);
+    const ef = (o: FanzolotoOperacion) => o.importe_redondeado ?? o.importe;
+    const ingresos = operaciones.filter((o) => o.tipo === 'ingreso').reduce((s, o) => s + ef(o), 0);
+    const egresos  = operaciones.filter((o) => o.tipo === 'egreso' ).reduce((s, o) => s + ef(o), 0);
     return { ingresos, egresos, balance: ingresos - egresos };
   }, [operaciones]);
 
@@ -711,16 +712,16 @@ export default function FanzolotoPage() {
       {/* ── Resumen ──────────────────────────────────────────────────────────── */}
       <div className={`grid grid-cols-3 gap-3 ${canWrite ? 'px-6 pb-6' : 'p-6'}`}>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-          <p className="mt-1 text-base font-black text-emerald-600 dark:text-emerald-400">{formatMoneda(totales.ingresos)}</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
+          <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatMoneda(totales.ingresos)}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-          <p className="mt-1 text-base font-black text-rose-600 dark:text-rose-400">{formatMoneda(totales.egresos)}</p>
+          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Egresos</p>
+          <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">{formatMoneda(totales.egresos)}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
-          <p className={`mt-1 text-base font-black ${totales.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
+          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Balance</p>
+          <p className={`mt-1 text-2xl font-black ${totales.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
             {formatMoneda(totales.balance)}
           </p>
         </div>
@@ -773,79 +774,117 @@ export default function FanzolotoPage() {
             <p className="text-sm">Sin operaciones registradas</p>
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-sm">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <table className="w-full">
               <thead>
-                <tr className="bg-slate-100 text-left dark:bg-slate-800">
-                  {['Hora', 'Tipo', 'Medio', 'Turno / Usuario', 'Productos', 'Importe', 'Redondeado', ''].map((h) => (
-                    <th key={h} className="px-3 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                      {h}
+                <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                  {[
+                    { label: 'Fecha y hora', cls: 'w-24' },
+                    { label: 'Tipo',         cls: 'w-28' },
+                    { label: 'Medio',        cls: 'w-28' },
+                    { label: 'Turno',        cls: 'w-20' },
+                    { label: 'Usuario',      cls: 'w-24' },
+                    { label: 'Productos',    cls: '' },
+                    { label: 'Importe',      cls: 'w-28 text-right' },
+                    { label: '',             cls: 'w-10' },
+                  ].map((h) => (
+                    <th key={h.label} className={`px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-400 ${h.cls}`}>
+                      {h.label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {operacionesFiltradas.map((op) => (
-                  <tr
-                    key={op.id}
-                    className="border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50"
-                  >
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-500 dark:text-slate-400">
-                      {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
-                      <div className="text-[10px] text-slate-400">{new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}</div>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${
-                        op.tipo === 'ingreso'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400'
-                      }`}>
-                        {op.tipo === 'ingreso' ? 'Venta' : 'Egreso'}
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {operacionesFiltradas.map((op) => {
+                  const importeEfectivo = op.importe_redondeado ?? op.importe;
+                  const tieneRedondeo = op.importe_redondeado != null && op.importe_redondeado !== op.importe;
+                  const esVenta = op.tipo === 'ingreso';
+                  const rowBg = esVenta
+                    ? 'bg-emerald-50/60 dark:bg-emerald-950/20'
+                    : 'bg-rose-50/60 dark:bg-rose-950/20';
+                  const textBase = 'text-sm text-slate-700 dark:text-slate-200';
+                  return (
+                  <tr key={op.id} className={`group ${rowBg}`}>
+
+                    {/* Fecha y hora */}
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className={`${textBase} tabular-nums font-semibold`}>
+                        {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
                       </span>
-                      {op.tipo === 'egreso' && (
-                        <div className="mt-0.5 text-[10px] text-slate-400">{LABEL_SUBTIPO[op.subtipo] ?? op.subtipo}</div>
-                      )}
+                      {' '}
+                      <span className="text-sm tabular-nums text-slate-400">
+                        {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}
+                      </span>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-slate-700 dark:text-slate-300">
-                      {op.medio}
-                      {op.medio2 && <div className="text-[10px] text-slate-400">+ {op.medio2}</div>}
+
+                    {/* Tipo */}
+                    <td className="px-3 py-3">
+                      <span className={`text-sm font-semibold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                        {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
+                      </span>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-slate-700 dark:text-slate-300">
-                      {op.turno}
-                      <div className="text-[10px] text-slate-400">{op.usuario}</div>
+
+                    {/* Medio */}
+                    <td className="px-3 py-3">
+                      <span className={textBase}>{op.medio}</span>
+                      {op.medio2 && <span className="text-sm text-slate-400"> / {op.medio2}</span>}
                     </td>
-                    <td className="max-w-[160px] px-3 py-2.5 text-slate-600 dark:text-slate-400">
+
+                    {/* Turno */}
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className={textBase}>{op.turno}</span>
+                    </td>
+
+                    {/* Usuario */}
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className={textBase}>{op.usuario}</span>
+                    </td>
+
+                    {/* Productos */}
+                    <td className="max-w-[220px] px-3 py-3">
                       {op.items && op.items.length > 0 ? (
-                        <ul className="space-y-0.5 text-xs">
+                        <ul className="space-y-0.5">
                           {op.items.map((it, i) => (
-                            <li key={i}>{it.nombre} × {it.cantidad} {it.unidad}</li>
+                            <li key={i} className={textBase}>
+                              {it.nombre}
+                              <span className="text-sm text-slate-400"> × {it.cantidad} {it.unidad}</span>
+                            </li>
                           ))}
                         </ul>
                       ) : op.producto_nombre ? (
-                        <span className="text-xs">{op.producto_nombre}</span>
+                        <span className={textBase}>{op.producto_nombre}</span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-sm text-slate-400">—</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
-                      {formatMoneda(op.importe)}
+
+                    {/* Importe */}
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <div className="flex flex-col items-end">
+                        <span className={`font-mono text-sm font-bold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                          {formatMoneda(importeEfectivo)}
+                        </span>
+                        {tieneRedondeo && (
+                          <span className="font-mono text-xs text-slate-400 line-through">{formatMoneda(op.importe)}</span>
+                        )}
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
-                      {op.importe_redondeado != null ? formatMoneda(op.importe_redondeado) : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                    </td>
+
+                    {/* Eliminar */}
                     {canWrite && (
-                      <td className="px-2 py-2.5 text-right">
+                      <td className="px-2 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                          className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-rose-400"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </td>
                     )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
