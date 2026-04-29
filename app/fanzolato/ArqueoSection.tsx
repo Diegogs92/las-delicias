@@ -69,6 +69,7 @@ interface HistorialRow {
   balance: number;
   totalCaja: number;
   diferencia: number;
+  monto_enviado_cc: number | null;
 }
 
 interface Props {
@@ -110,6 +111,8 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   const [historial, setHistorial] = useState<HistorialRow[]>([]);
   const [loadingHist, setLoadingHist] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [montoEnviadoCC, setMontoEnviadoCC] = useState('');
+  const [fondoInicialMañana, setFondoInicialMañana] = useState<number | null>(null);
 
   // ── Cargar día ─────────────────────────────────────────────────────────────
 
@@ -119,10 +122,14 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
     try {
       const { start, end } = getDateRange(f);
 
+      // Busca el último arqueo Tarde antes de la fecha actual para el fondo inicial
+      const fechaAnterior = new Date(new Date(`${f}T12:00:00-03:00`).getTime() - 86400000)
+        .toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+
       const [opsRes, arqueosRes] = await Promise.all([
         (supabase as any)
           .from('fanzolato_operaciones')
-          .select('tipo, turno, importe')
+          .select('tipo, turno, importe, importe_redondeado')
           .gte('created_at', start)
           .lte('created_at', end),
         (supabase as any)
@@ -134,6 +141,41 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       if (opsRes.error) throw opsRes.error;
       if (arqueosRes.error) throw arqueosRes.error;
 
+      // Fondo inicial: intenta leer monto_enviado_cc (requiere migración aplicada)
+      try {
+        const tardeAnteriorRes = await (supabase as any)
+          .from('fanzolato_arqueos')
+          .select('conteos, monto_enviado_cc')
+          .eq('fecha', fechaAnterior)
+          .eq('turno', 'Tarde')
+          .maybeSingle();
+
+        if (tardeAnteriorRes.data && !tardeAnteriorRes.error) {
+          const ta = tardeAnteriorRes.data as any;
+          const totalCajaTardeAnt = calcularTotalCaja(ta.conteos ?? {});
+          const enviadoAnt = Number(ta.monto_enviado_cc ?? 0);
+          setFondoInicialMañana(totalCajaTardeAnt - enviadoAnt);
+        } else {
+          setFondoInicialMañana(null);
+        }
+      } catch {
+        setFondoInicialMañana(null);
+      }
+
+      // Cargar monto_enviado_cc del arqueo Tarde actual si la columna existe
+      try {
+        const arqueosCC = await (supabase as any)
+          .from('fanzolato_arqueos')
+          .select('turno, monto_enviado_cc')
+          .eq('fecha', f);
+        if (!arqueosCC.error) {
+          const tardCC = (arqueosCC.data ?? []).find((a: any) => a.turno === 'Tarde');
+          if (tardCC?.monto_enviado_cc != null) setMontoEnviadoCC(String(tardCC.monto_enviado_cc));
+        }
+      } catch {
+        // columna aún no existe, ignorar
+      }
+
       const result: Record<FanzolotoTurno, TurnoResumen> = {
         Mañana: emptyTurno(),
         Tarde:  emptyTurno(),
@@ -142,8 +184,9 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       (opsRes.data ?? []).forEach((op: any) => {
         const t = op.turno as FanzolotoTurno;
         if (!result[t]) return;
-        if (op.tipo === 'ingreso') result[t].totalIngresos += Number(op.importe);
-        else                       result[t].totalEgresos  += Number(op.importe);
+        const importe = Number(op.importe_redondeado ?? op.importe);
+        if (op.tipo === 'ingreso') result[t].totalIngresos += importe;
+        else                       result[t].totalEgresos  += importe;
       });
       TURNOS.forEach((t) => { result[t].balance = result[t].totalIngresos - result[t].totalEgresos; });
 
@@ -172,7 +215,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
     try {
       const { data: arqueos, error } = await (supabase as any)
         .from('fanzolato_arqueos')
-        .select('id, fecha, turno, conteos')
+        .select('id, fecha, turno, conteos, monto_enviado_cc')
         .order('fecha', { ascending: false })
         .order('turno', { ascending: true })
         .limit(60);
@@ -185,7 +228,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const { start, end } = getDateRange(f);
           return (supabase as any)
             .from('fanzolato_operaciones')
-            .select('tipo, turno, importe, created_at')
+            .select('tipo, turno, importe, importe_redondeado, created_at')
             .gte('created_at', start)
             .lte('created_at', end);
         })
@@ -197,8 +240,9 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         (res.data ?? []).forEach((op: any) => {
           const key = `${f}|${op.turno}`;
           const cur = mapa.get(key) ?? { ingresos: 0, egresos: 0 };
-          if (op.tipo === 'ingreso') cur.ingresos += Number(op.importe);
-          else cur.egresos += Number(op.importe);
+          const imp = Number(op.importe_redondeado ?? op.importe);
+          if (op.tipo === 'ingreso') cur.ingresos += imp;
+          else cur.egresos += imp;
           mapa.set(key, cur);
         });
       });
@@ -212,6 +256,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           conteos: a.conteos ?? {}, totalIngresos: ops.ingresos,
           totalEgresos: ops.egresos, balance,
           totalCaja, diferencia: totalCaja - balance,
+          monto_enviado_cc: a.monto_enviado_cc != null ? Number(a.monto_enviado_cc) : null,
         };
       });
 
@@ -234,16 +279,24 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       const conteos = counts[turno];
       const existing = turnos[turno].arqueo;
 
+      const monto_enviado_cc = turno === 'Tarde' && montoEnviadoCC
+        ? parseFloat(montoEnviadoCC) || null
+        : undefined;
+
       if (existing) {
+        const update: Record<string, unknown> = { conteos, updated_at: new Date().toISOString() };
+        if (monto_enviado_cc !== undefined) update.monto_enviado_cc = monto_enviado_cc;
         const { error } = await (supabase as any)
           .from('fanzolato_arqueos')
-          .update({ conteos, updated_at: new Date().toISOString() })
+          .update(update)
           .eq('id', existing.id);
         if (error) throw error;
       } else {
+        const insert: Record<string, unknown> = { fecha, turno, conteos };
+        if (monto_enviado_cc !== undefined) insert.monto_enviado_cc = monto_enviado_cc;
         const { error } = await (supabase as any)
           .from('fanzolato_arqueos')
-          .insert({ fecha, turno, conteos });
+          .insert(insert);
         if (error) throw error;
       }
 
@@ -365,19 +418,19 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   <div className="grid grid-cols-3 gap-3">
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-                      <p className="mt-1 text-sm font-black text-emerald-600 dark:text-emerald-400">
+                      <p className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(td.totalIngresos)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-                      <p className="mt-1 text-sm font-black text-rose-600 dark:text-rose-400">
+                      <p className="mt-1 text-xl font-black text-rose-600 dark:text-rose-400">
                         {formatCurrency(td.totalEgresos)}
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
-                      <p className={`mt-1 text-sm font-black ${
+                      <p className={`mt-1 text-xl font-black ${
                         td.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'
                       }`}>
                         {formatCurrency(td.balance)}
@@ -462,6 +515,42 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       </div>
                     </div>
                   </div>
+
+                  {/* Fondo inicial (solo turno Mañana) */}
+                  {turno === 'Mañana' && fondoInicialMañana !== null && fondoInicialMañana > 0 && (
+                    <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
+                      <p className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">Fondo inicial del día</p>
+                      <p className="mt-1 text-xl font-black text-sky-700 dark:text-sky-300">{formatCurrency(fondoInicialMañana)}</p>
+                      <p className="mt-0.5 text-xs text-sky-500 dark:text-sky-500">Remanente del turno Tarde del día anterior</p>
+                    </div>
+                  )}
+
+                  {/* Envío a Casa Central (solo turno Tarde) */}
+                  {turno === 'Tarde' && (
+                    <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
+                      <p className="text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder="0"
+                          value={montoEnviadoCC}
+                          onChange={(e) => setMontoEnviadoCC(e.target.value)}
+                          className="h-11 w-full rounded-xl border-2 border-violet-200 bg-white pl-9 pr-4 text-sm font-bold text-slate-800 focus:border-violet-500 focus:outline-none dark:border-violet-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      {montoEnviadoCC && parseFloat(montoEnviadoCC) > 0 && (
+                        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-slate-800">
+                          <span className="text-sm text-slate-600 dark:text-slate-400">Fondo para turno Mañana:</span>
+                          <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(Math.max(0, totalCaja - parseFloat(montoEnviadoCC)))}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Botón guardar */}
                   {isFanzolato ? (
@@ -695,6 +784,18 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           <p className="text-xs text-slate-400">Sin conteo de billetes</p>
                         )}
                       </div>
+                      {row.turno === 'Tarde' && row.monto_enviado_cc != null && (
+                        <div className="mt-3 space-y-1 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-700/40 dark:bg-violet-900/20">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-slate-600 dark:text-slate-400">Enviado a Casa Central</span>
+                            <span className="font-bold text-violet-700 dark:text-violet-300">{formatCurrency(row.monto_enviado_cc)}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-slate-600 dark:text-slate-400">Fondo para turno Mañana</span>
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(Math.max(0, row.totalCaja - row.monto_enviado_cc))}</span>
+                          </div>
+                        </div>
+                      )}
                       {isDeveloper && (
                         <button
                           type="button"

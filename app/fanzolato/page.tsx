@@ -96,6 +96,7 @@ type CartItem = {
   precio_unitario: number;
   subtotal: number;
   tipo_item: 'producto' | 'promo';
+  categoria?: string | null;
 };
 
 type SearchItem = {
@@ -106,37 +107,42 @@ type SearchItem = {
   step: number;
   esDecimal: boolean;
   tipo_item: 'producto' | 'promo';
+  categoria?: string | null;
 };
 
 type WizardState = {
-  tipo:           FanzolotoTipo;
-  subtipo:        string;
-  turno:          FanzolotoTurno | '';
-  usuario:        string;
+  tipo:                FanzolotoTipo;
+  subtipo:             string;
+  turno:               FanzolotoTurno | '';
+  usuario:             string;
   // Venta: cart
-  items:          CartItem[];
+  items:               CartItem[];
   // Egreso: importe manual
-  importe:        string;
-  notas:          string;
+  importe:             string;
+  notas:               string;
   // Pago
-  medio:          string;
-  medio2:         string;
-  importe_medio1: string;
-  importe_medio2: string;
+  medio:               string;
+  medio2:              string;
+  importe_medio1:      string;
+  importe_medio2:      string;
+  importe_redondeado:  string;
+  descuentoCumple:     boolean;
 };
 
 const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
   tipo,
-  subtipo:        tipo === 'ingreso' ? 'venta' : '',
-  turno:          '',
-  usuario:        '',
-  items:          [],
-  importe:        '',
-  notas:          '',
-  medio:          '',
-  medio2:         '',
-  importe_medio1: '',
-  importe_medio2: '',
+  subtipo:             tipo === 'ingreso' ? 'venta' : '',
+  turno:               '',
+  usuario:             '',
+  items:               [],
+  importe:             '',
+  notas:               '',
+  medio:               '',
+  medio2:              '',
+  importe_medio1:      '',
+  importe_medio2:      '',
+  importe_redondeado:  '',
+  descuentoCumple:     false,
 });
 
 // ── Componente ────────────────────────────────────────────────────────────────
@@ -163,6 +169,7 @@ export default function FanzolotoPage() {
   const [montoCart, setMontoCart]       = useState<Record<string, string>>({});
   const [modoInput, setModoInput]       = useState<Record<string, 'cantidad' | 'monto'>>({});
   const [modoCarrito, setModoCarrito]   = useState<Record<number, 'cantidad' | 'monto'>>({});
+
 
   // Eliminar
   const [deletingId, setDeletingId]     = useState<string | null>(null);
@@ -251,7 +258,7 @@ export default function FanzolotoPage() {
     const [prodRes, promoRes] = await Promise.all([
       (supabase as any)
         .from('reventa_productos_salon')
-        .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq')
+        .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq, categoria')
         .eq('activo', true)
         .order('nombre'),
       (supabase as any)
@@ -317,7 +324,7 @@ export default function FanzolotoPage() {
       .filter((p) => !norm || normalizeStr(p.nombre).includes(norm))
       .map((p) => {
         const { label, step: s, esDecimal } = getProductoUnidad(p);
-        return { id: p.id, nombre: p.nombre, precio: p.precio, unidad: label, step: s, esDecimal, tipo_item: 'producto' };
+        return { id: p.id, nombre: p.nombre, precio: p.precio, unidad: label, step: s, esDecimal, tipo_item: 'producto', categoria: p.categoria };
       });
     const promos: SearchItem[] = promociones
       .filter((p) => !norm || normalizeStr(p.producto).includes(norm))
@@ -326,6 +333,13 @@ export default function FanzolotoPage() {
   }, [productos, promociones, productoSearch]);
 
   const totalVenta = wiz.items.reduce((s, i) => s + i.subtotal, 0);
+  const hayTorta   = wiz.items.some((i) => normalizeStr(i.nombre).includes('torta o imperial'));
+  const totalConDescuento = wiz.descuentoCumple && hayTorta
+    ? wiz.items.reduce((s, i) => {
+        const esTorta = normalizeStr(i.nombre).includes('torta o imperial');
+        return s + (esTorta ? Math.round(i.subtotal * 0.7) : i.subtotal);
+      }, 0)
+    : totalVenta;
 
   const addToCart = (item: SearchItem, cantOverride?: number) => {
     const cant = cantOverride ?? item.step;
@@ -345,6 +359,7 @@ export default function FanzolotoPage() {
       const cartItem: CartItem = {
         id: item.id, nombre: item.nombre, cantidad: cant,
         unidad: item.unidad, precio_unitario: item.precio, subtotal, tipo_item: item.tipo_item,
+        categoria: item.categoria,
       };
       return { ...prev, items: [...prev.items, cartItem] };
     });
@@ -382,10 +397,10 @@ export default function FanzolotoPage() {
 
   // Validaciones por tipo y step
   const isVenta = wiz.tipo === 'ingreso';
-  const totalSteps  = isVenta ? 2 : 3;
+  const totalSteps  = 2;
   const stepLabels  = isVenta
     ? ['Productos', 'Pago']
-    : ['Tipo de egreso', 'Importe', 'Medio de pago'];
+    : ['Tipo de egreso', 'Importe'];
 
   const medio2Activo = segundoMedio;
   const importeMedio1Num = parseFloat(wiz.importe_medio1);
@@ -397,11 +412,10 @@ export default function FanzolotoPage() {
       // step 2: pago
       if (!wiz.medio) return false;
       if (!medio2Activo) return true;
-      return !!wiz.medio2 && importeMedio1Num > 0 && importeMedio1Num < totalVenta;
+      return !!wiz.medio2 && importeMedio1Num > 0 && importeMedio1Num < totalConDescuento;
     } else {
       if (step === 1) return !!wiz.subtipo;
-      if (step === 2) return importeEgresoNum > 0;
-      return !!wiz.medio;
+      return importeEgresoNum > 0;
     }
   };
 
@@ -424,21 +438,23 @@ export default function FanzolotoPage() {
       let payload: Record<string, unknown>;
 
       if (isVenta) {
-        const importe2 = medio2Activo ? Math.round(totalVenta - importeMedio1Num) : null;
+        const importe2 = medio2Activo ? Math.round(totalConDescuento - importeMedio1Num) : null;
+        const importe_redondeado = wiz.importe_redondeado ? parseFloat(wiz.importe_redondeado) : null;
         payload = {
-          tipo:     'ingreso',
-          subtipo:  'venta',
-          turno:    wiz.turno,
-          usuario:  wiz.usuario,
-          items:    wiz.items,
-          importe:  totalVenta,
-          medio:    wiz.medio,
-          medio2:   wiz.medio2 || null,
+          tipo:                 'ingreso',
+          subtipo:              'venta',
+          turno:                wiz.turno,
+          usuario:              wiz.usuario,
+          items:                wiz.items,
+          importe:              totalConDescuento,
+          importe_redondeado,
+          medio:                wiz.medio,
+          medio2:               wiz.medio2 || null,
           importe2,
-          notas:    wiz.notas || null,
-          cantidad: null,
-          producto_id:     null,
-          produto_nombre:  null,
+          notas:                wiz.notas || null,
+          cantidad:             null,
+          producto_id:          null,
+          produto_nombre:       null,
         };
       } else {
         payload = {
@@ -447,7 +463,7 @@ export default function FanzolotoPage() {
           turno:    wiz.turno,
           usuario:  wiz.usuario,
           importe:  importeEgresoNum,
-          medio:    wiz.medio,
+          medio:    'Efectivo',
           notas:    wiz.notas || null,
           items:    null,
           cantidad: null,
@@ -757,12 +773,12 @@ export default function FanzolotoPage() {
             <p className="text-sm">Sin operaciones registradas</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-700">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-100 text-left dark:bg-slate-800">
-                  {['Fecha / Hora', 'Tipo', 'Subtipo', 'Medio', 'Turno', 'Usuario', 'Productos', 'Importe', ''].map((h) => (
-                    <th key={h} className="px-4 py-3 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  {['Hora', 'Tipo', 'Medio', 'Turno / Usuario', 'Productos', 'Importe', 'Redondeado', ''].map((h) => (
+                    <th key={h} className="px-3 py-2.5 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
                       {h}
                     </th>
                   ))}
@@ -774,8 +790,11 @@ export default function FanzolotoPage() {
                     key={op.id}
                     className="border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500 dark:text-slate-400">{formatFecha(op.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-slate-500 dark:text-slate-400">
+                      {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
+                      <div className="text-[10px] text-slate-400">{new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}</div>
+                    </td>
+                    <td className="px-3 py-2.5">
                       <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${
                         op.tipo === 'ingreso'
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
@@ -783,32 +802,39 @@ export default function FanzolotoPage() {
                       }`}>
                         {op.tipo === 'ingreso' ? 'Venta' : 'Egreso'}
                       </span>
+                      {op.tipo === 'egreso' && (
+                        <div className="mt-0.5 text-[10px] text-slate-400">{LABEL_SUBTIPO[op.subtipo] ?? op.subtipo}</div>
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{LABEL_SUBTIPO[op.subtipo] ?? op.subtipo}</td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-2.5 text-xs text-slate-700 dark:text-slate-300">
                       {op.medio}
-                      {op.medio2 && <span className="ml-1 text-xs text-slate-400">+ {op.medio2}</span>}
+                      {op.medio2 && <div className="text-[10px] text-slate-400">+ {op.medio2}</div>}
                     </td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{op.turno}</td>
-                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{op.usuario}</td>
-                    <td className="max-w-[180px] px-4 py-3 text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2.5 text-xs text-slate-700 dark:text-slate-300">
+                      {op.turno}
+                      <div className="text-[10px] text-slate-400">{op.usuario}</div>
+                    </td>
+                    <td className="max-w-[160px] px-3 py-2.5 text-slate-600 dark:text-slate-400">
                       {op.items && op.items.length > 0 ? (
                         <ul className="space-y-0.5 text-xs">
                           {op.items.map((it, i) => (
-                            <li key={i}>
-                              {it.nombre} × {it.cantidad} {it.unidad}
-                            </li>
+                            <li key={i}>{it.nombre} × {it.cantidad} {it.unidad}</li>
                           ))}
                         </ul>
                       ) : op.producto_nombre ? (
-                        <span>{op.producto_nombre}</span>
+                        <span className="text-xs">{op.producto_nombre}</span>
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">{formatMoneda(op.importe)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
+                      {formatMoneda(op.importe)}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
+                      {op.importe_redondeado != null ? formatMoneda(op.importe_redondeado) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                    </td>
                     {canWrite && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-2 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
@@ -1045,9 +1071,51 @@ export default function FanzolotoPage() {
                 {/* ══ VENTA: Paso 2 — Pago ════════════════════════════════ */}
                 {isVenta && step === 2 && (
                   <div className="space-y-4">
+                    {/* Descuento cumpleaños — solo visible si hay torta en el carrito */}
+                    {wiz.items.some((i) => normalizeStr(i.nombre).includes('torta o imperial')) && (
+                      <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 px-4 py-3 transition hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/30">
+                        <input
+                          type="checkbox"
+                          checked={wiz.descuentoCumple}
+                          onChange={(e) => setWiz((prev) => ({ ...prev, descuentoCumple: e.target.checked }))}
+                          className="h-5 w-5 accent-amber-500"
+                        />
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-amber-800 dark:text-amber-200">Descuento por cumpleaños</p>
+                          <p className="text-xs text-amber-600 dark:text-amber-400">30% de descuento en tortas</p>
+                        </div>
+                      </label>
+                    )}
+
                     <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-center dark:bg-emerald-900/20">
                       <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Total a cobrar</p>
-                      <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{formatMoneda(totalVenta)}</p>
+                      {wiz.descuentoCumple && hayTorta && (
+                        <p className="text-base font-semibold text-slate-400 line-through dark:text-slate-500">{formatMoneda(totalVenta)}</p>
+                      )}
+                      <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{formatMoneda(totalConDescuento)}</p>
+                      {wiz.importe_redondeado && parseFloat(wiz.importe_redondeado) > 0 && (
+                        <p className="mt-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
+                          Redondeado: {formatMoneda(parseFloat(wiz.importe_redondeado))}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Redondeo — monto personalizado */}
+                    <div>
+                      <label className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Redondeo (opcional)</label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder={formatMoneda(totalConDescuento)}
+                          value={wiz.importe_redondeado}
+                          onChange={(e) => setWiz((prev) => ({ ...prev, importe_redondeado: e.target.value }))}
+                          className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white pl-9 pr-4 text-sm font-bold text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-slate-400">Ingresá el monto que desees cobrar</p>
                     </div>
 
                     <div>
@@ -1106,7 +1174,7 @@ export default function FanzolotoPage() {
                             <div className="relative">
                               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">$</span>
                               <input type="text" readOnly
-                                value={importeMedio1Num > 0 && importeMedio1Num < totalVenta ? formatMoneda(totalVenta - importeMedio1Num) : ''}
+                                value={importeMedio1Num > 0 && importeMedio1Num < totalConDescuento ? formatMoneda(totalConDescuento - importeMedio1Num) : ''}
                                 placeholder="auto"
                                 className="h-10 w-full cursor-default rounded-xl border-2 border-slate-200 bg-slate-100 pl-7 pr-2 text-right text-sm font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                               />
@@ -1162,39 +1230,6 @@ export default function FanzolotoPage() {
                   </div>
                 )}
 
-                {/* ══ EGRESO: Paso 3 — Medio de pago ═════════════════════ */}
-                {!isVenta && step === 3 && (
-                  <div className="space-y-3">
-                    <div>
-                      <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">¿Cómo se pagó?</p>
-                      <select
-                        value={wiz.medio}
-                        onChange={(e) => setWiz((prev) => ({ ...prev, medio: e.target.value }))}
-                        className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        <option value="">Seleccioná un medio...</option>
-                        {MEDIOS_EGRESO.map((m) => <option key={m} value={m}>{m}</option>)}
-                      </select>
-                    </div>
-                    {wiz.medio && (
-                      <div className="mt-2 space-y-1.5 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
-                        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Resumen</p>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-slate-500">Tipo</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">{LABEL_SUBTIPO[wiz.subtipo]}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-slate-500">Medio</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">{wiz.medio}</span>
-                        </div>
-                        <div className="flex justify-between border-t border-slate-200 pt-2 dark:border-slate-700">
-                          <span className="font-bold text-slate-600 dark:text-slate-300">Importe</span>
-                          <span className="text-lg font-black text-rose-600 dark:text-rose-400">{formatMoneda(importeEgresoNum || 0)}</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* Footer — navegación */}

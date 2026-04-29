@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   const {
     tipo, subtipo, medio, medio2, turno, usuario,
-    importe, importe2, notas,
+    importe, importe2, importe_redondeado, notas,
     items,          // ventas multi-producto
     producto_id, producto_nombre, cantidad, // legado / egresos
   } = body;
@@ -76,8 +76,9 @@ export async function POST(request: Request) {
     medio2:          medio2  || null,
     turno,
     usuario,
-    importe:         Number(importe),
-    importe2:        importe2 != null ? Number(importe2) : null,
+    importe:             Number(importe),
+    importe2:            importe2 != null ? Number(importe2) : null,
+    importe_redondeado:  importe_redondeado != null ? Number(importe_redondeado) : null,
     notas:           notas   || null,
     items:           items   ?? null,
     producto_id:     producto_id     ?? null,
@@ -96,6 +97,39 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(data, { status: 201 });
+}
+
+// PATCH /api/fanzolato/operaciones?id=<uuid> — actualiza importe_redondeado
+export async function PATCH(request: Request) {
+  if (!supabaseAdmin) {
+    return NextResponse.json({ error: 'Configuración de Supabase faltante.' }, { status: 500 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+  if (!id) {
+    return NextResponse.json({ error: 'ID requerido.' }, { status: 400 });
+  }
+
+  const body = await request.json().catch(() => null);
+  if (!body || body.importe_redondeado == null) {
+    return NextResponse.json({ error: 'Body inválido.' }, { status: 400 });
+  }
+
+  const importe_redondeado = body.importe_redondeado === '' ? null : Number(body.importe_redondeado);
+
+  const { data, error } = await (supabaseAdmin as any)
+    .from('fanzolato_operaciones')
+    .update({ importe_redondeado })
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(data);
 }
 
 // DELETE /api/fanzolato/operaciones?id=<uuid> — elimina una operación

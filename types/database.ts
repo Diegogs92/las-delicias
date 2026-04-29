@@ -440,21 +440,22 @@ export type FanzolotoCartItem = {
 };
 
 export interface FanzolotoOperacion {
-  id:              string;
-  created_at:      string;
-  tipo:            FanzolotoTipo;
-  subtipo:         FanzolotoSubtipo;
-  medio:           string;
-  medio2:          string | null;
-  importe2:        number | null;
-  turno:           FanzolotoTurno;
-  usuario:         string;
-  producto_id:     string | null;
-  producto_nombre: string | null;
-  cantidad:        number | null;
-  importe:         number;
-  items:           FanzolotoCartItem[] | null;
-  notas:           string | null;
+  id:                  string;
+  created_at:          string;
+  tipo:                FanzolotoTipo;
+  subtipo:             FanzolotoSubtipo;
+  medio:               string;
+  medio2:              string | null;
+  importe2:            number | null;
+  turno:               FanzolotoTurno;
+  usuario:             string;
+  producto_id:         string | null;
+  producto_nombre:     string | null;
+  cantidad:            number | null;
+  importe:             number;
+  importe_redondeado:  number | null;
+  items:               FanzolotoCartItem[] | null;
+  notas:               string | null;
 }
 
 export type FanzolotoOperacionInsert = Omit<FanzolotoOperacion, 'id' | 'created_at'>;
