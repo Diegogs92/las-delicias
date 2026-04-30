@@ -1174,7 +1174,7 @@ export default function FanzolotoPage() {
                     </div>
 
                     {/* Panel derecho: carrito */}
-                    <div className="flex w-80 shrink-0 flex-col overflow-y-auto p-5">
+                    <div className="flex flex-1 flex-col overflow-y-auto p-5">
                       {wiz.items.length === 0 ? (
                         <div className="flex h-full flex-col items-center justify-center gap-3 text-slate-300 dark:text-slate-600">
                           <ShoppingCart className="h-12 w-12" />
