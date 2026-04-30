@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Factory,
   HeartPulse,
   Loader2,
   LogIn,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react';
 
 type Coords = { lat: number; lng: number; accuracy: number };
-type MotivoSalida = 'enfermedad' | 'particular';
+type MotivoSalida = 'enfermedad' | 'particular' | 'fin_produccion';
 type Resultado = {
   tipo: 'entrada' | 'salida';
   empleado: string;
@@ -209,6 +210,20 @@ export default function FicharClient() {
             <div>
               <p className="text-base font-bold text-sky-800">Razones particulares</p>
               <p className="text-xs text-sky-600">Trámite, asunto personal, etc.</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => enviarFichaje('fin_produccion')}
+            className="flex w-full items-center gap-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 px-4 py-4 text-left transition hover:border-emerald-300 hover:bg-emerald-100"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-200">
+              <Factory className="h-6 w-6 text-emerald-700" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-emerald-800">Fin de producción</p>
+              <p className="text-xs text-emerald-600">Se completó la producción del día.</p>
             </div>
           </button>
 

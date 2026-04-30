@@ -9,8 +9,11 @@ const TURNO_HORAS = {
   tarde: { inicio: 13, fin: 20 },
 } as const;
 
-// Minutos de tolerancia antes de considerar ausente.
-export const TOLERANCIA_MIN = 10;
+// 0–10 min → presente; 11–60 min → tarde; >60 min → ausente.
+export const TOLERANCIA_PRESENTE_MIN = 10;
+export const TOLERANCIA_TARDE_MIN = 60;
+/** @deprecated usar TOLERANCIA_PRESENTE_MIN */
+export const TOLERANCIA_MIN = TOLERANCIA_PRESENTE_MIN;
 
 export function partesFechaLocal(fecha: Date): {
   fechaIso: string;
@@ -61,7 +64,8 @@ export function estadoPorEntrada(
   const delta = totalMinutos - inicio;
 
   if (delta <= 0) return 'puntual';
-  if (delta <= TOLERANCIA_MIN) return 'tarde';
+  if (delta <= TOLERANCIA_PRESENTE_MIN) return 'puntual';
+  if (delta <= TOLERANCIA_TARDE_MIN) return 'tarde';
   return 'ausente';
 }
 
@@ -72,7 +76,8 @@ export function estadoPorHorarioConfigurado(
 ): FichajeEstado {
   const delta = totalMinutos - horaEntradaConfiguradaMin;
   if (delta <= 0) return 'puntual';
-  if (delta <= TOLERANCIA_MIN) return 'tarde';
+  if (delta <= TOLERANCIA_PRESENTE_MIN) return 'puntual';
+  if (delta <= TOLERANCIA_TARDE_MIN) return 'tarde';
   return 'ausente';
 }
 

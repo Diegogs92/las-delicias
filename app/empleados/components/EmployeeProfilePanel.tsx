@@ -553,12 +553,6 @@ export default function EmployeeProfilePanel({
                 return;
             }
 
-            if (liquidacionYaRealizada) {
-                const message = 'La liquidacion de este periodo ya fue realizada.';
-                setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
-                return;
-            }
-
             if (montoDescuento > pendienteDescontar) {
                 const message = 'No es posible descontar un monto mayor al pendiente a descontar.';
                 setDescuentoFeedback({ type: 'error', title: 'No se pudo liquidar', message });
@@ -579,9 +573,6 @@ export default function EmployeeProfilePanel({
 
             const totalDescuentosRegistrados = (descuentosRegistrados || [])
                 .reduce((acc: number, row: any) => acc + (Number(row?.monto) || 0), 0);
-            if ((descuentosRegistrados || []).length > 0) {
-                throw new Error('La liquidacion de este periodo ya fue realizada.');
-            }
             const descuentoAplicadoActual = totalDescuentosRegistrados;
             const pendienteActual = Math.max(totalDescontar - descuentoAplicadoActual, 0);
 
@@ -677,14 +668,6 @@ export default function EmployeeProfilePanel({
                 type: 'error',
                 title: 'No se pudo liquidar',
                 message: 'Ingresa un monto entero mayor a 0.',
-            });
-            return;
-        }
-        if (liquidacionYaRealizada) {
-            setDescuentoFeedback({
-                type: 'error',
-                title: 'No se pudo liquidar',
-                message: 'La liquidacion de este periodo ya fue realizada.',
             });
             return;
         }
@@ -1312,11 +1295,13 @@ export default function EmployeeProfilePanel({
                                 )}
                                 <div className="min-w-0">
                                     <p className="text-[11px] font-bold uppercase tracking-[0.08em]">
-                                        {liquidacionYaRealizada ? 'Liquidacion registrada' : 'Sin liquidacion registrada'}
+                                        {liquidacionYaRealizada
+                                            ? `${descuentosDelPeriodo.length} liquidacion${descuentosDelPeriodo.length > 1 ? 'es' : ''} registrada${descuentosDelPeriodo.length > 1 ? 's' : ''}`
+                                            : 'Sin liquidacion registrada'}
                                     </p>
                                     <p className="mt-0.5 text-xs font-medium">
                                         {liquidacionYaRealizada
-                                            ? `${formatDateDisplay(ultimaLiquidacion?.fecha)} · ${formatCurrency(montoLiquidadoPeriodo)}`
+                                            ? `Última: ${formatDateDisplay(ultimaLiquidacion?.fecha)} · Total: ${formatCurrency(montoLiquidadoPeriodo)}`
                                             : 'Ingresa un monto para descontar.'}
                                     </p>
                                 </div>
@@ -1352,10 +1337,10 @@ export default function EmployeeProfilePanel({
                                 <button
                                         type="button"
                                         onClick={handleOpenLiquidarConfirm}
-                                    disabled={planillaSaving || pendienteDescontar <= 0 || liquidacionYaRealizada || !selectedPeriodIsOpenPeriod}
+                                    disabled={planillaSaving || pendienteDescontar <= 0 || !selectedPeriodIsOpenPeriod}
                                     className="rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {planillaSaving ? 'Liquidando...' : liquidacionYaRealizada ? 'Liquidado' : 'Registrar'}
+                                    {planillaSaving ? 'Liquidando...' : 'Registrar'}
                                 </button>
                             </div>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-1">

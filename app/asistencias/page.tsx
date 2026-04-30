@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, HeartPulse, Home, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Factory, HeartPulse, Home, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -524,16 +524,20 @@ export default function AsistenciasPage() {
                             <span className="font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">
                               {formatearHora(fichajePrincipal.hora_salida)}
                             </span>
-                            {fichajePrincipal.motivo_salida_temprana && (
-                              fichajePrincipal.motivo_salida_temprana === 'enfermedad' ? (
-                                <span title="Retiro por enfermedad" className="inline-flex cursor-default rounded-full p-1 bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
-                                  <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
-                                </span>
-                              ) : (
-                                <span title="Retiro por razones particulares" className="inline-flex cursor-default rounded-full p-1 bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
-                                  <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                                </span>
-                              )
+                            {fichajePrincipal.motivo_salida_temprana === 'enfermedad' && (
+                              <span title="Retiro por enfermedad" className="inline-flex cursor-default rounded-full p-1 bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                                <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
+                            )}
+                            {fichajePrincipal.motivo_salida_temprana === 'particular' && (
+                              <span title="Retiro por razones particulares" className="inline-flex cursor-default rounded-full p-1 bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
+                                <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
+                            )}
+                            {fichajePrincipal.motivo_salida_temprana === 'fin_produccion' && (
+                              <span title="Fin de producción" className="inline-flex cursor-default rounded-full p-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                <Factory className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
                             )}
                           </>
                         )}

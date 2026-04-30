@@ -69,18 +69,17 @@ export default function Sidebar() {
   if (isTiendaVirtual || isStock) return null;
 
   // Accesos por rol
-  const esOperativo = isAdmin || isDeveloper || isEmpleado;
+  const esYB = isEmpleado && sucursal === 'YB';         // solo ve Fanzolato + Sanguchitos
+  const esOperativo = !esYB && (isAdmin || isDeveloper || isEmpleado);
   const veContabilidad = isAdmin || isDeveloper || isEstudio;
   const veEmpleados = isAdmin || isDeveloper || isEstudio;
-  // Empleado ve Fanzolato solo si su sucursal es YB o ambas (no CC)
-  const veFanzolato = isAdmin || isDeveloper || isEstudio ||
-    (isEmpleado && sucursal !== 'CC');
+  const veFanzolato = isAdmin || isDeveloper || isEstudio || (isEmpleado && sucursal !== 'CC');
 
   const navGroups: NavGroup[] = [
     {
       items: [
-        { href: '/admin',               label: 'Inicio',        icon: Home,       enabled: !isEstudio },
-        { href: '/pedidos',             label: 'Sanguchitos',   icon: Sandwich,   enabled: esOperativo },
+        { href: '/admin',               label: 'Inicio',        icon: Home,       enabled: !isEstudio && !esYB },
+        { href: '/pedidos',             label: 'Sanguchitos',   icon: Sandwich,   enabled: esOperativo || esYB },
         { href: '/reventa',             label: 'Reventa',       icon: Repeat,     enabled: esOperativo },
         { href: '/fanzolato',           label: 'Fanzolato',     icon: MapPin,     enabled: veFanzolato },
         { href: '/stock',               label: 'Stock',         icon: Package,    enabled: esOperativo },

@@ -23,7 +23,7 @@ type Body = {
   lat?: number;
   lng?: number;
   accuracy?: number;
-  motivo_salida_temprana?: 'enfermedad' | 'particular';
+  motivo_salida_temprana?: 'enfermedad' | 'particular' | 'fin_produccion';
 };
 
 export async function POST(request: Request) {
@@ -39,7 +39,9 @@ export async function POST(request: Request) {
   const lng = typeof body.lng === 'number' ? body.lng : null;
   const accuracy = typeof body.accuracy === 'number' ? body.accuracy : null;
   const motivoSalida =
-    body.motivo_salida_temprana === 'enfermedad' || body.motivo_salida_temprana === 'particular'
+    body.motivo_salida_temprana === 'enfermedad' ||
+    body.motivo_salida_temprana === 'particular' ||
+    body.motivo_salida_temprana === 'fin_produccion'
       ? body.motivo_salida_temprana
       : null;
 
