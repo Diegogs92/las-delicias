@@ -115,9 +115,10 @@ type WizardState = {
   subtipo:             string;
   turno:               FanzolotoTurno | '';
   usuario:             string;
+  esPedidosYa:         boolean;
   // Venta: cart
   items:               CartItem[];
-  // Egreso: importe manual
+  // Egreso / PedidosYa: importe manual
   importe:             string;
   notas:               string;
   // Pago
@@ -134,6 +135,7 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
   subtipo:             tipo === 'ingreso' ? 'venta' : '',
   turno:               '',
   usuario:             '',
+  esPedidosYa:         false,
   items:               [],
   importe:             '',
   notas:               '',
@@ -180,7 +182,16 @@ export default function FanzolotoPage() {
   const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc'>('operaciones');
+
+  // Envíos CC
+  type EnvioCC = { id: string; fecha: string; monto_inicial: number; monto_enviado: number; notas: string | null; usuario: string; turno: string; created_at: string };
+  const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
+  const [loadingEnvios, setLoadingEnvios]     = useState(false);
+  const [envioModal, setEnvioModal]           = useState(false);
+  const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+  const [envioForm, setEnvioForm]             = useState({ monto_inicial: '', monto_enviado: '', notas: '' });
+  const [savingEnvio, setSavingEnvio]         = useState(false);
 
   // Novedades
   type Novedad = { id: string; created_at: string; fecha: string; turno: string; usuario: string; texto: string };
@@ -190,6 +201,18 @@ export default function FanzolotoPage() {
   const [loadingNovedades, setLoadingNovedades] = useState(false);
 
   const fechaHoy = new Date().toISOString().slice(0, 10);
+
+  const fetchEnviosCC = useCallback(async (desde: string, hasta: string) => {
+    setLoadingEnvios(true);
+    const { data } = await (supabase as any)
+      .from('fanzolato_envios_cc')
+      .select('*')
+      .gte('fecha', desde)
+      .lte('fecha', hasta)
+      .order('created_at', { ascending: false });
+    setEnviosCC((data as EnvioCC[]) ?? []);
+    setLoadingEnvios(false);
+  }, []);
 
   const fetchNovedades = useCallback(async () => {
     setLoadingNovedades(true);
@@ -297,6 +320,11 @@ export default function FanzolotoPage() {
     void fetchOperaciones(fechaFiltro);
   }, [canAccess, fechaFiltro, fetchOperaciones]);
 
+  useEffect(() => {
+    if (!canAccess || tabActiva !== 'envios_cc') return;
+    void fetchEnviosCC(envioDates.desde, envioDates.hasta);
+  }, [canAccess, tabActiva, envioDates, fetchEnviosCC]);
+
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
   const openWizard = (tipo: FanzolotoTipo) => {
@@ -397,16 +425,19 @@ export default function FanzolotoPage() {
 
   // Validaciones por tipo y step
   const isVenta = wiz.tipo === 'ingreso';
-  const totalSteps  = 2;
-  const stepLabels  = isVenta
-    ? ['Productos', 'Pago']
-    : ['Tipo de egreso', 'Importe'];
+  const totalSteps  = (isVenta && wiz.esPedidosYa) ? 1 : 2;
+  const stepLabels  = wiz.esPedidosYa
+    ? ['Monto']
+    : isVenta
+      ? ['Productos', 'Pago']
+      : ['Tipo de egreso', 'Importe'];
 
   const medio2Activo = segundoMedio;
   const importeMedio1Num = parseFloat(wiz.importe_medio1);
   const importeEgresoNum = parseFloat(wiz.importe);
 
   const canNext = (): boolean => {
+    if (isVenta && wiz.esPedidosYa) return parseFloat(wiz.importe) > 0;
     if (isVenta) {
       if (step === 1) return wiz.items.length > 0;
       // step 2: pago
@@ -434,10 +465,27 @@ export default function FanzolotoPage() {
   const handleGuardar = async () => {
     if (!canNext()) return;
     setSaving(true);
+    const tipoActual = wiz.tipo;
     try {
       let payload: Record<string, unknown>;
 
-      if (isVenta) {
+      if (isVenta && wiz.esPedidosYa) {
+        payload = {
+          tipo:               'ingreso',
+          subtipo:            'venta',
+          turno:              wiz.turno,
+          usuario:            wiz.usuario,
+          importe:            parseFloat(wiz.importe),
+          importe_redondeado: null,
+          medio:              'Pedidos Ya',
+          medio2:             null,
+          importe2:           null,
+          notas:              wiz.notas || null,
+          items:              null,
+          cantidad:           null,
+          produto_nombre:     null,
+        };
+      } else if (isVenta) {
         const importe2 = medio2Activo ? Math.round(totalConDescuento - importeMedio1Num) : null;
         const importe_redondeado = wiz.importe_redondeado ? parseFloat(wiz.importe_redondeado) : null;
         payload = {
@@ -453,21 +501,19 @@ export default function FanzolotoPage() {
           importe2,
           notas:                wiz.notas || null,
           cantidad:             null,
-          producto_id:          null,
           produto_nombre:       null,
         };
       } else {
         payload = {
-          tipo:     'egreso',
-          subtipo:  wiz.subtipo,
-          turno:    wiz.turno,
-          usuario:  wiz.usuario,
-          importe:  importeEgresoNum,
-          medio:    'Efectivo',
-          notas:    wiz.notas || null,
-          items:    null,
-          cantidad: null,
-          producto_id:    null,
+          tipo:           'egreso',
+          subtipo:        wiz.subtipo,
+          turno:          wiz.turno,
+          usuario:        wiz.usuario,
+          importe:        importeEgresoNum,
+          medio:          'Efectivo',
+          notas:          wiz.notas || null,
+          items:          null,
+          cantidad:       null,
           produto_nombre: null,
         };
       }
@@ -483,13 +529,31 @@ export default function FanzolotoPage() {
       }
       const nueva: FanzolotoOperacion = await res.json();
       setOperaciones((prev) => [nueva, ...prev]);
-      closeWizard();
       showToast('Operación registrada.', 'success');
+      openWizard(tipoActual); // C2: reabrir wizard del mismo tipo
     } catch (err: any) {
       showToast(err.message ?? 'Error al guardar.', 'error');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleGuardarEnvioCC = async () => {
+    const montoInicial = parseFloat(envioForm.monto_inicial);
+    const montoEnviado = parseFloat(envioForm.monto_enviado);
+    if (!(montoInicial > 0) || !(montoEnviado > 0) || !turnoSesion) return;
+    setSavingEnvio(true);
+    const { data, error } = await (supabase as any)
+      .from('fanzolato_envios_cc')
+      .insert([{ monto_inicial: montoInicial, monto_enviado: montoEnviado, notas: envioForm.notas || null, usuario: userName ?? 'Usuario', turno: turnoSesion }])
+      .select('*')
+      .single();
+    setSavingEnvio(false);
+    if (error) { showToast('No se pudo registrar el envío.', 'error'); return; }
+    setEnviosCC((prev) => [data as EnvioCC, ...prev]);
+    setEnvioModal(false);
+    setEnvioForm({ monto_inicial: '', monto_enviado: '', notas: '' });
+    showToast('Envío a CC registrado.', 'success');
   };
 
   // ── Eliminar ───────────────────────────────────────────────────────────────
@@ -586,18 +650,18 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
-        {(['operaciones', 'arqueo', 'novedades'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'novedades', 'envios_cc'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setTabActiva(tab)}
-            className={`relative -mb-0.5 px-5 py-3.5 text-base font-bold transition border-b-2 ${
+            className={`relative -mb-0.5 px-5 py-3.5 text-base font-bold transition border-b-2 whitespace-nowrap ${
               tabActiva === tab
                 ? 'border-primary text-primary'
                 : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : 'Novedades del día'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : 'Envíos a CC'}
           </button>
         ))}
       </div>
@@ -682,6 +746,150 @@ export default function FanzolotoPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* ── Contenido tab Envíos CC ─────────────────────────────────────────── */}
+      {tabActiva === 'envios_cc' && (
+        <div className="p-6 space-y-5">
+          {/* Filtro de fechas + botón registrar */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
+              <input type="date" value={envioDates.desde}
+                onChange={(e) => setEnvioDates((p) => ({ ...p, desde: e.target.value }))}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+              <input type="date" value={envioDates.hasta}
+                onChange={(e) => setEnvioDates((p) => ({ ...p, hasta: e.target.value }))}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              />
+            </div>
+            {canWrite && turnoSesion && (
+              <button
+                type="button"
+                onClick={() => setEnvioModal(true)}
+                className="ml-auto rounded-2xl bg-primary px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700"
+              >
+                + Registrar envío a CC
+              </button>
+            )}
+          </div>
+
+          {/* Resumen del período */}
+          {enviosCC.length > 0 && (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Enviado a CC</p>
+                <p className="mt-1 text-2xl font-black text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado, 0))}</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Restante inicial (acum.)</p>
+                <p className="mt-1 text-2xl font-black text-slate-700 dark:text-slate-200">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_inicial, 0))}</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Envíos registrados</p>
+                <p className="mt-1 text-2xl font-black text-slate-700 dark:text-slate-200">{enviosCC.length}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Lista */}
+          {loadingEnvios ? (
+            <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+          ) : enviosCC.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+              <p className="text-sm">Sin envíos registrados en este período</p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                    {['Fecha', 'Turno', 'Usuario', 'Restante inicial', 'Enviado a CC', 'Notas'].map((h) => (
+                      <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-400">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {enviosCC.map((e) => (
+                    <tr key={e.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                        {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(e.fecha + 'T12:00:00'))}
+                        {' '}
+                        <span className="text-xs text-slate-400">{new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(e.created_at))}</span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.turno}</td>
+                      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.usuario}</td>
+                      <td className="px-4 py-3 font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">{formatMoneda(e.monto_inicial)}</td>
+                      <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado)}</td>
+                      <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{e.notas ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Modal registrar envío CC ─────────────────────────────────────────── */}
+      {envioModal && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setEnvioModal(false)}>
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-5 flex items-center justify-between">
+                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">Envío a Casa Central</h3>
+                <button type="button" onClick={() => setEnvioModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Restante inicial en caja</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">$</span>
+                    <input type="number" min="0" step="1" placeholder="0" autoFocus
+                      value={envioForm.monto_inicial}
+                      onChange={(e) => setEnvioForm((p) => ({ ...p, monto_inicial: e.target.value }))}
+                      className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white pl-10 pr-4 text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">Cuánto había en caja antes del envío</p>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto enviado a CC</label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">$</span>
+                    <input type="number" min="0" step="1" placeholder="0"
+                      value={envioForm.monto_enviado}
+                      onChange={(e) => setEnvioForm((p) => ({ ...p, monto_enviado: e.target.value }))}
+                      className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white pl-10 pr-4 text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Notas (opcional)</label>
+                  <input type="text" placeholder="Observaciones..."
+                    value={envioForm.notas}
+                    onChange={(e) => setEnvioForm((p) => ({ ...p, notas: e.target.value }))}
+                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGuardarEnvioCC}
+                  disabled={savingEnvio || !(parseFloat(envioForm.monto_inicial) > 0) || !(parseFloat(envioForm.monto_enviado) > 0)}
+                  className="h-12 w-full rounded-2xl bg-primary text-base font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingEnvio ? 'Guardando...' : 'Registrar envío'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
       )}
 
       {/* ── Contenido tab Operaciones ────────────────────────────────────────── */}
@@ -949,9 +1157,53 @@ export default function FanzolotoPage() {
               {/* Body */}
               <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-4">
 
+                {/* ══ VENTA PedidosYa: Paso 1 — Solo monto ════════════════ */}
+                {isVenta && wiz.esPedidosYa && step === 1 && (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center gap-3 rounded-2xl border-2 border-orange-300 bg-orange-50 px-4 py-3 dark:border-orange-700/50 dark:bg-orange-900/20">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-lg font-black text-white">PY</span>
+                      <div>
+                        <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400">Solo se registra el monto total</p>
+                      </div>
+                      <button type="button" onClick={() => setWiz((p) => ({ ...p, esPedidosYa: false, importe: '' }))}
+                        className="ml-auto text-xs font-bold text-orange-500 hover:text-orange-700 underline">
+                        Cancelar
+                      </button>
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto de la venta</label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-400">$</span>
+                        <input type="number" min="0" step="1" placeholder="0" autoFocus
+                          value={wiz.importe}
+                          onChange={(e) => setWiz((p) => ({ ...p, importe: e.target.value }))}
+                          className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white pl-12 pr-4 text-center text-3xl font-black text-slate-800 focus:border-orange-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                    <input type="text" value={wiz.notas}
+                      onChange={(e) => setWiz((p) => ({ ...p, notas: e.target.value }))}
+                      placeholder="Notas (opcional)..."
+                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-700 focus:border-orange-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                )}
+
                 {/* ══ VENTA: Paso 1 — Carrito ══════════════════════════════ */}
-                {isVenta && step === 1 && (
+                {isVenta && !wiz.esPedidosYa && step === 1 && (
                   <div className="flex flex-col gap-3">
+                    {/* Botón PedidosYa */}
+                    <button type="button"
+                      onClick={() => setWiz((p) => ({ ...p, esPedidosYa: true, items: [], importe: '' }))}
+                      className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 px-4 py-3 text-left transition hover:border-orange-400 hover:bg-orange-100 dark:border-orange-700/50 dark:bg-orange-900/10 dark:hover:bg-orange-900/20"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-sm font-black text-white">PY</span>
+                      <div>
+                        <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
+                        <p className="text-xs text-orange-500 dark:text-orange-400">Solo monto, sin productos ni medio de pago</p>
+                      </div>
+                    </button>
 
                     {/* Buscador */}
                     <div className="relative">
