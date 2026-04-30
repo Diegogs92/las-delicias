@@ -1,0 +1,127 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
+import { solicitarCAE } from '@/lib/arca/wsfe';
+import { buildQrUrl } from '@/lib/arca/qr';
+import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
+
+export const dynamic = 'force-dynamic';
+
+const AMBIENTE  = (process.env.ARCA_AMBIENTE ?? 'homo') as ArcaAmbiente;
+const PTO_VTA   = 5;
+const TIPO_CBTE = CBTE_TIPO.FACTURA_B;
+const CUIT      = Number(process.env.ARCA_CUIT ?? '30715713639');
+
+// POST /api/fanzolato/facturas — emite una factura para una operación
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  if (!body?.operacion_id || body?.importe_total == null || !body?.medio_pago) {
+    return NextResponse.json({ error: 'Faltan campos requeridos.' }, { status: 400 });
+  }
+
+  const db          = getSupabaseAdmin();
+  const total       = Number(body.operacion_id ? body.importe_total : 0);
+  const importeTotal = Number(body.importe_total);
+
+  // Descomponer precio final en neto + IVA 21%
+  const importeNeto = parseFloat((importeTotal / 1.21).toFixed(2));
+  const importeIva  = parseFloat((importeTotal - importeNeto).toFixed(2));
+  const fechaCbte   = new Date().toISOString().slice(0, 10); // YYYY-MM-DD Argentina (UTC-3 aprox.)
+
+  // Crear registro en estado 'pendiente'
+  const { data: factura, error: insertErr } = await (db as any)
+    .from('fanzolato_facturas')
+    .insert({
+      operacion_id:  body.operacion_id,
+      ambiente:      AMBIENTE,
+      pto_vta:       PTO_VTA,
+      tipo_cbte:     TIPO_CBTE,
+      fecha_cbte:    fechaCbte,
+      importe_neto:  importeNeto,
+      importe_iva:   importeIva,
+      importe_total: importeTotal,
+      medio_pago:    body.medio_pago,
+      estado:        'pendiente',
+    })
+    .select()
+    .single();
+
+  if (insertErr) {
+    return NextResponse.json({ error: insertErr.message }, { status: 500 });
+  }
+
+  try {
+    const resultado = await solicitarCAE({
+      ambiente:      AMBIENTE,
+      ptoVta:        PTO_VTA,
+      tipoCbte:      TIPO_CBTE,
+      fecha:         fechaCbte,
+      importeTotal,
+      importeNeto,
+      importeIva,
+    });
+
+    const qrUrl = buildQrUrl({
+      ver:        1,
+      fecha:      fechaCbte,
+      cuit:       CUIT,
+      ptoVta:     PTO_VTA,
+      tipoCmp:    TIPO_CBTE,
+      nroCmp:     resultado.nroCbte,
+      importe:    importeTotal,
+      moneda:     'PES',
+      ctz:        1,
+      tipoDocRec: 99,
+      nroDocRec:  0,
+      tipoCodAut: 'E',
+      codAut:     Number(resultado.cae),
+    });
+
+    // Formatear vencimiento CAE: YYYYMMDD → YYYY-MM-DD
+    const v = resultado.caeVto;
+    const caeVtoDate = `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
+
+    const { data: updated } = await (db as any)
+      .from('fanzolato_facturas')
+      .update({
+        nro_cbte:  resultado.nroCbte,
+        cae:       resultado.cae,
+        cae_vto:   caeVtoDate,
+        qr_data:   { url: qrUrl },
+        estado:    'emitida',
+      })
+      .eq('id', factura.id)
+      .select()
+      .single();
+
+    return NextResponse.json(updated, { status: 201 });
+
+  } catch (err: any) {
+    await (db as any)
+      .from('fanzolato_facturas')
+      .update({ estado: 'error', error_msg: String(err.message) })
+      .eq('id', factura.id);
+
+    console.error('[ARCA] Error al emitir factura:', err.message);
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+// GET /api/fanzolato/facturas?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
+export async function GET(request: Request) {
+  const db = getSupabaseAdmin();
+  const { searchParams } = new URL(request.url);
+  const desde = searchParams.get('desde');
+  const hasta = searchParams.get('hasta');
+
+  let query = (db as any)
+    .from('fanzolato_facturas')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (desde) query = query.gte('fecha_cbte', desde);
+  if (hasta) query = query.lte('fecha_cbte', hasta);
+
+  const { data, error } = await query;
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
