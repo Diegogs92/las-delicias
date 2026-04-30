@@ -184,14 +184,11 @@ export default function FanzolotoPage() {
   // Tab activa
   const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc'>('operaciones');
 
-  // Envíos CC
-  type EnvioCC = { id: string; fecha: string; monto_inicial: number; monto_enviado: number; notas: string | null; usuario: string; turno: string; created_at: string };
+  // Envíos CC (leídos desde fanzolato_arqueos donde monto_enviado_cc IS NOT NULL)
+  type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
   const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
   const [loadingEnvios, setLoadingEnvios]     = useState(false);
-  const [envioModal, setEnvioModal]           = useState(false);
   const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
-  const [envioForm, setEnvioForm]             = useState({ monto_inicial: '', monto_enviado: '', notas: '' });
-  const [savingEnvio, setSavingEnvio]         = useState(false);
 
   // Novedades
   type Novedad = { id: string; created_at: string; fecha: string; turno: string; usuario: string; texto: string };
@@ -205,10 +202,12 @@ export default function FanzolotoPage() {
   const fetchEnviosCC = useCallback(async (desde: string, hasta: string) => {
     setLoadingEnvios(true);
     const { data } = await (supabase as any)
-      .from('fanzolato_envios_cc')
-      .select('*')
+      .from('fanzolato_arqueos')
+      .select('id, fecha, turno, monto_enviado_cc, created_at')
+      .not('monto_enviado_cc', 'is', null)
       .gte('fecha', desde)
       .lte('fecha', hasta)
+      .order('fecha', { ascending: false })
       .order('created_at', { ascending: false });
     setEnviosCC((data as EnvioCC[]) ?? []);
     setLoadingEnvios(false);
@@ -538,24 +537,6 @@ export default function FanzolotoPage() {
     }
   };
 
-  const handleGuardarEnvioCC = async () => {
-    const montoInicial = parseFloat(envioForm.monto_inicial);
-    const montoEnviado = parseFloat(envioForm.monto_enviado);
-    if (!(montoInicial > 0) || !(montoEnviado > 0) || !turnoSesion) return;
-    setSavingEnvio(true);
-    const { data, error } = await (supabase as any)
-      .from('fanzolato_envios_cc')
-      .insert([{ monto_inicial: montoInicial, monto_enviado: montoEnviado, notas: envioForm.notas || null, usuario: userName ?? 'Usuario', turno: turnoSesion }])
-      .select('*')
-      .single();
-    setSavingEnvio(false);
-    if (error) { showToast('No se pudo registrar el envío.', 'error'); return; }
-    setEnviosCC((prev) => [data as EnvioCC, ...prev]);
-    setEnvioModal(false);
-    setEnvioForm({ monto_inicial: '', monto_enviado: '', notas: '' });
-    showToast('Envío a CC registrado.', 'success');
-  };
-
   // ── Eliminar ───────────────────────────────────────────────────────────────
 
   const handleConfirmarEliminar = async () => {
@@ -751,7 +732,7 @@ export default function FanzolotoPage() {
       {/* ── Contenido tab Envíos CC ─────────────────────────────────────────── */}
       {tabActiva === 'envios_cc' && (
         <div className="p-6 space-y-5">
-          {/* Filtro de fechas + botón registrar */}
+          {/* Filtro de fechas */}
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
@@ -767,27 +748,14 @@ export default function FanzolotoPage() {
                 className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
             </div>
-            {canWrite && turnoSesion && (
-              <button
-                type="button"
-                onClick={() => setEnvioModal(true)}
-                className="ml-auto rounded-2xl bg-primary px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700"
-              >
-                + Registrar envío a CC
-              </button>
-            )}
           </div>
 
           {/* Resumen del período */}
           {enviosCC.length > 0 && (
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Enviado a CC</p>
-                <p className="mt-1 text-2xl font-black text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado, 0))}</p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Restante inicial (acum.)</p>
-                <p className="mt-1 text-2xl font-black text-slate-700 dark:text-slate-200">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_inicial, 0))}</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Total enviado a CC</p>
+                <p className="mt-1 text-2xl font-black text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado_cc, 0))}</p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
                 <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Envíos registrados</p>
@@ -801,14 +769,14 @@ export default function FanzolotoPage() {
             <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
           ) : enviosCC.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
-              <p className="text-sm">Sin envíos registrados en este período</p>
+              <p className="text-sm">Sin envíos a CC registrados en este período</p>
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
-                    {['Fecha', 'Turno', 'Usuario', 'Restante inicial', 'Enviado a CC', 'Notas'].map((h) => (
+                    {['Fecha', 'Turno', 'Enviado a CC'].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-400">{h}</th>
                     ))}
                   </tr>
@@ -818,14 +786,9 @@ export default function FanzolotoPage() {
                     <tr key={e.id}>
                       <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
                         {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(e.fecha + 'T12:00:00'))}
-                        {' '}
-                        <span className="text-xs text-slate-400">{new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(e.created_at))}</span>
                       </td>
                       <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.turno}</td>
-                      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.usuario}</td>
-                      <td className="px-4 py-3 font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">{formatMoneda(e.monto_inicial)}</td>
-                      <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado)}</td>
-                      <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{e.notas ?? '—'}</td>
+                      <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado_cc)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -833,63 +796,6 @@ export default function FanzolotoPage() {
             </div>
           )}
         </div>
-      )}
-
-      {/* ── Modal registrar envío CC ─────────────────────────────────────────── */}
-      {envioModal && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setEnvioModal(false)}>
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-5 flex items-center justify-between">
-                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">Envío a Casa Central</h3>
-                <button type="button" onClick={() => setEnvioModal(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Restante inicial en caja</label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">$</span>
-                    <input type="number" min="0" step="1" placeholder="0" autoFocus
-                      value={envioForm.monto_inicial}
-                      onChange={(e) => setEnvioForm((p) => ({ ...p, monto_inicial: e.target.value }))}
-                      className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white pl-10 pr-4 text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-slate-400">Cuánto había en caja antes del envío</p>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto enviado a CC</label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-400">$</span>
-                    <input type="number" min="0" step="1" placeholder="0"
-                      value={envioForm.monto_enviado}
-                      onChange={(e) => setEnvioForm((p) => ({ ...p, monto_enviado: e.target.value }))}
-                      className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white pl-10 pr-4 text-2xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Notas (opcional)</label>
-                  <input type="text" placeholder="Observaciones..."
-                    value={envioForm.notas}
-                    onChange={(e) => setEnvioForm((p) => ({ ...p, notas: e.target.value }))}
-                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-4 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleGuardarEnvioCC}
-                  disabled={savingEnvio || !(parseFloat(envioForm.monto_inicial) > 0) || !(parseFloat(envioForm.monto_enviado) > 0)}
-                  className="h-12 w-full rounded-2xl bg-primary text-base font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {savingEnvio ? 'Guardando...' : 'Registrar envío'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
       )}
 
       {/* ── Contenido tab Operaciones ────────────────────────────────────────── */}
