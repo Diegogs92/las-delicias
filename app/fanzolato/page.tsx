@@ -1133,10 +1133,10 @@ export default function FanzolotoPage() {
                         )}
                       </div>
 
-                      {/* Grilla de productos */}
-                      <div className="grid grid-cols-2 gap-2">
+                      {/* Lista de productos */}
+                      <div className="flex flex-col gap-2">
                         {searchItems.length === 0 ? (
-                          <p className="col-span-2 py-6 text-center text-sm text-slate-400">Sin resultados.</p>
+                          <p className="py-6 text-center text-sm text-slate-400">Sin resultados.</p>
                         ) : searchItems.map((item, i) => {
                           const esPromo = item.tipo_item === 'promo';
                           const enCarrito = wiz.items.find((it) => it.id === item.id && it.nombre === item.nombre);
