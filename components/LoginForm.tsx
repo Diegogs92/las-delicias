@@ -24,19 +24,21 @@ export default function LoginForm() {
     if (isSubmitting) return;
 
     setIsSubmitting(true);
-    const rol = await login(username, password);
+    const result = await login(username, password);
     setIsSubmitting(false);
 
-    if (!rol) {
+    if (!result) {
       setError('Usuario o contraseña incorrectos');
       setIsShaking(true);
       setPassword('');
       setTimeout(() => setIsShaking(false), 500);
       setTimeout(() => setError(''), 3000);
     } else {
+      const { role, sucursal } = result;
       router.replace(
-        rol === 'tienda_virtual' ? '/tienda-virtual-config' :
-        rol === 'stock'          ? '/stock' :
+        role === 'tienda_virtual' ? '/tienda-virtual-config' :
+        role === 'stock'          ? '/stock' :
+        sucursal === 'YB'         ? '/fanzolato' :
         '/admin'
       );
     }

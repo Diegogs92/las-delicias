@@ -53,7 +53,7 @@ interface AuthContextType {
   employeeId: string | null;
   onlineUsers: OnlineUserPresence[];
   onlineCount: number;
-  login: (username: string, password: string) => Promise<UserRole | null>;
+  login: (username: string, password: string) => Promise<{ role: UserRole; sucursal?: Sucursal } | null>;
   logout: () => void;
 }
 
@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (username: string, password: string): Promise<UserRole | null> => {
+    async (username: string, password: string): Promise<{ role: UserRole; sucursal?: Sucursal } | null> => {
       const trimmedUsername = username.trim().toLowerCase();
       const trimmedPassword = password.trim();
 
@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const adminSession: AuthSession = { role: 'admin', name: 'Administrador', username: ADMIN_USERNAME };
         setSession(adminSession);
         persistSession(adminSession);
-        return 'admin';
+        return { role: 'admin' };
       }
 
       try {
@@ -137,16 +137,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? 'developer'
           : migrateRole(empleado.rol as string ?? '');
 
+        const sucursal = (empleado.sucursal as Sucursal) ?? null;
         const employeeSession: AuthSession = {
           role: derivedRole,
           name: empleado.nombre,
           username: empleado.usuario,
           employeeId: empleado.id,
-          sucursal: (empleado.sucursal as Sucursal) ?? null,
+          sucursal,
         };
         setSession(employeeSession);
         persistSession(employeeSession);
-        return derivedRole;
+        return { role: derivedRole, sucursal };
       } catch (error) {
         console.error('Error verificando credenciales', error);
         return null;

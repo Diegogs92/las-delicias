@@ -43,6 +43,16 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     }
 
     if (isEmpleado) {
+      // Empleados YB solo acceden a Fanzolato y Sanguchitos
+      if (sucursal === 'YB') {
+        const YB_ALLOWED = ['/fanzolato', '/pedidos'];
+        const allowed = YB_ALLOWED.some(
+          (route) => pathname === route || pathname.startsWith(`${route}/`)
+        );
+        if (!allowed) router.replace('/fanzolato');
+        return;
+      }
+
       const EMPLEADO_BLOCKED = [
         '/asistencias',
         '/contabilidad',
@@ -64,7 +74,7 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
       }
       return;
     }
-  }, [isTiendaVirtual, isEstudio, isEmpleado, isLoading, pathname, router]);
+  }, [isTiendaVirtual, isEstudio, isEmpleado, isLoading, pathname, router, sucursal]);
 
   return <>{children}</>;
 }
