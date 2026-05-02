@@ -362,7 +362,9 @@ export default function FanzolotoPage() {
 
   const totalVenta = wiz.items.reduce((s, i) => s + i.subtotal, 0);
   const hayTorta   = wiz.items.some((i) => normalizeStr(i.nombre).includes('torta o imperial'));
-  const totalConDescuento = wiz.descuentoCumple && hayTorta
+  const totalConDescuento = wiz.esPedidosYa
+    ? parseFloat(wiz.importe || '0')
+    : wiz.descuentoCumple && hayTorta
     ? wiz.items.reduce((s, i) => {
         const esTorta = normalizeStr(i.nombre).includes('torta o imperial');
         return s + (esTorta ? Math.round(i.subtotal * 0.7) : i.subtotal);
@@ -425,9 +427,9 @@ export default function FanzolotoPage() {
 
   // Validaciones por tipo y step
   const isVenta = wiz.tipo === 'ingreso';
-  const totalSteps  = (isVenta && wiz.esPedidosYa) ? 1 : 2;
+  const totalSteps  = 2;
   const stepLabels  = wiz.esPedidosYa
-    ? ['Monto']
+    ? ['Monto', 'Pago']
     : isVenta
       ? ['Productos', 'Pago']
       : ['Tipo de egreso', 'Importe'];
@@ -437,9 +439,11 @@ export default function FanzolotoPage() {
   const importeEgresoNum = parseFloat(wiz.importe);
 
   const canNext = (): boolean => {
-    if (isVenta && wiz.esPedidosYa) return parseFloat(wiz.importe) > 0;
     if (isVenta) {
-      if (step === 1) return wiz.items.length > 0;
+      if (step === 1) {
+        if (wiz.esPedidosYa) return parseFloat(wiz.importe) > 0;
+        return wiz.items.length > 0;
+      }
       // step 2: pago
       if (!wiz.medio) return false;
       if (!medio2Activo) return true;
@@ -470,16 +474,18 @@ export default function FanzolotoPage() {
       let payload: Record<string, unknown>;
 
       if (isVenta && wiz.esPedidosYa) {
+        const importe2 = medio2Activo ? Math.round(totalConDescuento - importeMedio1Num) : null;
+        const importe_redondeado = wiz.importe_redondeado ? parseFloat(wiz.importe_redondeado) : null;
         payload = {
           tipo:               'ingreso',
           subtipo:            'venta',
           turno:              wiz.turno,
           usuario:            wiz.usuario,
-          importe:            parseFloat(wiz.importe),
-          importe_redondeado: null,
-          medio:              'Pedidos Ya',
-          medio2:             null,
-          importe2:           null,
+          importe:            totalConDescuento,
+          importe_redondeado,
+          medio:              wiz.medio,
+          medio2:             wiz.medio2 || null,
+          importe2,
           notas:              wiz.notas || null,
           items:              null,
           cantidad:           null,
@@ -1071,7 +1077,7 @@ export default function FanzolotoPage() {
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-lg font-black text-white">PY</span>
                       <div>
                         <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
-                        <p className="text-xs text-orange-600 dark:text-orange-400">Solo se registra el monto total</p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400">Solo monto, sin detalle de productos</p>
                       </div>
                       <button type="button" onClick={() => setWiz((p) => ({ ...p, esPedidosYa: false, importe: '' }))}
                         className="ml-auto text-xs font-bold text-orange-500 hover:text-orange-700 underline">
@@ -1114,7 +1120,7 @@ export default function FanzolotoPage() {
                           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-sm font-black text-white">PY</span>
                           <div>
                             <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
-                            <p className="text-xs text-orange-500 dark:text-orange-400">Solo monto, sin productos ni medio de pago</p>
+                            <p className="text-xs text-orange-500 dark:text-orange-400">Solo monto, sin detalle de productos</p>
                           </div>
                         </button>
 
