@@ -280,7 +280,7 @@ export default function FanzolotoPage() {
   const fetchProductos = useCallback(async () => {
     const [prodRes, promoRes] = await Promise.all([
       (supabase as any)
-        .from('reventa_productos_salon')
+        .from('fanzolato_productos')
         .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq, categoria')
         .eq('activo', true)
         .order('nombre'),
