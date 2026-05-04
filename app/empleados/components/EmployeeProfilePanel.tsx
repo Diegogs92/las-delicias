@@ -1309,7 +1309,6 @@ export default function EmployeeProfilePanel({
                                         step="1"
                                         inputMode="numeric"
                                         pattern="[0-9]*"
-                                        disabled={!selectedPeriodIsOpenPeriod}
                                         value={descontadoInput}
                                         onChange={(e) => {
                                             const raw = e.target.value;
@@ -1343,7 +1342,6 @@ export default function EmployeeProfilePanel({
                                     <button
                                         type="button"
                                         onClick={() => setShowLiquidarVacacionesModal(true)}
-                                        disabled={!selectedPeriodIsOpenPeriod}
                                         className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
                                     >
                                         Liquidar vacaciones
@@ -1363,7 +1361,6 @@ export default function EmployeeProfilePanel({
                                         key={card.key}
                                         type="button"
                                         onClick={card.onAdd}
-                                        disabled={!selectedPeriodIsOpenPeriod}
                                         aria-label={card.ariaLabel}
                                         className="group rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
                                     >
