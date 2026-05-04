@@ -655,14 +655,6 @@ export default function EmployeeProfilePanel({
 
     const handleOpenLiquidarConfirm = () => {
         if (planillaSaving) return;
-        if (!selectedPeriodIsOpenPeriod) {
-            setDescuentoFeedback({
-                type: 'error',
-                title: 'Periodo solo lectura',
-                message: 'Para registrar una liquidacion, vuelve al periodo en curso.',
-            });
-            return;
-        }
         if (descontadoValue <= 0) {
             setDescuentoFeedback({
                 type: 'error',
@@ -1337,7 +1329,7 @@ export default function EmployeeProfilePanel({
                                 <button
                                         type="button"
                                         onClick={handleOpenLiquidarConfirm}
-                                    disabled={planillaSaving || pendienteDescontar <= 0 || !selectedPeriodIsOpenPeriod}
+                                    disabled={planillaSaving || pendienteDescontar <= 0}
                                     className="rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {planillaSaving ? 'Liquidando...' : 'Registrar'}
@@ -1358,11 +1350,6 @@ export default function EmployeeProfilePanel({
                                     </button>
                                 )}
                             </div>
-                            {!selectedPeriodIsOpenPeriod && (
-                                <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                                    Periodo historico en solo lectura.
-                                </p>
-                            )}
                         </article>
 
                         <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
