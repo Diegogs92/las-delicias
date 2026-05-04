@@ -51,6 +51,25 @@ export async function getPeriodoLiquidacionRangeConfigured(baseDate: Date = new 
   return getPeriodoLiquidacionRange(baseDate);
 }
 
+export async function getPeriodoByRange(fecha_inicio: string, fecha_fin: string): Promise<Periodo> {
+  const { data, error } = await (supabase as any)
+    .from('empleados_periodos')
+    .select('id, fecha_inicio, fecha_fin')
+    .eq('fecha_inicio', fecha_inicio)
+    .eq('fecha_fin', fecha_fin)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (data?.id) return data as Periodo;
+  const { data: created, error: createError } = await (supabase as any)
+    .from('empleados_periodos')
+    .insert([{ fecha_inicio, fecha_fin, abierto: false }])
+    .select('id, fecha_inicio, fecha_fin')
+    .single();
+  if (createError) throw createError;
+  return created as Periodo;
+}
+
 export async function getOrCreateOpenPeriodo(): Promise<Periodo> {
   const range = getPeriodoLiquidacionRange();
 

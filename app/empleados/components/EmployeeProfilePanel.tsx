@@ -3,7 +3,7 @@ import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun,
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
-import { getOrCreateOpenPeriodo, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
+import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -560,7 +560,9 @@ export default function EmployeeProfilePanel({
             }
             setPlanillaSaving(true);
 
-            const periodData = await getOrCreateOpenPeriodo();
+            const periodData = selectedPeriodIsOpenPeriod
+                ? await getOrCreateOpenPeriodo()
+                : await getPeriodoByRange(dateFrom, dateTo);
 
             const { data: descuentosRegistrados, error: descuentosRegistradosError } = await (supabase as any)
                 .from('empleados_vales')
@@ -614,7 +616,7 @@ export default function EmployeeProfilePanel({
                 .insert([{
                     empleado_id: empleado.id,
                     periodo_id: periodData.id,
-                    fecha: new Date().toISOString().split('T')[0],
+                    fecha: selectedPeriodIsOpenPeriod ? new Date().toISOString().split('T')[0] : dateTo,
                     monto: montoDescuento,
                     tipo: 'Descuento',
                     descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
@@ -900,7 +902,9 @@ export default function EmployeeProfilePanel({
 
         setLiquidarVacacionesSaving(true);
         try {
-            const periodData = await getOrCreateOpenPeriodo();
+            const periodData = selectedPeriodIsOpenPeriod
+                ? await getOrCreateOpenPeriodo()
+                : await getPeriodoByRange(dateFrom, dateTo);
 
             const detalle = `Liquidacion vacaciones (${formatDateDisplay(vacacionSeleccionada.desde)} - ${formatDateDisplay(vacacionSeleccionada.hasta)}) [desde=${vacacionSeleccionada.desde}] [hasta=${vacacionSeleccionada.hasta}]`;
             const descripcion = liquidarVacacionesObs.trim()
@@ -937,7 +941,7 @@ export default function EmployeeProfilePanel({
                     .insert([{
                         empleado_id: empleado.id,
                         periodo_id: periodData.id,
-                        fecha: new Date().toISOString().split('T')[0],
+                        fecha: selectedPeriodIsOpenPeriod ? new Date().toISOString().split('T')[0] : dateTo,
                         monto,
                         tipo: 'vacaciones',
                         descripcion,
@@ -1473,6 +1477,8 @@ export default function EmployeeProfilePanel({
                 onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'consumo' ? editingItem : null}
+                defaultFecha={selectedPeriodIsOpenPeriod ? undefined : dateTo}
+                periodoFecha={{ inicio: dateFrom, fin: dateTo }}
             />
             <AdvanceModal
                 isOpen={showAdvance}
@@ -1480,6 +1486,8 @@ export default function EmployeeProfilePanel({
                 onSuccess={handleDataSuccess}
                 empleadoId={empleado.id}
                 initialData={editingItem?.type === 'adelanto' || editingItem?.type === 'descuento' ? editingItem : null}
+                defaultFecha={selectedPeriodIsOpenPeriod ? undefined : dateTo}
+                periodoFecha={{ inicio: dateFrom, fin: dateTo }}
             />
             <AbsenceModal
                 isOpen={showAbsence}

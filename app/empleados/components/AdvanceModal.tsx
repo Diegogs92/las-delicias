@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
-import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
+import { getOrCreateOpenPeriodo, getPeriodoByRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 
 interface AdvanceModalProps {
@@ -11,9 +11,11 @@ interface AdvanceModalProps {
     onSuccess: () => void;
     empleadoId: string;
     initialData?: { id: string; monto: number; mes?: number; anio?: number; fecha?: string } | null;
+    defaultFecha?: string;
+    periodoFecha?: { inicio: string; fin: string };
 }
 
-export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: AdvanceModalProps) {
+export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, initialData, defaultFecha, periodoFecha }: AdvanceModalProps) {
     const { showToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [monto, setMonto] = useState('');
@@ -26,9 +28,9 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
             setFecha(initialData.fecha || today);
         } else if (isOpen) {
             setMonto('');
-            setFecha(today);
+            setFecha(defaultFecha || today);
         }
-    }, [isOpen, initialData]);
+    }, [isOpen, initialData, defaultFecha]);
 
     if (!isOpen) return null;
 
@@ -47,7 +49,9 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                     .eq('id', initialData.id);
                 error = updateError;
             } else {
-                const periodData = await getOrCreateOpenPeriodo();
+                const periodData = periodoFecha
+                    ? await getPeriodoByRange(periodoFecha.inicio, periodoFecha.fin)
+                    : await getOrCreateOpenPeriodo();
                 const parsedDate = new Date(`${fecha}T00:00:00`);
                 const mes = parsedDate.getMonth() + 1;
                 const anio = parsedDate.getFullYear();

@@ -2,7 +2,7 @@
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
-import { getOrCreateOpenPeriodo } from '@/lib/empleadosPeriodos';
+import { getOrCreateOpenPeriodo, getPeriodoByRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import { useProductosEmpleados, type EmpleadoProducto } from '@/app/empleados/hooks/useProductosEmpleados';
@@ -13,6 +13,8 @@ interface ConsumptionModalProps {
     onSuccess: () => void;
     empleadoId: string;
     initialData?: { id: string; descripcion: string; monto: number; fecha?: string } | null;
+    defaultFecha?: string;
+    periodoFecha?: { inicio: string; fin: string };
 }
 
 type Unidad = 'un' | 'paq' | 'gr' | 'kg';
@@ -37,7 +39,7 @@ function getUnidadesPermitidas(producto?: EmpleadoProducto): Unidad[] {
     return unidades.length ? unidades : ['un'];
 }
 
-export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId, initialData }: ConsumptionModalProps) {
+export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoId, initialData, defaultFecha, periodoFecha }: ConsumptionModalProps) {
     const { showToast } = useToast();
     const { productosActivos, getProducto } = useProductosEmpleados();
     const [loading, setLoading] = useState(false);
@@ -64,9 +66,9 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
             setProductoId('');
             setCantidad('1');
             setUnidad('un');
-            setFecha(today);
+            setFecha(defaultFecha || today);
         }
-    }, [isOpen, initialData]);
+    }, [isOpen, initialData, defaultFecha]);
 
     const producto = useMemo(() => productoId ? getProducto(productoId) : undefined, [productoId, getProducto]);
     const unidadesPermitidas = useMemo(() => getUnidadesPermitidas(producto), [producto]);
@@ -116,7 +118,9 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                 }).eq('id', initialData.id);
                 error = updateError;
             } else {
-                const periodData = await getOrCreateOpenPeriodo();
+                const periodData = periodoFecha
+                    ? await getPeriodoByRange(periodoFecha.inicio, periodoFecha.fin)
+                    : await getOrCreateOpenPeriodo();
 
                 const { error: insertError } = await (supabase as any).from('empleados_consumos').insert([
                     {
