@@ -56,7 +56,7 @@ export default function LoginForm() {
       </button>
       <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-primary-dark/80 dark:text-dark-text/80 space-y-1">
         <p>
-          Desarrollado con <span role="img" aria-label="corazon">&hearts;</span> por DGS Solutions.
+          Desarrollado por DGS Solutions.
         </p>
         <p className="text-[10px] sm:text-xs text-primary-dark/60 dark:text-dark-text/60 mt-1">
           Todos los derechos reservados (c) {new Date().getFullYear()}
