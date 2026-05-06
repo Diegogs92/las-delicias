@@ -262,8 +262,12 @@ export default function FanzolotoPage() {
 
   useEffect(() => {
     const saved = sessionStorage.getItem('fanzolato_turno') as FanzolotoTurno | null;
-    if (saved && (TURNOS as string[]).includes(saved)) setTurnoSesion(saved);
-  }, []);
+    if (saved && (TURNOS as string[]).includes(saved)) {
+      setTurnoSesion(saved);
+    } else if (isAdmin || isDeveloper) {
+      setTurnoSesion('Mañana');
+    }
+  }, [isAdmin, isDeveloper]);
 
   const seleccionarTurno = (turno: FanzolotoTurno) => {
     sessionStorage.setItem('fanzolato_turno', turno);
