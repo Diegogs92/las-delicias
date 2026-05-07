@@ -178,6 +178,11 @@ export default function FanzolotoPage() {
   const [deletingId, setDeletingId]     = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FanzolotoOperacion | null>(null);
 
+  // Cierre Z → Contabilidad
+  const [cierreModal, setCierreModal] = useState<{ open: boolean; monto: string; saving: boolean }>({
+    open: false, monto: '', saving: false,
+  });
+
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
   const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
@@ -565,6 +570,39 @@ export default function FanzolotoPage() {
     }
   };
 
+  // ── Cierre Z → Contabilidad ───────────────────────────────────────────────
+
+  const handleRegistrarCierre = async () => {
+    const monto = parseFloat(cierreModal.monto.replace(',', '.'));
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresá un monto válido.', 'error');
+      return;
+    }
+    setCierreModal((prev) => ({ ...prev, saving: true }));
+    try {
+      const hoy = new Date();
+      const fecha = hoy.toISOString().slice(0, 10);
+      const anio = hoy.getFullYear();
+      const mes = hoy.getMonth() + 1;
+      const { error } = await (supabase as any).from('gastos').insert({
+        fecha,
+        anio,
+        mes,
+        concepto: 'Cierre Z Yerba Buena',
+        detalle: 'Ingreso',
+        forma_pago: '-',
+        monto: Number(monto.toFixed(2)),
+        observaciones: 'Registrado desde Fanzolato — Cierre Z',
+      });
+      if (error) throw error;
+      showToast('Cierre Z registrado en Contabilidad.', 'success');
+      setCierreModal({ open: false, monto: '', saving: false });
+    } catch {
+      showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
+      setCierreModal((prev) => ({ ...prev, saving: false }));
+    }
+  };
+
   // ── Totales ────────────────────────────────────────────────────────────────
 
   const totales = useMemo(() => {
@@ -814,6 +852,7 @@ export default function FanzolotoPage() {
 
       {/* ── Acciones principales ─────────────────────────────────────────────── */}
       {canWrite && (
+        <>
         <div className="grid grid-cols-2 gap-4 p-6">
           <button
             type="button"
@@ -832,6 +871,17 @@ export default function FanzolotoPage() {
             <span className="text-lg">Egreso</span>
           </button>
         </div>
+        <div className="px-6 pb-2">
+          <button
+            type="button"
+            onClick={() => setCierreModal({ open: true, tipo: 'z', monto: '', saving: false })}
+            className="w-full flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-200 bg-violet-50 py-4 font-bold text-violet-700 transition hover:border-violet-400 hover:bg-violet-100 active:scale-[0.98] dark:border-violet-700/50 dark:bg-violet-900/20 dark:text-violet-400 dark:hover:bg-violet-900/30"
+          >
+            <span className="text-base">Cierre Z</span>
+            <span className="text-xs font-normal opacity-70">→ Contabilidad</span>
+          </button>
+        </div>
+        </>
       )}
 
       {/* ── Resumen ──────────────────────────────────────────────────────────── */}
@@ -1525,6 +1575,65 @@ export default function FanzolotoPage() {
           onConfirm={handleConfirmarEliminar}
           onClose={() => { setDeletingId(null); setDeleteTarget(null); }}
         />
+      )}
+
+      {/* ── Modal Cierre X / Cierre Z ────────────────────────────────────────── */}
+      {cierreModal.open && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">Cierre Z — Fanzolato</h2>
+                <button
+                  type="button"
+                  onClick={() => setCierreModal((p) => ({ ...p, open: false }))}
+                  disabled={cierreModal.saving}
+                  className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="px-6 py-5 space-y-4">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Ingresá el monto del Cierre Z. Se registrará automáticamente como ingreso en <strong>Contabilidad</strong>.
+                </p>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto</label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    value={cierreModal.monto}
+                    onChange={(e) => setCierreModal((p) => ({ ...p, monto: e.target.value }))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleRegistrarCierre(); }}
+                    autoFocus
+                    className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-xl font-bold text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setCierreModal((p) => ({ ...p, open: false }))}
+                  disabled={cierreModal.saving}
+                  className="flex-1 rounded-xl border-2 border-slate-200 bg-white py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRegistrarCierre}
+                  disabled={cierreModal.saving || !cierreModal.monto}
+                  className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
       )}
     </div>
   );

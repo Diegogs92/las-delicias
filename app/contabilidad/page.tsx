@@ -117,9 +117,11 @@ const CIERRE_Z_CONCEPTO = 'Cierre Z';
 const CIERRE_Z_FORMA_PAGO = '-';
 const CIERRE_Z_DETALLE = 'Ingreso';
 const CIERRE_Z_MOVIMIENTO_LABEL = 'Ingreso';
-const INGRESO_SUBOPCIONES = ['Cierre Z Don Bosco', 'Cierre Z Yerba Buena', 'Reventa', 'Pagos recibidos', 'Saldo de inicio de banco'] as const;
+const INGRESO_SUBOPCIONES = ['Cierre Z Don Bosco', 'Reventa', 'Pagos recibidos', 'Saldo de inicio de banco'] as const;
+// Concepto que viene de Fanzolato — se reconoce como ingreso pero no aparece en el dropdown manual
+const CIERRE_CONCEPTOS_FANZOLATO = ['Cierre Z Yerba Buena'];
 const INGRESO_CONCEPTOS = new Set(
-  [CIERRE_Z_CONCEPTO, 'Ingreso', ...INGRESO_SUBOPCIONES].map((item) => item.trim().toLowerCase())
+  [CIERRE_Z_CONCEPTO, 'Ingreso', ...INGRESO_SUBOPCIONES, ...CIERRE_CONCEPTOS_FANZOLATO].map((item) => item.trim().toLowerCase())
 );
 
 const isCierreZConcepto = (concepto: string | null | undefined) =>
