@@ -111,6 +111,9 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   const [historial, setHistorial] = useState<HistorialRow[]>([]);
   const [loadingHist, setLoadingHist] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [filtroFecha, setFiltroFecha] = useState('');
+  const [filtroTurno, setFiltroTurno] = useState<'todos' | 'Mañana' | 'Tarde'>('todos');
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
   const [montoEnviadoCC, setMontoEnviadoCC] = useState('');
   const [fondoInicialMañana, setFondoInicialMañana] = useState<number | null>(null);
 
@@ -708,28 +711,126 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         <h2 className="mb-3 text-sm font-bold uppercase tracking-widest text-slate-400">
           Historial de arqueos
         </h2>
+
+        {/* Filtros */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            value={filtroFecha}
+            onChange={(e) => { setFiltroFecha(e.target.value); setSeleccionados(new Set()); }}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          />
+          {filtroFecha && (
+            <button
+              type="button"
+              onClick={() => { setFiltroFecha(''); setSeleccionados(new Set()); }}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              Todos los días
+            </button>
+          )}
+          <div className="flex rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-700 dark:bg-slate-900">
+            {(['todos', 'Mañana', 'Tarde'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => { setFiltroTurno(t); setSeleccionados(new Set()); }}
+                className={`px-3 py-1.5 text-xs font-semibold transition ${
+                  filtroTurno === t
+                    ? 'bg-primary text-white'
+                    : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {t === 'todos' ? 'Todos' : t}
+              </button>
+            ))}
+          </div>
+          {seleccionados.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setSeleccionados(new Set())}
+              className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              Deseleccionar todo
+            </button>
+          )}
+        </div>
+
+        {/* Resumen de seleccionados */}
+        {seleccionados.size > 0 && (() => {
+          const filas = historial.filter((r) => seleccionados.has(r.id));
+          const sumCaja = filas.reduce((a, r) => a + r.totalCaja, 0);
+          const sumDif  = filas.reduce((a, r) => a + r.diferencia, 0);
+          const sumIng  = filas.reduce((a, r) => a + r.totalIngresos, 0);
+          const sumEgr  = filas.reduce((a, r) => a + r.totalEgresos, 0);
+          return (
+            <div className="mb-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 dark:bg-primary/10">
+              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-primary">
+                {seleccionados.size} arqueo{seleccionados.size > 1 ? 's' : ''} seleccionado{seleccionados.size > 1 ? 's' : ''}
+              </p>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
+                <div><span className="text-slate-500">Caja total</span><p className="font-bold text-slate-800 dark:text-slate-100">{formatCurrency(sumCaja)}</p></div>
+                <div><span className="text-slate-500">Ingresos</span><p className="font-bold text-emerald-600">{formatCurrency(sumIng)}</p></div>
+                <div><span className="text-slate-500">Egresos</span><p className="font-bold text-rose-600">{formatCurrency(sumEgr)}</p></div>
+                <div><span className="text-slate-500">Diferencia</span><p className={`font-bold ${sumDif >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>{sumDif >= 0 ? '+' : ''}{formatCurrency(sumDif)}</p></div>
+              </div>
+            </div>
+          );
+        })()}
+
         {loadingHist ? (
           <div className="flex justify-center py-8 text-slate-400">Cargando...</div>
-        ) : historial.length === 0 ? (
+        ) : historial.filter((r) =>
+            (!filtroFecha || r.fecha === filtroFecha) &&
+            (filtroTurno === 'todos' || r.turno === filtroTurno)
+          ).length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 py-10 text-center text-sm text-slate-400 dark:border-slate-700">
             Sin arqueos registrados
           </div>
         ) : (
           <div className="space-y-2">
-            {historial.map((row) => {
-              const isOpen = expandedId === row.id;
-              const diff   = row.diferencia;
-              const turnoColor = row.turno === 'Mañana' ? 'sky' : 'violet';
+            {historial
+              .filter((r) =>
+                (!filtroFecha || r.fecha === filtroFecha) &&
+                (filtroTurno === 'todos' || r.turno === filtroTurno)
+              )
+              .map((row) => {
+              const isOpen     = expandedId === row.id;
+              const isSelected = seleccionados.has(row.id);
+              const diff       = row.diferencia;
+              const toggleSeleccion = (e: React.MouseEvent) => {
+                e.stopPropagation();
+                setSeleccionados((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(row.id)) next.delete(row.id); else next.add(row.id);
+                  return next;
+                });
+              };
               return (
                 <div
-                  key={row.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+                  className={`overflow-hidden rounded-2xl border transition ${
+                    isSelected
+                      ? 'border-primary/50 bg-primary/5 dark:bg-primary/10'
+                      : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setExpandedId(isOpen ? null : row.id)}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
                   >
+                    <span
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      onClick={toggleSeleccion}
+                      className={`shrink-0 flex h-4 w-4 items-center justify-center rounded border transition ${
+                        isSelected
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3" />}
+                    </span>
                     <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       row.turno === 'Mañana'
                         ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400'
