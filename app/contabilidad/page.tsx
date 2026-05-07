@@ -655,7 +655,7 @@ export default function GastosPage() {
                             onClick={() => setDeleteTarget(item)}
                             disabled={deletingId === item.id}
                             className="btn-icon btn-icon-sm btn-icon-ghost text-rose-600 dark:text-rose-300"
-                            title="Eliminar gasto"
+                            title={isIngresoMovimiento(item) ? 'Eliminar ingreso' : 'Eliminar gasto'}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1013,8 +1013,8 @@ export default function GastosPage() {
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void confirmDelete()}
-        title="Eliminar gasto"
-        message={deleteTarget ? `Se eliminara el gasto "${deleteTarget.concepto}".` : ''}
+        title={deleteTarget && isIngresoMovimiento(deleteTarget) ? 'Eliminar ingreso' : 'Eliminar gasto'}
+        message={deleteTarget ? `Se eliminará el ${isIngresoMovimiento(deleteTarget) ? 'ingreso' : 'gasto'} "${deleteTarget.concepto}".` : ''}
         confirmText="Eliminar"
         cancelText="Cancelar"
         isDangerous
