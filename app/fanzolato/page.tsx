@@ -874,7 +874,7 @@ export default function FanzolotoPage() {
         <div className="px-6 pb-2">
           <button
             type="button"
-            onClick={() => setCierreModal({ open: true, tipo: 'z', monto: '', saving: false })}
+            onClick={() => setCierreModal({ open: true, monto: '', saving: false })}
             className="w-full flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-200 bg-violet-50 py-4 font-bold text-violet-700 transition hover:border-violet-400 hover:bg-violet-100 active:scale-[0.98] dark:border-violet-700/50 dark:bg-violet-900/20 dark:text-violet-400 dark:hover:bg-violet-900/30"
           >
             <span className="text-base">Cierre Z</span>
