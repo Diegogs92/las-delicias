@@ -13,6 +13,7 @@ import SkeletonLoader from '@/components/SkeletonLoader';
 import { DashboardStats } from './components/DashboardStats';
 import { AccionesRapidas } from './components/AccionesRapidas';
 import { TabHistorial } from './components/TabHistorial';
+import { TabFanzolato } from './components/TabFanzolato';
 import { ImportExportModal } from './components/ImportExportModal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import { usePreciosStats } from './hooks/usePreciosStats';
@@ -174,7 +175,8 @@ export default function PreciosPage() {
   const [nuevoPrecioEmpleados, setNuevoPrecioEmpleados] = useState('');
   const [nuevoNombreEditar, setNuevoNombreEditar] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
-  const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false, empleados: false });
+  const [nuevoDestino, setNuevoDestino] = useState({ pedidos: true, reventa: false, salon: false, empleados: false, fanzolato: false });
+  const [nuevoPrecioFanzolato, setNuevoPrecioFanzolato] = useState('');
   const [nuevoPermiteGr, setNuevoPermiteGr] = useState(false);
   const [nuevoPermiteKg, setNuevoPermiteKg] = useState(false);
   const [nuevoPermiteUn, setNuevoPermiteUn] = useState(true);
@@ -202,7 +204,7 @@ export default function PreciosPage() {
   const [aplicarPrecioCategoria, setAplicarPrecioCategoria] = useState(false);
   const [editarDestinoCatalogo, setEditarDestinoCatalogo] = useState<'reventa' | 'salon' | 'empleados' | 'ambos' | 'todos'>('reventa');
   const [search, setSearch] = useState('');
-  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'promociones' | 'historial'>('fiestas');
+  const [listaActiva, setListaActiva] = useState<'fiestas' | 'catalogo' | 'fanzolato' | 'promociones' | 'historial'>('fiestas');
   const [showImportExport, setShowImportExport] = useState(false);
   const [filtroCategoriaVariedad, setFiltroCategoriaVariedad] = useState('Todas');
   const [filtroCategoriaUnificada, setFiltroCategoriaUnificada] = useState('Todas');
@@ -236,7 +238,8 @@ export default function PreciosPage() {
   const destinoReventa = nuevoDestino.reventa;
   const destinoSalon = nuevoDestino.salon;
   const destinoEmpleados = nuevoDestino.empleados;
-  const destinoCatalogo = destinoReventa || destinoSalon || destinoEmpleados;
+  const destinoFanzolato = nuevoDestino.fanzolato;
+  const destinoCatalogo = destinoReventa || destinoSalon || destinoEmpleados || destinoFanzolato;
 
   const fetchPreciosVariedad = useCallback(async () => {
     setLoadingVariedad(true);
@@ -1401,6 +1404,7 @@ export default function PreciosPage() {
     const precioReventaNumber = destinoReventa ? Number(nuevoPrecioReventa) : null;
     const precioSalonNumber = destinoSalon ? Number(nuevoPrecioSalon) : null;
     const precioEmpleadosNumber = destinoEmpleados ? Number(nuevoPrecioEmpleados) : null;
+    const precioFanzolatolNumber = destinoFanzolato ? Number(nuevoPrecioFanzolato) : null;
 
     if (!nombre) {
       showToast('Ingresa un nombre.', 'error');
@@ -1422,7 +1426,11 @@ export default function PreciosPage() {
       showToast('Ingresa un precio valido para empleados.', 'error');
       return;
     }
-    if (!destinoPedidos && !destinoReventa && !destinoSalon && !destinoEmpleados) {
+    if (destinoFanzolato && (!Number.isFinite(precioFanzolatolNumber) || Number(precioFanzolatolNumber) <= 0)) {
+      showToast('Ingresa un precio válido para Fanzolato.', 'error');
+      return;
+    }
+    if (!destinoPedidos && !destinoReventa && !destinoSalon && !destinoEmpleados && !destinoFanzolato) {
       showToast('Selecciona al menos un destino.', 'error');
       return;
     }
@@ -1430,12 +1438,12 @@ export default function PreciosPage() {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
-    if ((destinoReventa || destinoSalon || destinoEmpleados) && !categoriaCatalogoFinal) {
+    if ((destinoReventa || destinoSalon || destinoEmpleados || destinoFanzolato) && !categoriaCatalogoFinal) {
       showToast('Ingresa una categoria.', 'error');
       return;
     }
     if (
-      (destinoReventa || destinoSalon || destinoEmpleados) &&
+      (destinoReventa || destinoSalon || destinoEmpleados || destinoFanzolato) &&
       !nuevoPermiteGr &&
       !nuevoPermiteKg &&
       !nuevoPermiteUn &&
@@ -1573,6 +1581,23 @@ export default function PreciosPage() {
       }
     };
 
+    const upsertFanzolato = async () => {
+      const payload = {
+        nombre,
+        precio: Math.round(Number(precioFanzolatolNumber ?? 0)),
+        activo: true,
+        categoria: categoriaCatalogoFinal,
+        permite_gr: nuevoPermiteGr,
+        permite_kg: nuevoPermiteKg,
+        permite_un: nuevoPermiteUn,
+        permite_paq: nuevoPermitePaq,
+      };
+      const { error } = await (supabase as any)
+        .from('fanzolato_productos')
+        .upsert(payload, { onConflict: 'nombre' });
+      if (error) throw error;
+    };
+
     setSaving(true);
     try {
       if (destinoPedidos) {
@@ -1587,13 +1612,17 @@ export default function PreciosPage() {
       if (destinoEmpleados) {
         await upsertEmpleados();
       }
+      if (destinoFanzolato) {
+        await upsertFanzolato();
+      }
       showToast('Producto agregado.', 'success');
       setNuevoNombre('');
       setNuevoPrecioPedidos('');
       setNuevoPrecioReventa('');
       setNuevoPrecioSalon('');
       setNuevoPrecioEmpleados('');
-      setNuevoDestino({ pedidos: true, reventa: false, salon: false, empleados: false });
+      setNuevoPrecioFanzolato('');
+      setNuevoDestino({ pedidos: true, reventa: false, salon: false, empleados: false, fanzolato: false });
       setNuevaCategoriaVariedad(VARIEDADES_CATEGORIZADAS[0]?.label ?? 'Sandwiches');
       setNuevaCategoriaCatalogoNueva('');
       setUsarCategoriaCatalogoNueva(false);
@@ -1758,6 +1787,7 @@ export default function PreciosPage() {
               {[
                 { key: 'fiestas', label: 'Fiestas' },
                 { key: 'catalogo', label: 'Reventa / Salón / Empleados' },
+                { key: 'fanzolato', label: 'Fanzolato' },
                 { key: 'promociones', label: 'Promociones' },
                 { key: 'historial', label: 'Historial' },
               ].map((item) => (
@@ -2094,6 +2124,8 @@ export default function PreciosPage() {
               )}
             </section>
           )}
+
+          {listaActiva === 'fanzolato' && <TabFanzolato />}
 
           {listaActiva === 'promociones' && (
             <section className="card space-y-4">
@@ -2441,6 +2473,7 @@ export default function PreciosPage() {
                           { key: 'salon', label: 'Salón', checked: destinoSalon },
                           { key: 'reventa', label: 'Reventa', checked: destinoReventa },
                           { key: 'empleados', label: 'Empleados', checked: destinoEmpleados },
+                          { key: 'fanzolato', label: 'Fanzolato', checked: destinoFanzolato },
                         ].map((destino) => (
                           <label
                             key={destino.key}
@@ -2489,6 +2522,15 @@ export default function PreciosPage() {
                                     setNuevoPrecioEmpleados('');
                                   }
                                 }
+                                if (destino.key === 'fanzolato') {
+                                  setNuevoDestino((prev) => ({ ...prev, fanzolato: checked }));
+                                  if (checked && !nuevoPermiteGr && !nuevoPermiteKg && !nuevoPermiteUn && !nuevoPermitePaq) {
+                                    setNuevoPermiteUn(true);
+                                  }
+                                  if (!checked) {
+                                    setNuevoPrecioFanzolato('');
+                                  }
+                                }
                               }}
                             />
                             {destino.label}
@@ -2518,7 +2560,7 @@ export default function PreciosPage() {
                       )}
                       {destinoCatalogo && (
                         <div className="space-y-2">
-                          <label className="label-field">Categoría reventa/salón/empleados</label>
+                          <label className="label-field">Categoría reventa/salón/empleados/Fanzolato</label>
                           <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
                             <label className="flex items-center gap-2">
                               <input
@@ -2686,6 +2728,28 @@ export default function PreciosPage() {
                                 pattern="[0-9]*"
                                 value={formatNumberInput(nuevoPrecioEmpleados)}
                                 onChange={(e) => setNuevoPrecioEmpleados(stripNonDigits(e.target.value))}
+                                className="input-field pl-8"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {destinoFanzolato && (
+                          <div className="space-y-1">
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                              Fanzolato
+                            </p>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                $
+                              </span>
+                              <input
+                                type="text"
+                                min={1}
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={formatNumberInput(nuevoPrecioFanzolato)}
+                                onChange={(e) => setNuevoPrecioFanzolato(stripNonDigits(e.target.value))}
                                 className="input-field pl-8"
                                 placeholder="0"
                               />
