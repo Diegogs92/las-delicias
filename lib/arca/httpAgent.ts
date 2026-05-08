@@ -25,7 +25,10 @@ export function httpsPost(url: string, body: string, headers: Record<string, str
         res.on('end', () => {
           const text = Buffer.concat(chunks).toString('utf-8');
           if ((res.statusCode ?? 200) >= 400) {
-            reject(new Error(`HTTP ${res.statusCode}: ${text.slice(0, 800)}`));
+            const fault = text.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim()
+              ?? text.match(/<detail[^>]*>([\s\S]*?)<\/detail>/i)?.[1]?.trim()
+              ?? text.slice(0, 1200);
+            reject(new Error(`HTTP ${res.statusCode}: ${fault}`));
           } else {
             resolve(text);
           }
