@@ -54,12 +54,19 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
 </soap:Body>\
 </soap:Envelope>`;
 
-  const raw = await httpsPost(
-    wsaaUrl,
-    soapBody,
-    { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
-    15000,
-  );
+  console.log('[WSAA] Llamando a:', wsaaUrl);
+  let raw: string;
+  try {
+    raw = await httpsPost(
+      wsaaUrl,
+      soapBody,
+      { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
+      15000,
+    );
+  } catch (e: any) {
+    throw new Error(`WSAA: ${e.message}`);
+  }
+  console.log('[WSAA] Respuesta recibida, longitud:', raw.length);
 
   // El contenido del loginTicketResponse viene HTML-encoded dentro del SOAP envelope
   const decodeEntities = (s: string) =>

@@ -19,15 +19,22 @@ ${body}\
 </soap:Body>\
 </soap:Envelope>`;
 
-  return httpsPost(
-    wsfe,
-    envelope,
-    {
-      'Content-Type': 'text/xml; charset=utf-8',
-      'SOAPAction': `http://ar.gov.afip.dif.FEV1/${action}`,
-    },
-    20000,
-  );
+  console.log('[WSFE] Llamando a:', action, wsfe);
+  try {
+    const result = await httpsPost(
+      wsfe,
+      envelope,
+      {
+        'Content-Type': 'text/xml; charset=utf-8',
+        'SOAPAction': `http://ar.gov.afip.dif.FEV1/${action}`,
+      },
+      20000,
+    );
+    console.log('[WSFE] Respuesta recibida para:', action);
+    return result;
+  } catch (e: any) {
+    throw new Error(`WSFE ${action}: ${e.message}`);
+  }
 }
 
 export async function ultimoNroAutorizado(ambiente: ArcaAmbiente, ptoVta: number, tipoCbte: number): Promise<number> {
