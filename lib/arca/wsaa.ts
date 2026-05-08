@@ -5,7 +5,10 @@ import { ARCA_AMBIENTES, type ArcaAmbiente } from './tipos';
 function buildLoginTicketRequest(service: string): string {
   const now = new Date();
   const expire = new Date(now.getTime() + 12 * 60 * 60 * 1000);
-  const fmt = (d: Date) => d.toISOString().replace('T', 'T').replace(/\.\d{3}Z$/, '-03:00');
+  const fmt = (d: Date) => {
+    const ar = new Date(d.getTime() - 3 * 60 * 60 * 1000);
+    return ar.toISOString().replace(/\.\d{3}Z$/, '-03:00');
+  };
   return `<?xml version="1.0" encoding="UTF-8"?>\
 <loginTicketRequest version="1.0">\
 <header>\
