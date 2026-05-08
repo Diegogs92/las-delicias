@@ -39,6 +39,7 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  try {
   const { id } = await params;
   const db = getSupabaseAdmin();
   const { data: factura, error } = await (db as any)
@@ -61,8 +62,9 @@ export async function GET(
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
 
-  await new Promise<void>((resolve) => {
+  await new Promise<void>((resolve, reject) => {
     doc.on('end', resolve);
+    doc.on('error', reject);
 
     const W = 226;
     const margin = 12;
@@ -162,10 +164,15 @@ export async function GET(
   const pdfBuffer = Buffer.concat(chunks);
   const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
 
-  return new Response(pdfBuffer, {
+  return new NextResponse(pdfBuffer as unknown as BodyInit, {
+    status: 200,
     headers: {
       'Content-Type':        'application/pdf',
       'Content-Disposition': `inline; filename="factura-b-${nroFormatted}.pdf"`,
     },
   });
+  } catch (err: any) {
+    console.error('[PDF Factura] Error:', err?.message ?? err);
+    return NextResponse.json({ error: err?.message ?? 'Error generando el PDF' }, { status: 500 });
+  }
 }
