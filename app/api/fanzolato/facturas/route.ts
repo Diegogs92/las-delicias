@@ -3,13 +3,17 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
+import { debeFacturar } from '@/lib/arca/decision';
 
 export const dynamic = 'force-dynamic';
 
 const AMBIENTE  = (process.env.ARCA_AMBIENTE ?? 'homo') as ArcaAmbiente;
-const PTO_VTA   = 5;
+const PTO_VTA   = 17;
 const TIPO_CBTE = CBTE_TIPO.FACTURA_B;
 const CUIT      = Number(process.env.ARCA_CUIT ?? '30715713639');
+
+// Medios que no se facturan via ARCA (se manejan por otro canal)
+const MEDIOS_NO_FACTURAR = new Set(['Factura A - Casa Central']);
 
 // POST /api/fanzolato/facturas — emite una factura para una operación
 export async function POST(request: Request) {
@@ -18,14 +22,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Faltan campos requeridos.' }, { status: 400 });
   }
 
-  const db          = getSupabaseAdmin();
-  const total       = Number(body.operacion_id ? body.importe_total : 0);
+  // Medios excluidos de ARCA
+  if (MEDIOS_NO_FACTURAR.has(body.medio_pago)) {
+    return NextResponse.json({ facturado: false, motivo: 'medio_excluido' });
+  }
+
   const importeTotal = Number(body.importe_total);
+  const fechaCbte    = new Date().toISOString().slice(0, 10);
+
+  // Aplicar lógica de decisión (tope efectivo, aleatorio)
+  const facturar = await debeFacturar(body.medio_pago, importeTotal, fechaCbte);
+  if (!facturar) {
+    return NextResponse.json({ facturado: false, motivo: 'decision_efectivo' });
+  }
+
+  const db          = getSupabaseAdmin();
 
   // Descomponer precio final en neto + IVA 21%
   const importeNeto = parseFloat((importeTotal / 1.21).toFixed(2));
   const importeIva  = parseFloat((importeTotal - importeNeto).toFixed(2));
-  const fechaCbte   = new Date().toISOString().slice(0, 10); // YYYY-MM-DD Argentina (UTC-3 aprox.)
 
   // Crear registro en estado 'pendiente'
   const { data: factura, error: insertErr } = await (db as any)

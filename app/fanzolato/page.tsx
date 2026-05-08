@@ -6,8 +6,11 @@ import {
   ArrowUpCircle,
   ChevronLeft,
   ChevronRight,
+  FileCheck,
   Minus,
+  Pencil,
   Plus,
+  Printer,
   Search,
   ShoppingCart,
   Tag,
@@ -152,8 +155,9 @@ const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
 
 export default function FanzolotoPage() {
   const { isAdmin, isDeveloper, isEstudio, isEmpleado, sucursal, userName, username, logout } = useAuth();
-  const canWrite  = isAdmin || isDeveloper || (isEmpleado && sucursal !== 'CC');
-  const canAccess = canWrite || isEstudio;
+  const canWrite      = isAdmin || isDeveloper || (isEmpleado && sucursal !== 'CC');
+  const canEditDelete = isAdmin || isDeveloper;
+  const canAccess     = canWrite || isEstudio;
   const { showToast, ToastContainer } = useToast();
 
   const [operaciones, setOperaciones]   = useState<FanzolotoOperacion[]>([]);
@@ -177,6 +181,12 @@ export default function FanzolotoPage() {
   // Eliminar
   const [deletingId, setDeletingId]     = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FanzolotoOperacion | null>(null);
+
+  // Editar
+  type EditState = { medio: string; turno: string; notas: string; importe: string };
+  const [editTarget, setEditTarget]   = useState<FanzolotoOperacion | null>(null);
+  const [editForm, setEditForm]       = useState<EditState>({ medio: '', turno: '', notas: '', importe: '' });
+  const [savingEdit, setSavingEdit]   = useState(false);
 
   // Cierre Z → Contabilidad
   const [cierreModal, setCierreModal] = useState<{ open: boolean; monto: string; saving: boolean }>({
@@ -202,6 +212,10 @@ export default function FanzolotoPage() {
   const [novedadTexto, setNovedadTexto] = useState('');
   const [savingNovedad, setSavingNovedad] = useState(false);
   const [loadingNovedades, setLoadingNovedades] = useState(false);
+
+  // Facturas ARCA: set de operacion_id que tienen factura emitida
+  type FacturaInfo = { id: string; operacion_id: string | null; nro_cbte: number | null; cae: string | null; estado: string; importe_total: number };
+  const [facturasMap, setFacturasMap] = useState<Map<string, FacturaInfo>>(new Map());
 
   const fechaHoy = new Date().toISOString().slice(0, 10);
 
@@ -324,10 +338,24 @@ export default function FanzolotoPage() {
     void fetchNovedades();
   }, [canAccess, fetchProductos, fetchNovedades]);
 
+  const fetchFacturas = useCallback(async (fecha: string) => {
+    try {
+      const res = await fetch(`/api/fanzolato/facturas?desde=${fecha}&hasta=${fecha}`);
+      if (!res.ok) return;
+      const data: FacturaInfo[] = await res.json();
+      const m = new Map<string, FacturaInfo>();
+      for (const f of data) {
+        if (f.operacion_id) m.set(f.operacion_id, f);
+      }
+      setFacturasMap(m);
+    } catch { /* silencioso */ }
+  }, []);
+
   useEffect(() => {
     if (!canAccess) return;
     void fetchOperaciones(fechaFiltro);
-  }, [canAccess, fechaFiltro, fetchOperaciones]);
+    void fetchFacturas(fechaFiltro);
+  }, [canAccess, fechaFiltro, fetchOperaciones, fetchFacturas]);
 
   useEffect(() => {
     if (!canAccess || tabActiva !== 'envios_cc') return;
@@ -546,6 +574,27 @@ export default function FanzolotoPage() {
       setOperaciones((prev) => [nueva, ...prev]);
       showToast('Operación registrada.', 'success');
       openWizard(tipoActual); // C2: reabrir wizard del mismo tipo
+
+      // Emitir factura ARCA en background (solo ventas)
+      if (nueva.tipo === 'ingreso' && nueva.subtipo === 'venta') {
+        const medioFactura = nueva.medio ?? '';
+        fetch('/api/fanzolato/facturas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operacion_id:  nueva.id,
+            importe_total: nueva.importe_redondeado ?? nueva.importe,
+            medio_pago:    medioFactura,
+          }),
+        })
+          .then((r) => r.ok ? r.json() : Promise.reject())
+          .then((f) => {
+            if (f?.cae) {
+              setFacturasMap((prev) => new Map(prev).set(nueva.id, f));
+            }
+          })
+          .catch(() => { /* silencioso: la factura puede emitirse luego */ });
+      }
     } catch (err: any) {
       showToast(err.message ?? 'Error al guardar.', 'error');
     } finally {
@@ -567,6 +616,50 @@ export default function FanzolotoPage() {
     } finally {
       setDeletingId(null);
       setDeleteTarget(null);
+    }
+  };
+
+  // ── Editar ─────────────────────────────────────────────────────────────────
+
+  const openEdit = (op: FanzolotoOperacion) => {
+    setEditTarget(op);
+    setEditForm({
+      medio:   op.medio,
+      turno:   op.turno,
+      notas:   op.notas ?? '',
+      importe: String(op.importe_redondeado ?? op.importe),
+    });
+  };
+
+  const handleGuardarEdicion = async () => {
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      const importeNum = parseFloat(editForm.importe.replace(',', '.'));
+      if (!Number.isFinite(importeNum) || importeNum <= 0) {
+        showToast('Importe inválido.', 'error');
+        return;
+      }
+      const res = await fetch(`/api/fanzolato/operaciones?id=${editTarget.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          medio:   editForm.medio,
+          turno:   editForm.turno,
+          notas:   editForm.notas,
+          importe: importeNum,
+          importe_redondeado: null,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      const updated: FanzolotoOperacion = await res.json();
+      setOperaciones((prev) => prev.map((o) => o.id === updated.id ? updated : o));
+      showToast('Operación actualizada.', 'success');
+      setEditTarget(null);
+    } catch {
+      showToast('No se pudo actualizar la operación.', 'error');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -974,6 +1067,7 @@ export default function FanzolotoPage() {
                   const importeEfectivo = op.importe_redondeado ?? op.importe;
                   const tieneRedondeo = op.importe_redondeado != null && op.importe_redondeado !== op.importe;
                   const esVenta = op.tipo === 'ingreso';
+                  const facturaOp = facturasMap.get(op.id);
                   const rowBg = esVenta
                     ? 'bg-emerald-50/60 dark:bg-emerald-950/20'
                     : 'bg-rose-50/60 dark:bg-rose-950/20';
@@ -994,9 +1088,24 @@ export default function FanzolotoPage() {
 
                     {/* Tipo */}
                     <td className="px-3 py-3">
-                      <span className={`text-sm font-semibold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-                        {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-sm font-semibold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                          {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
+                        </span>
+                        {facturaOp?.estado === 'emitida' && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                            <FileCheck className="h-3 w-3" />
+                            <span title={`Factura B N° ${facturaOp.nro_cbte} · CAE ${facturaOp.cae}`}>Fact.</span>
+                            <button
+                              onClick={() => window.open(`/api/fanzolato/facturas/${facturaOp.id}/pdf`, '_blank')}
+                              title="Imprimir factura"
+                              className="ml-0.5 hover:text-sky-900 dark:hover:text-sky-100"
+                            >
+                              <Printer className="h-3 w-3" />
+                            </button>
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Medio */}
@@ -1045,16 +1154,27 @@ export default function FanzolotoPage() {
                       </div>
                     </td>
 
-                    {/* Eliminar */}
-                    {canWrite && (
+                    {/* Editar / Eliminar */}
+                    {canEditDelete && (
                       <td className="px-2 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
-                          className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-rose-400"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(op)}
+                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-sky-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-sky-400"
+                            title="Editar"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
+                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-rose-400"
+                            title="Eliminar"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -1558,6 +1678,89 @@ export default function FanzolotoPage() {
                     {saving ? 'Guardando...' : 'Confirmar'}
                   </button>
                 )}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* ── Modal editar ─────────────────────────────────────────────────────── */}
+      {editTarget && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setEditTarget(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5 dark:border-slate-700">
+                <h2 className="text-base font-bold text-slate-800 dark:text-white">Editar operación</h2>
+                <button onClick={() => setEditTarget(null)} className="rounded-lg p-1 text-slate-400 hover:text-slate-600">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="space-y-4 px-6 py-5">
+                {/* Importe */}
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Importe</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={editForm.importe}
+                    onChange={(e) => setEditForm((f) => ({ ...f, importe: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+                {/* Medio */}
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Medio de pago</label>
+                  <select
+                    value={editForm.medio}
+                    onChange={(e) => setEditForm((f) => ({ ...f, medio: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                  >
+                    {MEDIOS_VENTA.map((m) => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </div>
+                {/* Turno */}
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Turno</label>
+                  <select
+                    value={editForm.turno}
+                    onChange={(e) => setEditForm((f) => ({ ...f, turno: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                  >
+                    {TURNOS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                {/* Notas */}
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Notas</label>
+                  <textarea
+                    value={editForm.notas}
+                    onChange={(e) => setEditForm((f) => ({ ...f, notas: e.target.value }))}
+                    rows={2}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-700">
+                <button
+                  onClick={() => setEditTarget(null)}
+                  className="flex-1 rounded-2xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleGuardarEdicion}
+                  disabled={savingEdit}
+                  className="flex-1 rounded-2xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                >
+                  {savingEdit ? 'Guardando...' : 'Guardar cambios'}
+                </button>
               </div>
             </div>
           </div>

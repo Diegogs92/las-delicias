@@ -125,7 +125,7 @@ export async function POST(request: Request) {
   return NextResponse.json(data, { status: 201 });
 }
 
-// PATCH /api/fanzolato/operaciones?id=<uuid> — actualiza importe_redondeado
+// PATCH /api/fanzolato/operaciones?id=<uuid> — actualiza campos editables
 export async function PATCH(request: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: 'Configuración de Supabase faltante.' }, { status: 500 });
@@ -138,15 +138,29 @@ export async function PATCH(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  if (!body || body.importe_redondeado == null) {
+  if (!body) {
     return NextResponse.json({ error: 'Body inválido.' }, { status: 400 });
   }
 
-  const importe_redondeado = body.importe_redondeado === '' ? null : Number(body.importe_redondeado);
+  const patch: Record<string, unknown> = {};
+
+  if ('importe_redondeado' in body)
+    patch.importe_redondeado = body.importe_redondeado === '' ? null : Number(body.importe_redondeado);
+  if ('importe' in body && body.importe != null)
+    patch.importe = Number(body.importe);
+  if ('medio' in body)    patch.medio  = body.medio;
+  if ('medio2' in body)   patch.medio2 = body.medio2 || null;
+  if ('turno' in body)    patch.turno  = body.turno;
+  if ('notas' in body)    patch.notas  = body.notas  || null;
+  if ('usuario' in body)  patch.usuario = body.usuario;
+
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ error: 'Ningún campo para actualizar.' }, { status: 400 });
+  }
 
   const { data, error } = await (supabaseAdmin as any)
     .from('fanzolato_operaciones')
-    .update({ importe_redondeado })
+    .update(patch)
     .eq('id', id)
     .select()
     .single();
