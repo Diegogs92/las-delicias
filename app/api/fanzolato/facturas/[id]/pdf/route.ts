@@ -36,13 +36,14 @@ const formatDate = (iso: string) => {
 
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const db = getSupabaseAdmin();
   const { data: factura, error } = await (db as any)
     .from('fanzolato_facturas')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (error || !factura) {
