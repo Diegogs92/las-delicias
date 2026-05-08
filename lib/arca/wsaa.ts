@@ -89,8 +89,8 @@ export async function getToken(ambiente: ArcaAmbiente): Promise<{ token: string;
 
   if (cached) return { token: cached.token, sign: cached.sign };
 
-  const certPem = process.env.ARCA_CERTIFICATE;
-  const keyPem  = process.env.ARCA_PRIVATE_KEY;
+  const certPem = process.env.ARCA_CERTIFICATE?.replace(/\\n/g, '\n');
+  const keyPem  = process.env.ARCA_PRIVATE_KEY?.replace(/\\n/g, '\n');
   if (!certPem || !keyPem) throw new Error('Faltan ARCA_CERTIFICATE y/o ARCA_PRIVATE_KEY en las variables de entorno.');
 
   const xml = buildLoginTicketRequest(service);
