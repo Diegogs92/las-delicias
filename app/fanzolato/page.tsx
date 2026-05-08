@@ -1105,7 +1105,7 @@ export default function FanzolotoPage() {
                             >
                               <Printer className="h-3 w-3" />
                             </button>
-                            {confirmAnularId === facturaOp.id ? (
+                            {canEditDelete && confirmAnularId === facturaOp.id ? (
                               <span className="ml-1 inline-flex items-center gap-0.5">
                                 <button
                                   onClick={async () => {
@@ -1133,7 +1133,7 @@ export default function FanzolotoPage() {
                                   className="rounded bg-slate-300 px-1 text-slate-700 hover:bg-slate-400"
                                 >No</button>
                               </span>
-                            ) : (
+                            ) : canEditDelete ? (
                               <button
                                 onClick={() => setConfirmAnularId(facturaOp.id)}
                                 title="Anular factura (emite Nota de Crédito B)"
@@ -1142,7 +1142,7 @@ export default function FanzolotoPage() {
                               >
                                 <X className="h-3 w-3" />
                               </button>
-                            )}
+                            ) : null}
                           </span>
                         )}
                         {facturaOp?.anulada && (
