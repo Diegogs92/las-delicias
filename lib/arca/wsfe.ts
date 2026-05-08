@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { ARCA_AMBIENTES, type ArcaAmbiente, CONCEPTO, DOC_TIPO, IVA_ID } from './tipos';
 import { getToken } from './wsaa';
-import { arcaDispatcher } from './httpAgent';
+import { httpsPost } from './httpAgent';
 
 const CUIT = process.env.ARCA_CUIT!;
 
@@ -19,24 +19,15 @@ ${body}\
 </soap:Body>\
 </soap:Envelope>`;
 
-  const res = await fetch(wsfe, {
-    method: 'POST',
-    headers: {
+  return httpsPost(
+    wsfe,
+    envelope,
+    {
       'Content-Type': 'text/xml; charset=utf-8',
       'SOAPAction': `http://ar.gov.afip.dif.FEV1/${action}`,
     },
-    body: envelope,
-    signal: AbortSignal.timeout(20000),
-    // @ts-expect-error - dispatcher es de undici
-    dispatcher: arcaDispatcher,
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    const fault = body.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim() ?? `HTTP ${res.status}`;
-    throw new Error(`WSFEv1: ${fault}`);
-  }
-  return res.text();
+    20000,
+  );
 }
 
 export async function ultimoNroAutorizado(ambiente: ArcaAmbiente, ptoVta: number, tipoCbte: number): Promise<number> {

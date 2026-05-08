@@ -1,7 +1,7 @@
 import forge from 'node-forge';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { ARCA_AMBIENTES, type ArcaAmbiente } from './tipos';
-import { arcaDispatcher } from './httpAgent';
+import { httpsPost } from './httpAgent';
 
 function buildLoginTicketRequest(service: string): string {
   const now = new Date();
@@ -45,7 +45,7 @@ function signCms(xml: string, certPem: string, privateKeyPem: string): string {
 }
 
 async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; sign: string; expiration: Date }> {
-  const soap = `<?xml version="1.0" encoding="utf-8"?>\
+  const soapBody = `<?xml version="1.0" encoding="utf-8"?>\
 <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">\
 <soap:Body>\
 <loginCms xmlns="http://wsaa.view.sua.dvadac.desein.afip.gov">\
@@ -54,23 +54,12 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
 </soap:Body>\
 </soap:Envelope>`;
 
-  const res = await fetch(wsaaUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
-    body: soap,
-    signal: AbortSignal.timeout(15000),
-    // @ts-expect-error - dispatcher es de undici
-    dispatcher: arcaDispatcher,
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '(sin cuerpo)');
-    const faultString = body.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim()
-      ?? body.match(/<faultcode[^>]*>([\s\S]*?)<\/faultcode>/i)?.[1]?.trim()
-      ?? body.slice(0, 1200);
-    throw new Error(`WSAA HTTP ${res.status}: ${faultString}`);
-  }
-  const raw = await res.text();
+  const raw = await httpsPost(
+    wsaaUrl,
+    soapBody,
+    { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
+    15000,
+  );
 
   // El contenido del loginTicketResponse viene HTML-encoded dentro del SOAP envelope
   const decodeEntities = (s: string) =>
