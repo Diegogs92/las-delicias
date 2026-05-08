@@ -119,7 +119,7 @@ export async function GET(
       lineH(8);
 
       doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
-        .text('Consumidor Final', margin, y, { width: col });
+        .text('Consumidor Final', margin, y, { width: col, align: 'center' });
       lineH(14);
 
       // ── Productos ────────────────────────────────────────────────────────────
