@@ -5,6 +5,7 @@ import path from 'node:path';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
 const fontBoldPath    = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
