@@ -1096,21 +1096,14 @@ export default function FanzolotoPage() {
                         </span>
                         {facturaOp?.estado === 'emitida' && !facturaOp.anulada && (
                           <div className="flex items-center gap-1">
-                            {/* Badge factura */}
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                            {/* Badge factura — abre el PDF */}
+                            <button
+                              onClick={() => window.open(`/api/fanzolato/facturas/${facturaOp.id}/pdf`, '_blank')}
                               title={`Factura B N° ${facturaOp.nro_cbte} · CAE ${facturaOp.cae}`}
+                              className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
                             >
                               <FileCheck className="h-3 w-3" />
                               Fact.
-                            </span>
-                            {/* Ver PDF */}
-                            <button
-                              onClick={() => window.open(`/api/fanzolato/facturas/${facturaOp.id}/pdf`, '_blank')}
-                              title="Ver / imprimir factura"
-                              className="rounded-full bg-slate-100 p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
-                            >
-                              <Printer className="h-3.5 w-3.5" />
                             </button>
                             {/* Anular — solo admin/developer */}
                             {canEditDelete && (
