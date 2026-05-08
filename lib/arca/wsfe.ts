@@ -10,12 +10,12 @@ async function soap(ambiente: ArcaAmbiente, action: string, body: string): Promi
   const { token, sign } = await getToken(ambiente);
 
   const envelope = `<?xml version="1.0" encoding="utf-8"?>\
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ar="http://ar.gov.afip.dif.FEV1/">\
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">\
 <soap:Body>\
-<ar:${action}>\
-<ar:Auth><ar:Token>${token}</ar:Token><ar:Sign>${sign}</ar:Sign><ar:Cuit>${CUIT}</ar:Cuit></ar:Auth>\
+<${action} xmlns="http://ar.gov.afip.dif.FEV1/">\
+<Auth><Token>${token}</Token><Sign>${sign}</Sign><Cuit>${CUIT}</Cuit></Auth>\
 ${body}\
-</ar:${action}>\
+</${action}>\
 </soap:Body>\
 </soap:Envelope>`;
 
@@ -39,7 +39,7 @@ ${body}\
 
 export async function ultimoNroAutorizado(ambiente: ArcaAmbiente, ptoVta: number, tipoCbte: number): Promise<number> {
   const xml = await soap(ambiente, 'FECompUltimoAutorizado',
-    `<ar:PtoVta>${ptoVta}</ar:PtoVta><ar:CbteTipo>${tipoCbte}</ar:CbteTipo>`);
+    `<PtoVta>${ptoVta}</PtoVta><CbteTipo>${tipoCbte}</CbteTipo>`);
   const match = xml.match(/<CbteNro>(\d+)<\/CbteNro>/);
   return match ? parseInt(match[1], 10) : 0;
 }
@@ -68,34 +68,34 @@ export async function solicitarCAE(req: SolicitudCAE): Promise<ResultadoCAE> {
   const fecha     = req.fecha.replace(/-/g, ''); // YYYYMMDD
 
   const xml = await soap(req.ambiente, 'FECAESolicitar', `\
-<ar:FeCAEReq>\
-<ar:FeCabReq>\
-<ar:CantReg>1</ar:CantReg>\
-<ar:PtoVta>${req.ptoVta}</ar:PtoVta>\
-<ar:CbteTipo>${req.tipoCbte}</ar:CbteTipo>\
-</ar:FeCabReq>\
-<ar:FeDetReq><ar:FECAEDetRequest>\
-<ar:Concepto>${CONCEPTO.PRODUCTOS}</ar:Concepto>\
-<ar:DocTipo>${req.docTipo ?? DOC_TIPO.CONSUMIDOR_FINAL}</ar:DocTipo>\
-<ar:DocNro>${req.docNro ?? 0}</ar:DocNro>\
-<ar:CbteDesde>${nroCbte}</ar:CbteDesde>\
-<ar:CbteHasta>${nroCbte}</ar:CbteHasta>\
-<ar:CbteFch>${fecha}</ar:CbteFch>\
-<ar:ImpTotal>${req.importeTotal.toFixed(2)}</ar:ImpTotal>\
-<ar:ImpTotConc>0.00</ar:ImpTotConc>\
-<ar:ImpNeto>${req.importeNeto.toFixed(2)}</ar:ImpNeto>\
-<ar:ImpOpEx>0.00</ar:ImpOpEx>\
-<ar:ImpIVA>${req.importeIva.toFixed(2)}</ar:ImpIVA>\
-<ar:ImpTrib>0.00</ar:ImpTrib>\
-<ar:MonId>PES</ar:MonId>\
-<ar:MonCotiz>1</ar:MonCotiz>\
-<ar:Iva><ar:AlicIva>\
-<ar:Id>${IVA_ID.IVA_21}</ar:Id>\
-<ar:BaseImp>${req.importeNeto.toFixed(2)}</ar:BaseImp>\
-<ar:Importe>${req.importeIva.toFixed(2)}</ar:Importe>\
-</ar:AlicIva></ar:Iva>\
-</ar:FECAEDetRequest></ar:FeDetReq>\
-</ar:FeCAEReq>`);
+<FeCAEReq>\
+<FeCabReq>\
+<CantReg>1</CantReg>\
+<PtoVta>${req.ptoVta}</PtoVta>\
+<CbteTipo>${req.tipoCbte}</CbteTipo>\
+</FeCabReq>\
+<FeDetReq><FECAEDetRequest>\
+<Concepto>${CONCEPTO.PRODUCTOS}</Concepto>\
+<DocTipo>${req.docTipo ?? DOC_TIPO.CONSUMIDOR_FINAL}</DocTipo>\
+<DocNro>${req.docNro ?? 0}</DocNro>\
+<CbteDesde>${nroCbte}</CbteDesde>\
+<CbteHasta>${nroCbte}</CbteHasta>\
+<CbteFch>${fecha}</CbteFch>\
+<ImpTotal>${req.importeTotal.toFixed(2)}</ImpTotal>\
+<ImpTotConc>0.00</ImpTotConc>\
+<ImpNeto>${req.importeNeto.toFixed(2)}</ImpNeto>\
+<ImpOpEx>0.00</ImpOpEx>\
+<ImpIVA>${req.importeIva.toFixed(2)}</ImpIVA>\
+<ImpTrib>0.00</ImpTrib>\
+<MonId>PES</MonId>\
+<MonCotiz>1</MonCotiz>\
+<Iva><AlicIva>\
+<Id>${IVA_ID.IVA_21}</Id>\
+<BaseImp>${req.importeNeto.toFixed(2)}</BaseImp>\
+<Importe>${req.importeIva.toFixed(2)}</Importe>\
+</AlicIva></Iva>\
+</FECAEDetRequest></FeDetReq>\
+</FeCAEReq>`);
 
   const resultado = xml.match(/<Resultado>([A-Z])<\/Resultado>/)?.[1];
   const cae       = xml.match(/<CAE>(\w+)<\/CAE>/)?.[1];
