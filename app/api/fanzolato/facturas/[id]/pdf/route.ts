@@ -119,8 +119,7 @@ export async function GET(
       lineH(8);
 
       doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
-        .text('Consumidor Final', margin, y, { width: col / 2 });
-      doc.text('No Responsable Inscripto - IVA', margin + col / 2, y, { width: col / 2, align: 'right' });
+        .text('Consumidor Final', margin, y, { width: col });
       lineH(14);
 
       // ── Productos ────────────────────────────────────────────────────────────
