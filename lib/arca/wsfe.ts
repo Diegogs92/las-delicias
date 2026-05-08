@@ -3,7 +3,7 @@ import { ARCA_AMBIENTES, type ArcaAmbiente, CONCEPTO, DOC_TIPO, IVA_ID } from '.
 import { getToken } from './wsaa';
 import { httpsPost } from './httpAgent';
 
-const CUIT = process.env.ARCA_CUIT!;
+const CUIT = process.env.ARCA_CUIT ?? '30715713639';
 
 async function soap(ambiente: ArcaAmbiente, action: string, body: string): Promise<string> {
   const { wsfe } = ARCA_AMBIENTES[ambiente];

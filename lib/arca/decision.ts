@@ -32,7 +32,9 @@ export async function debeFacturar(medio: string, importe: number, fechaCbte: st
   // p = restante_a_facturar / efectivo_estimado_restante_del_dia
   const restante = TOPE_EFECTIVO_DIARIO - facturadoHoy;
   const ahora    = new Date();
-  const hora     = ahora.getHours() + ahora.getMinutes() / 60;
+  // Convertir a hora local Argentina (UTC-3) — el servidor corre en UTC
+  const horaAR   = (ahora.getUTCHours() - 3 + 24) % 24;
+  const hora     = horaAR + ahora.getUTCMinutes() / 60;
 
   const horasRestantes      = Math.max(HORA_CIERRE - hora, 0.5);
   const horasTotales        = HORA_CIERRE - HORA_APERTURA;
