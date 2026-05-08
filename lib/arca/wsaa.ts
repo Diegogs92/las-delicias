@@ -77,8 +77,10 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
   const faultIn200 = text.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim();
   if (faultIn200) throw new Error(`WSAA Fault: ${faultIn200}`);
 
-  const token      = text.match(/<token>([\s\S]*?)<\/token>/)?.[1]?.trim();
-  const sign       = text.match(/<sign>([\s\S]*?)<\/sign>/)?.[1]?.trim();
+  // Eliminar TODOS los espacios/saltos de línea del token y sign — si quedan
+  // caracteres de whitespace dentro del valor, rompen el XML del WSFE.
+  const token      = text.match(/<token>([\s\S]*?)<\/token>/)?.[1]?.replace(/\s/g, '');
+  const sign       = text.match(/<sign>([\s\S]*?)<\/sign>/)?.[1]?.replace(/\s/g, '');
   const expRaw     = text.match(/<expirationTime>([\s\S]*?)<\/expirationTime>/)?.[1]?.trim();
 
   if (!token || !sign) throw new Error(`WSAA: respuesta sin token/sign:\n${text.slice(0, 500)}`);
