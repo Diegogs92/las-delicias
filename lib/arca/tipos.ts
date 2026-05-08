@@ -14,8 +14,9 @@ export const ARCA_AMBIENTES = {
 export type ArcaAmbiente = keyof typeof ARCA_AMBIENTES;
 
 export const CBTE_TIPO = {
-  FACTURA_A: 1,
-  FACTURA_B: 6,
+  FACTURA_A:       1,
+  FACTURA_B:       6,
+  NOTA_CREDITO_B:  8,
 } as const;
 
 export const DOC_TIPO = {

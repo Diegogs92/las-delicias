@@ -214,8 +214,10 @@ export default function FanzolotoPage() {
   const [loadingNovedades, setLoadingNovedades] = useState(false);
 
   // Facturas ARCA: set de operacion_id que tienen factura emitida
-  type FacturaInfo = { id: string; operacion_id: string | null; nro_cbte: number | null; cae: string | null; estado: string; importe_total: number };
+  type FacturaInfo = { id: string; operacion_id: string | null; nro_cbte: number | null; cae: string | null; estado: string; importe_total: number; anulada: boolean };
   const [facturasMap, setFacturasMap] = useState<Map<string, FacturaInfo>>(new Map());
+  const [anulandoId, setAnulandoId] = useState<string | null>(null);
+  const [confirmAnularId, setConfirmAnularId] = useState<string | null>(null);
 
   const fechaHoy = new Date().toISOString().slice(0, 10);
 
@@ -1092,7 +1094,7 @@ export default function FanzolotoPage() {
                         <span className={`text-sm font-semibold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                           {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
                         </span>
-                        {facturaOp?.estado === 'emitida' && (
+                        {facturaOp?.estado === 'emitida' && !facturaOp.anulada && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
                             <FileCheck className="h-3 w-3" />
                             <span title={`Factura B N° ${facturaOp.nro_cbte} · CAE ${facturaOp.cae}`}>Fact.</span>
@@ -1103,6 +1105,50 @@ export default function FanzolotoPage() {
                             >
                               <Printer className="h-3 w-3" />
                             </button>
+                            {confirmAnularId === facturaOp.id ? (
+                              <span className="ml-1 inline-flex items-center gap-0.5">
+                                <button
+                                  onClick={async () => {
+                                    setConfirmAnularId(null);
+                                    setAnulandoId(facturaOp.id);
+                                    try {
+                                      const res = await fetch(`/api/fanzolato/facturas/${facturaOp.id}/anular`, { method: 'POST' });
+                                      if (res.ok) {
+                                        setFacturasMap(prev => {
+                                          const next = new Map(prev);
+                                          const f = next.get(op.id);
+                                          if (f) next.set(op.id, { ...f, anulada: true });
+                                          return next;
+                                        });
+                                      }
+                                    } finally {
+                                      setAnulandoId(null);
+                                    }
+                                  }}
+                                  className="rounded bg-red-500 px-1 text-white hover:bg-red-600"
+                                  title="Confirmar anulación"
+                                >Sí</button>
+                                <button
+                                  onClick={() => setConfirmAnularId(null)}
+                                  className="rounded bg-slate-300 px-1 text-slate-700 hover:bg-slate-400"
+                                >No</button>
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => setConfirmAnularId(facturaOp.id)}
+                                title="Anular factura (emite Nota de Crédito B)"
+                                className="ml-0.5 hover:text-red-600 dark:hover:text-red-400"
+                                disabled={anulandoId === facturaOp.id}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
+                          </span>
+                        )}
+                        {facturaOp?.anulada && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-900/40 dark:text-red-400">
+                            <X className="h-3 w-3" />
+                            <span title={`Factura B N° ${facturaOp.nro_cbte} · Anulada`}>Anulada</span>
                           </span>
                         )}
                       </div>

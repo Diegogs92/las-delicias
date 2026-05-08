@@ -44,6 +44,12 @@ export async function ultimoNroAutorizado(ambiente: ArcaAmbiente, ptoVta: number
   return match ? parseInt(match[1], 10) : 0;
 }
 
+export interface CbteAsoc {
+  tipo: number;
+  ptoVta: number;
+  nro: number;
+}
+
 export interface SolicitudCAE {
   ambiente: ArcaAmbiente;
   ptoVta: number;
@@ -54,6 +60,7 @@ export interface SolicitudCAE {
   importeIva: number;
   docTipo?: number;
   docNro?: number;
+  cbteAsoc?: CbteAsoc;   // para Notas de Crédito
 }
 
 export interface ResultadoCAE {
@@ -94,6 +101,11 @@ export async function solicitarCAE(req: SolicitudCAE): Promise<ResultadoCAE> {
 <BaseImp>${req.importeNeto.toFixed(2)}</BaseImp>\
 <Importe>${req.importeIva.toFixed(2)}</Importe>\
 </AlicIva></Iva>\
+${req.cbteAsoc ? `<CbtesAsoc><CbteAsoc>\
+<Tipo>${req.cbteAsoc.tipo}</Tipo>\
+<PtoVta>${req.cbteAsoc.ptoVta}</PtoVta>\
+<Nro>${req.cbteAsoc.nro}</Nro>\
+</CbteAsoc></CbtesAsoc>` : ''}\
 </FECAEDetRequest></FeDetReq>\
 </FeCAEReq>`);
 
