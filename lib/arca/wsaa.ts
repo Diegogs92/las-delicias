@@ -58,7 +58,10 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
 
   if (!res.ok) {
     const body = await res.text().catch(() => '(sin cuerpo)');
-    throw new Error(`WSAA HTTP ${res.status}: ${body.slice(0, 800)}`);
+    const faultString = body.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim()
+      ?? body.match(/<faultcode[^>]*>([\s\S]*?)<\/faultcode>/i)?.[1]?.trim()
+      ?? body.slice(0, 1200);
+    throw new Error(`WSAA HTTP ${res.status}: ${faultString}`);
   }
   const text = await res.text();
 
