@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS public.fanzolato_facturas (
   id              uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   operacion_id    uuid,                                          -- referencia a fanzolato_operaciones
   ambiente        text        NOT NULL CHECK (ambiente IN ('homo', 'prod')),
-  pto_vta         integer     NOT NULL DEFAULT 5,
+  pto_vta         integer     NOT NULL DEFAULT 17,
   tipo_cbte       integer     NOT NULL DEFAULT 6,               -- 6 = Factura B
   nro_cbte        bigint,
   cae             text,

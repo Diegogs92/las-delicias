@@ -8,7 +8,7 @@ import { debeFacturar } from '@/lib/arca/decision';
 export const dynamic = 'force-dynamic';
 
 const AMBIENTE  = (process.env.ARCA_AMBIENTE ?? 'homo') as ArcaAmbiente;
-const PTO_VTA   = 5;
+const PTO_VTA   = 17;
 const TIPO_CBTE = CBTE_TIPO.FACTURA_B;
 const CUIT      = Number(process.env.ARCA_CUIT ?? '30715713639');
 
