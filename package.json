@@ -29,7 +29,8 @@
     "react-datepicker": "^8.9.0",
     "react-dom": "^18.3.1",
     "recharts": "^3.8.1",
-    "svg-to-pdfkit": "^0.1.8"
+    "svg-to-pdfkit": "^0.1.8",
+    "undici": "^8.2.0"
   },
   "devDependencies": {
     "@types/node": "^20",

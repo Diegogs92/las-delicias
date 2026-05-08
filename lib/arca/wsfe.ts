@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { ARCA_AMBIENTES, type ArcaAmbiente, CONCEPTO, DOC_TIPO, IVA_ID } from './tipos';
 import { getToken } from './wsaa';
+import { arcaDispatcher } from './httpAgent';
 
 const CUIT = process.env.ARCA_CUIT!;
 
@@ -26,6 +27,8 @@ ${body}\
     },
     body: envelope,
     signal: AbortSignal.timeout(20000),
+    // @ts-expect-error - dispatcher es de undici
+    dispatcher: arcaDispatcher,
   });
 
   if (!res.ok) {

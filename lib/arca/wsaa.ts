@@ -1,6 +1,7 @@
 import forge from 'node-forge';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { ARCA_AMBIENTES, type ArcaAmbiente } from './tipos';
+import { arcaDispatcher } from './httpAgent';
 
 function buildLoginTicketRequest(service: string): string {
   const now = new Date();
@@ -58,6 +59,8 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
     headers: { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
     body: soap,
     signal: AbortSignal.timeout(15000),
+    // @ts-expect-error - dispatcher es de undici
+    dispatcher: arcaDispatcher,
   });
 
   if (!res.ok) {
