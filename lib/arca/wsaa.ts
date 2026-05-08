@@ -66,7 +66,16 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
       ?? body.slice(0, 1200);
     throw new Error(`WSAA HTTP ${res.status}: ${faultString}`);
   }
-  const text = await res.text();
+  const raw = await res.text();
+
+  // El contenido del loginTicketResponse viene HTML-encoded dentro del SOAP envelope
+  const decodeEntities = (s: string) =>
+    s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+  const text = decodeEntities(raw);
+
+  // Verificar SOAP fault con HTTP 200
+  const faultIn200 = text.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim();
+  if (faultIn200) throw new Error(`WSAA Fault: ${faultIn200}`);
 
   const token      = text.match(/<token>([\s\S]*?)<\/token>/)?.[1]?.trim();
   const sign       = text.match(/<sign>([\s\S]*?)<\/sign>/)?.[1]?.trim();
