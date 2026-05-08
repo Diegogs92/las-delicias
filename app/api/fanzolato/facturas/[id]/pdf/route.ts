@@ -1,31 +1,14 @@
 import { NextResponse } from 'next/server';
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const fontRegularPath = path.join(process.cwd(), 'public', 'OpenSans-Regular.ttf');
-const fontBoldPath    = path.join(process.cwd(), 'public', 'OpenSans-SemiBold.ttf');
-
-let cachedRegular: Buffer | null = null;
-let cachedBold: Buffer | null = null;
-
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
-const registerFonts = (doc: PdfDoc) => {
-  try {
-    if (!cachedRegular) cachedRegular = readFileSync(fontRegularPath);
-    if (!cachedBold)    cachedBold    = readFileSync(fontBoldPath);
-    doc.registerFont('Regular', cachedRegular);
-    doc.registerFont('Bold',    cachedBold);
-  } catch {
-    doc.registerFont('Regular', 'Helvetica');
-    doc.registerFont('Bold',    'Helvetica-Bold');
-  }
-};
+const FONT_REGULAR = 'Helvetica';
+const FONT_BOLD    = 'Helvetica-Bold';
 
 const formatMoney = (n: number) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(n);
@@ -57,7 +40,6 @@ export async function GET(
   }
 
   const doc = new PDFDocument({ size: [226, 400], margin: 0, autoFirstPage: true });
-  registerFonts(doc);
 
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -74,11 +56,11 @@ export async function GET(
     const lineH = (h: number) => { y += h; };
 
     // ── Encabezado ─────────────────────────────────────────────────────────────
-    doc.font('Bold').fontSize(11).fillColor('#0f172a')
+    doc.font(FONT_BOLD).fontSize(11).fillColor('#0f172a')
       .text('PANIFICACIÓN LAS DELICIAS SRL', margin, y, { width: col, align: 'center' });
     lineH(14);
 
-    doc.font('Regular').fontSize(8).fillColor('#4b5563')
+    doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
       .text('CUIT: 30-71571363-9', margin, y, { width: col, align: 'center' });
     lineH(11);
     doc.text('Resp. Inscripto — IVA', margin, y, { width: col, align: 'center' });
@@ -92,12 +74,12 @@ export async function GET(
     doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
     lineH(8);
 
-    doc.font('Bold').fontSize(13).fillColor('#0f172a')
+    doc.font(FONT_BOLD).fontSize(13).fillColor('#0f172a')
       .text('FACTURA B', margin, y, { width: col, align: 'center' });
     lineH(16);
 
     const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
-    doc.font('Regular').fontSize(9).fillColor('#374151')
+    doc.font(FONT_REGULAR).fontSize(9).fillColor('#374151')
       .text(`N° ${nroFormatted}`, margin, y, { width: col, align: 'center' });
     lineH(11);
     doc.text(`Fecha: ${formatDate(factura.fecha_cbte)}`, margin, y, { width: col, align: 'center' });
@@ -107,7 +89,7 @@ export async function GET(
     doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
     lineH(8);
 
-    doc.font('Regular').fontSize(8).fillColor('#4b5563')
+    doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
       .text('Consumidor Final', margin, y, { width: col });
     lineH(16);
 
@@ -116,9 +98,9 @@ export async function GET(
     lineH(8);
 
     const row = (label: string, value: string, bold = false) => {
-      doc.font(bold ? 'Bold' : 'Regular').fontSize(9).fillColor('#374151')
+      doc.font(bold ? FONT_BOLD : FONT_REGULAR).fontSize(9).fillColor('#374151')
         .text(label, margin, y, { width: col / 2 });
-      doc.font(bold ? 'Bold' : 'Regular').fontSize(9).fillColor('#0f172a')
+      doc.font(bold ? FONT_BOLD : FONT_REGULAR).fontSize(9).fillColor('#0f172a')
         .text(value, margin + col / 2, y, { width: col / 2, align: 'right' });
       y += 13;
     };
@@ -135,7 +117,7 @@ export async function GET(
     doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
     lineH(8);
 
-    doc.font('Regular').fontSize(7.5).fillColor('#4b5563')
+    doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#4b5563')
       .text(`CAE: ${factura.cae}`, margin, y, { width: col });
     lineH(11);
     doc.text(`Vto. CAE: ${formatDate(factura.cae_vto)}`, margin, y, { width: col });
@@ -143,10 +125,10 @@ export async function GET(
 
     // ── QR ──────────────────────────────────────────────────────────────────────
     if (factura.qr_data?.url) {
-      doc.font('Regular').fontSize(7).fillColor('#6b7280')
+      doc.font(FONT_REGULAR).fontSize(7).fillColor('#6b7280')
         .text('Verificar en:', margin, y, { width: col, align: 'center' });
       lineH(10);
-      doc.font('Regular').fontSize(6).fillColor('#3b82f6')
+      doc.font(FONT_REGULAR).fontSize(6).fillColor('#3b82f6')
         .text(factura.qr_data.url, margin, y, { width: col, align: 'center', link: factura.qr_data.url });
       lineH(12);
     }
@@ -154,7 +136,7 @@ export async function GET(
     // ── Ambiente homo ────────────────────────────────────────────────────────────
     if (factura.ambiente === 'homo') {
       lineH(4);
-      doc.font('Bold').fontSize(7).fillColor('#dc2626')
+      doc.font(FONT_BOLD).fontSize(7).fillColor('#dc2626')
         .text('⚠ COMPROBANTE DE PRUEBA — NO VÁLIDO', margin, y, { width: col, align: 'center' });
     }
 
