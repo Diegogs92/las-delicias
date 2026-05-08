@@ -65,6 +65,8 @@ export async function GET(
     lineH(11);
     doc.text('Resp. Inscripto — IVA', margin, y, { width: col, align: 'center' });
     lineH(11);
+    doc.text('Inicio de actividades: 17/03/2017', margin, y, { width: col, align: 'center' });
+    lineH(11);
     doc.text('Fanzolato S/N esq. N. Avellaneda', margin, y, { width: col, align: 'center' });
     lineH(11);
     doc.text('Yerba Buena, Tucumán', margin, y, { width: col, align: 'center' });
@@ -97,21 +99,11 @@ export async function GET(
     doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
     lineH(8);
 
-    const row = (label: string, value: string, bold = false) => {
-      doc.font(bold ? FONT_BOLD : FONT_REGULAR).fontSize(9).fillColor('#374151')
-        .text(label, margin, y, { width: col / 2 });
-      doc.font(bold ? FONT_BOLD : FONT_REGULAR).fontSize(9).fillColor('#0f172a')
-        .text(value, margin + col / 2, y, { width: col / 2, align: 'right' });
-      y += 13;
-    };
-
-    row('Subtotal (sin IVA)', formatMoney(Number(factura.importe_neto)));
-    row('IVA 21%',            formatMoney(Number(factura.importe_iva)));
-    lineH(2);
-    doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#d1d5db').lineWidth(0.5).stroke();
-    lineH(4);
-    row('TOTAL', formatMoney(Number(factura.importe_total)), true);
-    lineH(8);
+    doc.font(FONT_BOLD).fontSize(11).fillColor('#0f172a')
+      .text('TOTAL', margin, y, { width: col / 2 });
+    doc.font(FONT_BOLD).fontSize(11).fillColor('#0f172a')
+      .text(formatMoney(Number(factura.importe_total)), margin + col / 2, y, { width: col / 2, align: 'right' });
+    lineH(16);
 
     // ── CAE ─────────────────────────────────────────────────────────────────────
     doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
