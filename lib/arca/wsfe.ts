@@ -25,9 +25,14 @@ ${body}\
       'SOAPAction': `http://ar.gov.afip.dif.FEV1/${action}`,
     },
     body: envelope,
+    signal: AbortSignal.timeout(20000),
   });
 
-  if (!res.ok) throw new Error(`WSFEv1 HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    const fault = body.match(/<faultstring[^>]*>([\s\S]*?)<\/faultstring>/i)?.[1]?.trim() ?? `HTTP ${res.status}`;
+    throw new Error(`WSFEv1: ${fault}`);
+  }
   return res.text();
 }
 

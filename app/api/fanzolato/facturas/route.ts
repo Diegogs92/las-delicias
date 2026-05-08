@@ -116,8 +116,9 @@ export async function POST(request: Request) {
       .update({ estado: 'error', error_msg: String(err.message) })
       .eq('id', factura.id);
 
-    console.error('[ARCA] Error al emitir factura:', err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const cause = err.cause ? ` | causa: ${String(err.cause)}` : '';
+    console.error('[ARCA] Error al emitir factura:', err.message, cause);
+    return NextResponse.json({ error: err.message + cause }, { status: 500 });
   }
 }
 

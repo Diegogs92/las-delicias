@@ -57,6 +57,7 @@ async function callWsaa(wsaaUrl: string, cms: string): Promise<{ token: string; 
     method: 'POST',
     headers: { 'Content-Type': 'text/xml; charset=utf-8', 'SOAPAction': '' },
     body: soap,
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!res.ok) {
