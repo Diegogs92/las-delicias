@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
 import QRCode from 'qrcode';
+import SVGtoPDF from 'svg-to-pdfkit';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const dynamic = 'force-dynamic';
@@ -64,11 +65,11 @@ export async function GET(
       }
     }
 
-    // Generar QR antes de calcular la altura
-    let qrBuffer: Buffer | null = null;
+    // Generar QR (SVG) antes de calcular la altura
+    let qrSvg: string | null = null;
     if (factura.qr_data?.url) {
-      qrBuffer = await QRCode.toBuffer(factura.qr_data.url, {
-        type: 'png',
+      qrSvg = await QRCode.toString(factura.qr_data.url, {
+        type: 'svg',
         width: 120,
         margin: 1,
         color: { dark: '#0f172a', light: '#ffffff' },
@@ -78,7 +79,7 @@ export async function GET(
     // Altura dinámica: base fija + 14pt por ítem + espacio QR si aplica
     const alturaBase  = 310;
     const alturaItems = Math.max(items.length, 1) * 14;
-    const alturaQr    = qrBuffer ? 90 : 0;
+    const alturaQr    = qrSvg ? 90 : 0;
     const altura      = alturaBase + alturaItems + alturaQr;
 
     const doc = new PDFDocument({ size: [226, altura], margin: 0, autoFirstPage: true });
@@ -185,13 +186,13 @@ export async function GET(
       lineH(14);
 
       // ── QR ───────────────────────────────────────────────────────────────────
-      if (qrBuffer) {
+      if (qrSvg) {
         doc.font(FONT_REGULAR).fontSize(7).fillColor('#6b7280')
           .text('Verificar en AFIP:', margin, y, { width: col, align: 'center' });
         lineH(10);
         const qrSize = 70;
         const qrX = (W - qrSize) / 2;
-        doc.image(qrBuffer, qrX, y, { width: qrSize, height: qrSize, link: factura.qr_data.url });
+        SVGtoPDF(doc, qrSvg, qrX, y, { width: qrSize, height: qrSize, assumePt: false });
         lineH(qrSize + 6);
       }
 
