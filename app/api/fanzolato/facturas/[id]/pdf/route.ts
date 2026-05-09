@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
+import QRCode from 'qrcode';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const dynamic = 'force-dynamic';
@@ -63,10 +64,22 @@ export async function GET(
       }
     }
 
-    // Altura dinámica: base fija + 14pt por ítem
+    // Generar QR antes de calcular la altura
+    let qrBuffer: Buffer | null = null;
+    if (factura.qr_data?.url) {
+      qrBuffer = await QRCode.toBuffer(factura.qr_data.url, {
+        type: 'png',
+        width: 120,
+        margin: 1,
+        color: { dark: '#0f172a', light: '#ffffff' },
+      });
+    }
+
+    // Altura dinámica: base fija + 14pt por ítem + espacio QR si aplica
     const alturaBase  = 310;
     const alturaItems = Math.max(items.length, 1) * 14;
-    const altura      = alturaBase + alturaItems;
+    const alturaQr    = qrBuffer ? 90 : 0;
+    const altura      = alturaBase + alturaItems + alturaQr;
 
     const doc = new PDFDocument({ size: [226, altura], margin: 0, autoFirstPage: true });
     const chunks: Buffer[] = [];
@@ -172,13 +185,14 @@ export async function GET(
       lineH(14);
 
       // ── QR ───────────────────────────────────────────────────────────────────
-      if (factura.qr_data?.url) {
+      if (qrBuffer) {
         doc.font(FONT_REGULAR).fontSize(7).fillColor('#6b7280')
-          .text('Verificar en:', margin, y, { width: col, align: 'center' });
+          .text('Verificar en AFIP:', margin, y, { width: col, align: 'center' });
         lineH(10);
-        doc.font(FONT_REGULAR).fontSize(6).fillColor('#3b82f6')
-          .text(factura.qr_data.url, margin, y, { width: col, align: 'center', link: factura.qr_data.url });
-        lineH(12);
+        const qrSize = 70;
+        const qrX = (W - qrSize) / 2;
+        doc.image(qrBuffer, qrX, y, { width: qrSize, height: qrSize, link: factura.qr_data.url });
+        lineH(qrSize + 6);
       }
 
       // ── Homo ─────────────────────────────────────────────────────────────────
