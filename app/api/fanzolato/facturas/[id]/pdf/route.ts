@@ -188,7 +188,7 @@ export async function GET(
       // ── QR ───────────────────────────────────────────────────────────────────
       if (qrSvg) {
         doc.font(FONT_REGULAR).fontSize(7).fillColor('#6b7280')
-          .text('Verificar en AFIP:', margin, y, { width: col, align: 'center' });
+          .text('Verificar en ARCA:', margin, y, { width: col, align: 'center' });
         lineH(10);
         const qrSize = 70;
         const qrX = (W - qrSize) / 2;
