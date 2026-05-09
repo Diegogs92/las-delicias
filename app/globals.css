@@ -564,16 +564,21 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   @media (min-width: 1024px) {
+    /* Por defecto: rail colapsada (64px) */
     .sidebar-offset {
-      padding-left: 15rem; /* 240px - expanded */
+      padding-left: 4rem;
+      transition: padding-left 150ms ease-out;
     }
 
-    html[data-sidebar-collapsed="true"] .sidebar-offset {
-      padding-left: 4rem; /* 64px - collapsed */
+    /* Hover o anclada: sidebar expandida */
+    html[data-sidebar-hovered="true"] .sidebar-offset,
+    html[data-sidebar-collapsed="false"] .sidebar-offset {
+      padding-left: 15rem;
     }
 
     html[data-sidebar-hidden="true"] .sidebar-offset {
       padding-left: 0;
+      transition: none;
     }
   }
 

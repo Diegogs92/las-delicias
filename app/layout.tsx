@@ -72,7 +72,7 @@ export default function RootLayout({
                 <div className="safe-top min-h-screen">
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
-                <div className="sidebar-offset flex min-h-screen flex-col transition-all duration-200">
+                <div className="sidebar-offset flex min-h-screen flex-col">
                   <div className="w-full px-3 pt-3 sm:px-6 lg:px-8">
                     <div className="flex items-start justify-between gap-3">
                       <RecordatoriosFloating inline />

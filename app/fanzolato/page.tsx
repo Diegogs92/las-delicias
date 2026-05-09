@@ -1047,18 +1047,18 @@ export default function FanzolotoPage() {
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                <tr className="border-b-2 border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
                   {[
-                    { label: 'Fecha y hora', cls: 'w-24' },
-                    { label: 'Tipo',         cls: 'w-28' },
-                    { label: 'Medio',        cls: 'w-28' },
-                    { label: 'Turno',        cls: 'w-20' },
-                    { label: 'Usuario',      cls: 'w-24' },
-                    { label: 'Productos',    cls: '' },
-                    { label: 'Importe',      cls: 'w-28 text-right' },
-                    { label: '',             cls: 'w-10' },
+                    { label: 'Hora',      cls: 'w-24' },
+                    { label: 'Tipo',      cls: 'w-32' },
+                    { label: 'Medio',     cls: 'w-32' },
+                    { label: 'Turno',     cls: 'w-24' },
+                    { label: 'Usuario',   cls: 'w-32' },
+                    { label: 'Productos', cls: '' },
+                    { label: 'Importe',   cls: 'w-36 text-right' },
+                    { label: '',          cls: 'w-32' },
                   ].map((h) => (
-                    <th key={h.label} className={`px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-400 ${h.cls}`}>
+                    <th key={h.label} className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 ${h.cls}`}>
                       {h.label}
                     </th>
                   ))}
@@ -1070,161 +1070,164 @@ export default function FanzolotoPage() {
                   const tieneRedondeo = op.importe_redondeado != null && op.importe_redondeado !== op.importe;
                   const esVenta = op.tipo === 'ingreso';
                   const facturaOp = facturasMap.get(op.id);
-                  const rowBg = esVenta
-                    ? 'bg-emerald-50/60 dark:bg-emerald-950/20'
-                    : 'bg-rose-50/60 dark:bg-rose-950/20';
-                  const textBase = 'text-sm text-slate-700 dark:text-slate-200';
                   return (
-                  <tr key={op.id} className={`group ${rowBg}`}>
+                  <tr key={op.id} className={`group transition-colors ${esVenta ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/20' : 'hover:bg-rose-50/80 dark:hover:bg-rose-950/20'}`}>
 
-                    {/* Fecha y hora */}
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className={`${textBase} tabular-nums font-semibold`}>
-                        {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
-                      </span>
-                      {' '}
-                      <span className="text-sm tabular-nums text-slate-400">
-                        {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}
-                      </span>
-                    </td>
-
-                    {/* Tipo */}
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`text-sm font-semibold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-                          {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
+                    {/* Hora */}
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                          {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
                         </span>
-                        {facturaOp?.estado === 'emitida' && !facturaOp.anulada && (
-                          <div className="flex items-center gap-1">
-                            {/* Badge factura — abre el PDF */}
-                            <button
-                              onClick={() => window.open(`/api/fanzolato/facturas/${facturaOp.id}/pdf`, '_blank')}
-                              title={`Factura B N° ${facturaOp.nro_cbte} · CAE ${facturaOp.cae}`}
-                              className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
-                            >
-                              <FileCheck className="h-3 w-3" />
-                              Fact.
-                            </button>
-                            {/* Anular — solo admin/developer */}
-                            {canEditDelete && (
-                              confirmAnularId === facturaOp.id ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <button
-                                    onClick={async () => {
-                                      setConfirmAnularId(null);
-                                      setAnulandoId(facturaOp.id);
-                                      try {
-                                        const res = await fetch(`/api/fanzolato/facturas/${facturaOp.id}/anular`, { method: 'POST' });
-                                        if (res.ok) {
-                                          setFacturasMap(prev => {
-                                            const next = new Map(prev);
-                                            const f = next.get(op.id);
-                                            if (f) next.set(op.id, { ...f, anulada: true });
-                                            return next;
-                                          });
-                                        }
-                                      } finally {
-                                        setAnulandoId(null);
-                                      }
-                                    }}
-                                    className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-red-600"
-                                  >Sí, anular</button>
-                                  <button
-                                    onClick={() => setConfirmAnularId(null)}
-                                    className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-200"
-                                  >No</button>
-                                </span>
-                              ) : (
-                                <button
-                                  onClick={() => setConfirmAnularId(facturaOp.id)}
-                                  title="Emitir Nota de Crédito B (anular)"
-                                  disabled={anulandoId === facturaOp.id}
-                                  className="rounded-full bg-red-50 p-1 text-red-400 hover:bg-red-100 hover:text-red-600 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40 disabled:opacity-40"
-                                >
-                                  <X className="h-3.5 w-3.5" />
-                                </button>
-                              )
-                            )}
-                          </div>
-                        )}
-                        {facturaOp?.anulada && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-900/40 dark:text-red-400">
-                            <X className="h-3 w-3" />
-                            Anulada
-                          </span>
-                        )}
+                        <span className="text-xs tabular-nums text-slate-400">
+                          {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}
+                        </span>
                       </div>
                     </td>
 
-                    {/* Medio */}
-                    <td className="px-3 py-3">
-                      <span className={textBase}>{op.medio}</span>
-                      {op.medio2 && <span className="text-sm text-slate-400"> / {op.medio2}</span>}
+                    {/* Tipo — badge pill */}
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        esVenta
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                      }`}>
+                        {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
+                      </span>
                     </td>
 
-                    {/* Turno */}
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className={textBase}>{op.turno}</span>
+                    {/* Medio */}
+                    <td className="px-4 py-3">
+                      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{op.medio}</span>
+                      {op.medio2 && <span className="text-sm text-slate-400"> · {op.medio2}</span>}
+                    </td>
+
+                    {/* Turno — chip */}
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {op.turno}
+                      </span>
                     </td>
 
                     {/* Usuario */}
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <span className={textBase}>{op.usuario}</span>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-sm text-slate-500 dark:text-slate-400">{op.usuario}</span>
                     </td>
 
                     {/* Productos */}
-                    <td className="max-w-[220px] px-3 py-3">
+                    <td className="max-w-xs px-4 py-3">
                       {op.items && op.items.length > 0 ? (
-                        <ul className="space-y-0.5">
+                        <ul className="space-y-1">
                           {op.items.map((it, i) => (
-                            <li key={i} className={textBase}>
-                              {it.nombre}
-                              <span className="text-sm text-slate-400"> × {it.cantidad} {it.unidad}</span>
+                            <li key={i} className="flex items-baseline gap-1.5">
+                              <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{it.nombre}</span>
+                              <span className="shrink-0 text-xs text-slate-400">× {it.cantidad} {it.unidad}</span>
                             </li>
                           ))}
                         </ul>
                       ) : op.producto_nombre ? (
-                        <span className={textBase}>{op.producto_nombre}</span>
+                        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{op.producto_nombre}</span>
                       ) : (
-                        <span className="text-sm text-slate-400">—</span>
+                        <span className="text-sm text-slate-300 dark:text-slate-600">—</span>
                       )}
                     </td>
 
                     {/* Importe */}
-                    <td className="whitespace-nowrap px-3 py-3">
-                      <div className="flex flex-col items-end">
-                        <span className={`font-mono text-sm font-bold ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className={`font-mono text-base font-bold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                           {formatMoneda(importeEfectivo)}
                         </span>
                         {tieneRedondeo && (
-                          <span className="font-mono text-xs text-slate-400 line-through">{formatMoneda(op.importe)}</span>
+                          <span className="font-mono text-xs tabular-nums text-slate-400 line-through">{formatMoneda(op.importe)}</span>
                         )}
                       </div>
                     </td>
 
-                    {/* Editar / Eliminar */}
-                    {canEditDelete && (
-                      <td className="px-2 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                    {/* Acciones */}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* Badge factura */}
+                        {facturaOp?.estado === 'emitida' && !facturaOp.anulada && (
                           <button
-                            type="button"
-                            onClick={() => openEdit(op)}
-                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-sky-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-sky-400"
-                            title="Editar"
+                            onClick={() => window.open(`/api/fanzolato/facturas/${facturaOp.id}/pdf`, '_blank')}
+                            title={`Factura B N° ${facturaOp.nro_cbte} · CAE ${facturaOp.cae}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:hover:bg-sky-900/60"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <FileCheck className="h-3.5 w-3.5" />
+                            Factura
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
-                            className="rounded-lg p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-white/60 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-black/20 dark:hover:text-rose-400"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    )}
+                        )}
+                        {/* Badge anulada */}
+                        {facturaOp?.anulada && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600 dark:bg-red-900/40 dark:text-red-400">
+                            <X className="h-3.5 w-3.5" />
+                            Anulada
+                          </span>
+                        )}
+                        {/* Anular factura — solo admin/developer */}
+                        {canEditDelete && facturaOp?.estado === 'emitida' && !facturaOp.anulada && (
+                          confirmAnularId === facturaOp.id ? (
+                            <span className="inline-flex items-center gap-1">
+                              <button
+                                onClick={async () => {
+                                  setConfirmAnularId(null);
+                                  setAnulandoId(facturaOp.id);
+                                  try {
+                                    const res = await fetch(`/api/fanzolato/facturas/${facturaOp.id}/anular`, { method: 'POST' });
+                                    if (res.ok) {
+                                      setFacturasMap(prev => {
+                                        const next = new Map(prev);
+                                        const f = next.get(op.id);
+                                        if (f) next.set(op.id, { ...f, anulada: true });
+                                        return next;
+                                      });
+                                    }
+                                  } finally {
+                                    setAnulandoId(null);
+                                  }
+                                }}
+                                className="rounded-full bg-red-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-600"
+                              >Sí</button>
+                              <button
+                                onClick={() => setConfirmAnularId(null)}
+                                className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-200"
+                              >No</button>
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => setConfirmAnularId(facturaOp.id)}
+                              title="Emitir Nota de Crédito B (anular)"
+                              disabled={anulandoId === facturaOp.id}
+                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-red-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-red-400 disabled:opacity-40"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          )
+                        )}
+                        {/* Editar / Eliminar */}
+                        {canEditDelete && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(op)}
+                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-sky-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+                              title="Editar"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
+                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-rose-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-rose-400"
+                              title="Eliminar"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                   );
                 })}
