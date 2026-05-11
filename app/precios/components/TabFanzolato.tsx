@@ -8,10 +8,18 @@ import ModalPortal from '@/components/ModalPortal';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { useToast } from '@/hooks/useToast';
 
+const IVA_OPCIONES = [
+  { valor: 0,    label: '0% (Exento)' },
+  { valor: 10.5, label: '10.5% (Reducida)' },
+  { valor: 21,   label: '21% (General)' },
+  { valor: 27,   label: '27% (Adicional)' },
+];
+
 type FanzolaPrecio = {
   id: string;
   nombre: string;
   precio: number;
+  iva?: number | null;
   categoria?: string | null;
   permite_gr?: boolean | null;
   permite_kg?: boolean | null;
@@ -42,6 +50,7 @@ export function TabFanzolato() {
   // Form state
   const [formNombre, setFormNombre] = useState('');
   const [formPrecio, setFormPrecio] = useState('');
+  const [formIva, setFormIva] = useState<number>(10.5);
   const [formCategoria, setFormCategoria] = useState('');
   const [formCategoriaCustom, setFormCategoriaCustom] = useState('');
   const [formUsarCategoriaCustom, setFormUsarCategoriaCustom] = useState(false);
@@ -55,7 +64,7 @@ export function TabFanzolato() {
     try {
       const { data, error } = await (supabase as any)
         .from('fanzolato_productos')
-        .select('id, nombre, precio, categoria, permite_gr, permite_kg, permite_un, permite_paq, activo, updated_at')
+        .select('id, nombre, precio, iva, categoria, permite_gr, permite_kg, permite_un, permite_paq, activo, updated_at')
         .eq('activo', true)
         .order('categoria', { ascending: true })
         .order('nombre', { ascending: true });
@@ -100,6 +109,7 @@ export function TabFanzolato() {
   const resetForm = () => {
     setFormNombre('');
     setFormPrecio('');
+    setFormIva(10.5);
     setFormCategoria(categorias[0] ?? '');
     setFormCategoriaCustom('');
     setFormUsarCategoriaCustom(false);
@@ -117,6 +127,7 @@ export function TabFanzolato() {
   const abrirEditar = (p: FanzolaPrecio) => {
     setFormNombre(p.nombre);
     setFormPrecio(String(p.precio));
+    setFormIva(p.iva ?? 10.5);
     const catExistente = categorias.includes(p.categoria ?? '') ? (p.categoria ?? '') : '';
     if (catExistente) {
       setFormCategoria(catExistente);
@@ -152,6 +163,7 @@ export function TabFanzolato() {
         const { error } = await (supabase as any).from('fanzolato_productos').insert({
           nombre,
           precio,
+          iva: formIva,
           categoria: categoriaFinal,
           permite_gr: formPermiteGr,
           permite_kg: formPermiteKg,
@@ -167,6 +179,7 @@ export function TabFanzolato() {
           .update({
             nombre,
             precio,
+            iva: formIva,
             categoria: categoriaFinal,
             permite_gr: formPermiteGr,
             permite_kg: formPermiteKg,
@@ -287,6 +300,7 @@ export function TabFanzolato() {
                     <tr className="text-left text-slate-900 dark:text-white">
                       <th className="px-4 py-2 font-semibold">Producto</th>
                       <th className="px-4 py-2 font-semibold">Precio</th>
+                      <th className="px-4 py-2 font-semibold">IVA</th>
                       <th className="px-4 py-2 font-semibold">Unidades</th>
                       <th className="px-4 py-2 text-right font-semibold">Acciones</th>
                     </tr>
@@ -296,6 +310,9 @@ export function TabFanzolato() {
                       <tr key={p.id} className="border-t border-primary/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-slate-900 dark:text-white">{p.nombre}</td>
                         <td className="px-4 py-2 text-slate-900 dark:text-white">{formatCurrency(p.precio)}</td>
+                        <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary text-sm">
+                          {p.iva ?? 10.5}%
+                        </td>
                         <td className="px-4 py-2">
                           <div className="flex flex-wrap gap-1.5">
                             {unidadesLabel(p).map((u) => (
@@ -375,6 +392,18 @@ export function TabFanzolato() {
                     value={formPrecio}
                     onChange={(e) => setFormPrecio(formatNumberInput(e.target.value))}
                   />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Alícuota IVA</label>
+                  <select
+                    className="input-field w-full"
+                    value={formIva}
+                    onChange={(e) => setFormIva(Number(e.target.value))}
+                  >
+                    {IVA_OPCIONES.map((op) => (
+                      <option key={op.valor} value={op.valor}>{op.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Categoría</label>

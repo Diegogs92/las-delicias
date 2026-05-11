@@ -18,6 +18,14 @@ const formatDate = (iso: string) => {
   return `${d}/${m}/${y}`;
 };
 
+const formatHora = (iso: string) => {
+  const d = new Date(iso);
+  const hh = String(d.getUTCHours()   - 3).padStart(2, '0'); // UTC-3 Argentina
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+};
+
 type Item = { nombre: string; cantidad: number; unidad: string; precio_unitario: number; subtotal: number };
 
 export async function GET(
@@ -41,16 +49,21 @@ export async function GET(
       return NextResponse.json({ error: 'La factura no está emitida' }, { status: 400 });
     }
 
-    // Traer items de la operación
+    // Traer items y hora de la operación
     let items: Item[] = [];
+    let horaOp = '';
+    let usuarioOp = '';
     if (factura.operacion_id) {
       const { data: op } = await (db as any)
         .from('fanzolato_operaciones')
-        .select('producto_nombre, cantidad, importe, items')
+        .select('producto_nombre, cantidad, importe, items, created_at, usuario')
         .eq('id', factura.operacion_id)
         .single();
 
       if (op) {
+        horaOp    = op.created_at ? formatHora(op.created_at) : '';
+        usuarioOp = op.usuario ?? '';
+
         if (Array.isArray(op.items) && op.items.length > 0) {
           items = op.items as Item[];
         } else if (op.producto_nombre) {
@@ -65,7 +78,33 @@ export async function GET(
       }
     }
 
-    // Generar QR (SVG) antes de calcular la altura
+    // Obtener alícuotas IVA de los productos involucrados
+    const nombresItems = [...new Set(items.map((i) => i.nombre))];
+    const ivaMap = new Map<string, number>();
+    if (nombresItems.length > 0) {
+      const { data: prods } = await (db as any)
+        .from('fanzolato_productos')
+        .select('nombre, iva')
+        .in('nombre', nombresItems);
+      for (const p of (prods ?? [])) {
+        ivaMap.set(p.nombre, Number(p.iva ?? 10.5));
+      }
+    }
+
+    // Calcular IVA contenido total (precio incluye IVA)
+    // IVA contenido = subtotal × tasa / (1 + tasa)
+    let ivaContenido = 0;
+    for (const item of items) {
+      const tasa = (ivaMap.get(item.nombre) ?? 10.5) / 100;
+      ivaContenido += item.subtotal * tasa / (1 + tasa);
+    }
+    if (items.length === 0) {
+      const tasa = 0.105;
+      ivaContenido = Number(factura.importe_total) * tasa / (1 + tasa);
+    }
+    ivaContenido = Math.round(ivaContenido * 100) / 100;
+
+    // Generar QR (SVG)
     let qrSvg: string | null = null;
     if (factura.qr_data?.url) {
       qrSvg = await QRCode.toString(factura.qr_data.url, {
@@ -76,8 +115,8 @@ export async function GET(
       });
     }
 
-    // Altura dinámica: base fija + 14pt por ítem + espacio QR si aplica
-    const alturaBase  = 310;
+    // Altura dinámica
+    const alturaBase  = 400; // encabezado + tipo + receptor + total + recibo + transparencia + cae
     const alturaItems = Math.max(items.length, 1) * 14;
     const alturaQr    = qrSvg ? 90 : 0;
     const altura      = alturaBase + alturaItems + alturaQr;
@@ -95,26 +134,33 @@ export async function GET(
       const col    = W - margin * 2;
       let y        = 12;
       const lineH  = (h: number) => { y += h; };
+      const hrLine = (weight = 0.5, color = '#e5e7eb') => {
+        doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor(color).lineWidth(weight).stroke();
+      };
 
-      // ── Encabezado ───────────────────────────────────────────────────────────
+      // ── Encabezado ────────────────────────────────────────────────────────────
       doc.font(FONT_BOLD).fontSize(11).fillColor('#0f172a')
-        .text('PANIFICACIÓN LAS DELICIAS SRL', margin, y, { width: col, align: 'center' });
+        .text('LAS DELICIAS', margin, y, { width: col, align: 'center' });
       lineH(14);
 
       doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
-        .text('CUIT: 30-71571363-9', margin, y, { width: col, align: 'center' });
+        .text('PANIFICACIÓN LAS DELICIAS SRL', margin, y, { width: col, align: 'center' });
       lineH(11);
-      doc.text('IVA - Responsable Inscripto', margin, y, { width: col, align: 'center' });
+      doc.text('CUIT Nro.: 30-71571363-9', margin, y, { width: col, align: 'center' });
+      lineH(11);
+      doc.text('Ing. Brutos: 30-71571363-9', margin, y, { width: col, align: 'center' });
       lineH(11);
       doc.text('Inicio de actividades: 17/03/2017', margin, y, { width: col, align: 'center' });
       lineH(11);
       doc.text('Fanzolato S/N esq. N. Avellaneda', margin, y, { width: col, align: 'center' });
       lineH(11);
       doc.text('Yerba Buena, Tucumán', margin, y, { width: col, align: 'center' });
+      lineH(11);
+      doc.text('IVA - Responsable Inscripto', margin, y, { width: col, align: 'center' });
       lineH(14);
 
-      // ── Tipo comprobante ─────────────────────────────────────────────────────
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
+      // ── Tipo comprobante ──────────────────────────────────────────────────────
+      hrLine();
       lineH(8);
 
       doc.font(FONT_BOLD).fontSize(13).fillColor('#0f172a')
@@ -122,22 +168,31 @@ export async function GET(
       lineH(16);
 
       const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
-      doc.font(FONT_REGULAR).fontSize(9).fillColor('#374151')
-        .text(`N° ${nroFormatted}`, margin, y, { width: col, align: 'center' });
+      doc.font(FONT_REGULAR).fontSize(8).fillColor('#374151')
+        .text(`P.V. Nro. ${String(factura.pto_vta).padStart(4, '0')} – Nro. T. ${String(factura.nro_cbte).padStart(8, '0')}`, margin, y, { width: col, align: 'center' });
       lineH(11);
-      doc.text(`Fecha: ${formatDate(factura.fecha_cbte)}`, margin, y, { width: col, align: 'center' });
+
+      // Fecha + Hora en la misma línea
+      const fechaStr = `Fecha ${formatDate(factura.fecha_cbte)}`;
+      const horaStr  = horaOp ? `Hora ${horaOp}` : '';
+      if (horaStr) {
+        doc.text(fechaStr, margin, y, { width: col / 2 });
+        doc.text(horaStr, margin + col / 2, y, { width: col / 2, align: 'right' });
+      } else {
+        doc.text(fechaStr, margin, y, { width: col, align: 'center' });
+      }
       lineH(14);
 
-      // ── Receptor ─────────────────────────────────────────────────────────────
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
-      lineH(8);
+      // ── Receptor ──────────────────────────────────────────────────────────────
+      hrLine();
+      lineH(7);
 
       doc.font(FONT_REGULAR).fontSize(8).fillColor('#4b5563')
-        .text('Consumidor Final', margin, y, { width: col, align: 'center' });
+        .text('CONSUMIDOR FINAL', margin, y, { width: col, align: 'center' });
       lineH(14);
 
-      // ── Productos ────────────────────────────────────────────────────────────
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
+      // ── Productos ─────────────────────────────────────────────────────────────
+      hrLine();
       lineH(7);
 
       doc.font(FONT_BOLD).fontSize(7.5).fillColor('#6b7280')
@@ -147,7 +202,7 @@ export async function GET(
       doc.text('Subtotal', margin + col * 0.80, y, { width: col * 0.20, align: 'right' });
       lineH(10);
 
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.3).stroke();
+      hrLine(0.3);
       lineH(5);
 
       if (items.length > 0) {
@@ -166,8 +221,8 @@ export async function GET(
         lineH(14);
       }
 
-      // ── Total ────────────────────────────────────────────────────────────────
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#d1d5db').lineWidth(0.5).stroke();
+      // ── Total ─────────────────────────────────────────────────────────────────
+      hrLine(0.7, '#d1d5db');
       lineH(6);
 
       doc.font(FONT_BOLD).fontSize(11).fillColor('#0f172a')
@@ -175,8 +230,49 @@ export async function GET(
       doc.text(formatMoney(Number(factura.importe_total)), margin + col / 2, y, { width: col / 2, align: 'right' });
       lineH(16);
 
-      // ── CAE ──────────────────────────────────────────────────────────────────
-      doc.moveTo(margin, y).lineTo(W - margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
+      // ── Recibo ────────────────────────────────────────────────────────────────
+      hrLine(0.5);
+      lineH(7);
+
+      doc.font(FONT_BOLD).fontSize(8).fillColor('#0f172a')
+        .text('RECIBO(MOS)', margin, y, { width: col });
+      lineH(11);
+
+      const medioLabel = (factura.medio_pago ?? 'Efectivo').toUpperCase();
+      doc.font(FONT_REGULAR).fontSize(8).fillColor('#374151')
+        .text(medioLabel, margin, y, { width: col / 2 });
+      doc.font(FONT_BOLD).fontSize(8)
+        .text(formatMoney(Number(factura.importe_total)), margin + col / 2, y, { width: col / 2, align: 'right' });
+      lineH(14);
+
+      // ── Transparencia fiscal ──────────────────────────────────────────────────
+      hrLine(0.7, '#d1d5db');
+      lineH(7);
+
+      doc.font(FONT_BOLD).fontSize(8).fillColor('#0f172a')
+        .text('TRANSPARENCIA FISCAL', margin, y, { width: col, align: 'center' });
+      lineH(11);
+
+      doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#374151')
+        .text('IVA contenido:', margin, y, { width: col * 0.65 });
+      doc.text(formatMoney(ivaContenido), margin + col * 0.65, y, { width: col * 0.35, align: 'right' });
+      lineH(10);
+
+      doc.text('Otros Impuestos Nacionales', margin, y, { width: col });
+      lineH(10);
+      doc.text('Indirectos:', margin, y, { width: col * 0.65 });
+      doc.text(formatMoney(0), margin + col * 0.65, y, { width: col * 0.35, align: 'right' });
+      lineH(10);
+
+      if (usuarioOp) {
+        doc.font(FONT_BOLD).fontSize(7.5).fillColor('#4b5563')
+          .text(usuarioOp.toUpperCase(), margin, y, { width: col });
+        lineH(10);
+      }
+      lineH(4);
+
+      // ── CAE ───────────────────────────────────────────────────────────────────
+      hrLine(0.5);
       lineH(8);
 
       doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#4b5563')
@@ -185,7 +281,7 @@ export async function GET(
       doc.text(`Vto. CAE: ${formatDate(factura.cae_vto)}`, margin, y, { width: col });
       lineH(14);
 
-      // ── QR ───────────────────────────────────────────────────────────────────
+      // ── QR ────────────────────────────────────────────────────────────────────
       if (qrSvg) {
         doc.font(FONT_REGULAR).fontSize(7).fillColor('#6b7280')
           .text('Verificar en ARCA:', margin, y, { width: col, align: 'center' });
@@ -196,7 +292,7 @@ export async function GET(
         lineH(qrSize + 6);
       }
 
-      // ── Homo ─────────────────────────────────────────────────────────────────
+      // ── Homo ──────────────────────────────────────────────────────────────────
       if (factura.ambiente === 'homo') {
         lineH(4);
         doc.font(FONT_BOLD).fontSize(7).fillColor('#dc2626')
@@ -207,7 +303,6 @@ export async function GET(
     });
 
     const pdfBuffer = Buffer.concat(chunks);
-    const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
       status: 200,
