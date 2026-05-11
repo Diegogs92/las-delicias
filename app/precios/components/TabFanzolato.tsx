@@ -187,7 +187,12 @@ export function TabFanzolato() {
       const scrollY = window.scrollY;
       setModal(null);
       await fetchProductos();
-      window.scrollTo({ top: scrollY, behavior: 'instant' });
+      // Doble RAF: espera a que React pinte el re-render antes de restaurar el scroll
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, scrollY);
+        });
+      });
     } catch (err: any) {
       const msg = err?.message ?? '';
       if (msg.includes('unique') || msg.includes('duplicate')) {
