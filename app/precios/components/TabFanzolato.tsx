@@ -53,8 +53,8 @@ export function TabFanzolato() {
   const [formPermiteUn, setFormPermiteUn] = useState(true);
   const [formPermitePaq, setFormPermitePaq] = useState(false);
 
-  const fetchProductos = useCallback(async () => {
-    setLoading(true);
+  const fetchProductos = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data, error } = await (supabase as any)
         .from('fanzolato_productos')
@@ -67,7 +67,7 @@ export function TabFanzolato() {
     } catch {
       showToast('No se pudo cargar el catálogo de Fanzolato.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [showToast]);
 
@@ -184,11 +184,8 @@ export function TabFanzolato() {
         if (error) throw error;
         showToast('Producto actualizado.', 'success');
       }
-      const scrollY = window.scrollY;
-      (document.activeElement as HTMLElement)?.blur();
       setModal(null);
-      await fetchProductos();
-      window.scrollTo(0, scrollY);
+      await fetchProductos(true);
     } catch (err: any) {
       const msg = err?.message ?? '';
       if (msg.includes('unique') || msg.includes('duplicate')) {
@@ -211,7 +208,7 @@ export function TabFanzolato() {
       if (error) throw error;
       showToast('Producto eliminado.', 'success');
       setConfirmDelete(null);
-      await fetchProductos();
+      await fetchProductos(true);
     } catch {
       showToast('No se pudo eliminar el producto.', 'error');
     } finally {
