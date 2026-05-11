@@ -8,12 +8,6 @@ import ModalPortal from '@/components/ModalPortal';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { useToast } from '@/hooks/useToast';
 
-const IVA_OPCIONES = [
-  { valor: 0,    label: '0% (Exento)' },
-  { valor: 10.5, label: '10.5% (Reducida)' },
-  { valor: 21,   label: '21% (General)' },
-  { valor: 27,   label: '27% (Adicional)' },
-];
 
 type FanzolaPrecio = {
   id: string;
@@ -50,7 +44,7 @@ export function TabFanzolato() {
   // Form state
   const [formNombre, setFormNombre] = useState('');
   const [formPrecio, setFormPrecio] = useState('');
-  const [formIva, setFormIva] = useState<number>(10.5);
+  const [formIva, setFormIva] = useState<number>(21);
   const [formCategoria, setFormCategoria] = useState('');
   const [formCategoriaCustom, setFormCategoriaCustom] = useState('');
   const [formUsarCategoriaCustom, setFormUsarCategoriaCustom] = useState(false);
@@ -109,7 +103,7 @@ export function TabFanzolato() {
   const resetForm = () => {
     setFormNombre('');
     setFormPrecio('');
-    setFormIva(10.5);
+    setFormIva(21);
     setFormCategoria(categorias[0] ?? '');
     setFormCategoriaCustom('');
     setFormUsarCategoriaCustom(false);
@@ -394,16 +388,20 @@ export function TabFanzolato() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Alícuota IVA</label>
-                  <select
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
+                    Alícuota IVA (%)
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={100}
+                    step={0.5}
                     className="input-field w-full"
+                    placeholder="Ej. 21"
                     value={formIva}
                     onChange={(e) => setFormIva(Number(e.target.value))}
-                  >
-                    {IVA_OPCIONES.map((op) => (
-                      <option key={op.valor} value={op.valor}>{op.label}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Categoría</label>
