@@ -184,8 +184,10 @@ export function TabFanzolato() {
         if (error) throw error;
         showToast('Producto actualizado.', 'success');
       }
+      const scrollY = window.scrollY;
       setModal(null);
       await fetchProductos();
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
     } catch (err: any) {
       const msg = err?.message ?? '';
       if (msg.includes('unique') || msg.includes('duplicate')) {
