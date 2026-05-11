@@ -185,14 +185,10 @@ export function TabFanzolato() {
         showToast('Producto actualizado.', 'success');
       }
       const scrollY = window.scrollY;
+      (document.activeElement as HTMLElement)?.blur();
       setModal(null);
       await fetchProductos();
-      // Doble RAF: espera a que React pinte el re-render antes de restaurar el scroll
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo(0, scrollY);
-        });
-      });
+      window.scrollTo(0, scrollY);
     } catch (err: any) {
       const msg = err?.message ?? '';
       if (msg.includes('unique') || msg.includes('duplicate')) {
