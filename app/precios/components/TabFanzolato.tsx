@@ -391,17 +391,14 @@ export function TabFanzolato() {
                   <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
                     Alícuota IVA (%)
                   </label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={100}
-                    step={0.5}
+                  <select
                     className="input-field w-full"
-                    placeholder="Ej. 21"
                     value={formIva}
                     onChange={(e) => setFormIva(Number(e.target.value))}
-                  />
+                  >
+                    <option value={10.5}>10.5%</option>
+                    <option value={21}>21%</option>
+                  </select>
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Categoría</label>
