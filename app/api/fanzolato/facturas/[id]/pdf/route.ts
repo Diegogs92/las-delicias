@@ -115,6 +115,8 @@ export async function GET(
       });
     }
 
+    const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
+
     // Altura dinámica
     const alturaBase  = 400; // encabezado + tipo + receptor + total + recibo + transparencia + cae
     const alturaItems = Math.max(items.length, 1) * 14;
@@ -167,7 +169,6 @@ export async function GET(
         .text('FACTURA B', margin, y, { width: col, align: 'center' });
       lineH(16);
 
-      const nroFormatted = `${String(factura.pto_vta).padStart(4, '0')}-${String(factura.nro_cbte).padStart(8, '0')}`;
       doc.font(FONT_REGULAR).fontSize(8).fillColor('#374151')
         .text(`P.V. Nro. ${String(factura.pto_vta).padStart(4, '0')} – Nro. T. ${String(factura.nro_cbte).padStart(8, '0')}`, margin, y, { width: col, align: 'center' });
       lineH(11);
