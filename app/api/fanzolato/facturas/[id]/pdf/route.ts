@@ -255,7 +255,7 @@ export async function GET(
       lineH(11);
 
       doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#374151')
-        .text('IVA contenido:', margin, y, { width: col * 0.65 });
+        .text('IVA contenido 10,5%:', margin, y, { width: col * 0.65 });
       doc.text(formatMoney(ivaContenido), margin + col * 0.65, y, { width: col * 0.35, align: 'right' });
       lineH(10);
 
