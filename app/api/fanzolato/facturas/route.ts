@@ -38,8 +38,8 @@ export async function POST(request: Request) {
 
   const db          = getSupabaseAdmin();
 
-  // Descomponer precio final en neto + IVA 21%
-  const importeNeto = parseFloat((importeTotal / 1.21).toFixed(2));
+  // Descomponer precio final en neto + IVA 10,5% (panadería)
+  const importeNeto = parseFloat((importeTotal / 1.105).toFixed(2));
   const importeIva  = parseFloat((importeTotal - importeNeto).toFixed(2));
 
   // Crear registro en estado 'pendiente'

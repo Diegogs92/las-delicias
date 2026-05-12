@@ -97,7 +97,7 @@ export async function solicitarCAE(req: SolicitudCAE): Promise<ResultadoCAE> {
 <MonId>PES</MonId>\
 <MonCotiz>1</MonCotiz>\
 <Iva><AlicIva>\
-<Id>${IVA_ID.IVA_21}</Id>\
+<Id>${IVA_ID.IVA_10_5}</Id>\
 <BaseImp>${req.importeNeto.toFixed(2)}</BaseImp>\
 <Importe>${req.importeIva.toFixed(2)}</Importe>\
 </AlicIva></Iva>\
