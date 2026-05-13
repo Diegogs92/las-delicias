@@ -509,6 +509,23 @@ export default function FanzolotoPage() {
     if (!canNext()) return;
     setSaving(true);
     const tipoActual = wiz.tipo;
+
+    // Abrir ventana en blanco AHORA (mientras tenemos el gesto del usuario)
+    // para que el navegador no bloquee el pop-up cuando llegue la factura.
+    // Excluimos 'Factura A - Casa Central' porque ese canal no factura por ARCA.
+    const medioActual = wiz.medio ?? '';
+    const facturable  = isVenta && medioActual !== 'Factura A - Casa Central';
+    const printWin    = facturable ? window.open('', '_blank') : null;
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(
+        '<!doctype html><html><head><title>Emitiendo factura…</title><meta charset="utf-8"></head>' +
+        '<body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;color:#94a3b8;background:#0f172a">' +
+        '<p>Emitiendo factura…</p></body></html>'
+      );
+      printWin.document.close();
+    }
+
     try {
       let payload: Record<string, unknown>;
 
@@ -577,27 +594,51 @@ export default function FanzolotoPage() {
       showToast('Operación registrada.', 'success');
       openWizard(tipoActual); // C2: reabrir wizard del mismo tipo
 
-      // Emitir factura ARCA en background (solo ventas)
+      // Emitir factura ARCA + imprimir (solo ventas)
       if (nueva.tipo === 'ingreso' && nueva.subtipo === 'venta') {
         const medioFactura = nueva.medio ?? '';
-        fetch('/api/fanzolato/facturas', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            operacion_id:  nueva.id,
-            importe_total: nueva.importe_redondeado ?? nueva.importe,
-            medio_pago:    medioFactura,
-          }),
-        })
-          .then((r) => r.ok ? r.json() : Promise.reject())
-          .then((f) => {
-            if (f?.cae) {
-              setFacturasMap((prev) => new Map(prev).set(nueva.id, f));
+        try {
+          const fr = await fetch('/api/fanzolato/facturas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              operacion_id:  nueva.id,
+              importe_total: nueva.importe_redondeado ?? nueva.importe,
+              medio_pago:    medioFactura,
+            }),
+          });
+          const f = fr.ok ? await fr.json() : null;
+
+          if (f?.id && f?.cae) {
+            setFacturasMap((prev) => new Map(prev).set(nueva.id, f));
+            if (printWin && !printWin.closed) {
+              printWin.document.open();
+              printWin.document.write(
+                '<!doctype html><html><head><title>Factura B ' + (f.nro_cbte ?? '') + '</title><meta charset="utf-8"></head>' +
+                '<body style="margin:0;background:#1e293b">' +
+                '<iframe id="fac" src="/api/fanzolato/facturas/' + f.id + '/pdf" style="border:0;width:100vw;height:100vh"></iframe>' +
+                '<script>(function(){var f=document.getElementById("fac");f.addEventListener("load",function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){}},400);});})();<\/script>' +
+                '</body></html>'
+              );
+              printWin.document.close();
             }
-          })
-          .catch(() => { /* silencioso: la factura puede emitirse luego */ });
+          } else {
+            // facturado:false o error: cerrar ventana e informar
+            printWin?.close();
+            const motivo = f?.motivo === 'medio_excluido'
+              ? 'Medio excluido de ARCA (no se factura).'
+              : 'Falló la emisión de la factura.';
+            showToast(motivo, f?.motivo === 'medio_excluido' ? 'success' : 'error');
+          }
+        } catch {
+          printWin?.close();
+          showToast('La venta se registró, pero falló la emisión de factura.', 'error');
+        }
+      } else {
+        printWin?.close();
       }
     } catch (err: any) {
+      printWin?.close();
       showToast(err.message ?? 'Error al guardar.', 'error');
     } finally {
       setSaving(false);

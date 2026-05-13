@@ -3,7 +3,6 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
-import { debeFacturar } from '@/lib/arca/decision';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,19 +21,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Faltan campos requeridos.' }, { status: 400 });
   }
 
-  // Medios excluidos de ARCA
+  // Medios excluidos de ARCA (canal alterno)
   if (MEDIOS_NO_FACTURAR.has(body.medio_pago)) {
     return NextResponse.json({ facturado: false, motivo: 'medio_excluido' });
   }
 
   const importeTotal = Number(body.importe_total);
   const fechaCbte    = new Date().toISOString().slice(0, 10);
-
-  // Aplicar lógica de decisión (tope efectivo, aleatorio)
-  const facturar = await debeFacturar(body.medio_pago, importeTotal, fechaCbte);
-  if (!facturar) {
-    return NextResponse.json({ facturado: false, motivo: 'decision_efectivo' });
-  }
 
   const db          = getSupabaseAdmin();
 

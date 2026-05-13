@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
-import { debeFacturar } from '@/lib/arca/decision';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,30 +96,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message, code: error.code }, { status: 500 });
   }
 
-  // Facturación electrónica ARCA — solo ventas (ingresos)
-  if (tipo === 'ingreso' && data?.id) {
-    const importeEfectivo = Number(data.importe_redondeado ?? data.importe);
-    const fechaCbte = new Date().toISOString().slice(0, 10);
-
-    try {
-      const facturar = await debeFacturar(medio, importeEfectivo, fechaCbte);
-      if (facturar) {
-        // Fire-and-forget: no bloqueamos la respuesta al usuario
-        fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/api/fanzolato/facturas`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            operacion_id:  data.id,
-            importe_total: importeEfectivo,
-            medio_pago:    medio,
-          }),
-        }).catch((e) => console.error('[ARCA] Error al emitir factura:', e));
-      }
-    } catch (e) {
-      // La facturación no debe romper el flujo de la venta
-      console.error('[ARCA] Error en decisión de facturación:', e);
-    }
-  }
+  // La emisión de factura ARCA la dispara el cliente (POST /api/fanzolato/facturas)
+  // tras confirmar la venta, para poder imprimir el PDF en el mismo gesto.
 
   return NextResponse.json(data, { status: 201 });
 }
