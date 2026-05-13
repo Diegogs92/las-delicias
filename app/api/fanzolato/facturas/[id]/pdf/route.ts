@@ -104,6 +104,16 @@ export async function GET(
     }
     ivaContenido = Math.round(ivaContenido * 100) / 100;
 
+    // Agrupar IVA por alícuota para mostrar una línea por tasa en Transparencia Fiscal
+    const ivaGroups = new Map<number, number>();
+    for (const item of items) {
+      const pct     = ivaMap.get(item.nombre) ?? 10.5;
+      const tasa    = pct / 100;
+      const ivaItem = item.subtotal * tasa / (1 + tasa);
+      ivaGroups.set(pct, Math.round(((ivaGroups.get(pct) ?? 0) + ivaItem) * 100) / 100);
+    }
+    if (items.length === 0) ivaGroups.set(10.5, ivaContenido);
+
     // Generar QR (SVG)
     let qrSvg: string | null = null;
     if (factura.qr_data?.url) {
@@ -254,10 +264,13 @@ export async function GET(
         .text('TRANSPARENCIA FISCAL', margin, y, { width: col, align: 'center' });
       lineH(11);
 
-      doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#374151')
-        .text('IVA contenido 10,5%:', margin, y, { width: col * 0.65 });
-      doc.text(formatMoney(ivaContenido), margin + col * 0.65, y, { width: col * 0.35, align: 'right' });
-      lineH(10);
+      for (const [pct, monto] of [...ivaGroups.entries()].sort((a, b) => a[0] - b[0])) {
+        const pctLabel = String(pct).replace('.', ',');
+        doc.font(FONT_REGULAR).fontSize(7.5).fillColor('#374151')
+          .text(`IVA contenido ${pctLabel}%:`, margin, y, { width: col * 0.65 });
+        doc.text(formatMoney(monto), margin + col * 0.65, y, { width: col * 0.35, align: 'right' });
+        lineH(10);
+      }
 
       doc.text('Otros Impuestos Nacionales', margin, y, { width: col });
       lineH(10);
