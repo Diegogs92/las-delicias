@@ -1134,21 +1134,30 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     return pedidosTimeline.sort((a, b) => b.timestamp - a.timestamp);
   }, [historialPedidosFiltrados]);
+  const getHistorialPedidoTotal = useCallback((pedido: any) => {
+    const totalItems = (pedido.items ?? []).reduce(
+      (itemAcc: number, item: any) => itemAcc + Number(item.cantidad ?? 0) * Number(item.reventa_productos?.precio ?? 0),
+      0
+    );
+    const totalPromos = (pedido.promos ?? []).reduce((promoAcc: number, promo: any) => {
+      const cantidad = Number(promo.cantidad ?? 0);
+      const precioPromo = Number(promo.promocion?.precio ?? 0);
+      return promoAcc + cantidad * precioPromo;
+    }, 0);
+    return totalItems + totalPromos;
+  }, []);
+
   const historialTotalFiltrado = useMemo(
+    () => historialPedidosFiltrados.reduce((acc: number, pedido: any) => acc + getHistorialPedidoTotal(pedido), 0),
+    [getHistorialPedidoTotal, historialPedidosFiltrados]
+  );
+  const historialTotalEntregadoFiltrado = useMemo(
     () =>
-      historialPedidosFiltrados.reduce((acc: number, pedido: any) => {
-        const totalItems = (pedido.items ?? []).reduce(
-          (itemAcc: number, item: any) => itemAcc + Number(item.cantidad ?? 0) * Number(item.reventa_productos?.precio ?? 0),
-          0
-        );
-        const totalPromos = (pedido.promos ?? []).reduce((promoAcc: number, promo: any) => {
-          const cantidad = Number(promo.cantidad ?? 0);
-          const precioPromo = Number(promo.promocion?.precio ?? 0);
-          return promoAcc + cantidad * precioPromo;
-        }, 0);
-        return acc + totalItems + totalPromos;
-      }, 0),
-    [historialPedidosFiltrados]
+      historialPedidosFiltrados.reduce(
+        (acc: number, pedido: any) => acc + (pedido.entregado ? getHistorialPedidoTotal(pedido) : 0),
+        0
+      ),
+    [getHistorialPedidoTotal, historialPedidosFiltrados]
   );
   const entregaTotalPromos = useMemo(
     () =>
@@ -4946,28 +4955,38 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       {historialCliente && portalReady && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
-          <div className="flex w-full max-w-5xl max-h-[90vh] flex-col rounded-lg bg-white p-3 shadow-xl dark:bg-dark-card">
-            <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
-                  Historial de pedidos creados
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full max-w-6xl max-h-[90vh] flex-col rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
+            <div className="mb-3 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                    Historial de pedidos creados
+                  </p>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                     {historialCliente.nombre}
                   </h3>
                 </div>
                 {!historialLoading && (
-                  <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
-                    <span className="font-semibold text-slate-500 dark:text-dark-text-secondary">Total filtrado</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(historialTotalFiltrado)}</span>
-                    <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
-                      {historialPedidosFiltrados.length} pedido{historialPedidosFiltrados.length === 1 ? '' : 's'}
-                    </span>
+                  <div className="grid max-w-xl grid-cols-2 overflow-hidden rounded-lg border border-primary/15 bg-primary/5 text-sm dark:border-dark-border dark:bg-dark-bg">
+                    <div className="px-3 py-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500 dark:text-dark-text-secondary">Total filtrado</p>
+                      <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                        <span className="text-base font-bold text-slate-900 dark:text-white">{formatCurrency(historialTotalFiltrado)}</span>
+                        <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                          {historialPedidosFiltrados.length} pedido{historialPedidosFiltrados.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="border-l border-primary/15 px-3 py-2 dark:border-dark-border">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-emerald-700 dark:text-emerald-300">Entregado</p>
+                      <div className="mt-1 text-base font-bold text-emerald-700 dark:text-emerald-300">
+                        {formatCurrency(historialTotalEntregadoFiltrado)}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap items-start gap-2">
+              <div className="flex flex-wrap items-start justify-end gap-2">
                 {isDeveloper && (
                   <button
                     type="button"
