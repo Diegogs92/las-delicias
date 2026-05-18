@@ -189,8 +189,22 @@ export default function FanzolotoPage() {
   const [savingEdit, setSavingEdit]   = useState(false);
 
   // Cierre Z → Contabilidad
-  const [cierreModal, setCierreModal] = useState<{ open: boolean; monto: string; saving: boolean }>({
-    open: false, monto: '', saving: false,
+  const [cierreModal, setCierreModal] = useState<{
+    open: boolean;
+    monto: string;
+    saving: boolean;
+    primerTicket: number | null;
+    ultimoTicket: number | null;
+    sumaTickets: number;
+    loadingTickets: boolean;
+  }>({
+    open: false,
+    monto: '',
+    saving: false,
+    primerTicket: null,
+    ultimoTicket: null,
+    sumaTickets: 0,
+    loadingTickets: false,
   });
 
   // Filtro
@@ -699,6 +713,52 @@ export default function FanzolotoPage() {
 
   // ── Cierre Z → Contabilidad ───────────────────────────────────────────────
 
+  const cargarDatosTicketsDia = async () => {
+    setCierreModal((prev) => ({ ...prev, loadingTickets: true }));
+    try {
+      const hoy = new Date().toISOString().slice(0, 10);
+      const { data, error } = await (supabase as any)
+        .from('fanzolato_facturas')
+        .select('nro_cbte, importe_total')
+        .eq('fecha_cbte', hoy)
+        .eq('estado', 'emitida');
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        setCierreModal((prev) => ({
+          ...prev,
+          primerTicket: null,
+          ultimoTicket: null,
+          sumaTickets: 0,
+          loadingTickets: false,
+        }));
+        return;
+      }
+
+      const nrosCbte = (data as any[])
+        .map((f) => Number(f.nro_cbte))
+        .filter((n) => Number.isFinite(n));
+
+      const primerTicket = nrosCbte.length > 0 ? Math.min(...nrosCbte) : null;
+      const ultimoTicket = nrosCbte.length > 0 ? Math.max(...nrosCbte) : null;
+      const sumaTickets = (data as any[])
+        .reduce((sum, f) => sum + (Number(f.importe_total) || 0), 0);
+
+      setCierreModal((prev) => ({
+        ...prev,
+        primerTicket,
+        ultimoTicket,
+        sumaTickets,
+        loadingTickets: false,
+      }));
+    } catch (error) {
+      console.error('Error cargando tickets del día:', error);
+      showToast('No se pudieron cargar los tickets del día.', 'error');
+      setCierreModal((prev) => ({ ...prev, loadingTickets: false }));
+    }
+  };
+
   const handleRegistrarCierre = async () => {
     const monto = parseFloat(cierreModal.monto.replace(',', '.'));
     if (!Number.isFinite(monto) || monto <= 0) {
@@ -711,19 +771,34 @@ export default function FanzolotoPage() {
       const fecha = hoy.toISOString().slice(0, 10);
       const anio = hoy.getFullYear();
       const mes = hoy.getMonth() + 1;
+
+      // Construir detalle con datos del día
+      let detalle = 'Ingreso';
+      if (cierreModal.primerTicket !== null && cierreModal.ultimoTicket !== null) {
+        detalle = `Tickets #${cierreModal.primerTicket}-${cierreModal.ultimoTicket} | Total: ${formatMoneda(cierreModal.sumaTickets)}`;
+      }
+
       const { error } = await (supabase as any).from('gastos').insert({
         fecha,
         anio,
         mes,
         concepto: 'Cierre Z Yerba Buena',
-        detalle: 'Ingreso',
+        detalle,
         forma_pago: '-',
         monto: Number(monto.toFixed(2)),
         observaciones: 'Registrado desde Fanzolato — Cierre Z',
       });
       if (error) throw error;
       showToast('Cierre Z registrado en Contabilidad.', 'success');
-      setCierreModal({ open: false, monto: '', saving: false });
+      setCierreModal({
+        open: false,
+        monto: '',
+        saving: false,
+        primerTicket: null,
+        ultimoTicket: null,
+        sumaTickets: 0,
+        loadingTickets: false,
+      });
     } catch {
       showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
       setCierreModal((prev) => ({ ...prev, saving: false }));
@@ -1001,7 +1076,18 @@ export default function FanzolotoPage() {
         <div className="px-6 pb-2">
           <button
             type="button"
-            onClick={() => setCierreModal({ open: true, monto: '', saving: false })}
+            onClick={() => {
+              setCierreModal({
+                open: true,
+                monto: '',
+                saving: false,
+                primerTicket: null,
+                ultimoTicket: null,
+                sumaTickets: 0,
+                loadingTickets: true,
+              });
+              cargarDatosTicketsDia();
+            }}
             className="w-full flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-200 bg-violet-50 py-4 font-bold text-violet-700 transition hover:border-violet-400 hover:bg-violet-100 active:scale-[0.98] dark:border-violet-700/50 dark:bg-violet-900/20 dark:text-violet-400 dark:hover:bg-violet-900/30"
           >
             <span className="text-base">Cierre Z</span>
@@ -1883,6 +1969,40 @@ export default function FanzolotoPage() {
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Ingresá el monto del Cierre Z. Se registrará automáticamente como ingreso en <strong>Contabilidad</strong>.
                 </p>
+
+                {/* Resumen de tickets del día */}
+                {cierreModal.loadingTickets ? (
+                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    Cargando datos de tickets...
+                  </div>
+                ) : cierreModal.primerTicket !== null && cierreModal.ultimoTicket !== null ? (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
+                      Resumen del día
+                    </p>
+                    <div className="space-y-1 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-emerald-700 dark:text-emerald-300">Primer ticket:</span>
+                        <span className="font-bold text-emerald-900 dark:text-emerald-100">#{cierreModal.primerTicket}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-emerald-700 dark:text-emerald-300">Último ticket:</span>
+                        <span className="font-bold text-emerald-900 dark:text-emerald-100">#{cierreModal.ultimoTicket}</span>
+                      </div>
+                      <div className="border-t border-emerald-200 pt-1 dark:border-emerald-700">
+                        <div className="flex justify-between">
+                          <span className="text-emerald-700 dark:text-emerald-300">Total facturado:</span>
+                          <span className="font-bold text-emerald-900 dark:text-emerald-100">{formatMoneda(cierreModal.sumaTickets)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    No hay facturas emitidas en el día
+                  </div>
+                )}
+
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto</label>
                   <input
