@@ -532,7 +532,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [historialDevoluciones, setHistorialDevoluciones] = useState<HistorialDevolucion[]>([]);
   const [historialAjustesManuales, setHistorialAjustesManuales] = useState<HistorialAjusteManual[]>([]);
   const [historialAjustesSaldoObjetivoMap, setHistorialAjustesSaldoObjetivoMap] = useState<Record<string, number>>({});
-  const [historialFechaFiltro, setHistorialFechaFiltro] = useState('');
+  const [historialFechaDesdeFiltro, setHistorialFechaDesdeFiltro] = useState('');
+  const [historialFechaHastaFiltro, setHistorialFechaHastaFiltro] = useState('');
   const [saldoEditTarget, setSaldoEditTarget] = useState<ReventaCliente | null>(null);
   const [saldoEditValue, setSaldoEditValue] = useState('');
   const [saldoEditSaving, setSaldoEditSaving] = useState(false);
@@ -560,6 +561,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   const [salonPagoMonto, setSalonPagoMonto] = useState('');
   const [salonPagoSaving, setSalonPagoSaving] = useState(false);
   const [salonHistorialCliente, setSalonHistorialCliente] = useState<SalonCliente | null>(null);
+  const [salonHistorialFechaDesdeFiltro, setSalonHistorialFechaDesdeFiltro] = useState('');
+  const [salonHistorialFechaHastaFiltro, setSalonHistorialFechaHastaFiltro] = useState('');
   const [salonPagoEditTarget, setSalonPagoEditTarget] = useState<SalonPagoHistorial | null>(null);
   const [salonPagoDeleteTarget, setSalonPagoDeleteTarget] = useState<SalonPagoHistorial | null>(null);
   const [salonPagoEditMonto, setSalonPagoEditMonto] = useState('');
@@ -1099,17 +1102,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
   }, [salonMonthDate, salonMonth, salonPedidoFecha]);
 
   const historialPedidosFiltrados = useMemo(() => {
-    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
-      return historialPedidos;
-    }
-    return historialPedidos.filter((pedido) => pedido.fecha_entrega === historialFechaFiltro);
-  }, [historialFechaFiltro, historialPedidos, isValidDateString]);
+    const desde = isValidDateString(historialFechaDesdeFiltro) ? historialFechaDesdeFiltro : '';
+    const hasta = isValidDateString(historialFechaHastaFiltro) ? historialFechaHastaFiltro : '';
+    if (!desde && !hasta) return historialPedidos;
+    return historialPedidos.filter((pedido) => {
+      const fecha = pedido.fecha_entrega;
+      return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+    });
+  }, [historialFechaDesdeFiltro, historialFechaHastaFiltro, historialPedidos, isValidDateString]);
   const historialDevolucionesFiltradas = useMemo(() => {
-    if (!historialFechaFiltro || !isValidDateString(historialFechaFiltro)) {
-      return historialDevoluciones;
-    }
-    return historialDevoluciones.filter((devolucion) => devolucion.fecha_entrega === historialFechaFiltro);
-  }, [historialDevoluciones, historialFechaFiltro, isValidDateString]);
+    const desde = isValidDateString(historialFechaDesdeFiltro) ? historialFechaDesdeFiltro : '';
+    const hasta = isValidDateString(historialFechaHastaFiltro) ? historialFechaHastaFiltro : '';
+    if (!desde && !hasta) return historialDevoluciones;
+    return historialDevoluciones.filter((devolucion) => {
+      const fecha = devolucion.fecha_entrega;
+      return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+    });
+  }, [historialDevoluciones, historialFechaDesdeFiltro, historialFechaHastaFiltro, isValidDateString]);
   const historialTimeline = useMemo(() => {
     const pedidosTimeline = historialPedidosFiltrados.map((pedido) => {
       const timestamp = pedido.created_at
@@ -2484,7 +2493,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     async (cliente: ReventaCliente) => {
       setHistorialCliente(cliente);
       setHistorialLoading(true);
-      setHistorialFechaFiltro('');
+      setHistorialFechaDesdeFiltro('');
+      setHistorialFechaHastaFiltro('');
       setHistorialAjustesManuales([]);
       try {
         const pedidosPromise = (supabase as any)
@@ -3539,15 +3549,27 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
   const salonHistorialPedidos = useMemo(() => {
     if (!salonHistorialCliente) return [];
+    const desde = isValidDateString(salonHistorialFechaDesdeFiltro) ? salonHistorialFechaDesdeFiltro : '';
+    const hasta = isValidDateString(salonHistorialFechaHastaFiltro) ? salonHistorialFechaHastaFiltro : '';
     return Object.values(salonPedidosMap)
-      .filter((pedido) => pedido.salonClienteId === salonHistorialCliente.id)
+      .filter((pedido) => {
+        if (pedido.salonClienteId !== salonHistorialCliente.id) return false;
+        return (!desde || pedido.fecha >= desde) && (!hasta || pedido.fecha <= hasta);
+      })
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }, [salonHistorialCliente, salonPedidosMap]);
+  }, [isValidDateString, salonHistorialCliente, salonHistorialFechaDesdeFiltro, salonHistorialFechaHastaFiltro, salonPedidosMap]);
 
   const salonHistorialPagos = useMemo(() => {
     if (!salonHistorialCliente) return [];
-    return (salonPagosHistorialMap[salonHistorialCliente.id] ?? []).slice();
-  }, [salonHistorialCliente, salonPagosHistorialMap]);
+    const desde = isValidDateString(salonHistorialFechaDesdeFiltro) ? salonHistorialFechaDesdeFiltro : '';
+    const hasta = isValidDateString(salonHistorialFechaHastaFiltro) ? salonHistorialFechaHastaFiltro : '';
+    return (salonPagosHistorialMap[salonHistorialCliente.id] ?? []).filter((pago) => {
+      if (!desde && !hasta) return true;
+      const fecha = pago.createdAt?.slice(0, 10);
+      if (!fecha) return false;
+      return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+    });
+  }, [isValidDateString, salonHistorialCliente, salonHistorialFechaDesdeFiltro, salonHistorialFechaHastaFiltro, salonPagosHistorialMap]);
 
   const handleImprimirSalonPedido = useCallback((pedido: SalonPedido, clienteNombre: string) => {
     const detalleItems = (pedido.items ?? []).map((item) => ({
@@ -4222,7 +4244,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           <button
                             type="button"
                             className="rounded p-1 text-slate-900 hover:bg-primary/10 dark:text-white"
-                            onClick={() => setSalonHistorialCliente(cliente)}
+                            onClick={() => {
+                              setSalonHistorialCliente(cliente);
+                              setSalonHistorialFechaDesdeFiltro('');
+                              setSalonHistorialFechaHastaFiltro('');
+                            }}
                             title="Historial"
                             aria-label="Historial"
                           >
@@ -4902,28 +4928,40 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </h3>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-start gap-2">
                 {isDeveloper && (
                   <button
                     type="button"
-                    className="btn-action-sky"
+                    className="btn-action-sky mt-7"
                     onClick={() => openEditarSaldo(historialCliente)}
                   >
                     Editar saldo
                   </button>
                 )}
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Fecha</label>
+                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Desde</label>
                   <input
                     type="date"
                     className="input-field text-sm"
-                    value={historialFechaFiltro}
-                    onChange={(e) => setHistorialFechaFiltro(e.target.value)}
+                    value={historialFechaDesdeFiltro}
+                    onChange={(e) => setHistorialFechaDesdeFiltro(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Hasta</label>
+                  <input
+                    type="date"
+                    className="input-field text-sm"
+                    value={historialFechaHastaFiltro}
+                    onChange={(e) => setHistorialFechaHastaFiltro(e.target.value)}
                   />
                   <button
                     type="button"
                     className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
-                    onClick={() => setHistorialFechaFiltro('')}
+                    onClick={() => {
+                      setHistorialFechaDesdeFiltro('');
+                      setHistorialFechaHastaFiltro('');
+                    }}
                   >
                     Ver todas
                   </button>
@@ -4937,8 +4975,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     setHistorialAjustesManuales([]);
                     setHistorialAjustesSaldoObjetivoMap({});
                     setHistorialDevolucionDeleteTarget(null);
+                    setHistorialFechaDesdeFiltro('');
+                    setHistorialFechaHastaFiltro('');
                   }}
-                  className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  className="mt-8 rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
                   X
                 </button>
@@ -6023,9 +6063,43 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   {salonHistorialCliente.nombre}
                 </h3>
               </div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Desde</label>
+                  <input
+                    type="date"
+                    className="input-field text-sm"
+                    value={salonHistorialFechaDesdeFiltro}
+                    onChange={(e) => setSalonHistorialFechaDesdeFiltro(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Hasta</label>
+                  <input
+                    type="date"
+                    className="input-field text-sm"
+                    value={salonHistorialFechaHastaFiltro}
+                    onChange={(e) => setSalonHistorialFechaHastaFiltro(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="mb-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                  onClick={() => {
+                    setSalonHistorialFechaDesdeFiltro('');
+                    setSalonHistorialFechaHastaFiltro('');
+                  }}
+                >
+                  Ver todas
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => setSalonHistorialCliente(null)}
+                onClick={() => {
+                  setSalonHistorialCliente(null);
+                  setSalonHistorialFechaDesdeFiltro('');
+                  setSalonHistorialFechaHastaFiltro('');
+                }}
                 className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
               >
                 X
