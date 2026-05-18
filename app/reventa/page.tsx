@@ -586,9 +586,18 @@ export default function ReventaPage() {
 
     if (egresosError) throw egresosError;
 
+    const { data: salonPedidosData, error: salonPedidosError } = await (supabase as any)
+      .from('reventa_pedidos_salon')
+      .select('id, fecha, items:reventa_pedido_salon_items(cantidad, precio)')
+      .gte('fecha', from)
+      .lte('fecha', to);
+
+    if (salonPedidosError) throw salonPedidosError;
+
     const pedidos = (pedidosData ?? []) as any[];
     const devoluciones = (devolucionesData ?? []) as any[];
     const egresos = (egresosData ?? []) as any[];
+    const salonPedidos = (salonPedidosData ?? []) as any[];
 
     let totalVendidoProductos = 0;
     let totalVendidoDinero = 0;
@@ -609,6 +618,17 @@ export default function ReventaPage() {
         mercaderiaEntregadaProductos += productos;
         mercaderiaEntregadaDinero += dinero;
       }
+    });
+
+    salonPedidos.forEach((pedido) => {
+      const items = Array.isArray(pedido.items) ? pedido.items : [];
+      const productos = items.reduce((acc: number, item: any) => acc + Number(item.cantidad ?? 0), 0);
+      const dinero = items.reduce(
+        (acc: number, item: any) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+        0
+      );
+      mercaderiaEntregadaProductos += productos;
+      mercaderiaEntregadaDinero += dinero;
     });
 
     const mercaderiaDevueltaProductos = devoluciones.reduce(
