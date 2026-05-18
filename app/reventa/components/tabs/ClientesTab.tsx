@@ -1134,6 +1134,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     return pedidosTimeline.sort((a, b) => b.timestamp - a.timestamp);
   }, [historialPedidosFiltrados]);
+  const historialTotalFiltrado = useMemo(
+    () =>
+      historialPedidosFiltrados.reduce((acc: number, pedido: any) => {
+        const totalItems = (pedido.items ?? []).reduce(
+          (itemAcc: number, item: any) => itemAcc + Number(item.cantidad ?? 0) * Number(item.reventa_productos?.precio ?? 0),
+          0
+        );
+        const totalPromos = (pedido.promos ?? []).reduce((promoAcc: number, promo: any) => {
+          const cantidad = Number(promo.cantidad ?? 0);
+          const precioPromo = Number(promo.promocion?.precio ?? 0);
+          return promoAcc + cantidad * precioPromo;
+        }, 0);
+        return acc + totalItems + totalPromos;
+      }, 0),
+    [historialPedidosFiltrados]
+  );
   const entregaTotalPromos = useMemo(
     () =>
       entregaPromos.reduce((acc, item) => {
@@ -3571,6 +3587,20 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     });
   }, [isValidDateString, salonHistorialCliente, salonHistorialFechaDesdeFiltro, salonHistorialFechaHastaFiltro, salonPagosHistorialMap]);
 
+  const salonHistorialTotalFiltrado = useMemo(
+    () =>
+      salonHistorialPedidos.reduce(
+        (acc, pedido) =>
+          acc +
+          pedido.items.reduce(
+            (itemAcc, item) => itemAcc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
+            0
+          ),
+        0
+      ),
+    [salonHistorialPedidos]
+  );
+
   const handleImprimirSalonPedido = useCallback((pedido: SalonPedido, clienteNombre: string) => {
     const detalleItems = (pedido.items ?? []).map((item) => ({
       nombre: item.variedad ?? 'Producto',
@@ -4927,6 +4957,15 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {historialCliente.nombre}
                   </h3>
                 </div>
+                {!historialLoading && (
+                  <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
+                    <span className="font-semibold text-slate-500 dark:text-dark-text-secondary">Total filtrado</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(historialTotalFiltrado)}</span>
+                    <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                      {historialPedidosFiltrados.length} pedido{historialPedidosFiltrados.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-wrap items-start gap-2">
                 {isDeveloper && (
@@ -6062,6 +6101,13 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                   {salonHistorialCliente.nombre}
                 </h3>
+                <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
+                  <span className="font-semibold text-slate-500 dark:text-dark-text-secondary">Total filtrado</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(salonHistorialTotalFiltrado)}</span>
+                  <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    {salonHistorialPedidos.length} pedido{salonHistorialPedidos.length === 1 ? '' : 's'}
+                  </span>
+                </div>
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">

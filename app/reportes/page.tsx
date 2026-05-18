@@ -254,17 +254,9 @@ export default function ReportesPage() {
       .gte('mes', from)
       .lte('mes', to);
 
-    const { data: salonPedidosData, error: salonPedidosError } = await (supabase as any)
-      .from('reventa_pedidos_salon')
-      .select('id, fecha, items:reventa_pedido_salon_items(cantidad, precio)')
-      .gte('fecha', from)
-      .lte('fecha', to);
-    if (salonPedidosError) throw salonPedidosError;
-
     const pedidos = (pedidosData ?? []) as any[];
     const devoluciones = (devolucionesData ?? []) as any[];
     const egresos = (egresosData ?? []) as any[];
-    const salonPedidos = (salonPedidosData ?? []) as any[];
     const ventasMenusuales = ((salonData ?? []) as any[]).reduce((a: number, r: any) => a + Number(r.monto_pagado ?? 0), 0);
 
     let totalVendidoProductos = 0;
@@ -298,17 +290,6 @@ export default function ReportesPage() {
         if (clienteNombre === 'cantina') mercaderiaEntregadaCantinaDinero += dinero;
       }
     });
-    salonPedidos.forEach((pedido) => {
-      const items = Array.isArray(pedido.items) ? pedido.items : [];
-      const productos = items.reduce((acc: number, item: any) => acc + Number(item.cantidad ?? 0), 0);
-      const dinero = items.reduce(
-        (acc: number, item: any) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
-        0
-      );
-      mercaderiaEntregadaProductos += productos;
-      mercaderiaEntregadaCantinaDinero += dinero;
-    });
-
     totalVendidoDinero = totalVendidoCadetesDinero + totalVendidoLocalDinero;
     const mercaderiaEntregadaDinero = mercaderiaEntregadaFanzolatoDinero + mercaderiaEntregadaCantinaDinero;
 
