@@ -192,6 +192,7 @@ export default function FanzolotoPage() {
   const [cierreModal, setCierreModal] = useState<{
     open: boolean;
     saving: boolean;
+    confirmando: boolean;
     primerTicket: number | null;
     ultimoTicket: number | null;
     sumaTickets: number;
@@ -199,6 +200,7 @@ export default function FanzolotoPage() {
   }>({
     open: false,
     saving: false,
+    confirmando: false,
     primerTicket: null,
     ultimoTicket: null,
     sumaTickets: 0,
@@ -770,11 +772,15 @@ export default function FanzolotoPage() {
     }
   };
 
-  const handleRegistrarCierre = async () => {
+  const handleRegistrarCierre = () => {
     if (!Number.isFinite(cierreModal.sumaTickets) || cierreModal.sumaTickets <= 0) {
       showToast('No hay facturas para registrar el cierre.', 'error');
       return;
     }
+    setCierreModal((prev) => ({ ...prev, confirmando: true }));
+  };
+
+  const handleConfirmarCierre = async () => {
     const monto = cierreModal.sumaTickets;
     setCierreModal((prev) => ({ ...prev, saving: true }));
     try {
@@ -804,6 +810,7 @@ export default function FanzolotoPage() {
       setCierreModal({
         open: false,
         saving: false,
+        confirmando: false,
         primerTicket: null,
         ultimoTicket: null,
         sumaTickets: 0,
@@ -811,7 +818,7 @@ export default function FanzolotoPage() {
       });
     } catch {
       showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
-      setCierreModal((prev) => ({ ...prev, saving: false }));
+      setCierreModal((prev) => ({ ...prev, saving: false, confirmando: false }));
     }
   };
 
@@ -1091,6 +1098,7 @@ export default function FanzolotoPage() {
               setCierreModal({
                 open: true,
                 saving: false,
+                confirmando: false,
                 primerTicket: null,
                 ultimoTicket: null,
                 sumaTickets: 0,
@@ -2029,6 +2037,60 @@ export default function FanzolotoPage() {
                   className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* ── Modal de confirmación Cierre Z ────────────────────────────────────── */}
+      {cierreModal.open && cierreModal.confirmando && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">Confirmar Cierre Z</h2>
+              </div>
+              <div className="px-6 py-5 space-y-4">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  ¿Confirmas registrar el Cierre Z en Contabilidad?
+                </p>
+                <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 dark:border-violet-800 dark:bg-violet-900/20">
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-violet-700 dark:text-violet-300">Primer ticket:</span>
+                      <span className="font-bold text-violet-900 dark:text-violet-100">#{cierreModal.primerTicket}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-violet-700 dark:text-violet-300">Último ticket:</span>
+                      <span className="font-bold text-violet-900 dark:text-violet-100">#{cierreModal.ultimoTicket}</span>
+                    </div>
+                    <div className="border-t border-violet-200 pt-2 dark:border-violet-700">
+                      <div className="flex justify-between">
+                        <span className="text-violet-700 dark:text-violet-300">Total a registrar:</span>
+                        <span className="font-bold text-violet-900 dark:text-violet-100">{formatMoneda(cierreModal.sumaTickets)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setCierreModal((p) => ({ ...p, confirmando: false }))}
+                  disabled={cierreModal.saving}
+                  className="flex-1 rounded-xl border-2 border-slate-200 bg-white py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmarCierre}
+                  disabled={cierreModal.saving}
+                  className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {cierreModal.saving ? 'Registrando...' : 'Confirmar'}
                 </button>
               </div>
             </div>
