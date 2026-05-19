@@ -365,7 +365,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
       </div>
 
       <div className="card space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
               Historial de egresos
@@ -374,43 +374,47 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex gap-4">
             <div className="space-y-1">
               <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
-              <input
-                type="date"
-                className="input-field"
-                value={fechaFiltro}
-                onChange={(e) => setFechaFiltro(e.target.value)}
-              />
-              {fechaFiltro && (
-                <button
-                  type="button"
-                  className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
-                  onClick={() => setFechaFiltro('')}
-                >
-                  Ver todas
-                </button>
-              )}
+              <div>
+                <input
+                  type="date"
+                  className="input-field"
+                  value={fechaFiltro}
+                  onChange={(e) => setFechaFiltro(e.target.value)}
+                />
+                {fechaFiltro && (
+                  <button
+                    type="button"
+                    className="mt-2 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setFechaFiltro('')}
+                  >
+                    Ver todas
+                  </button>
+                )}
+              </div>
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium text-slate-900 dark:text-white">Filtrar por concepto</label>
-              <input
-                type="text"
-                className="input-field"
-                placeholder="Buscar..."
-                value={observacionesFiltro}
-                onChange={(e) => setObservacionesFiltro(e.target.value)}
-              />
-              {observacionesFiltro && (
-                <button
-                  type="button"
-                  className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
-                  onClick={() => setObservacionesFiltro('')}
-                >
-                  Limpiar
-                </button>
-              )}
+              <div>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="Buscar..."
+                  value={observacionesFiltro}
+                  onChange={(e) => setObservacionesFiltro(e.target.value)}
+                />
+                {observacionesFiltro && (
+                  <button
+                    type="button"
+                    className="mt-2 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setObservacionesFiltro('')}
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
