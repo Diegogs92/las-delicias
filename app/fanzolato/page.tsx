@@ -846,11 +846,11 @@ export default function FanzolotoPage() {
   };
 
   const handleRegistrarCierre = async () => {
-    const monto = parseFloat(cierreModal.monto.replace(',', '.'));
-    if (!Number.isFinite(monto) || monto <= 0) {
-      showToast('Ingresá un monto válido.', 'error');
+    if (!Number.isFinite(cierreModal.sumaTickets) || cierreModal.sumaTickets <= 0) {
+      showToast('No hay facturas para registrar el cierre.', 'error');
       return;
     }
+    const monto = cierreModal.sumaTickets;
     setCierreModal((prev) => ({ ...prev, saving: true }));
     try {
       const hoy = new Date();
@@ -2150,7 +2150,7 @@ export default function FanzolotoPage() {
                 <button
                   type="button"
                   onClick={handleRegistrarCierre}
-                  disabled={cierreModal.saving || !cierreModal.monto}
+                  disabled={cierreModal.saving || cierreModal.primerTicket === null || cierreModal.sumaTickets <= 0}
                   className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
