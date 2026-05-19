@@ -48,6 +48,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [fechaFiltro, setFechaFiltro] = useState('');
+  const [observacionesFiltro, setObservacionesFiltro] = useState('');
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
   const [montoEntregado, setMontoEntregado] = useState('');
@@ -266,10 +267,24 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   };
 
   const egresosFiltrados = useMemo(() => {
-    if (!fechaFiltro) return egresos;
-    if (!isValidDateString(fechaFiltro)) return egresos;
-    return egresos.filter((egreso) => egreso.fecha === fechaFiltro);
-  }, [egresos, fechaFiltro, isValidDateString]);
+    let filtrados = egresos;
+
+    // Filtro por fecha
+    if (fechaFiltro && isValidDateString(fechaFiltro)) {
+      filtrados = filtrados.filter((egreso) => egreso.fecha === fechaFiltro);
+    }
+
+    // Filtro por observaciones
+    if (observacionesFiltro.trim()) {
+      const term = observacionesFiltro.trim().toLowerCase();
+      filtrados = filtrados.filter((egreso) => {
+        const obs = (egreso.observaciones ?? '').toString().toLowerCase();
+        return obs.includes(term);
+      });
+    }
+
+    return filtrados;
+  }, [egresos, fechaFiltro, observacionesFiltro, isValidDateString]);
 
   const egresosRealizados = egresosFiltrados.filter((egreso) =>
     Boolean((egreso as any).egreso_realizado)
@@ -375,6 +390,25 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               >
                 Ver todas
               </button>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Observaciones</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Buscar en observaciones..."
+                value={observacionesFiltro}
+                onChange={(e) => setObservacionesFiltro(e.target.value)}
+              />
+              {observacionesFiltro && (
+                <button
+                  type="button"
+                  className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                  onClick={() => setObservacionesFiltro('')}
+                >
+                  Limpiar
+                </button>
+              )}
             </div>
           </div>
         </div>
