@@ -48,6 +48,8 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
 
   const [fecha, setFecha] = useState(() => formatDate(new Date()));
   const [fechaFiltro, setFechaFiltro] = useState('');
+  const [conceptoFiltro, setConceptoFiltro] = useState('');
+  const [cadeteFiltro, setCadeteFiltro] = useState('');
   const [observacionesFiltro, setObservacionesFiltro] = useState('');
   const [cadeteId, setCadeteId] = useState('');
   const [concepto, setConcepto] = useState(CONCEPTOS[0]);
@@ -269,22 +271,35 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
   const egresosFiltrados = useMemo(() => {
     let filtrados = egresos;
 
-    // Filtro por fecha
     if (fechaFiltro && isValidDateString(fechaFiltro)) {
       filtrados = filtrados.filter((egreso) => egreso.fecha === fechaFiltro);
     }
 
-    // Filtro por observaciones
+    if (conceptoFiltro) {
+      filtrados = filtrados.filter(
+        (egreso) => NORMALIZE_CONCEPTO(egreso.concepto) === conceptoFiltro
+      );
+    }
+
+    if (cadeteFiltro === '__local__') {
+      filtrados = filtrados.filter((egreso) => !egreso.cadete_id);
+    } else if (cadeteFiltro) {
+      filtrados = filtrados.filter((egreso) => egreso.cadete_id === cadeteFiltro);
+    }
+
     if (observacionesFiltro.trim()) {
       const term = observacionesFiltro.trim().toLowerCase();
       filtrados = filtrados.filter((egreso) => {
-        const obs = (egreso.observaciones ?? '').toString().toLowerCase();
+        const obs =
+          ((egreso as any).observaciones ?? (egreso as any).observacion ?? '')
+            .toString()
+            .toLowerCase();
         return obs.includes(term);
       });
     }
 
     return filtrados;
-  }, [egresos, fechaFiltro, observacionesFiltro, isValidDateString]);
+  }, [egresos, fechaFiltro, conceptoFiltro, cadeteFiltro, observacionesFiltro, isValidDateString]);
 
   const egresosRealizados = egresosFiltrados.filter((egreso) =>
     Boolean((egreso as any).egreso_realizado)
@@ -374,7 +389,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               {fechaFiltro ? `Egresos del ${formatDateDisplay(fechaFiltro)}` : 'Todos los egresos'}
             </h3>
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3">
             <div className="space-y-1">
               <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
               <div>
@@ -387,7 +402,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {fechaFiltro && (
                   <button
                     type="button"
-                    className="mt-2 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
                     onClick={() => setFechaFiltro('')}
                   >
                     Ver todas
@@ -396,7 +411,56 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               </div>
             </div>
             <div className="space-y-1">
-              <label className="text-sm font-medium text-slate-900 dark:text-white">Filtrar por concepto</label>
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Concepto</label>
+              <div>
+                <select
+                  className="input-field"
+                  value={conceptoFiltro}
+                  onChange={(e) => setConceptoFiltro(e.target.value)}
+                >
+                  <option value="">Todos</option>
+                  {CONCEPTOS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                {conceptoFiltro && (
+                  <button
+                    type="button"
+                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setConceptoFiltro('')}
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Cadete</label>
+              <div>
+                <select
+                  className="input-field"
+                  value={cadeteFiltro}
+                  onChange={(e) => setCadeteFiltro(e.target.value)}
+                >
+                  <option value="">Todos</option>
+                  <option value="__local__">Sin cadete (local)</option>
+                  {cadetes.map((cadete) => (
+                    <option key={cadete.id} value={cadete.id}>{cadete.nombre}</option>
+                  ))}
+                </select>
+                {cadeteFiltro && (
+                  <button
+                    type="button"
+                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    onClick={() => setCadeteFiltro('')}
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-slate-900 dark:text-white">Observaciones</label>
               <div>
                 <input
                   type="text"
@@ -408,7 +472,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {observacionesFiltro && (
                   <button
                     type="button"
-                    className="mt-2 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
                     onClick={() => setObservacionesFiltro('')}
                   >
                     Limpiar
