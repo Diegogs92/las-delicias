@@ -305,8 +305,7 @@ export default function FanzolotoPage() {
         const { data: facturas } = await (supabase as any)
           .from('fanzolato_facturas')
           .select('nro_cbte, importe_total')
-          .eq('fecha_cbte', cierre.fecha)
-          .eq('estado', 'emitida');
+          .eq('fecha_cbte', cierre.fecha);
 
         let primerTicket: number | null = null;
         let ultimoTicket: number | null = null;
