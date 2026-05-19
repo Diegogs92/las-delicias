@@ -212,13 +212,28 @@ export default function FanzolotoPage() {
   const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'cierres_z'>('operaciones');
 
   // Envíos CC (leídos desde fanzolato_arqueos donde monto_enviado_cc IS NOT NULL)
   type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
   const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
   const [loadingEnvios, setLoadingEnvios]     = useState(false);
   const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+
+  // Cierres Z
+  type CierreZ = {
+    id: string;
+    fecha: string;
+    monto: number;
+    detalle: string;
+    observaciones: string | null;
+    created_at: string;
+    primerTicket: number | null;
+    ultimoTicket: number | null;
+    sumaTotal: number;
+  };
+  const [cierresZ, setCierresZ]         = useState<CierreZ[]>([]);
+  const [loadingCierresZ, setLoadingCierresZ] = useState(false);
 
   // Novedades
   type Novedad = { id: string; created_at: string; fecha: string; turno: string; usuario: string; texto: string };
@@ -261,6 +276,72 @@ export default function FanzolotoPage() {
       setLoadingNovedades(false);
     }
   }, [fechaHoy, showToast]);
+
+  const fetchCierresZ = useCallback(async () => {
+    setLoadingCierresZ(true);
+    try {
+      const { data, error } = await (supabase as any)
+        .from('gastos')
+        .select('id, fecha, monto, detalle, observaciones, created_at')
+        .eq('concepto', 'Cierre Z Yerba Buena')
+        .order('fecha', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Deduplicar por fecha: mantener solo el más reciente
+      const cierresPorFecha = new Map<string, typeof data[0]>();
+      for (const cierre of (data ?? [])) {
+        const existing = cierresPorFecha.get(cierre.fecha);
+        if (!existing || new Date(cierre.created_at) > new Date(existing.created_at)) {
+          cierresPorFecha.set(cierre.fecha, cierre);
+        }
+      }
+
+      // Para cada cierre, buscar las facturas del mismo día (secuencial para evitar problemas de caché)
+      const cierresConFacturas: CierreZ[] = [];
+
+      for (const cierre of cierresPorFecha.values()) {
+        const { data: facturas } = await (supabase as any)
+          .from('fanzolato_facturas')
+          .select('nro_cbte, importe_total')
+          .eq('fecha_cbte', cierre.fecha)
+          .eq('estado', 'emitida');
+
+        let primerTicket: number | null = null;
+        let ultimoTicket: number | null = null;
+        let sumaTotal = 0;
+
+        if (facturas && facturas.length > 0) {
+          const nrosCbte = (facturas as any[])
+            .map((f) => Number(f.nro_cbte))
+            .filter((n) => Number.isFinite(n));
+
+          if (nrosCbte.length > 0) {
+            primerTicket = Math.min(...nrosCbte);
+            ultimoTicket = Math.max(...nrosCbte);
+          }
+
+          sumaTotal = (facturas as any[])
+            .reduce((sum, f) => sum + (Number(f.importe_total) || 0), 0);
+        }
+
+        cierresConFacturas.push({
+          ...cierre,
+          primerTicket,
+          ultimoTicket,
+          sumaTotal,
+        });
+      }
+
+      setCierresZ(cierresConFacturas);
+    } catch (err) {
+      console.error('Error cargando cierres Z:', err);
+      showToast('No se pudieron cargar los cierres Z.', 'error');
+    } finally {
+      setLoadingCierresZ(false);
+    }
+  }, [showToast]);
 
   const handleAgregarNovedad = async () => {
     if (!novedadTexto.trim() || !turnoSesion) return;
@@ -377,6 +458,11 @@ export default function FanzolotoPage() {
     if (!canAccess || tabActiva !== 'envios_cc') return;
     void fetchEnviosCC(envioDates.desde, envioDates.hasta);
   }, [canAccess, tabActiva, envioDates, fetchEnviosCC]);
+
+  useEffect(() => {
+    if (!canAccess || tabActiva !== 'cierres_z') return;
+    void fetchCierresZ();
+  }, [canAccess, tabActiva, fetchCierresZ]);
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
@@ -731,6 +817,7 @@ export default function FanzolotoPage() {
           primerTicket: null,
           ultimoTicket: null,
           sumaTickets: 0,
+          monto: '',
           loadingTickets: false,
         }));
         return;
@@ -882,7 +969,7 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
-        {(['operaciones', 'arqueo', 'novedades', 'envios_cc'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'cierres_z'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -893,7 +980,7 @@ export default function FanzolotoPage() {
                 : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : 'Envíos a CC'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : 'Cierres Z'}
           </button>
         ))}
       </div>
@@ -1040,6 +1127,55 @@ export default function FanzolotoPage() {
                       </td>
                       <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.turno}</td>
                       <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado_cc)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Contenido tab Cierres Z ──────────────────────────────────────────── */}
+      {tabActiva === 'cierres_z' && (
+        <div className="p-6 space-y-5">
+          <div>
+            <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-slate-400">Histórico</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Cierres Z</h2>
+          </div>
+
+          {loadingCierresZ ? (
+            <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+          ) : cierresZ.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+              <p className="text-sm">Sin cierres Z registrados</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                    <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Fecha</th>
+                    <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Primer Ticket</th>
+                    <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Último Ticket</th>
+                    <th className="px-4 py-3 text-right font-semibold text-slate-700 dark:text-slate-300">Total Facturado</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {cierresZ.map((cierre) => (
+                    <tr key={cierre.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-200">
+                        {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(cierre.fecha + 'T12:00:00'))}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-200">
+                        {cierre.primerTicket ? `#${cierre.primerTicket}` : '-'}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-200">
+                        {cierre.ultimoTicket ? `#${cierre.ultimoTicket}` : '-'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-300">
+                        {cierre.sumaTotal > 0 ? formatMoneda(cierre.sumaTotal) : '-'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1967,7 +2103,7 @@ export default function FanzolotoPage() {
               </div>
               <div className="px-6 py-5 space-y-4">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Ingresá el monto del Cierre Z. Se registrará automáticamente como ingreso en <strong>Contabilidad</strong>.
+                  Resumen del cierre del día. Se registrará automáticamente en <strong>Contabilidad</strong>.
                 </p>
 
                 {/* Resumen de tickets del día */}
@@ -2002,22 +2138,6 @@ export default function FanzolotoPage() {
                     No hay facturas emitidas en el día
                   </div>
                 )}
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto</label>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    placeholder="0"
-                    value={cierreModal.monto}
-                    onChange={(e) => setCierreModal((p) => ({ ...p, monto: e.target.value }))}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleRegistrarCierre(); }}
-                    autoFocus
-                    className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-xl font-bold text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                </div>
               </div>
               <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
                 <button
