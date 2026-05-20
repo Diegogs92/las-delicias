@@ -223,6 +223,7 @@ export default function FanzolotoPage() {
   // Por medio
   const [fechaPorMedio, setFechaPorMedio]     = useState(() => new Date().toISOString().slice(0, 10));
   const [medioPorMedio, setMedioPorMedio]     = useState('Todos');
+  const [turnoPorMedio, setTurnoPorMedio]     = useState<'Todos' | 'Mañana' | 'Tarde'>('Todos');
   const [opsPorMedio, setOpsPorMedio]         = useState<FanzolotoOperacion[]>([]);
   const [loadingPorMedio, setLoadingPorMedio] = useState(false);
 
@@ -877,10 +878,10 @@ export default function FanzolotoPage() {
   }, [opsPorMedio]);
 
   const opsFiltradasPorMedio = useMemo(
-    () => medioPorMedio === 'Todos'
-      ? opsPorMedio
-      : opsPorMedio.filter((o) => o.medio === medioPorMedio || o.medio2 === medioPorMedio),
-    [opsPorMedio, medioPorMedio]
+    () => opsPorMedio
+      .filter((o) => turnoPorMedio === 'Todos' || o.turno === turnoPorMedio)
+      .filter((o) => medioPorMedio === 'Todos' || o.medio === medioPorMedio || o.medio2 === medioPorMedio),
+    [opsPorMedio, medioPorMedio, turnoPorMedio]
   );
 
   const totalesPorMedio = useMemo(() => {
@@ -1155,7 +1156,7 @@ export default function FanzolotoPage() {
               <input
                 type="date"
                 value={fechaPorMedio}
-                onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); }}
+                onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); setTurnoPorMedio('Todos'); }}
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
               />
               <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -1171,6 +1172,24 @@ export default function FanzolotoPage() {
                 Hoy
               </button>
             )}
+          </div>
+
+          {/* Chips de turno */}
+          <div className="flex gap-2">
+            {(['Todos', 'Mañana', 'Tarde'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTurnoPorMedio(t)}
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  turnoPorMedio === t
+                    ? t === 'Mañana' ? 'bg-sky-600 text-white' : t === 'Tarde' ? 'bg-violet-600 text-white' : 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
           </div>
 
           {/* Chips de medio */}
