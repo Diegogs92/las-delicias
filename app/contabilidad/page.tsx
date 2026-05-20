@@ -627,7 +627,9 @@ export default function GastosPage() {
                       {isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso'}
                     </td>
                     <td className="px-3 py-2">{item.concepto}</td>
-                    <td className="px-3 py-2">{isIngresoMovimiento(item) ? '-' : item.detalle || '-'}</td>
+                    <td className="px-3 py-2">
+                      {item.detalle && item.detalle !== CIERRE_Z_DETALLE ? item.detalle : '-'}
+                    </td>
                     <td className="px-3 py-2">{isIngresoMovimiento(item) ? '-' : item.forma_pago}</td>
                     <td
                       className={`px-3 py-2 text-right font-semibold ${
