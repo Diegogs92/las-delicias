@@ -885,7 +885,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           <p className="text-sm font-black text-rose-600">{formatCurrency(row.totalEgresos)}</p>
                         </div>
                         <div className="text-center">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo esp.</p>
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo esperado</p>
                           <p className={`text-sm font-black ${row.balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                             {formatCurrency(row.balance)}
                           </p>
