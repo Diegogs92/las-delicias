@@ -273,6 +273,7 @@ export default function FanzolotoPage() {
   const fetchEstadisticas = useCallback(async (desde: string, hasta: string) => {
     setLoadingEstadisticas(true);
     try {
+      const tz = 'America/Argentina/Buenos_Aires';
 
       const { data, error } = await (supabase as any)
         .from('fanzolato_operaciones')
