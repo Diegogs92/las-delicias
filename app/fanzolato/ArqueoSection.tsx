@@ -132,7 +132,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       const [opsRes, arqueosRes] = await Promise.all([
         (supabase as any)
           .from('fanzolato_operaciones')
-          .select('tipo, turno, importe, importe_redondeado')
+          .select('tipo, turno, importe, importe_redondeado, medio, medio2, importe2')
           .gte('created_at', start)
           .lte('created_at', end),
         (supabase as any)
@@ -184,14 +184,22 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         Tarde:  emptyTurno(),
       };
 
+      const CASH_MEDIOS = ['Efectivo', 'Pedidos Ya - Efectivo'];
       (opsRes.data ?? []).forEach((op: any) => {
         const t = op.turno as FanzolotoTurno;
         if (!result[t]) return;
-        const importe = Number(op.importe_redondeado ?? op.importe);
-        if (op.tipo === 'ingreso') result[t].totalIngresos += importe;
-        else                       result[t].totalEgresos  += importe;
+        const total = Number(op.importe_redondeado ?? op.importe);
+        if (op.tipo === 'ingreso') {
+          result[t].totalIngresos += total;
+          const imp2 = Number(op.importe2 ?? 0);
+          const imp1 = total - imp2;
+          if (CASH_MEDIOS.includes(op.medio)) result[t].balance += imp1;
+          if (op.medio2 && CASH_MEDIOS.includes(op.medio2)) result[t].balance += imp2;
+        } else {
+          result[t].totalEgresos += total;
+          result[t].balance -= total;
+        }
       });
-      TURNOS.forEach((t) => { result[t].balance = result[t].totalIngresos - result[t].totalEgresos; });
 
       (arqueosRes.data ?? []).forEach((a: any) => {
         const t = a.turno as FanzolotoTurno;
@@ -231,28 +239,37 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const { start, end } = getDateRange(f);
           return (supabase as any)
             .from('fanzolato_operaciones')
-            .select('tipo, turno, importe, importe_redondeado, created_at')
+            .select('tipo, turno, importe, importe_redondeado, created_at, medio, medio2, importe2')
             .gte('created_at', start)
             .lte('created_at', end);
         })
       );
 
-      const mapa = new Map<string, { ingresos: number; egresos: number }>();
+      const CASH_MEDIOS_H = ['Efectivo', 'Pedidos Ya - Efectivo'];
+      const mapa = new Map<string, { ingresos: number; egresos: number; balanceEfectivo: number }>();
       opsResultados.forEach((res: any, i: number) => {
         const f = fechasUnicas[i];
         (res.data ?? []).forEach((op: any) => {
           const key = `${f}|${op.turno}`;
-          const cur = mapa.get(key) ?? { ingresos: 0, egresos: 0 };
-          const imp = Number(op.importe_redondeado ?? op.importe);
-          if (op.tipo === 'ingreso') cur.ingresos += imp;
-          else cur.egresos += imp;
+          const cur = mapa.get(key) ?? { ingresos: 0, egresos: 0, balanceEfectivo: 0 };
+          const total = Number(op.importe_redondeado ?? op.importe);
+          if (op.tipo === 'ingreso') {
+            cur.ingresos += total;
+            const imp2 = Number(op.importe2 ?? 0);
+            const imp1 = total - imp2;
+            if (CASH_MEDIOS_H.includes(op.medio)) cur.balanceEfectivo += imp1;
+            if (op.medio2 && CASH_MEDIOS_H.includes(op.medio2)) cur.balanceEfectivo += imp2;
+          } else {
+            cur.egresos += total;
+            cur.balanceEfectivo -= total;
+          }
           mapa.set(key, cur);
         });
       });
 
       const rows: HistorialRow[] = (arqueos as any[]).map((a: any) => {
-        const ops = mapa.get(`${a.fecha}|${a.turno}`) ?? { ingresos: 0, egresos: 0 };
-        const balance  = ops.ingresos - ops.egresos;
+        const ops = mapa.get(`${a.fecha}|${a.turno}`) ?? { ingresos: 0, egresos: 0, balanceEfectivo: 0 };
+        const balance  = ops.balanceEfectivo;
         const totalCaja = calcularTotalCaja(a.conteos ?? {});
         return {
           id: a.id, fecha: a.fecha, turno: a.turno,
@@ -432,7 +449,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo</p>
                       <p className={`mt-1 text-xl font-black ${
                         td.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'
                       }`}>
@@ -501,11 +518,11 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                         <span className="text-xl font-bold text-primary dark:text-primary-light">{formatCurrency(totalCaja)}</span>
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                        <span>Balance esperado</span>
+                        <span>Efectivo esperado</span>
                         <span>{formatCurrency(td.balance)}</span>
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs">
-                        <span className="text-slate-600 dark:text-slate-400">Diferencia vs. Balance</span>
+                        <span className="text-slate-600 dark:text-slate-400">Diferencia vs. Efectivo</span>
                         <span className={`font-semibold ${
                           Math.abs(diferencia) < 0.01
                             ? 'text-emerald-600 dark:text-emerald-400'
@@ -868,7 +885,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           <p className="text-sm font-black text-rose-600">{formatCurrency(row.totalEgresos)}</p>
                         </div>
                         <div className="text-center">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo esp.</p>
                           <p className={`text-sm font-black ${row.balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                             {formatCurrency(row.balance)}
                           </p>

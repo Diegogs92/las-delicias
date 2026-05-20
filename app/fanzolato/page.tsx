@@ -212,13 +212,19 @@ export default function FanzolotoPage() {
   const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio'>('operaciones');
 
   // Envíos CC (leídos desde fanzolato_arqueos donde monto_enviado_cc IS NOT NULL)
   type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
   const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
   const [loadingEnvios, setLoadingEnvios]     = useState(false);
   const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+
+  // Por medio
+  const [fechaPorMedio, setFechaPorMedio]     = useState(() => new Date().toISOString().slice(0, 10));
+  const [medioPorMedio, setMedioPorMedio]     = useState('Todos');
+  const [opsPorMedio, setOpsPorMedio]         = useState<FanzolotoOperacion[]>([]);
+  const [loadingPorMedio, setLoadingPorMedio] = useState(false);
 
   // Cierres Z
   type CierreZ = {
@@ -247,6 +253,19 @@ export default function FanzolotoPage() {
   const [confirmAnularId, setConfirmAnularId] = useState<string | null>(null);
 
   const fechaHoy = new Date().toISOString().slice(0, 10);
+
+  const fetchOpsPorMedio = useCallback(async (fecha: string) => {
+    setLoadingPorMedio(true);
+    try {
+      const res = await fetch(`/api/fanzolato/operaciones?fecha=${fecha}`);
+      if (!res.ok) throw new Error();
+      setOpsPorMedio(await res.json());
+    } catch {
+      showToast('No se pudieron cargar las operaciones.', 'error');
+    } finally {
+      setLoadingPorMedio(false);
+    }
+  }, [showToast]);
 
   const fetchEnviosCC = useCallback(async (desde: string, hasta: string) => {
     setLoadingEnvios(true);
@@ -390,6 +409,11 @@ export default function FanzolotoPage() {
     if (!canAccess || tabActiva !== 'envios_cc') return;
     void fetchEnviosCC(envioDates.desde, envioDates.hasta);
   }, [canAccess, tabActiva, envioDates, fetchEnviosCC]);
+
+  useEffect(() => {
+    if (!canAccess || tabActiva !== 'por_medio') return;
+    void fetchOpsPorMedio(fechaPorMedio);
+  }, [canAccess, tabActiva, fechaPorMedio, fetchOpsPorMedio]);
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
@@ -836,6 +860,29 @@ export default function FanzolotoPage() {
     [operaciones, filtroTipo]
   );
 
+  const mediosDisponibles = useMemo(() => {
+    const set = new Set<string>();
+    opsPorMedio.forEach((o) => {
+      if (o.medio) set.add(o.medio);
+      if (o.medio2) set.add(o.medio2);
+    });
+    return ['Todos', ...Array.from(set).sort()];
+  }, [opsPorMedio]);
+
+  const opsFiltradasPorMedio = useMemo(
+    () => medioPorMedio === 'Todos'
+      ? opsPorMedio
+      : opsPorMedio.filter((o) => o.medio === medioPorMedio || o.medio2 === medioPorMedio),
+    [opsPorMedio, medioPorMedio]
+  );
+
+  const totalesPorMedio = useMemo(() => {
+    const ef = (o: FanzolotoOperacion) => o.importe_redondeado ?? o.importe;
+    const ingresos = opsFiltradasPorMedio.filter((o) => o.tipo === 'ingreso').reduce((s, o) => s + ef(o), 0);
+    const egresos  = opsFiltradasPorMedio.filter((o) => o.tipo === 'egreso' ).reduce((s, o) => s + ef(o), 0);
+    return { ingresos, egresos, balance: ingresos - egresos };
+  }, [opsFiltradasPorMedio]);
+
   // ── Render ─────────────────────────────────────────────────────────────────
 
   if (!canAccess) {
@@ -899,7 +946,7 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
-        {(['operaciones', 'arqueo', 'novedades', 'envios_cc'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'por_medio'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -910,7 +957,7 @@ export default function FanzolotoPage() {
                 : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : 'Cierres Z'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : 'Operaciones por medio de pago'}
           </button>
         ))}
       </div>
@@ -1059,6 +1106,142 @@ export default function FanzolotoPage() {
                       <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado_cc)}</td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Contenido tab Por medio ─────────────────────────────────────────── */}
+      {tabActiva === 'por_medio' && (
+        <div className="p-6 space-y-5">
+          {/* Filtro fecha */}
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+            <input
+              type="date"
+              value={fechaPorMedio}
+              onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); }}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            />
+            {fechaPorMedio !== fechaHoy && (
+              <button
+                type="button"
+                onClick={() => { setFechaPorMedio(fechaHoy); setMedioPorMedio('Todos'); }}
+                className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+              >
+                Hoy
+              </button>
+            )}
+          </div>
+
+          {/* Chips de medio */}
+          {!loadingPorMedio && mediosDisponibles.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {mediosDisponibles.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMedioPorMedio(m)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    medioPorMedio === m
+                      ? 'bg-primary text-white'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Totales */}
+          {!loadingPorMedio && opsFiltradasPorMedio.length > 0 && (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
+                <p className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">{formatMoneda(totalesPorMedio.ingresos)}</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Egresos</p>
+                <p className="mt-1 text-xl font-black text-rose-600 dark:text-rose-400">{formatMoneda(totalesPorMedio.egresos)}</p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Balance</p>
+                <p className={`mt-1 text-xl font-black ${totalesPorMedio.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
+                  {formatMoneda(totalesPorMedio.balance)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Lista */}
+          {loadingPorMedio ? (
+            <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+          ) : opsFiltradasPorMedio.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+              <p className="text-sm">Sin operaciones para este filtro</p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b-2 border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                    {['Hora', 'Tipo', 'Medio', 'Turno', 'Productos', 'Importe'].map((h) => (
+                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {opsFiltradasPorMedio.map((op) => {
+                    const importeEfectivo = op.importe_redondeado ?? op.importe;
+                    const esVenta = op.tipo === 'ingreso';
+                    return (
+                      <tr key={op.id} className={`transition-colors ${esVenta ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/20' : 'hover:bg-rose-50/80 dark:hover:bg-rose-950/20'}`}>
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                          {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            esVenta
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                          }`}>
+                            {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                          {op.medio}{op.medio2 && <span className="text-slate-400"> · {op.medio2}</span>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {op.turno}
+                          </span>
+                        </td>
+                        <td className="max-w-xs px-4 py-3">
+                          {op.items && op.items.length > 0 ? (
+                            <ul className="space-y-0.5">
+                              {op.items.map((it, i) => (
+                                <li key={i} className="text-sm text-slate-700 dark:text-slate-200">
+                                  {it.nombre} <span className="text-xs text-slate-400">× {it.cantidad}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span className="text-sm text-slate-300 dark:text-slate-600">—</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <span className={`font-mono text-base font-bold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                            {formatMoneda(importeEfectivo)}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
