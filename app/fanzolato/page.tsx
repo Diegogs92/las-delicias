@@ -212,13 +212,27 @@ export default function FanzolotoPage() {
   const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio' | 'estadisticas'>('operaciones');
 
   // Envíos CC (leídos desde fanzolato_arqueos donde monto_enviado_cc IS NOT NULL)
   type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
   const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
   const [loadingEnvios, setLoadingEnvios]     = useState(false);
   const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+
+  // Estadísticas
+  type EstadisticasData = {
+    promedioVentaDia: number;
+    medioMasUsado: string | null;
+    medioMasUsadoCount: number;
+    productoMasVendido: string | null;
+    productoMasVendidoCantidad: number;
+    totalVentas: number;
+    diasConVentas: number;
+  };
+  const [estadisticasDates, setEstadisticasDates] = useState({ desde: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+  const [estadisticasData, setEstadisticasData]   = useState<EstadisticasData | null>(null);
+  const [loadingEstadisticas, setLoadingEstadisticas] = useState(false);
 
   // Por medio
   const [fechaPorMedio, setFechaPorMedio]     = useState(() => new Date().toISOString().slice(0, 10));
@@ -255,6 +269,60 @@ export default function FanzolotoPage() {
   const [confirmAnularId, setConfirmAnularId] = useState<string | null>(null);
 
   const fechaHoy = new Date().toISOString().slice(0, 10);
+
+  const fetchEstadisticas = useCallback(async (desde: string, hasta: string) => {
+    setLoadingEstadisticas(true);
+    try {
+
+      const { data, error } = await (supabase as any)
+        .from('fanzolato_operaciones')
+        .select('tipo, medio, medio2, importe, importe_redondeado, items, created_at')
+        .gte('created_at', new Date(`${desde}T00:00:00-03:00`).toISOString())
+        .lte('created_at', new Date(`${hasta}T23:59:59.999-03:00`).toISOString());
+
+      if (error) throw error;
+
+      const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso');
+
+      // Promedio por día
+      const ventasPorDia = new Map<string, number>();
+      ventas.forEach((o) => {
+        const f = new Date(o.created_at).toLocaleDateString('sv-SE', { timeZone: tz });
+        const imp = Number(o.importe_redondeado ?? o.importe);
+        ventasPorDia.set(f, (ventasPorDia.get(f) ?? 0) + imp);
+      });
+      const diasConVentas = ventasPorDia.size;
+      const totalVentas = Array.from(ventasPorDia.values()).reduce((s, v) => s + v, 0);
+
+      // Medio más usado
+      const medioCount = new Map<string, number>();
+      ventas.forEach((o) => medioCount.set(o.medio, (medioCount.get(o.medio) ?? 0) + 1));
+      const medioTop = [...medioCount.entries()].sort((a, b) => b[1] - a[1])[0];
+
+      // Producto más vendido
+      const prodCount = new Map<string, number>();
+      ventas.filter((o) => o.items?.length > 0).forEach((o) => {
+        (o.items as any[]).forEach((item) => {
+          prodCount.set(item.nombre, (prodCount.get(item.nombre) ?? 0) + Number(item.cantidad));
+        });
+      });
+      const prodTop = [...prodCount.entries()].sort((a, b) => b[1] - a[1])[0];
+
+      setEstadisticasData({
+        promedioVentaDia: diasConVentas > 0 ? totalVentas / diasConVentas : 0,
+        medioMasUsado: medioTop?.[0] ?? null,
+        medioMasUsadoCount: medioTop?.[1] ?? 0,
+        productoMasVendido: prodTop?.[0] ?? null,
+        productoMasVendidoCantidad: prodTop?.[1] ?? 0,
+        totalVentas,
+        diasConVentas,
+      });
+    } catch {
+      showToast('Error al cargar estadísticas.', 'error');
+    } finally {
+      setLoadingEstadisticas(false);
+    }
+  }, [showToast]);
 
   const fetchOpsPorMedio = useCallback(async (fecha: string) => {
     setLoadingPorMedio(true);
@@ -422,6 +490,11 @@ export default function FanzolotoPage() {
     if (!canAccess || tabActiva !== 'por_medio') return;
     void fetchOpsPorMedio(fechaPorMedio);
   }, [canAccess, tabActiva, fechaPorMedio, fetchOpsPorMedio]);
+
+  useEffect(() => {
+    if (!canAccess || tabActiva !== 'estadisticas') return;
+    void fetchEstadisticas(estadisticasDates.desde, estadisticasDates.hasta);
+  }, [canAccess, tabActiva, estadisticasDates, fetchEstadisticas]);
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
@@ -954,7 +1027,7 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
-        {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'por_medio'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'por_medio', 'estadisticas'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -965,7 +1038,7 @@ export default function FanzolotoPage() {
                 : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
             }`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : 'Operaciones por medio de pago'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : tab === 'por_medio' ? 'Operaciones por medio de pago' : 'Estadísticas'}
           </button>
         ))}
       </div>
@@ -1141,6 +1214,100 @@ export default function FanzolotoPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Contenido tab Estadísticas ──────────────────────────────────────── */}
+      {tabActiva === 'estadisticas' && (
+        <div className="p-6 space-y-6">
+          {/* Selector de período */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
+              <div className="relative">
+                <input
+                  type="date"
+                  value={estadisticasDates.desde}
+                  onChange={(e) => setEstadisticasDates((p) => ({ ...p, desde: e.target.value }))}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.desde}T12:00:00`))}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+              <div className="relative">
+                <input
+                  type="date"
+                  value={estadisticasDates.hasta}
+                  onChange={(e) => setEstadisticasDates((p) => ({ ...p, hasta: e.target.value }))}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                />
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.hasta}T12:00:00`))}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {loadingEstadisticas ? (
+            <div className="flex items-center justify-center py-20 text-slate-400">Calculando...</div>
+          ) : !estadisticasData || estadisticasData.diasConVentas === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+              <p className="text-sm">Sin ventas en este período</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-3">
+
+              {/* Promedio de venta por día */}
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Monto promedio de venta por día</p>
+                <p className="mt-3 text-3xl font-black text-emerald-600 dark:text-emerald-400">
+                  {formatMoneda(Math.round(estadisticasData.promedioVentaDia))}
+                </p>
+                <p className="mt-2 text-xs text-slate-400">
+                  {formatMoneda(estadisticasData.totalVentas)} en {estadisticasData.diasConVentas} día{estadisticasData.diasConVentas !== 1 ? 's' : ''} con ventas
+                </p>
+              </div>
+
+              {/* Medio de pago más usado */}
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago más usado</p>
+                {estadisticasData.medioMasUsado ? (
+                  <>
+                    <p className="mt-3 text-2xl font-black text-primary dark:text-primary-light leading-tight">
+                      {estadisticasData.medioMasUsado}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-400">
+                      {estadisticasData.medioMasUsadoCount} transacción{estadisticasData.medioMasUsadoCount !== 1 ? 'es' : ''}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-400">Sin datos</p>
+                )}
+              </div>
+
+              {/* Producto más vendido */}
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Producto más vendido</p>
+                {estadisticasData.productoMasVendido ? (
+                  <>
+                    <p className="mt-3 text-2xl font-black text-blue-600 dark:text-blue-400 leading-tight">
+                      {estadisticasData.productoMasVendido}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-400">
+                      {estadisticasData.productoMasVendidoCantidad} unidad{estadisticasData.productoMasVendidoCantidad !== 1 ? 'es' : ''} vendida{estadisticasData.productoMasVendidoCantidad !== 1 ? 's' : ''}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-400">Sin datos de productos</p>
+                )}
+              </div>
+
             </div>
           )}
         </div>
