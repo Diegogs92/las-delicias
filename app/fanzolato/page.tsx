@@ -245,6 +245,7 @@ export default function FanzolotoPage() {
   const [novedadTexto, setNovedadTexto] = useState('');
   const [savingNovedad, setSavingNovedad] = useState(false);
   const [loadingNovedades, setLoadingNovedades] = useState(false);
+  const [fechaNovedades, setFechaNovedades] = useState(() => new Date().toISOString().slice(0, 10));
 
   // Facturas ARCA: set de operacion_id que tienen factura emitida
   type FacturaInfo = { id: string; operacion_id: string | null; nro_cbte: number | null; cae: string | null; estado: string; importe_total: number; anulada: boolean };
@@ -281,10 +282,11 @@ export default function FanzolotoPage() {
     setLoadingEnvios(false);
   }, []);
 
-  const fetchNovedades = useCallback(async () => {
+  const fetchNovedades = useCallback(async (fecha?: string) => {
     setLoadingNovedades(true);
     try {
-      const res = await fetch(`/api/fanzolato/novedades?fecha=${fechaHoy}`);
+      const f = fecha ?? new Date().toISOString().slice(0, 10);
+      const res = await fetch(`/api/fanzolato/novedades?fecha=${f}`);
       if (!res.ok) throw new Error();
       setNovedades(await res.json());
     } catch {
@@ -292,7 +294,7 @@ export default function FanzolotoPage() {
     } finally {
       setLoadingNovedades(false);
     }
-  }, [fechaHoy, showToast]);
+  }, [showToast]);
 
   const handleAgregarNovedad = async () => {
     if (!novedadTexto.trim() || !turnoSesion) return;
@@ -409,6 +411,11 @@ export default function FanzolotoPage() {
     if (!canAccess || tabActiva !== 'envios_cc') return;
     void fetchEnviosCC(envioDates.desde, envioDates.hasta);
   }, [canAccess, tabActiva, envioDates, fetchEnviosCC]);
+
+  useEffect(() => {
+    if (!canAccess || tabActiva !== 'novedades') return;
+    void fetchNovedades(fechaNovedades);
+  }, [canAccess, tabActiva, fechaNovedades, fetchNovedades]);
 
   useEffect(() => {
     if (!canAccess || tabActiva !== 'por_medio') return;
@@ -982,8 +989,33 @@ export default function FanzolotoPage() {
       {/* ── Contenido tab Novedades ──────────────────────────────────────────── */}
       {tabActiva === 'novedades' && (
         <div className="p-6 space-y-6">
-          {/* Input nueva novedad */}
-          {canWrite && turnoSesion && (
+          {/* Selector de fecha */}
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+            <div className="relative">
+              <input
+                type="date"
+                value={fechaNovedades}
+                onChange={(e) => setFechaNovedades(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+              />
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaNovedades}T12:00:00`))}
+              </span>
+            </div>
+            {fechaNovedades !== fechaHoy && (
+              <button
+                type="button"
+                onClick={() => setFechaNovedades(fechaHoy)}
+                className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+              >
+                Hoy
+              </button>
+            )}
+          </div>
+
+          {/* Input nueva novedad — solo para el día actual */}
+          {canWrite && turnoSesion && fechaNovedades === fechaHoy && (
             <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
               <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Nueva anotación</p>
               <textarea
@@ -1013,7 +1045,7 @@ export default function FanzolotoPage() {
             <div className="flex items-center justify-center py-12 text-slate-400">Cargando...</div>
           ) : novedades.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
-              <p className="text-sm">Sin novedades registradas hoy</p>
+              <p className="text-sm">Sin novedades registradas {fechaNovedades === fechaHoy ? 'hoy' : 'en este día'}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -1021,7 +1053,7 @@ export default function FanzolotoPage() {
                 <div key={n.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <div className="flex items-start justify-between gap-3">
                     <p className="flex-1 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100">{n.texto}</p>
-                    {canWrite && (
+                    {canWrite && fechaNovedades === fechaHoy && (
                       <button
                         type="button"
                         onClick={() => handleEliminarNovedad(n.id)}
@@ -1119,12 +1151,17 @@ export default function FanzolotoPage() {
           {/* Filtro fecha */}
           <div className="flex items-center gap-3">
             <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
-            <input
-              type="date"
-              value={fechaPorMedio}
-              onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            />
+            <div className="relative">
+              <input
+                type="date"
+                value={fechaPorMedio}
+                onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); }}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+              />
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaPorMedio}T12:00:00`))}
+              </span>
+            </div>
             {fechaPorMedio !== fechaHoy && (
               <button
                 type="button"
