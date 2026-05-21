@@ -9,9 +9,13 @@ import { calcularDiferenciaPago } from '../../lib/calculations';
 import { formatDate, formatDateDisplay } from '../../lib/dates';
 
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
-const formatCantidadReventa = (nombre: string, cantidad: number) => {
+const formatCantidadReventa = (
+  nombre: string,
+  cantidad: number,
+  unidad?: 'gr' | 'kg' | 'un' | 'paq' | null
+) => {
   if (!Number.isFinite(cantidad)) return '0';
-  if (KILO_PATTERN.test(nombre)) {
+  if (unidad === 'kg' || KILO_PATTERN.test(nombre)) {
     return cantidad.toLocaleString('es-AR', {
       minimumFractionDigits: cantidad % 1 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
@@ -108,7 +112,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       monto_pagado?: number | null;
       saldo_previo?: number | null;
       cliente?: { nombre?: string | null } | null;
-      items: Array<{ cantidad: number; reventa_productos: { nombre: string; precio: number } }>;
+      items: Array<{
+        cantidad: number;
+        unidad?: 'gr' | 'kg' | 'un' | 'paq' | null;
+        reventa_productos: { nombre: string; precio: number };
+      }>;
       promos?: Array<{
         cantidad: number;
         promocion?: {
@@ -452,7 +460,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
         const pedidosResponse = await (supabase as any)
           .from('reventa_pedidos_dia')
           .select(
-            'id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))'
+            'id, pedido_reventa, fecha_entrega, cliente_id, monto_pagado, saldo_previo, items:reventa_pedido_items(cantidad, unidad, reventa_productos(nombre, precio)), promos:reventa_pedido_promociones(cantidad, promocion:promociones(precio))'
           )
           .eq('cadete_id', cadete.id)
           .order('fecha_entrega', { ascending: false });
@@ -1460,7 +1468,11 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                     <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
                                     <span className="font-semibold">
                                       {formatCurrency(item.reventa_productos?.precio ?? 0)} x
-                                      {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}
+                                      {formatCantidadReventa(
+                                        item.reventa_productos?.nombre ?? '',
+                                        Number(item.cantidad),
+                                        item.unidad
+                                      )}
                                     </span>
                                   </div>
                                 ))}

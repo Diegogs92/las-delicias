@@ -201,9 +201,13 @@ const isMissingAjusteAuthorColumnError = (error: any) => {
   );
 };
 const KILO_PATTERN = /\b(kg|kilo|kilos)\b/i;
-const formatCantidadReventa = (nombre: string, cantidad: number) => {
+const formatCantidadReventa = (
+  nombre: string,
+  cantidad: number,
+  unidad?: 'gr' | 'kg' | 'un' | 'paq' | null
+) => {
   if (!Number.isFinite(cantidad)) return '0';
-  if (KILO_PATTERN.test(nombre)) {
+  if (unidad === 'kg' || KILO_PATTERN.test(nombre)) {
     return cantidad.toLocaleString('es-AR', {
       minimumFractionDigits: cantidad % 1 === 0 ? 0 : 2,
       maximumFractionDigits: 2,
@@ -5147,7 +5151,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                       <span>{item.reventa_productos?.nombre ?? 'Producto'}</span>
                                       <span className="font-semibold">
                                         {formatCurrency(item.reventa_productos?.precio ?? 0)} x
-                                        {formatCantidadReventa(item.reventa_productos?.nombre ?? '', Number(item.cantidad))}{' '}
+                                        {formatCantidadReventa(
+                                          item.reventa_productos?.nombre ?? '',
+                                          Number(item.cantidad),
+                                          item.unidad
+                                        )}{' '}
                                         {unidadLabel}
                                       </span>
                                     </div>
