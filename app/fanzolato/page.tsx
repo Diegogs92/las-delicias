@@ -189,6 +189,22 @@ export default function FanzolotoPage() {
   const [savingEdit, setSavingEdit]   = useState(false);
 
   // Cierre Z → Contabilidad
+  const [cierreImpresion, setCierreImpresion] = useState<{
+    fecha: string;
+    primerTicket: number;
+    ultimoTicket: number;
+    sumaTickets: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!cierreImpresion) return;
+    const timer = setTimeout(() => {
+      window.print();
+      setCierreImpresion(null);
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [cierreImpresion]);
+
   const [cierreModal, setCierreModal] = useState<{
     open: boolean;
     saving: boolean;
@@ -913,6 +929,14 @@ export default function FanzolotoPage() {
       });
       if (error) throw error;
       showToast('Cierre Z registrado en Contabilidad.', 'success');
+      if (cierreModal.primerTicket !== null && cierreModal.ultimoTicket !== null) {
+        setCierreImpresion({
+          fecha,
+          primerTicket: cierreModal.primerTicket,
+          ultimoTicket: cierreModal.ultimoTicket,
+          sumaTickets: monto,
+        });
+      }
       setCierreModal({
         open: false,
         saving: false,
@@ -2449,6 +2473,30 @@ export default function FanzolotoPage() {
             </div>
           </div>
         </ModalPortal>
+      )}
+
+      {/* ── Impresión Cierre Z ──────────────────────────────────────────────────── */}
+      {cierreImpresion && (
+        <div className="hidden print:block fixed inset-0 bg-white p-10 text-black z-[99999]">
+          <div className="max-w-sm mx-auto text-center space-y-4">
+            <h1 className="text-2xl font-black">Cierre Z — Fanzolato</h1>
+            <p className="text-sm text-gray-500">{cierreImpresion.fecha}</p>
+            <div className="border border-gray-300 rounded-xl p-6 text-left space-y-3 mt-4">
+              <div className="flex justify-between text-sm">
+                <span>Primer ticket:</span>
+                <span className="font-bold">#{cierreImpresion.primerTicket}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Último ticket:</span>
+                <span className="font-bold">#{cierreImpresion.ultimoTicket}</span>
+              </div>
+              <div className="flex justify-between text-sm border-t border-gray-200 pt-3">
+                <span className="font-bold">Total facturado:</span>
+                <span className="font-black text-lg">{formatMoneda(cierreImpresion.sumaTickets)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ── Modal de confirmación Cierre Z ────────────────────────────────────── */}
