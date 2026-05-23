@@ -213,6 +213,7 @@ export default function FanzolotoPage() {
     ultimoTicket: number | null;
     sumaTickets: number;
     loadingTickets: boolean;
+    fechaCierre: string;
   }>({
     open: false,
     saving: false,
@@ -221,11 +222,12 @@ export default function FanzolotoPage() {
     ultimoTicket: null,
     sumaTickets: 0,
     loadingTickets: false,
+    fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
   });
 
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
-  const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toISOString().slice(0, 10));
+  const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }));
 
   // Tab activa
   const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio' | 'estadisticas'>('operaciones');
@@ -848,14 +850,14 @@ export default function FanzolotoPage() {
 
   // ── Cierre Z → Contabilidad ───────────────────────────────────────────────
 
-  const cargarDatosTicketsDia = async () => {
+  const cargarDatosTicketsDia = async (fecha?: string) => {
     setCierreModal((prev) => ({ ...prev, loadingTickets: true }));
     try {
-      const hoy = new Date().toISOString().slice(0, 10);
+      const fechaBuscar = fecha ?? new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
       const { data, error } = await (supabase as any)
         .from('fanzolato_facturas')
         .select('nro_cbte, importe_total')
-        .eq('fecha_cbte', hoy)
+        .eq('fecha_cbte', fechaBuscar)
         .eq('estado', 'emitida');
 
       if (error) throw error;
@@ -906,10 +908,8 @@ export default function FanzolotoPage() {
     const monto = cierreModal.sumaTickets;
     setCierreModal((prev) => ({ ...prev, saving: true }));
     try {
-      const hoy = new Date();
-      const fecha = hoy.toISOString().slice(0, 10);
-      const anio = hoy.getFullYear();
-      const mes = hoy.getMonth() + 1;
+      const fecha = cierreModal.fechaCierre;
+      const [anio, mes] = fecha.split('-').map(Number);
 
       // Construir detalle con datos del día
       let detalle = 'Ingreso';
@@ -945,6 +945,7 @@ export default function FanzolotoPage() {
         ultimoTicket: null,
         sumaTickets: 0,
         loadingTickets: false,
+        fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
       });
     } catch {
       showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
@@ -1526,6 +1527,7 @@ export default function FanzolotoPage() {
           <button
             type="button"
             onClick={() => {
+              const hoyAr = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
               setCierreModal({
                 open: true,
                 saving: false,
@@ -1534,8 +1536,9 @@ export default function FanzolotoPage() {
                 ultimoTicket: null,
                 sumaTickets: 0,
                 loadingTickets: true,
+                fechaCierre: hoyAr,
               });
-              cargarDatosTicketsDia();
+              cargarDatosTicketsDia(hoyAr);
             }}
             className="w-full flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-200 bg-violet-50 py-4 font-bold text-violet-700 transition hover:border-violet-400 hover:bg-violet-100 active:scale-[0.98] dark:border-violet-700/50 dark:bg-violet-900/20 dark:text-violet-400 dark:hover:bg-violet-900/30"
           >
@@ -2418,6 +2421,30 @@ export default function FanzolotoPage() {
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Resumen del cierre del día. Se registrará automáticamente en <strong>Contabilidad</strong>.
                 </p>
+
+                {/* Selector de fecha — solo developer */}
+                {isDeveloper && (
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">Fecha (dev):</label>
+                    <input
+                      type="date"
+                      value={cierreModal.fechaCierre}
+                      onChange={(e) => {
+                        const nuevaFecha = e.target.value;
+                        setCierreModal((prev) => ({
+                          ...prev,
+                          fechaCierre: nuevaFecha,
+                          primerTicket: null,
+                          ultimoTicket: null,
+                          sumaTickets: 0,
+                          loadingTickets: true,
+                        }));
+                        void cargarDatosTicketsDia(nuevaFecha);
+                      }}
+                      className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200"
+                    />
+                  </div>
+                )}
 
                 {/* Resumen de tickets del día */}
                 {cierreModal.loadingTickets ? (
