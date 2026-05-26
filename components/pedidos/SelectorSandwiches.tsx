@@ -132,7 +132,10 @@ export default function SelectorSandwiches({
         return {
           ...sandwich,
           [campo]: campo === 'cantidad' ? Number(valor) : valor,
-          precio_unitario: getPrecioVariedadActual(valor as VariedadNombre),
+          precio_unitario:
+            campo === 'variedad'
+              ? getPrecioVariedadActual(valor as VariedadNombre)
+              : sandwich.precio_unitario,
         };
       })
     );
