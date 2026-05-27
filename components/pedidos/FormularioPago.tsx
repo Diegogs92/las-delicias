@@ -179,7 +179,6 @@ export default function FormularioPago({
             disabled={disabled}
             className="input-field"
             placeholder="0"
-            required
           />
         </div>
         <div>

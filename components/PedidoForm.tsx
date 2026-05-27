@@ -725,11 +725,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return false;
     }
 
-    if (!paymentOnly && montoSena <= 0) {
-      showToast('No podés guardar un pedido sin seña.', 'error');
-      return false;
-    }
-
     if (montoSena > totalDisponible) {
       showToast('La seña no puede superar el total del pedido.', 'error');
       return false;
@@ -813,11 +808,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       const montoSenaNormalizado = Number.isFinite(montoSena) ? Math.round(montoSena) : 0;
       const sena = Math.min(Math.max(montoSenaNormalizado, 0), total);
-      if (!paymentOnly && sena <= 0) {
-        showToast('No podés guardar un pedido sin seña.', 'error');
-        return;
-      }
-
       // En modo solo pago forzar marcado de saldo y completar valores faltantes
       const saldoRestantePagadoFinal = paymentOnly || saldoCubiertoPorSena ? true : saldoRestantePagado;
       const fechaPagoSaldoFinal = paymentOnly
