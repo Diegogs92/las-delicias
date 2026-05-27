@@ -711,8 +711,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
 
   const validarFormulario = () => {
+    console.log('[PedidoForm] validarFormulario start', { fechaRetiro, horaRetiro });
     const horaNormalizada = normalizeHoraRetiro(horaRetiro);
     if (!fechaRetiro || !horaNormalizada) {
+      console.log('[PedidoForm] FAIL: fecha o turno vacio', { fechaRetiro, horaNormalizada });
       showToast('Completa la fecha y el turno de retiro.', 'error');
       return false;
     }
@@ -1063,12 +1065,27 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const manejarSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (guardando) return;
-
-    if (!validarFormulario()) {
+    console.log('[PedidoForm] submit fired', {
+      guardando,
+      sinSena,
+      montoSena,
+      selectedClienteId,
+      fechaRetiro,
+      horaRetiro,
+      sandwichesCount: sandwiches.length,
+      precioTotal,
+    });
+    if (guardando) {
+      console.log('[PedidoForm] bloqueado por guardando=true');
       return;
     }
 
+    if (!validarFormulario()) {
+      console.log('[PedidoForm] validarFormulario devolvio false');
+      return;
+    }
+
+    console.log('[PedidoForm] mostrando confirmacion');
     setMostrarConfirmacion(true);
   };
 
