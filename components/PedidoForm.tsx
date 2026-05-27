@@ -1129,7 +1129,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   };
 
   return (
-    <form onSubmit={manejarSubmit} className="space-y-8">
+    <form onSubmit={manejarSubmit} className="space-y-8" noValidate>
       {!paymentOnly && (
         <div className="card space-y-4">
           <FormularioCliente
