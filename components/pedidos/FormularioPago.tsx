@@ -29,6 +29,10 @@ interface FormularioPagoProps {
   paymentOnly?: boolean;
   pedido?: Pedido | null;
 
+  // Pedido sin seña
+  sinSena?: boolean;
+  onSinSenaChange?: (valor: boolean) => void;
+
   disabled?: boolean;
 }
 
@@ -48,6 +52,8 @@ export default function FormularioPago({
   sandwiches,
   paymentOnly = false,
   pedido,
+  sinSena = false,
+  onSinSenaChange,
   disabled = false,
 }: FormularioPagoProps) {
   const precioTotal = useMemo(
@@ -150,54 +156,68 @@ export default function FormularioPago({
   // Modo normal: formulario completo de pago
   return (
     <div className="card space-y-5">
-      <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">Detalle del pago</h3>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className="label-field">Monto de seña</label>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">Detalle del pago</h3>
+        <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
           <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={montoSena === 0 ? '' : formatNumberInput(montoSena)}
-            onChange={(e) => {
-              const valor = stripNonDigits(e.target.value);
-              manejarCambioMontoSena(valor || '0');
-            }}
-            onFocus={(e) => {
-              if (montoSena === 0) {
-                e.target.value = '';
-              } else {
-                e.target.select();
-              }
-            }}
-            onBlur={(e) => {
-              if (e.target.value === '') {
-                manejarCambioMontoSena('0');
-              }
-            }}
+            type="checkbox"
+            checked={sinSena}
+            onChange={(e) => onSinSenaChange?.(e.target.checked)}
             disabled={disabled}
-            className="input-field"
-            placeholder="0"
+            className="h-5 w-5 rounded border-primary-darker text-primary focus:ring-primary"
           />
-        </div>
-        <div>
-          <label className="label-field">Medio de pago</label>
-          <select
-            value={medioPagoSena}
-            onChange={(e) => onMedioPagoSenaChange(e.target.value as MedioPago)}
-            disabled={disabled}
-            className="input-field"
-            required
-          >
-            {MEDIOS_PAGO.map((medio) => (
-              <option key={medio} value={medio}>
-                {medio}
-              </option>
-            ))}
-          </select>
-        </div>
+          Sin seña
+        </label>
       </div>
+
+      {!sinSena && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label className="label-field">Monto de seña</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={montoSena === 0 ? '' : formatNumberInput(montoSena)}
+              onChange={(e) => {
+                const valor = stripNonDigits(e.target.value);
+                manejarCambioMontoSena(valor || '0');
+              }}
+              onFocus={(e) => {
+                if (montoSena === 0) {
+                  e.target.value = '';
+                } else {
+                  e.target.select();
+                }
+              }}
+              onBlur={(e) => {
+                if (e.target.value === '') {
+                  manejarCambioMontoSena('0');
+                }
+              }}
+              disabled={disabled}
+              className="input-field"
+              placeholder="0"
+            />
+          </div>
+          <div>
+            <label className="label-field">Medio de pago</label>
+            <select
+              value={medioPagoSena}
+              onChange={(e) => onMedioPagoSenaChange(e.target.value as MedioPago)}
+              disabled={disabled}
+              className="input-field"
+              required
+            >
+              {MEDIOS_PAGO.map((medio) => (
+                <option key={medio} value={medio}>
+                  {medio}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-bg">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

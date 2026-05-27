@@ -110,6 +110,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [medioPagoSena, setMedioPagoSena] = useState<MedioPago>('Transferencia');
   const [montoSena, setMontoSena] = useState(0);
   const [senaManual, setSenaManual] = useState(false);
+  const [sinSena, setSinSena] = useState(false);
   const [fechaRetiro, setFechaRetiro] = useState('');
   const [horaRetiro, setHoraRetiro] = useState('');
   const [observaciones, setObservaciones] = useState('');
@@ -350,6 +351,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       setSelectedClienteId('');
       setMontoSena(0);
       setSenaManual(false);
+      setSinSena(false);
       setObservaciones('');
       return;
     }
@@ -362,6 +364,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       : 0;
     setMontoSena(senaExistente);
     setSenaManual(true);
+    setSinSena(senaExistente === 0);
     setFechaRetiro(pedido.fecha_retiro ?? '');
     setHoraRetiro(normalizeHoraRetiro(pedido.hora_retiro) || '');
     setObservaciones(pedido.observaciones ?? '');
@@ -543,6 +546,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       const totalDisponible = Math.max(Math.round(precioTotal), 0);
       const valorPrevio = Number.isFinite(prev) ? Math.max(Math.round(prev), 0) : 0;
 
+      if (sinSena) {
+        return prev === 0 ? prev : 0;
+      }
+
       if (!pedido && !senaManual) {
         const sugerida = Math.min(Math.round(totalDisponible * 0.5), totalDisponible);
         return sugerida === prev ? prev : sugerida;
@@ -553,7 +560,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       if (valorPrevio !== prev) return valorPrevio;
       return prev;
     });
-  }, [pedido, precioTotal, senaManual]);
+  }, [pedido, precioTotal, senaManual, sinSena]);
 
 
 
@@ -1232,6 +1239,16 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               paymentOnly={false}
               pedido={pedido}
               disabled={guardando}
+              sinSena={sinSena}
+              onSinSenaChange={(valor) => {
+                setSinSena(valor);
+                if (valor) {
+                  setMontoSena(0);
+                  setSenaManual(true);
+                } else {
+                  setSenaManual(false);
+                }
+              }}
             />
           </div>
         </>
