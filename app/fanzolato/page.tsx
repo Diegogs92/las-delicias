@@ -227,7 +227,10 @@ export default function FanzolotoPage() {
 
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
-  const [fechaFiltro, setFechaFiltro]   = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }));
+  const [fechasFiltro, setFechasFiltro] = useState(() => {
+    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+    return { desde: hoy, hasta: hoy };
+  });
 
   // Tab activa
   const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio' | 'estadisticas'>('operaciones');
@@ -456,11 +459,12 @@ export default function FanzolotoPage() {
     if (!promoRes.error) setPromociones((promoRes.data ?? []) as Promocion[]);
   }, []);
 
-  const fetchOperaciones = useCallback(async (fecha?: string) => {
+  const fetchOperaciones = useCallback(async (desde?: string, hasta?: string) => {
     setLoading(true);
     try {
-      const f = fecha ?? fechaHoy;
-      const res = await fetch(`/api/fanzolato/operaciones?fecha=${f}`);
+      const d = desde ?? fechaHoy;
+      const h = hasta ?? fechaHoy;
+      const res = await fetch(`/api/fanzolato/operaciones?desde=${d}&hasta=${h}`);
       if (!res.ok) throw new Error();
       setOperaciones(await res.json());
     } catch {
@@ -476,9 +480,9 @@ export default function FanzolotoPage() {
     void fetchNovedades();
   }, [canAccess, fetchProductos, fetchNovedades]);
 
-  const fetchFacturas = useCallback(async (fecha: string) => {
+  const fetchFacturas = useCallback(async (desde: string, hasta: string) => {
     try {
-      const res = await fetch(`/api/fanzolato/facturas?desde=${fecha}&hasta=${fecha}`);
+      const res = await fetch(`/api/fanzolato/facturas?desde=${desde}&hasta=${hasta}`);
       if (!res.ok) return;
       const data: FacturaInfo[] = await res.json();
       const m = new Map<string, FacturaInfo>();
@@ -491,9 +495,9 @@ export default function FanzolotoPage() {
 
   useEffect(() => {
     if (!canAccess) return;
-    void fetchOperaciones(fechaFiltro);
-    void fetchFacturas(fechaFiltro);
-  }, [canAccess, fechaFiltro, fetchOperaciones, fetchFacturas]);
+    void fetchOperaciones(fechasFiltro.desde, fechasFiltro.hasta);
+    void fetchFacturas(fechasFiltro.desde, fechasFiltro.hasta);
+  }, [canAccess, fechasFiltro, fetchOperaciones, fetchFacturas]);
 
   useEffect(() => {
     if (!canAccess || tabActiva !== 'envios_cc') return;
@@ -1586,23 +1590,32 @@ export default function FanzolotoPage() {
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
           <input
             type="date"
-            value={fechaFiltro}
-            onChange={(e) => setFechaFiltro(e.target.value)}
+            value={fechasFiltro.desde}
+            onChange={(e) => setFechasFiltro((p) => ({ ...p, desde: e.target.value }))}
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           />
-          {fechaFiltro !== fechaHoy && (
-            <button
-              type="button"
-              onClick={() => setFechaFiltro(fechaHoy)}
-              className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
-            >
-              Hoy
-            </button>
-          )}
         </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+          <input
+            type="date"
+            value={fechasFiltro.hasta}
+            onChange={(e) => setFechasFiltro((p) => ({ ...p, hasta: e.target.value }))}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          />
+        </div>
+        {(fechasFiltro.desde !== fechaHoy || fechasFiltro.hasta !== fechaHoy) && (
+          <button
+            type="button"
+            onClick={() => setFechasFiltro({ desde: fechaHoy, hasta: fechaHoy })}
+            className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+          >
+            Hoy
+          </button>
+        )}
       </div>
 
       {/* ── Tabla ────────────────────────────────────────────────────────────── */}

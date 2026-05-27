@@ -14,6 +14,7 @@ const supabaseAdmin =
     : null;
 
 // GET /api/fanzolato/operaciones?fecha=YYYY-MM-DD — lista operaciones del día
+// GET /api/fanzolato/operaciones?desde=YYYY-MM-DD&hasta=YYYY-MM-DD — rango de fechas
 export async function GET(request: Request) {
   if (!supabaseAdmin) {
     return NextResponse.json({ error: 'Configuración de Supabase faltante.' }, { status: 500 });
@@ -21,6 +22,8 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const fecha = searchParams.get('fecha');
+  const desde = searchParams.get('desde');
+  const hasta = searchParams.get('hasta');
 
   let query = (supabaseAdmin as any)
     .from('fanzolato_operaciones')
@@ -30,6 +33,10 @@ export async function GET(request: Request) {
   if (fecha) {
     const start = new Date(`${fecha}T00:00:00-03:00`).toISOString();
     const end   = new Date(`${fecha}T23:59:59.999-03:00`).toISOString();
+    query = query.gte('created_at', start).lte('created_at', end);
+  } else if (desde && hasta) {
+    const start = new Date(`${desde}T00:00:00-03:00`).toISOString();
+    const end   = new Date(`${hasta}T23:59:59.999-03:00`).toISOString();
     query = query.gte('created_at', start).lte('created_at', end);
   } else {
     query = query.limit(200);
