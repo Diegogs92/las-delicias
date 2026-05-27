@@ -711,10 +711,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
 
   const validarFormulario = () => {
-    console.log('[PedidoForm] validarFormulario start', { fechaRetiro, horaRetiro });
     const horaNormalizada = normalizeHoraRetiro(horaRetiro);
     if (!fechaRetiro || !horaNormalizada) {
-      console.log('[PedidoForm] FAIL: fecha o turno vacio', { fechaRetiro, horaNormalizada });
       showToast('Completa la fecha y el turno de retiro.', 'error');
       return false;
     }
@@ -1065,27 +1063,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const manejarSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    console.log('[PedidoForm] submit fired', {
-      guardando,
-      sinSena,
-      montoSena,
-      selectedClienteId,
-      fechaRetiro,
-      horaRetiro,
-      sandwichesCount: sandwiches.length,
-      precioTotal,
-    });
-    if (guardando) {
-      console.log('[PedidoForm] bloqueado por guardando=true');
-      return;
-    }
+    if (guardando) return;
 
     if (!validarFormulario()) {
-      console.log('[PedidoForm] validarFormulario devolvio false');
       return;
     }
 
-    console.log('[PedidoForm] mostrando confirmacion');
     setMostrarConfirmacion(true);
   };
 
@@ -1329,7 +1312,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       {mostrarConfirmacion && (
         <ConfirmationPortal>
-          <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
+          <div className="fixed inset-0 z-[100001] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
             <div className="w-full max-w-2xl">
               <div
                 className="card relative w-full space-y-6 animate-slide-in max-h-[80vh] overflow-y-auto"
@@ -1452,7 +1435,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
       {successInfo && (
         <ConfirmationPortal>
-          <div className="fixed inset-0 z-[1000] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
+          <div className="fixed inset-0 z-[100001] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
             <div className="w-full max-w-md">
               <div className="relative rounded-[32px] border border-emerald-200 bg-gradient-to-b from-emerald-50 to-white px-8 py-10 text-center shadow-[0_25px_60px_rgba(16,185,129,0.25)]">
                 <button
