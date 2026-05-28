@@ -1,7 +1,8 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
-import { ARCA_AMBIENTES, type ArcaAmbiente, CONCEPTO, DOC_TIPO, IVA_ID } from './tipos';
+import { ARCA_AMBIENTES, type ArcaAmbiente, CONCEPTO, DOC_TIPO } from './tipos';
 import { getToken } from './wsaa';
 import { httpsPost } from './httpAgent';
+import type { AlicuotaIvaItem } from './calcularAlicuotas';
 
 const CUIT = process.env.ARCA_CUIT ?? '30715713639';
 
@@ -56,8 +57,9 @@ export interface SolicitudCAE {
   tipoCbte: number;
   fecha: string;          // YYYY-MM-DD
   importeTotal: number;   // precio final IVA incluido
-  importeNeto: number;
-  importeIva: number;
+  importeNeto: number;    // suma de baseImp de todas las alícuotas
+  importeIva: number;     // suma de importe de todas las alícuotas
+  alicuotas: AlicuotaIvaItem[]; // desglose por alícuota IVA (>= 1)
   docTipo?: number;
   docNro?: number;
   cbteAsoc?: CbteAsoc;   // para Notas de Crédito
@@ -70,9 +72,19 @@ export interface ResultadoCAE {
 }
 
 export async function solicitarCAE(req: SolicitudCAE): Promise<ResultadoCAE> {
+  if (!req.alicuotas || req.alicuotas.length === 0) {
+    throw new Error('solicitarCAE requiere al menos una alícuota.');
+  }
+
   const nroUltimo = await ultimoNroAutorizado(req.ambiente, req.ptoVta, req.tipoCbte);
   const nroCbte   = nroUltimo + 1;
   const fecha     = req.fecha.replace(/-/g, ''); // YYYYMMDD
+
+  const alicuotasXml = req.alicuotas.map(a => `<AlicIva>\
+<Id>${a.id}</Id>\
+<BaseImp>${a.baseImp.toFixed(2)}</BaseImp>\
+<Importe>${a.importe.toFixed(2)}</Importe>\
+</AlicIva>`).join('');
 
   const xml = await soap(req.ambiente, 'FECAESolicitar', `\
 <FeCAEReq>\
@@ -96,11 +108,7 @@ export async function solicitarCAE(req: SolicitudCAE): Promise<ResultadoCAE> {
 <ImpTrib>0.00</ImpTrib>\
 <MonId>PES</MonId>\
 <MonCotiz>1</MonCotiz>\
-<Iva><AlicIva>\
-<Id>${IVA_ID.IVA_10_5}</Id>\
-<BaseImp>${req.importeNeto.toFixed(2)}</BaseImp>\
-<Importe>${req.importeIva.toFixed(2)}</Importe>\
-</AlicIva></Iva>\
+<Iva>${alicuotasXml}</Iva>\
 ${req.cbteAsoc ? `<CbtesAsoc><CbteAsoc>\
 <Tipo>${req.cbteAsoc.tipo}</Tipo>\
 <PtoVta>${req.cbteAsoc.ptoVta}</PtoVta>\

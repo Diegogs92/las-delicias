@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
+import { calcularDesgloseAlicuotas, desgloseDesdeDetalle } from '@/lib/arca/calcularAlicuotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,14 +36,27 @@ export async function POST(
     const ambiente  = original.ambiente as ArcaAmbiente;
     const fechaHoy  = new Date().toISOString().slice(0, 10);
 
+    // Para que ARCA acepte la Nota de Crédito, el desglose por alícuota tiene
+    // que coincidir con el de la factura original.
+    // - Si el detalle está persistido (facturas post-fix multi-alícuota), usarlo.
+    // - Si no, recalcular leyendo la operación original.
+    const importeTotalOriginal = Number(original.importe_total);
+    const desgloseStored = desgloseDesdeDetalle(original.alicuotas_detalle, {
+      importeNeto: Number(original.importe_neto),
+      importeIva:  Number(original.importe_iva),
+    });
+    const desglose = desgloseStored
+      ?? await calcularDesgloseAlicuotas(db as any, original.operacion_id, importeTotalOriginal);
+
     const resultado = await solicitarCAE({
       ambiente,
       ptoVta:       original.pto_vta,
       tipoCbte:     CBTE_TIPO.NOTA_CREDITO_B,
       fecha:        fechaHoy,
-      importeTotal: Number(original.importe_total),
-      importeNeto:  Number(original.importe_neto),
-      importeIva:   Number(original.importe_iva),
+      importeTotal: importeTotalOriginal,
+      importeNeto:  desglose.importeNeto,
+      importeIva:   desglose.importeIva,
+      alicuotas:    desglose.alicuotas,
       cbteAsoc: {
         tipo:   original.tipo_cbte,
         ptoVta: original.pto_vta,
@@ -81,9 +95,10 @@ export async function POST(
         cae:                 resultado.cae,
         cae_vto:             caeVtoDate,
         fecha_cbte:          fechaHoy,
-        importe_neto:        original.importe_neto,
-        importe_iva:         original.importe_iva,
+        importe_neto:        desglose.importeNeto,
+        importe_iva:         desglose.importeIva,
         importe_total:       original.importe_total,
+        alicuotas_detalle:   desglose.alicuotas,
         medio_pago:          original.medio_pago,
         estado:              'emitida',
         qr_data:             { url: qrUrl },

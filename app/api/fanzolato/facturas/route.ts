@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
+import { calcularDesgloseAlicuotas } from '@/lib/arca/calcularAlicuotas';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,26 +32,33 @@ export async function POST(request: Request) {
 
   const db          = getSupabaseAdmin();
 
-  // Descomponer precio final en neto + IVA 10,5% (panadería)
-  const alicuota    = 10.5;
-  const importeNeto = parseFloat((importeTotal / (1 + alicuota / 100)).toFixed(2));
-  const importeIva  = parseFloat((importeTotal - importeNeto).toFixed(2));
+  // Calcular desglose IVA leyendo los items de la operación.
+  // Cada producto tiene su alícuota en fanzolato_productos.iva (10.5 o 21).
+  const { alicuotas, importeNeto, importeIva } = await calcularDesgloseAlicuotas(
+    db as any,
+    body.operacion_id,
+    importeTotal,
+  );
+
+  // Alícuota dominante para denormalización (sólo para reportes y compat).
+  const alicuotaDominante = alicuotas.reduce((max, a) => a.baseImp > max.baseImp ? a : max).rate;
 
   // Crear registro en estado 'pendiente'
   const { data: factura, error: insertErr } = await (db as any)
     .from('fanzolato_facturas')
     .insert({
-      operacion_id:  body.operacion_id,
-      ambiente:      AMBIENTE,
-      pto_vta:       PTO_VTA,
-      tipo_cbte:     TIPO_CBTE,
-      fecha_cbte:    fechaCbte,
-      importe_neto:  importeNeto,
-      importe_iva:   importeIva,
-      importe_total: importeTotal,
-      alicuota_iva:  alicuota,
-      medio_pago:    body.medio_pago,
-      estado:        'pendiente',
+      operacion_id:      body.operacion_id,
+      ambiente:          AMBIENTE,
+      pto_vta:           PTO_VTA,
+      tipo_cbte:         TIPO_CBTE,
+      fecha_cbte:        fechaCbte,
+      importe_neto:      importeNeto,
+      importe_iva:       importeIva,
+      importe_total:     importeTotal,
+      alicuota_iva:      alicuotaDominante,
+      alicuotas_detalle: alicuotas,
+      medio_pago:        body.medio_pago,
+      estado:            'pendiente',
     })
     .select()
     .single();
@@ -68,6 +76,7 @@ export async function POST(request: Request) {
       importeTotal,
       importeNeto,
       importeIva,
+      alicuotas,
     });
 
     const qrUrl = buildQrUrl({
