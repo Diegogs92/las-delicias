@@ -194,6 +194,8 @@ export default function FanzolotoPage() {
     primerTicket: number;
     ultimoTicket: number;
     sumaTickets: number;
+    montoAlicuota105: number;
+    montoAlicuota21: number;
   } | null>(null);
 
   useEffect(() => {
@@ -212,6 +214,8 @@ export default function FanzolotoPage() {
     primerTicket: number | null;
     ultimoTicket: number | null;
     sumaTickets: number;
+    montoAlicuota105: number;
+    montoAlicuota21: number;
     loadingTickets: boolean;
     fechaCierre: string;
   }>({
@@ -221,6 +225,8 @@ export default function FanzolotoPage() {
     primerTicket: null,
     ultimoTicket: null,
     sumaTickets: 0,
+    montoAlicuota105: 0,
+    montoAlicuota21: 0,
     loadingTickets: false,
     fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
   });
@@ -858,40 +864,32 @@ export default function FanzolotoPage() {
     setCierreModal((prev) => ({ ...prev, loadingTickets: true }));
     try {
       const fechaBuscar = fecha ?? new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
-      const { data, error } = await (supabase as any)
-        .from('fanzolato_facturas')
-        .select('nro_cbte, importe_total')
-        .eq('fecha_cbte', fechaBuscar)
-        .eq('estado', 'emitida');
+      const res  = await fetch(`/api/fanzolato/cierre-z?fecha=${fechaBuscar}`);
+      const data = await res.json();
 
-      if (error) throw error;
+      if (!res.ok) throw new Error(data.error ?? 'Error desconocido');
 
-      if (!data || data.length === 0) {
+      if (data.primerTicket === null) {
         setCierreModal((prev) => ({
           ...prev,
           primerTicket: null,
           ultimoTicket: null,
           sumaTickets: 0,
+          montoAlicuota105: 0,
+          montoAlicuota21: 0,
           loadingTickets: false,
         }));
         return;
       }
 
-      const nrosCbte = (data as any[])
-        .map((f) => Number(f.nro_cbte))
-        .filter((n) => Number.isFinite(n));
-
-      const primerTicket = nrosCbte.length > 0 ? Math.min(...nrosCbte) : null;
-      const ultimoTicket = nrosCbte.length > 0 ? Math.max(...nrosCbte) : null;
-      const sumaTickets = (data as any[])
-        .reduce((sum, f) => sum + (Number(f.importe_total) || 0), 0);
-
       setCierreModal((prev) => ({
         ...prev,
-        primerTicket,
-        ultimoTicket,
-        sumaTickets,
-        loadingTickets: false,
+        primerTicket:     data.primerTicket,
+        ultimoTicket:     data.ultimoTicket,
+        sumaTickets:      data.sumaTickets,
+        montoAlicuota105: data.alicuota105,
+        montoAlicuota21:  data.alicuota21,
+        loadingTickets:   false,
       }));
     } catch (error) {
       console.error('Error cargando tickets del día:', error);
@@ -939,6 +937,8 @@ export default function FanzolotoPage() {
           primerTicket: cierreModal.primerTicket,
           ultimoTicket: cierreModal.ultimoTicket,
           sumaTickets: monto,
+          montoAlicuota105: cierreModal.montoAlicuota105,
+          montoAlicuota21: cierreModal.montoAlicuota21,
         });
       }
       setCierreModal({
@@ -948,6 +948,8 @@ export default function FanzolotoPage() {
         primerTicket: null,
         ultimoTicket: null,
         sumaTickets: 0,
+        montoAlicuota105: 0,
+        montoAlicuota21: 0,
         loadingTickets: false,
         fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
       });
@@ -2450,6 +2452,8 @@ export default function FanzolotoPage() {
                           primerTicket: null,
                           ultimoTicket: null,
                           sumaTickets: 0,
+                          montoAlicuota105: 0,
+                          montoAlicuota21: 0,
                           loadingTickets: true,
                         }));
                         void cargarDatosTicketsDia(nuevaFecha);
@@ -2478,6 +2482,22 @@ export default function FanzolotoPage() {
                         <span className="text-emerald-700 dark:text-emerald-300">Último ticket:</span>
                         <span className="font-bold text-emerald-900 dark:text-emerald-100">#{cierreModal.ultimoTicket}</span>
                       </div>
+                      {(cierreModal.montoAlicuota105 > 0 || cierreModal.montoAlicuota21 > 0) && (
+                        <div className="border-t border-emerald-200 pt-1 dark:border-emerald-700 space-y-1">
+                          {cierreModal.montoAlicuota105 > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-emerald-600 dark:text-emerald-400">Alícuota 10,5%:</span>
+                              <span className="font-medium text-emerald-800 dark:text-emerald-200">{formatMoneda(cierreModal.montoAlicuota105)}</span>
+                            </div>
+                          )}
+                          {cierreModal.montoAlicuota21 > 0 && (
+                            <div className="flex justify-between">
+                              <span className="text-emerald-600 dark:text-emerald-400">Alícuota 21%:</span>
+                              <span className="font-medium text-emerald-800 dark:text-emerald-200">{formatMoneda(cierreModal.montoAlicuota21)}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       <div className="border-t border-emerald-200 pt-1 dark:border-emerald-700">
                         <div className="flex justify-between">
                           <span className="text-emerald-700 dark:text-emerald-300">Total facturado:</span>
@@ -2530,6 +2550,22 @@ export default function FanzolotoPage() {
                 <span>Último ticket:</span>
                 <span className="font-bold">#{cierreImpresion.ultimoTicket}</span>
               </div>
+              {(cierreImpresion.montoAlicuota105 > 0 || cierreImpresion.montoAlicuota21 > 0) && (
+                <div className="border-t border-gray-200 pt-3 space-y-1">
+                  {cierreImpresion.montoAlicuota105 > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span>Alícuota 10,5%:</span>
+                      <span>{formatMoneda(cierreImpresion.montoAlicuota105)}</span>
+                    </div>
+                  )}
+                  {cierreImpresion.montoAlicuota21 > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span>Alícuota 21%:</span>
+                      <span>{formatMoneda(cierreImpresion.montoAlicuota21)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex justify-between text-sm border-t border-gray-200 pt-3">
                 <span className="font-bold">Total facturado:</span>
                 <span className="font-black text-lg">{formatMoneda(cierreImpresion.sumaTickets)}</span>
@@ -2561,6 +2597,22 @@ export default function FanzolotoPage() {
                       <span className="text-violet-700 dark:text-violet-300">Último ticket:</span>
                       <span className="font-bold text-violet-900 dark:text-violet-100">#{cierreModal.ultimoTicket}</span>
                     </div>
+                    {(cierreModal.montoAlicuota105 > 0 || cierreModal.montoAlicuota21 > 0) && (
+                      <div className="border-t border-violet-200 pt-2 dark:border-violet-700 space-y-1">
+                        {cierreModal.montoAlicuota105 > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-violet-600 dark:text-violet-400">Alícuota 10,5%:</span>
+                            <span className="font-medium text-violet-800 dark:text-violet-200">{formatMoneda(cierreModal.montoAlicuota105)}</span>
+                          </div>
+                        )}
+                        {cierreModal.montoAlicuota21 > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-violet-600 dark:text-violet-400">Alícuota 21%:</span>
+                            <span className="font-medium text-violet-800 dark:text-violet-200">{formatMoneda(cierreModal.montoAlicuota21)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="border-t border-violet-200 pt-2 dark:border-violet-700">
                       <div className="flex justify-between">
                         <span className="text-violet-700 dark:text-violet-300">Total a registrar:</span>
