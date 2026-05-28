@@ -17,6 +17,6 @@ export interface DatosQR {
 
 export function buildQrUrl(datos: DatosQR): string {
   const json = JSON.stringify(datos);
-  const b64  = Buffer.from(json).toString('base64url');
-  return `https://www.afip.gob.ar/fe/qr/?p=${b64}`;
+  const b64  = Buffer.from(json).toString('base64');
+  return `https://www.afip.gob.ar/fe/qr/?p=${encodeURIComponent(b64)}`;
 }
