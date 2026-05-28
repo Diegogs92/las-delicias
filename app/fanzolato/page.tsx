@@ -1541,6 +1541,8 @@ export default function FanzolotoPage() {
                 primerTicket: null,
                 ultimoTicket: null,
                 sumaTickets: 0,
+                montoAlicuota105: 0,
+                montoAlicuota21: 0,
                 loadingTickets: true,
                 fechaCierre: hoyAr,
               });
