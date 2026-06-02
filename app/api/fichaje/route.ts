@@ -123,6 +123,8 @@ export async function POST(request: Request) {
   // 4. Resolver turno / fecha / hora en zona local
   const ahora = new Date();
   const { fechaIso, totalMinutos, hora, minuto } = partesFechaLocal(ahora);
+  const [diaY, diaM, diaD] = fechaIso.split('-').map(Number);
+  const esDomingo = new Date(Date.UTC(diaY, diaM - 1, diaD)).getUTCDay() === 0;
 
   // 5. Buscar fichaje abierto (entrada sin salida) de hoy para este empleado
   const { data: fichajesHoy, error: fichajeError } = await admin
@@ -145,14 +147,23 @@ export async function POST(request: Request) {
 
   // 6a. SALIDA ------------------------------------------------------------
   if (abierto) {
-    // Detectar salida anticipada según el horario configurado del empleado
+    // Detectar salida anticipada según el horario configurado del empleado.
+    // El horario depende del día: domingo (si está activado) o turno activo mañana/tarde.
     const { data: horarioBaseSalida } = await admin
       .from('empleados_turnos_base' as any)
-      .select('hora_salida')
+      .select('hora_salida_manana, hora_salida_tarde, turno_activo, trabaja_domingo, hora_salida_domingo')
       .eq('empleado_id', empleado.id)
       .maybeSingle();
 
-    const horaSalidaConfigurada = (horarioBaseSalida as any)?.hora_salida as string | undefined;
+    const config = horarioBaseSalida as any;
+    let horaSalidaConfigurada: string | undefined;
+    if (config) {
+      if (esDomingo && config.trabaja_domingo) {
+        horaSalidaConfigurada = config.hora_salida_domingo;
+      } else if (!esDomingo) {
+        horaSalidaConfigurada = config.turno_activo === 'tarde' ? config.hora_salida_tarde : config.hora_salida_manana;
+      }
+    }
     const salidaMin = horaSalidaConfigurada ? horaAMinutos(horaSalidaConfigurada) : null;
     const esSalidaTemprana = salidaMin !== null && totalMinutos < salidaMin;
 
@@ -200,18 +211,29 @@ export async function POST(request: Request) {
   }
 
   // 6b. ENTRADA -----------------------------------------------------------
-  // Usar el horario configurado del empleado; fallback a hora actual si no tiene.
+  // Usar el horario configurado del empleado según día (domingo o turno activo).
+  // Fallback a hora actual si no tiene configuración.
   const { data: horarioBase } = await admin
     .from('empleados_turnos_base' as any)
-    .select('hora_entrada, hora_salida')
+    .select('hora_entrada_manana, hora_entrada_tarde, turno_activo, trabaja_domingo, hora_entrada_domingo')
     .eq('empleado_id', empleado.id)
     .maybeSingle();
 
   let turno: FichajeTurno;
   let estado: FichajeEstado;
 
-  if (horarioBase && (horarioBase as any).hora_entrada) {
-    const entradaMin = horaAMinutos((horarioBase as any).hora_entrada);
+  const cfg = horarioBase as any;
+  let horaEntradaConfig: string | undefined;
+  if (cfg) {
+    if (esDomingo && cfg.trabaja_domingo) {
+      horaEntradaConfig = cfg.hora_entrada_domingo;
+    } else if (!esDomingo) {
+      horaEntradaConfig = cfg.turno_activo === 'tarde' ? cfg.hora_entrada_tarde : cfg.hora_entrada_manana;
+    }
+  }
+
+  if (horaEntradaConfig) {
+    const entradaMin = horaAMinutos(horaEntradaConfig);
     turno = entradaMin < 13 * 60 ? 'manana' : 'tarde';
     estado = estadoPorHorarioConfigurado(entradaMin, totalMinutos);
   } else {

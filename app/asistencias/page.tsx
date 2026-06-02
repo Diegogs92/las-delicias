@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Factory, HeartPulse, Home, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Factory, HeartPulse, Home, Loader2, MapPin, Pencil, Printer, ShieldAlert, Trash2, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -53,6 +53,30 @@ function iniciales(nombre: string, apellido: string | null) {
   return `${nombre[0] ?? ''}${apellido?.[0] ?? ''}`.toUpperCase();
 }
 
+type HorarioBase = {
+  hora_entrada_manana: string;
+  hora_salida_manana: string;
+  hora_entrada_tarde: string;
+  hora_salida_tarde: string;
+  turno_activo: 'manana' | 'tarde';
+  trabaja_domingo: boolean;
+  hora_entrada_domingo: string;
+  hora_salida_domingo: string;
+};
+
+const HORARIO_DEFAULT: HorarioBase = {
+  hora_entrada_manana: '06:00',
+  hora_salida_manana: '13:00',
+  hora_entrada_tarde: '14:00',
+  hora_salida_tarde: '20:00',
+  turno_activo: 'manana',
+  trabaja_domingo: false,
+  hora_entrada_domingo: '08:00',
+  hora_salida_domingo: '13:00',
+};
+
+const hhmm = (t: string) => (t ?? '').slice(0, 5);
+
 export default function AsistenciasPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, isAdmin, isDeveloper } = useAuth();
@@ -69,11 +93,10 @@ export default function AsistenciasPage() {
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
   // Horario habitual por empleado (empleados_turnos_base)
-  type HorarioBase = { hora_entrada: string; hora_salida: string };
   const [turnosBase, setTurnosBase] = useState<Record<string, HorarioBase>>({});
   const [guardandoBaseId, setGuardandoBaseId] = useState<string | null>(null);
   const [editandoHorarioId, setEditandoHorarioId] = useState<string | null>(null);
-  const [horarioEdit, setHorarioEdit] = useState({ entrada: '08:00', salida: '16:00' });
+  const [horarioEdit, setHorarioEdit] = useState<HorarioBase>(HORARIO_DEFAULT);
 
   useEffect(() => {
     if (isLoading) return;
@@ -82,11 +105,23 @@ export default function AsistenciasPage() {
 
   useEffect(() => {
     if (!autorizado) return;
-    (supabase as any).from('empleados_turnos_base').select('empleado_id, hora_entrada, hora_salida')
-      .then(({ data }: { data: { empleado_id: string; hora_entrada: string; hora_salida: string }[] | null }) => {
+    (supabase as any).from('empleados_turnos_base')
+      .select('empleado_id, hora_entrada_manana, hora_salida_manana, hora_entrada_tarde, hora_salida_tarde, turno_activo, trabaja_domingo, hora_entrada_domingo, hora_salida_domingo')
+      .then(({ data }: { data: any[] | null }) => {
         if (!data) return;
-        const m: Record<string, { hora_entrada: string; hora_salida: string }> = {};
-        for (const r of data) m[r.empleado_id] = { hora_entrada: r.hora_entrada, hora_salida: r.hora_salida };
+        const m: Record<string, HorarioBase> = {};
+        for (const r of data) {
+          m[r.empleado_id] = {
+            hora_entrada_manana: r.hora_entrada_manana,
+            hora_salida_manana: r.hora_salida_manana,
+            hora_entrada_tarde: r.hora_entrada_tarde,
+            hora_salida_tarde: r.hora_salida_tarde,
+            turno_activo: r.turno_activo,
+            trabaja_domingo: r.trabaja_domingo,
+            hora_entrada_domingo: r.hora_entrada_domingo,
+            hora_salida_domingo: r.hora_salida_domingo,
+          };
+        }
         setTurnosBase(m);
       });
   }, [autorizado]);
@@ -229,13 +264,30 @@ export default function AsistenciasPage() {
     setEliminandoId(null);
   };
 
-  const guardarHorario = async (empleadoId: string, entrada: string, salida: string) => {
+  const guardarHorario = async (empleadoId: string, horario: HorarioBase) => {
     setGuardandoBaseId(empleadoId);
     await (supabase as any).from('empleados_turnos_base')
-      .upsert({ empleado_id: empleadoId, hora_entrada: entrada, hora_salida: salida }, { onConflict: 'empleado_id' });
-    setTurnosBase((prev) => ({ ...prev, [empleadoId]: { hora_entrada: entrada, hora_salida: salida } }));
+      .upsert({ empleado_id: empleadoId, ...horario }, { onConflict: 'empleado_id' });
+    setTurnosBase((prev) => ({ ...prev, [empleadoId]: horario }));
     setEditandoHorarioId(null);
     setGuardandoBaseId(null);
+  };
+
+  const cambiarTurnoActivo = async (empleadoId: string, turno: 'manana' | 'tarde') => {
+    const actual = turnosBase[empleadoId] ?? HORARIO_DEFAULT;
+    if (actual.turno_activo === turno) return;
+    const next = { ...actual, turno_activo: turno };
+    setTurnosBase((prev) => ({ ...prev, [empleadoId]: next }));
+    await (supabase as any).from('empleados_turnos_base')
+      .upsert({ empleado_id: empleadoId, ...next }, { onConflict: 'empleado_id' });
+  };
+
+  const toggleDomingo = async (empleadoId: string) => {
+    const actual = turnosBase[empleadoId] ?? HORARIO_DEFAULT;
+    const next = { ...actual, trabaja_domingo: !actual.trabaja_domingo };
+    setTurnosBase((prev) => ({ ...prev, [empleadoId]: next }));
+    await (supabase as any).from('empleados_turnos_base')
+      .upsert({ empleado_id: empleadoId, ...next }, { onConflict: 'empleado_id' });
   };
 
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'ausentes'>('todos');
@@ -406,13 +458,13 @@ export default function AsistenciasPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-500">
-                <th className="px-4 py-3 text-left">Empleado</th>
-                <th className="px-4 py-3 text-left">Puesto</th>
-                <th className="px-4 py-3 text-left">Turno habitual</th>
-                <th className="px-4 py-3 text-left">Estado</th>
-                <th className="px-4 py-3 text-left">Entrada → Salida</th>
-                <th className="px-4 py-3 text-left">Distancia</th>
-                <th className="px-4 py-3 text-left">Justificación</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Empleado</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Puesto</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Horario</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Estado</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Entrada → Salida</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Distancia</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">Justificación</th>
                 {isDeveloper && <th className="px-4 py-3" />}
               </tr>
             </thead>
@@ -474,30 +526,15 @@ export default function AsistenciasPage() {
                       </span>
                     </td>
 
-                    {/* Turno habitual — editable */}
+                    {/* Horario — turno activo, domingo y botón editar en una sola celda */}
                     <td className="px-4 py-3">
-                      {autorizado && editandoHorarioId === emp.id ? (
-                        <div className="flex items-center gap-1">
-                          <input type="time" value={horarioEdit.entrada} onChange={(e) => setHorarioEdit((h) => ({ ...h, entrada: e.target.value }))} className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-                          <span className="text-xs text-slate-400">–</span>
-                          <input type="time" value={horarioEdit.salida} onChange={(e) => setHorarioEdit((h) => ({ ...h, salida: e.target.value }))} className="w-24 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-                          <button type="button" disabled={guardandoBaseId === emp.id} onClick={() => guardarHorario(emp.id, horarioEdit.entrada, horarioEdit.salida)} className="rounded bg-[#c77a1f] px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#b06a16] disabled:opacity-50">
-                            {guardandoBaseId === emp.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'OK'}
-                          </button>
-                          <button type="button" onClick={() => setEditandoHorarioId(null)} className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:text-slate-600">✕</button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
-                            {horario ? `${horario.hora_entrada.slice(0, 5)} – ${horario.hora_salida.slice(0, 5)}` : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                          </span>
-                          {autorizado && (
-                            <button type="button" onClick={() => { setHorarioEdit({ entrada: horario?.hora_entrada.slice(0, 5) ?? '08:00', salida: horario?.hora_salida.slice(0, 5) ?? '16:00' }); setEditandoHorarioId(emp.id); }} className="rounded p-0.5 text-slate-300 hover:text-[#c77a1f] dark:text-slate-600" title="Editar horario">
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <HorarioCell
+                        horario={horario ?? HORARIO_DEFAULT}
+                        autorizado={autorizado}
+                        onCambiarActivo={(t) => cambiarTurnoActivo(emp.id, t)}
+                        onToggleDomingo={() => toggleDomingo(emp.id)}
+                        onEditar={() => { setHorarioEdit(horario ?? HORARIO_DEFAULT); setEditandoHorarioId(emp.id); }}
+                      />
                     </td>
 
                     {/* Estado */}
@@ -614,6 +651,18 @@ export default function AsistenciasPage() {
         </div>
       </ModalPortal>
     )}
+
+    {/* Modal editar horarios */}
+    {editandoHorarioId && (
+      <HorarioModal
+        empleado={filas.find((f) => f.emp.id === editandoHorarioId)?.emp ?? null}
+        value={horarioEdit}
+        onChange={setHorarioEdit}
+        guardando={guardandoBaseId === editandoHorarioId}
+        onSave={() => guardarHorario(editandoHorarioId, horarioEdit)}
+        onClose={() => setEditandoHorarioId(null)}
+      />
+    )}
     </>
   );
 }
@@ -637,5 +686,262 @@ function TarjetaResumen({
       </div>
       <p className={`mt-1 text-2xl font-bold ${accent}`}>{valor}</p>
     </div>
+  );
+}
+
+// ─── Horario ─────────────────────────────────────────────────────────────────
+// Segmented control para elegir turno activo (M / T), chip Dom, lápiz editar.
+function HorarioCell({
+  horario, autorizado, onCambiarActivo, onToggleDomingo, onEditar,
+}: {
+  horario: HorarioBase;
+  autorizado: boolean;
+  onCambiarActivo: (t: 'manana' | 'tarde') => void;
+  onToggleDomingo: () => void;
+  onEditar: () => void;
+}) {
+  const segBtn = (t: 'manana' | 'tarde', label: string, entrada: string, salida: string) => {
+    const activo = horario.turno_activo === t;
+    return (
+      <button
+        key={t}
+        type="button"
+        title={activo ? undefined : `Marcar ${label.toLowerCase()} como turno activo`}
+        onClick={() => autorizado && onCambiarActivo(t)}
+        disabled={!autorizado}
+        className={`inline-flex flex-col items-start rounded-md px-2.5 py-1.5 transition-all ${
+          activo
+            ? 'bg-emerald-500 shadow-sm dark:bg-emerald-600'
+            : 'text-slate-400 dark:text-slate-500 ' + (autorizado ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer' : 'cursor-default')
+        }`}
+      >
+        <span className={`text-[10px] font-bold uppercase tracking-wide leading-none ${activo ? 'text-white' : ''}`}>
+          {label}
+        </span>
+        <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${activo ? 'text-white/90' : 'text-slate-400 dark:text-slate-500'}`}>
+          {hhmm(entrada)}–{hhmm(salida)}
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      {/* Segmented control — incluye Dom para que todos tengan el mismo alto */}
+      <div className="inline-flex items-stretch gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800/60">
+        {segBtn('manana', 'Mañana', horario.hora_entrada_manana, horario.hora_salida_manana)}
+        {segBtn('tarde', 'Tarde', horario.hora_entrada_tarde, horario.hora_salida_tarde)}
+        {/* Separador */}
+        <span className="my-1 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+        {/* Domingo */}
+        <button
+          type="button"
+          title={horario.trabaja_domingo ? 'Trabaja el domingo — clic para desactivar' : 'No trabaja el domingo — clic para activar'}
+          onClick={() => autorizado && onToggleDomingo()}
+          disabled={!autorizado}
+          className={`inline-flex flex-col items-start rounded-md px-2.5 py-1.5 transition-all ${
+            horario.trabaja_domingo
+              ? 'bg-emerald-500 dark:bg-emerald-600 ' + (autorizado ? 'cursor-pointer hover:bg-emerald-600 dark:hover:bg-emerald-700' : 'cursor-default')
+              : autorizado ? 'cursor-pointer hover:bg-slate-200/70 dark:hover:bg-slate-700/60' : 'cursor-default'
+          }`}
+        >
+          <span className={`text-[10px] font-bold uppercase tracking-wide leading-none ${horario.trabaja_domingo ? 'text-white' : 'text-slate-400 dark:text-slate-500'}`}>
+            Dom
+          </span>
+          <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${horario.trabaja_domingo ? 'text-white/90' : 'text-slate-300 dark:text-slate-600'}`}>
+            {horario.trabaja_domingo ? `${hhmm(horario.hora_entrada_domingo)}–${hhmm(horario.hora_salida_domingo)}` : '—'}
+          </span>
+        </button>
+      </div>
+
+      {/* Lápiz */}
+      {autorizado && (
+        <button
+          type="button"
+          onClick={onEditar}
+          title="Editar horarios"
+          className="rounded p-1 text-slate-300 transition-colors hover:text-[#c77a1f] dark:text-slate-600 dark:hover:text-[#e8a25c]"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ─── Modal de edición de horarios ────────────────────────────────────────────
+function HorarioModal({
+  empleado, value, onChange, guardando, onSave, onClose,
+}: {
+  empleado: { nombre: string; apellido: string | null } | null;
+  value: HorarioBase;
+  onChange: (next: HorarioBase) => void;
+  guardando: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  if (!empleado) return null;
+  const set = <K extends keyof HorarioBase>(k: K, v: HorarioBase[K]) => onChange({ ...value, [k]: v });
+  const nombre = [empleado.nombre, empleado.apellido].filter(Boolean).join(' ');
+
+  const tarjetaTurno = (
+    t: 'manana' | 'tarde',
+    label: string,
+    entradaKey: 'hora_entrada_manana' | 'hora_entrada_tarde',
+    salidaKey: 'hora_salida_manana' | 'hora_salida_tarde',
+  ) => {
+    const activo = value.turno_activo === t;
+    return (
+      <button
+        type="button"
+        onClick={() => set('turno_activo', t)}
+        className={`relative w-full rounded-lg border p-3 text-left transition-colors ${
+          activo
+            ? 'border-[#c77a1f] bg-[#c77a1f]/5 dark:border-[#c77a1f] dark:bg-[#c77a1f]/10'
+            : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span
+              className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${
+                activo ? 'border-[#c77a1f]' : 'border-slate-300 dark:border-slate-600'
+              }`}
+            >
+              {activo && <span className="h-2 w-2 rounded-full bg-[#c77a1f]" />}
+            </span>
+            <span className={`text-sm font-semibold ${activo ? 'text-[#c77a1f] dark:text-[#e8a25c]' : 'text-slate-700 dark:text-slate-200'}`}>
+              {label}
+            </span>
+          </div>
+          {activo && <span className="text-[10px] font-semibold uppercase tracking-wider text-[#c77a1f]">Activo</span>}
+        </div>
+        <div className="mt-2.5 flex items-center gap-2 pl-6" onClick={(e) => e.stopPropagation()}>
+          <input
+            type="time"
+            value={hhmm(value[entradaKey])}
+            onChange={(e) => set(entradaKey, e.target.value)}
+            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          />
+          <span className="text-xs text-slate-400">a</span>
+          <input
+            type="time"
+            value={hhmm(value[salidaKey])}
+            onChange={(e) => set(salidaKey, e.target.value)}
+            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          />
+        </div>
+      </button>
+    );
+  };
+
+  return (
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
+        onClick={onClose}
+      >
+        <div
+          className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Horarios</p>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{nombre}</h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+              aria-label="Cerrar"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Cuerpo */}
+          <div className="space-y-5 px-5 py-5">
+            <section className="space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Lunes a sábado · turno activo
+              </p>
+              <div className="space-y-2">
+                {tarjetaTurno('manana', 'Mañana', 'hora_entrada_manana', 'hora_salida_manana')}
+                {tarjetaTurno('tarde', 'Tarde', 'hora_entrada_tarde', 'hora_salida_tarde')}
+              </div>
+            </section>
+
+            <section className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Domingo</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={value.trabaja_domingo}
+                  onClick={() => set('trabaja_domingo', !value.trabaja_domingo)}
+                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    value.trabaja_domingo ? 'bg-[#c77a1f]' : 'bg-slate-200 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
+                      value.trabaja_domingo ? 'translate-x-[18px]' : 'translate-x-[2px]'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 transition-opacity ${
+                  value.trabaja_domingo
+                    ? 'border-slate-200 dark:border-slate-700'
+                    : 'border-slate-100 opacity-50 dark:border-slate-800'
+                }`}
+              >
+                <input
+                  type="time"
+                  value={hhmm(value.hora_entrada_domingo)}
+                  onChange={(e) => set('hora_entrada_domingo', e.target.value)}
+                  disabled={!value.trabaja_domingo}
+                  className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:disabled:bg-slate-900"
+                />
+                <span className="text-xs text-slate-400">a</span>
+                <input
+                  type="time"
+                  value={hhmm(value.hora_salida_domingo)}
+                  onChange={(e) => set('hora_salida_domingo', e.target.value)}
+                  disabled={!value.trabaja_domingo}
+                  className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:disabled:bg-slate-900"
+                />
+                <span className="ml-auto text-[10px] text-slate-400">
+                  {value.trabaja_domingo ? 'Trabaja' : 'No trabaja'}
+                </span>
+              </div>
+            </section>
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/40">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={guardando}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#c77a1f] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#b06a16] disabled:opacity-60"
+            >
+              {guardando && <Loader2 className="h-3 w-3 animate-spin" />}
+              Guardar
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
   );
 }
