@@ -267,15 +267,31 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         });
       });
 
+      // Mapa fecha → fondo para mañana (calculado desde las filas Tarde)
+      const fondoMapHist = new Map<string, number>();
+      (arqueos as any[]).forEach((a: any) => {
+        if (a.turno === 'Tarde') {
+          const totalCajaTarde = calcularTotalCaja(a.conteos ?? {});
+          const enviado = Number(a.monto_enviado_cc ?? 0);
+          fondoMapHist.set(a.fecha, totalCajaTarde - enviado);
+        }
+      });
+      const getPrevDate = (f: string) => {
+        const d = new Date(`${f}T12:00:00-03:00`);
+        d.setDate(d.getDate() - 1);
+        return d.toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+      };
+
       const rows: HistorialRow[] = (arqueos as any[]).map((a: any) => {
         const ops = mapa.get(`${a.fecha}|${a.turno}`) ?? { ingresos: 0, egresos: 0, balanceEfectivo: 0 };
         const balance  = ops.balanceEfectivo;
         const totalCaja = calcularTotalCaja(a.conteos ?? {});
+        const fondoInicial = a.turno === 'Mañana' ? (fondoMapHist.get(getPrevDate(a.fecha)) ?? 0) : 0;
         return {
           id: a.id, fecha: a.fecha, turno: a.turno,
           conteos: a.conteos ?? {}, totalIngresos: ops.ingresos,
           totalEgresos: ops.egresos, balance,
-          totalCaja, diferencia: totalCaja - balance,
+          totalCaja, diferencia: (totalCaja - fondoInicial) - balance,
           monto_enviado_cc: a.monto_enviado_cc != null ? Number(a.monto_enviado_cc) : null,
         };
       });
