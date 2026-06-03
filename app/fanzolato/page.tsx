@@ -218,6 +218,7 @@ export default function FanzolotoPage() {
     montoAlicuota21: number;
     loadingTickets: boolean;
     fechaCierre: string;
+    facturasAnuladas: { nro_cbte: number; importe_total: number }[];
   }>({
     open: false,
     saving: false,
@@ -229,10 +230,11 @@ export default function FanzolotoPage() {
     montoAlicuota21: 0,
     loadingTickets: false,
     fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
+    facturasAnuladas: [],
   });
 
   // Filtro
-  const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo>('todos');
+  const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo | 'anuladas'>('todos');
   const [fechasFiltro, setFechasFiltro] = useState(() => {
     const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
     return { desde: hoy, hasta: hoy };
@@ -872,12 +874,13 @@ export default function FanzolotoPage() {
       if (data.primerTicket === null) {
         setCierreModal((prev) => ({
           ...prev,
-          primerTicket: null,
-          ultimoTicket: null,
-          sumaTickets: 0,
+          primerTicket:     null,
+          ultimoTicket:     null,
+          sumaTickets:      0,
           montoAlicuota105: 0,
-          montoAlicuota21: 0,
-          loadingTickets: false,
+          montoAlicuota21:  0,
+          loadingTickets:   false,
+          facturasAnuladas: data.facturasAnuladas ?? [],
         }));
         return;
       }
@@ -890,6 +893,7 @@ export default function FanzolotoPage() {
         montoAlicuota105: data.alicuota105,
         montoAlicuota21:  data.alicuota21,
         loadingTickets:   false,
+        facturasAnuladas: data.facturasAnuladas ?? [],
       }));
     } catch (error) {
       console.error('Error cargando tickets del día:', error);
@@ -952,6 +956,7 @@ export default function FanzolotoPage() {
         montoAlicuota21: 0,
         loadingTickets: false,
         fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
+        facturasAnuladas: [],
       });
     } catch {
       showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
@@ -968,10 +973,11 @@ export default function FanzolotoPage() {
     return { ingresos, egresos, balance: ingresos - egresos };
   }, [operaciones]);
 
-  const operacionesFiltradas = useMemo(
-    () => filtroTipo === 'todos' ? operaciones : operaciones.filter((o) => o.tipo === filtroTipo),
-    [operaciones, filtroTipo]
-  );
+  const operacionesFiltradas = useMemo(() => {
+    if (filtroTipo === 'todos')    return operaciones;
+    if (filtroTipo === 'anuladas') return operaciones.filter((o) => facturasMap.get(o.id)?.anulada === true);
+    return operaciones.filter((o) => o.tipo === filtroTipo);
+  }, [operaciones, filtroTipo, facturasMap]);
 
   const mediosDisponibles = useMemo(() => {
     const set = new Set<string>();
@@ -1545,6 +1551,7 @@ export default function FanzolotoPage() {
                 montoAlicuota21: 0,
                 loadingTickets: true,
                 fechaCierre: hoyAr,
+                facturasAnuladas: [],
               });
               cargarDatosTicketsDia(hoyAr);
             }}
@@ -1578,18 +1585,20 @@ export default function FanzolotoPage() {
       {/* ── Filtros ──────────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
         <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
-          {(['todos', 'ingreso', 'egreso'] as const).map((t) => (
+          {(['todos', 'ingreso', 'egreso', 'anuladas'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setFiltroTipo(t)}
               className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${
                 filtroTipo === t
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                  ? t === 'anuladas'
+                    ? 'bg-red-600 text-white shadow-sm'
+                    : 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
                   : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
               }`}
             >
-              {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : 'Egresos'}
+              {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : t === 'egreso' ? 'Egresos' : 'Anuladas'}
             </button>
           ))}
         </div>
@@ -2450,13 +2459,14 @@ export default function FanzolotoPage() {
                         const nuevaFecha = e.target.value;
                         setCierreModal((prev) => ({
                           ...prev,
-                          fechaCierre: nuevaFecha,
-                          primerTicket: null,
-                          ultimoTicket: null,
-                          sumaTickets: 0,
+                          fechaCierre:      nuevaFecha,
+                          primerTicket:     null,
+                          ultimoTicket:     null,
+                          sumaTickets:      0,
                           montoAlicuota105: 0,
-                          montoAlicuota21: 0,
-                          loadingTickets: true,
+                          montoAlicuota21:  0,
+                          loadingTickets:   true,
+                          facturasAnuladas: [],
                         }));
                         void cargarDatosTicketsDia(nuevaFecha);
                       }}
@@ -2511,6 +2521,31 @@ export default function FanzolotoPage() {
                 ) : (
                   <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     No hay facturas emitidas en el día
+                  </div>
+                )}
+
+                {/* Facturas anuladas del día */}
+                {cierreModal.facturasAnuladas.length > 0 && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700 dark:text-red-300">
+                      Operaciones anuladas (NC emitida)
+                    </p>
+                    <div className="space-y-1 text-sm">
+                      {cierreModal.facturasAnuladas.map((fa) => (
+                        <div key={fa.nro_cbte} className="flex justify-between">
+                          <span className="text-red-700 dark:text-red-300">Ticket #{fa.nro_cbte}</span>
+                          <span className="font-medium text-red-900 dark:text-red-100 line-through opacity-70">{formatMoneda(fa.importe_total)}</span>
+                        </div>
+                      ))}
+                      <div className="border-t border-red-200 pt-1 dark:border-red-700">
+                        <div className="flex justify-between">
+                          <span className="font-bold text-red-700 dark:text-red-300">Total anulado:</span>
+                          <span className="font-bold text-red-900 dark:text-red-100 line-through opacity-70">
+                            {formatMoneda(cierreModal.facturasAnuladas.reduce((s, f) => s + f.importe_total, 0))}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
