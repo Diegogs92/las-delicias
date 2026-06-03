@@ -378,7 +378,8 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const td       = turnos[turno];
           const cts      = counts[turno];
           const totalCaja = calcularTotalCaja(cts);
-          const diferencia = totalCaja - td.balance;
+          const fondoInicial = turno === 'Mañana' ? (fondoInicialMañana ?? 0) : 0;
+          const diferencia = (totalCaja - fondoInicial) - td.balance;
           const isDone    = !!td.arqueo;
           const isSaving  = saving === turno;
           const accent    = turno === 'Mañana' ? 'sky' : 'violet';
