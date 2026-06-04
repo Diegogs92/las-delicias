@@ -1637,7 +1637,11 @@ export default function FanzolotoPage() {
           <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
         ) : operacionesFiltradas.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
-            <p className="text-sm">Sin operaciones registradas</p>
+            <p className="text-sm">
+              {filtroTipo === 'anuladas'
+                ? 'No se han encontrado facturas anuladas en el día de la fecha'
+                : 'Sin operaciones registradas'}
+            </p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -2525,7 +2529,7 @@ export default function FanzolotoPage() {
                 )}
 
                 {/* Facturas anuladas del día */}
-                {cierreModal.facturasAnuladas.length > 0 && (
+                {cierreModal.facturasAnuladas.length > 0 ? (
                   <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
                     <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700 dark:text-red-300">
                       Operaciones anuladas (NC emitida)
@@ -2546,6 +2550,10 @@ export default function FanzolotoPage() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    No se han encontrado facturas anuladas en el día de la fecha
                   </div>
                 )}
               </div>
