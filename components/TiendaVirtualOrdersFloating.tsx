@@ -204,6 +204,66 @@ export default function TiendaVirtualOrdersFloating() {
     }
   }, []);
 
+  const printTicket = useCallback((pedido: PedidoPendiente) => {
+    const totalFinal = pedido.total + pedido.costoEnvio;
+    const esDelivery = pedido.modalidadEntrega === 'delivery';
+    const fechaStr = pedido.fechaPedido
+      ? new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : null;
+
+    const itemsHtml = pedido.items.map(item => `
+      <div class="item">
+        <span class="qty">${item.cantidad}</span>
+        <span class="nombre">${item.nombre}${item.unidadDeVenta ? ` <small>(${item.unidadDeVenta})</small>` : ''}</span>
+        ${item.subtotal > 0 ? `<span class="subtotal">${formatCurrency(item.subtotal)}</span>` : ''}
+      </div>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ticket #${pedido.id.toUpperCase()}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Courier New', monospace; width: 80mm; padding: 8px 12px; font-size: 12px; color: #111; }
+  .sep { border-top: 2px dashed #bbb; margin: 6px 0; }
+  .id { font-size: 10px; color: #888; font-weight: bold; }
+  .fecha { font-size: 10px; color: #888; text-align: right; }
+  .label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; margin-bottom: 2px; }
+  .cliente { font-size: 16px; font-weight: 900; }
+  .direccion { font-size: 11px; font-weight: bold; border: 1px solid #bcd; background: #eef4ff; padding: 5px 8px; border-radius: 5px; margin-top: 4px; }
+  .item { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; }
+  .qty { background: #eee; border-radius: 3px; padding: 1px 4px; font-size: 10px; font-weight: 900; min-width: 18px; text-align: center; flex-shrink: 0; }
+  .nombre { flex: 1; font-size: 11px; font-weight: 600; }
+  .nombre small { font-weight: 400; color: #999; }
+  .subtotal { font-size: 11px; font-weight: 900; flex-shrink: 0; }
+  .nota { font-size: 11px; font-weight: 600; border: 1px solid #f0c; background: #fff8e0; padding: 4px 8px; border-radius: 5px; margin-top: 4px; }
+  .total-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; }
+  .total { font-size: 22px; font-weight: 900; }
+  .envio { font-size: 9px; color: #999; }
+  @media print { body { width: 100%; } }
+</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <span class="id">#${pedido.id.toUpperCase()}</span>
+  ${fechaStr ? `<div class="fecha"><div style="font-weight:bold">${fechaStr}</div><div>9 a 13 hs</div></div>` : ''}
+</div>
+<div class="sep"></div>
+<div class="label">Cliente</div>
+<div class="cliente">${pedido.clienteNombre}</div>
+${esDelivery && pedido.direccionEntrega ? `<div class="direccion">📍 ${pedido.direccionEntrega}</div>` : ''}
+<div class="sep"></div>
+<div class="label">Productos</div>
+${itemsHtml}
+${pedido.nota ? `<div class="sep"></div><div class="label">Nota</div><div class="nota">${pedido.nota}</div>` : ''}
+<div class="sep"></div>
+<div class="total-label">Total</div>
+<div class="total">${formatCurrency(totalFinal)}</div>
+${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedido.costoEnvio)}</div>` : ''}
+</body></html>`;
+
+    const win = window.open('', '_blank', 'width=400,height=600');
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    win.onload = () => { win.print(); win.close(); };
+  }, []);
+
   const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
     try {
@@ -216,8 +276,9 @@ export default function TiendaVirtualOrdersFloating() {
       setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
       await fetchPendingCount();
       showToast('PEDIDO CONFIRMADO', 'success');
+      printTicket(pedido);
     } catch { showToast('No se pudo confirmar el pedido.', 'error'); } finally { setProcessingId(null); }
-  }, [fetchPendingCount, showToast]);
+  }, [fetchPendingCount, showToast, printTicket]);
 
   const handleRechazar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
