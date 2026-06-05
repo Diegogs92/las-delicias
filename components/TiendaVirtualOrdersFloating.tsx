@@ -257,11 +257,38 @@ ${pedido.nota ? `<div class="sep"></div><div class="label">Nota</div><div class=
 ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedido.costoEnvio)}</div>` : ''}
 </body></html>`;
 
-    const win = window.open('', '_blank', 'width=400,height=600');
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
-    win.onload = () => { win.print(); win.close(); };
+    // Impresion via iframe oculto (no window.open): evita el bloqueo de popups
+    // al ejecutarse despues de los await del confirmar, y iframe.onload si dispara
+    // de forma confiable tras escribir el documento.
+    if (typeof window === 'undefined') return;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const cleanup = () => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); };
+
+    iframe.onload = () => {
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } finally {
+          setTimeout(cleanup, 700);
+        }
+      }, 120);
+    };
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) { cleanup(); return; }
+    doc.open();
+    doc.write(html);
+    doc.close();
   }, []);
 
   const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
