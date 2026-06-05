@@ -477,6 +477,18 @@ export default function TiendaVirtualClientesPage() {
     return getSaboresCount(product.nombre);
   };
 
+  // Un producto de sangucheria abre el selector SOLO si requiere una eleccion real:
+  // - "N sabor(es) a eleccion" (SANDWICHS TRIPLES): el cliente elige los sabores.
+  // - Bandeja con eleccion de pan (nombre con "pan blanco ... pan negro"): elige el pan.
+  // El resto (PEBETE, MINI PEBETES, PICADA, PIZZA) tiene sabor fijo => se agrega directo.
+  const requiereSeleccionDeSabor = (item: CatalogItem): boolean => {
+    if (item.seccion?.toUpperCase() !== 'SANGUCHERIA') return false;
+    const nombre = item.nombre || '';
+    const esEleccionDeSabores = /sabor(?:es)?\s+a\s+elecci[óo]n/i.test(nombre);
+    const eligeTipoDePan = /pan\s+blanco.*pan\s+negro/i.test(nombre);
+    return esEleccionDeSabores || eligeTipoDePan;
+  };
+
   const addToCart = (productId: string, variedad?: string, tipoPan?: string, qty = 1) => {
     if (!selectedBranch) {
       showToast('Antes de agregar, elegi una sucursal.', 'info');
@@ -1040,8 +1052,8 @@ export default function TiendaVirtualClientesPage() {
             <p className="py-10 text-center text-sm text-slate-500">No encontramos productos con esa busqueda.</p>
           ) : (() => {
             const renderItem = (item: CatalogItem) => {
-              const isSandwicheria = item.seccion?.toUpperCase() === 'SANGUCHERIA';
-              const inCart = isSandwicheria
+              const requiereSeleccion = requiereSeleccionDeSabor(item);
+              const inCart = requiereSeleccion
                 ? Object.entries(carrito)
                     .filter(([k]) => k.startsWith(`${item.id}__`))
                     .reduce((sum, [, q]) => sum + q, 0)
@@ -1081,7 +1093,7 @@ export default function TiendaVirtualClientesPage() {
                       </div>
                     )}
                     {!agotado && (
-                      isSandwicheria ? (
+                      requiereSeleccion ? (
                         <button
                           type="button"
                           onClick={() => setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item.nombre), selected: [] })}
