@@ -15,14 +15,32 @@ import { useToast } from '@/hooks/useToast';
 const ORDER_PREFIX = 'TV_ORDER:';
 const ORDER_AUTHOR = 'tienda_virtual_order';
 
+const SUCURSAL_LABELS: Record<'fanzolato' | 'don_bosco', string> = {
+  fanzolato: 'Yerba Buena',
+  don_bosco: 'Don Bosco',
+};
+
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 type PedidoPendiente = {
   rowId: string;
   id: string;
   clienteNombre: string;
   modalidadEntrega: 'takeaway' | 'delivery';
+  medioPago: 'efectivo' | 'transferencia';
+  sucursal: 'fanzolato' | 'don_bosco';
   direccionEntrega: string | null;
+  ubicacionPin: string | null;
   total: number;
   costoEnvio: number;
+  totalUnidades: number;
+  createdAt: string | null;
   items: { nombre: string; cantidad: number; subtotal: number; unidadDeVenta: string | null }[];
   nota: string | null;
   fechaPedido: string | null;
@@ -33,22 +51,28 @@ function decodeOrder(rowId: string, mensaje: string): PedidoPendiente | null {
   try {
     const p = JSON.parse(mensaje.slice(ORDER_PREFIX.length));
     if (String(p?.estado || '') !== 'pendiente_comprobante') return null;
+    const items = Array.isArray(p?.items)
+      ? p.items.map((i: any) => ({
+          nombre: String(i?.nombre || ''),
+          cantidad: Number(i?.cantidad || 0),
+          subtotal: Number(i?.subtotal || 0),
+          unidadDeVenta: i?.unidadDeVenta ? String(i.unidadDeVenta) : null,
+        }))
+      : [];
     return {
       rowId,
       id: String(p?.id || ''),
       clienteNombre: String(p?.clienteNombre || '').trim() || 'Sin nombre',
       modalidadEntrega: p?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+      medioPago: p?.medioPago === 'efectivo' ? 'efectivo' : 'transferencia',
+      sucursal: p?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
       direccionEntrega: p?.direccionEntrega ? String(p.direccionEntrega).trim() : null,
+      ubicacionPin: p?.ubicacionPin ? String(p.ubicacionPin).trim() : null,
       total: Number(p?.total || 0),
       costoEnvio: Number(p?.costoEnvio || 0),
-      items: Array.isArray(p?.items)
-        ? p.items.map((i: any) => ({
-            nombre: String(i?.nombre || ''),
-            cantidad: Number(i?.cantidad || 0),
-            subtotal: Number(i?.subtotal || 0),
-            unidadDeVenta: i?.unidadDeVenta ? String(i.unidadDeVenta) : null,
-          }))
-        : [],
+      totalUnidades: Number(p?.totalUnidades || items.reduce((acc: number, i: any) => acc + Number(i?.cantidad || 0), 0)),
+      createdAt: p?.createdAt ? String(p.createdAt) : null,
+      items,
       nota: p?.nota ? String(p.nota).trim() : null,
       fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
     };
@@ -127,9 +151,6 @@ export default function TiendaVirtualOrdersFloating() {
   const [pedidos, setPedidos] = useState<PedidoPendiente[]>([]);
   const [loadingModal, setLoadingModal] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
-  // Confirmación inline en dos pasos: evita confirmaciones/rechazos accidentales
-  // por toques sueltos en tablet al abrir el panel.
-  const [armed, setArmed] = useState<{ id: string; action: 'confirm' | 'reject' } | null>(null);
   const { showToast, ToastContainer } = useToast();
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
@@ -189,7 +210,6 @@ export default function TiendaVirtualOrdersFloating() {
 
   const abrirModal = useCallback(async () => {
     setAlerting(false);
-    setArmed(null);
     setModalOpen(true);
     setLoadingModal(true);
     try {
@@ -209,57 +229,45 @@ export default function TiendaVirtualOrdersFloating() {
   }, []);
 
   const printTicket = useCallback((pedido: PedidoPendiente) => {
-    const totalFinal = pedido.total + pedido.costoEnvio;
-    const esDelivery = pedido.modalidadEntrega === 'delivery';
-    const fechaStr = pedido.fechaPedido
-      ? new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
-      : null;
+    const detalleItems = pedido.items
+      .map((item) => {
+        const nombreCompleto = item.unidadDeVenta ? `${item.nombre} (${item.unidadDeVenta})` : item.nombre;
+        return `<tr><td>${escapeHtml(nombreCompleto)}</td><td class="qty">x${item.cantidad}</td><td class="amt">${escapeHtml(
+          formatCurrency(item.subtotal)
+        )}</td></tr>`;
+      })
+      .join('');
 
-    const itemsHtml = pedido.items.map(item => `
-      <div class="item">
-        <span class="qty">${item.cantidad}</span>
-        <span class="nombre">${item.nombre}${item.unidadDeVenta ? ` <small>(${item.unidadDeVenta})</small>` : ''}</span>
-        ${item.subtotal > 0 ? `<span class="subtotal">${formatCurrency(item.subtotal)}</span>` : ''}
-      </div>`).join('');
+    const fecha = new Date(pedido.createdAt || Date.now()).toLocaleString('es-AR');
+    const sucursalLabel = pedido.sucursal ? SUCURSAL_LABELS[pedido.sucursal] : '-';
+    const modalidadTexto =
+      pedido.modalidadEntrega === 'delivery' ? 'Delivery' : `Retiro en ${sucursalLabel}`;
+    const medioPagoTexto = pedido.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia';
+    const costoEnvio = pedido.modalidadEntrega === 'delivery' ? Math.max(0, Number(pedido.costoEnvio || 0)) : 0;
+    const totalFinal = Number(pedido.total || 0) + costoEnvio;
+    const deliveryExtra =
+      pedido.modalidadEntrega === 'delivery'
+        ? `<p><strong>Direccion:</strong> ${escapeHtml(pedido.direccionEntrega || '-')}</p><p><strong>Pin:</strong> ${escapeHtml(
+            pedido.ubicacionPin || '-'
+          )}</p>`
+        : '';
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ticket #${pedido.id.toUpperCase()}</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Courier New', monospace; width: 80mm; padding: 8px 12px; font-size: 12px; color: #111; }
-  .sep { border-top: 2px dashed #bbb; margin: 6px 0; }
-  .id { font-size: 10px; color: #888; font-weight: bold; }
-  .fecha { font-size: 10px; color: #888; text-align: right; }
-  .label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; margin-bottom: 2px; }
-  .cliente { font-size: 16px; font-weight: 900; }
-  .direccion { font-size: 11px; font-weight: bold; border: 1px solid #bcd; background: #eef4ff; padding: 5px 8px; border-radius: 5px; margin-top: 4px; }
-  .item { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; }
-  .qty { background: #eee; border-radius: 3px; padding: 1px 4px; font-size: 10px; font-weight: 900; min-width: 18px; text-align: center; flex-shrink: 0; }
-  .nombre { flex: 1; font-size: 11px; font-weight: 600; }
-  .nombre small { font-weight: 400; color: #999; }
-  .subtotal { font-size: 11px; font-weight: 900; flex-shrink: 0; }
-  .nota { font-size: 11px; font-weight: 600; border: 1px solid #f0c; background: #fff8e0; padding: 4px 8px; border-radius: 5px; margin-top: 4px; }
-  .total-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; }
-  .total { font-size: 22px; font-weight: 900; }
-  .envio { font-size: 9px; color: #999; }
-  @media print { body { width: 100%; } }
-</style></head><body>
-<div style="display:flex;justify-content:space-between;align-items:center">
-  <span class="id">#${pedido.id.toUpperCase()}</span>
-  ${fechaStr ? `<div class="fecha"><div style="font-weight:bold">${fechaStr}</div><div>9 a 13 hs</div></div>` : ''}
-</div>
-<div class="sep"></div>
-<div class="label">Cliente</div>
-<div class="cliente">${pedido.clienteNombre}</div>
-${esDelivery && pedido.direccionEntrega ? `<div class="direccion">📍 ${pedido.direccionEntrega}</div>` : ''}
-<div class="sep"></div>
-<div class="label">Productos</div>
-${itemsHtml}
-${pedido.nota ? `<div class="sep"></div><div class="label">Nota</div><div class="nota">${pedido.nota}</div>` : ''}
-<div class="sep"></div>
-<div class="total-label">Total</div>
-<div class="total">${formatCurrency(totalFinal)}</div>
-${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedido.costoEnvio)}</div>` : ''}
-</body></html>`;
+    const fechaPedidoHtml = pedido.fechaPedido
+      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</p>`
+      : '';
+    const notaHtml = pedido.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(pedido.nota)}</p>` : '';
+
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
+      pedido.id.toUpperCase()
+    )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
+      pedido.id.toUpperCase()
+    )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
+      pedido.clienteNombre || '-'
+    )}</p>${fechaPedidoHtml}<p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
+      pedido.totalUnidades
+    }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
+      formatCurrency(totalFinal)
+    )}</p>${notaHtml}<div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
 
     // Impresion via iframe oculto (no window.open): evita el bloqueo de popups
     // al ejecutarse despues de los await del confirmar, y iframe.onload si dispara
@@ -296,7 +304,6 @@ ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedi
   }, []);
 
   const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
-    setArmed(null);
     setProcessingId(pedido.id);
     try {
       const res = await fetch('/api/tienda-virtual/orders/confirm', {
@@ -316,7 +323,6 @@ ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedi
   }, [fetchPendingCount, showToast, printTicket]);
 
   const handleRechazar = useCallback(async (pedido: PedidoPendiente) => {
-    setArmed(null);
     setProcessingId(pedido.id);
     try {
       const res = await fetch('/api/tienda-virtual/orders/reject', {
@@ -338,70 +344,29 @@ ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedi
     const totalFinal = pedido.total + pedido.costoEnvio;
     const esDelivery = pedido.modalidadEntrega === 'delivery';
     const procesando = processingId === pedido.id;
-    const armadoConfirmar = armed?.id === pedido.id && armed.action === 'confirm';
-    const armadoRechazar = armed?.id === pedido.id && armed.action === 'reject';
     return (
       <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
         <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
           <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
         </svg>
         <div className="bg-white dark:bg-slate-800">
-          {/* Acciones — confirmación en dos pasos para evitar toques accidentales */}
+          {/* Acciones */}
           <div className="grid grid-cols-2 gap-2 px-3 pt-3">
-            {armadoConfirmar ? (
-              <>
-                <button
-                  type="button" disabled={procesando}
-                  data-skip-normalize="true"
-                  onClick={() => void handleConfirmar(pedido)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-                >
-                  <CheckCircle size={14} /> {procesando ? 'Confirmando...' : 'Sí, confirmar'}
-                </button>
-                <button
-                  type="button" disabled={procesando}
-                  onClick={() => setArmed(null)}
-                  className="rounded-xl bg-slate-200 py-2 text-sm font-bold text-slate-600 active:scale-[0.98] disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200"
-                >
-                  Cancelar
-                </button>
-              </>
-            ) : armadoRechazar ? (
-              <>
-                <button
-                  type="button" disabled={procesando}
-                  onClick={() => void handleRechazar(pedido)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-                >
-                  <XCircle size={14} /> {procesando ? 'Rechazando...' : 'Sí, rechazar'}
-                </button>
-                <button
-                  type="button" disabled={procesando}
-                  onClick={() => setArmed(null)}
-                  className="rounded-xl bg-slate-200 py-2 text-sm font-bold text-slate-600 active:scale-[0.98] disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200"
-                >
-                  Cancelar
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button" disabled={procesando}
-                  data-skip-normalize="true"
-                  onClick={() => setArmed({ id: pedido.id, action: 'confirm' })}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-                >
-                  <CheckCircle size={14} /> Confirmar
-                </button>
-                <button
-                  type="button" disabled={procesando}
-                  onClick={() => setArmed({ id: pedido.id, action: 'reject' })}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
-                >
-                  <XCircle size={14} /> Rechazar
-                </button>
-              </>
-            )}
+            <button
+              type="button" disabled={procesando}
+              data-skip-normalize="true"
+              onClick={() => void handleConfirmar(pedido)}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+            >
+              <CheckCircle size={14} /> {procesando ? 'Confirmando...' : 'Confirmar'}
+            </button>
+            <button
+              type="button" disabled={procesando}
+              onClick={() => void handleRechazar(pedido)}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+            >
+              <XCircle size={14} /> Rechazar
+            </button>
           </div>
           <div className="mx-3 mt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
           <div className="flex items-center justify-between px-3 pt-2">
@@ -468,7 +433,7 @@ ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedi
         </svg>
       </div>
     );
-  }, [processingId, armed, handleConfirmar, handleRechazar]);
+  }, [processingId, handleConfirmar, handleRechazar]);
 
   const isPublicRoute =
     pathname === '/tienda-virtual' ||
