@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ShoppingBag, X, Bike, Store, MapPin } from 'lucide-react';
+import { ShoppingBag, X, Bike, Store, MapPin, CheckCircle, XCircle } from 'lucide-react';
 
 // Paths SVG para el efecto de borde ondulado de ticket de papel
 const SCALLOP_TOP    = 'M0,8 Q7.5,0 15,8 Q22.5,0 30,8 Q37.5,0 45,8 Q52.5,0 60,8 Q67.5,0 75,8 Q82.5,0 90,8 Q97.5,0 105,8 Q112.5,0 120,8 Q127.5,0 135,8 Q142.5,0 150,8 Q157.5,0 165,8 Q172.5,0 180,8 Q187.5,0 195,8 Q202.5,0 210,8 Q217.5,0 225,8 Q232.5,0 240,8 Q247.5,0 255,8 Q262.5,0 270,8 Q277.5,0 285,8 Q292.5,0 300,8 Z';
@@ -10,6 +10,7 @@ const SCALLOP_BOTTOM = 'M0,0 Q7.5,8 15,0 Q22.5,8 30,0 Q37.5,8 45,0 Q52.5,8 60,0 
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/format';
+import { useToast } from '@/hooks/useToast';
 
 const ORDER_PREFIX = 'TV_ORDER:';
 const ORDER_AUTHOR = 'tienda_virtual_order';
@@ -125,6 +126,11 @@ export default function TiendaVirtualOrdersFloating() {
   const [modalOpen, setModalOpen] = useState(false);
   const [pedidos, setPedidos] = useState<PedidoPendiente[]>([]);
   const [loadingModal, setLoadingModal] = useState(false);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  // Confirmación inline en dos pasos: evita confirmaciones/rechazos accidentales
+  // por toques sueltos en tablet al abrir el panel.
+  const [armed, setArmed] = useState<{ id: string; action: 'confirm' | 'reject' } | null>(null);
+  const { showToast, ToastContainer } = useToast();
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
   const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -183,6 +189,7 @@ export default function TiendaVirtualOrdersFloating() {
 
   const abrirModal = useCallback(async () => {
     setAlerting(false);
+    setArmed(null);
     setModalOpen(true);
     setLoadingModal(true);
     try {
@@ -201,9 +208,125 @@ export default function TiendaVirtualOrdersFloating() {
     }
   }, []);
 
-  // El panel flotante es solo para VER/avisar pedidos entrantes. Confirmar o
-  // rechazar se hace deliberadamente en la seccion VENTAS, para evitar
-  // confirmaciones accidentales (ej: toques en tablet al abrir el panel).
+  const printTicket = useCallback((pedido: PedidoPendiente) => {
+    const totalFinal = pedido.total + pedido.costoEnvio;
+    const esDelivery = pedido.modalidadEntrega === 'delivery';
+    const fechaStr = pedido.fechaPedido
+      ? new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : null;
+
+    const itemsHtml = pedido.items.map(item => `
+      <div class="item">
+        <span class="qty">${item.cantidad}</span>
+        <span class="nombre">${item.nombre}${item.unidadDeVenta ? ` <small>(${item.unidadDeVenta})</small>` : ''}</span>
+        ${item.subtotal > 0 ? `<span class="subtotal">${formatCurrency(item.subtotal)}</span>` : ''}
+      </div>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ticket #${pedido.id.toUpperCase()}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Courier New', monospace; width: 80mm; padding: 8px 12px; font-size: 12px; color: #111; }
+  .sep { border-top: 2px dashed #bbb; margin: 6px 0; }
+  .id { font-size: 10px; color: #888; font-weight: bold; }
+  .fecha { font-size: 10px; color: #888; text-align: right; }
+  .label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; margin-bottom: 2px; }
+  .cliente { font-size: 16px; font-weight: 900; }
+  .direccion { font-size: 11px; font-weight: bold; border: 1px solid #bcd; background: #eef4ff; padding: 5px 8px; border-radius: 5px; margin-top: 4px; }
+  .item { display: flex; align-items: baseline; gap: 6px; margin: 2px 0; }
+  .qty { background: #eee; border-radius: 3px; padding: 1px 4px; font-size: 10px; font-weight: 900; min-width: 18px; text-align: center; flex-shrink: 0; }
+  .nombre { flex: 1; font-size: 11px; font-weight: 600; }
+  .nombre small { font-weight: 400; color: #999; }
+  .subtotal { font-size: 11px; font-weight: 900; flex-shrink: 0; }
+  .nota { font-size: 11px; font-weight: 600; border: 1px solid #f0c; background: #fff8e0; padding: 4px 8px; border-radius: 5px; margin-top: 4px; }
+  .total-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #999; }
+  .total { font-size: 22px; font-weight: 900; }
+  .envio { font-size: 9px; color: #999; }
+  @media print { body { width: 100%; } }
+</style></head><body>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <span class="id">#${pedido.id.toUpperCase()}</span>
+  ${fechaStr ? `<div class="fecha"><div style="font-weight:bold">${fechaStr}</div><div>9 a 13 hs</div></div>` : ''}
+</div>
+<div class="sep"></div>
+<div class="label">Cliente</div>
+<div class="cliente">${pedido.clienteNombre}</div>
+${esDelivery && pedido.direccionEntrega ? `<div class="direccion">📍 ${pedido.direccionEntrega}</div>` : ''}
+<div class="sep"></div>
+<div class="label">Productos</div>
+${itemsHtml}
+${pedido.nota ? `<div class="sep"></div><div class="label">Nota</div><div class="nota">${pedido.nota}</div>` : ''}
+<div class="sep"></div>
+<div class="total-label">Total</div>
+<div class="total">${formatCurrency(totalFinal)}</div>
+${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedido.costoEnvio)}</div>` : ''}
+</body></html>`;
+
+    // Impresion via iframe oculto (no window.open): evita el bloqueo de popups
+    // al ejecutarse despues de los await del confirmar, y iframe.onload si dispara
+    // de forma confiable tras escribir el documento.
+    if (typeof window === 'undefined') return;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const cleanup = () => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); };
+
+    iframe.onload = () => {
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } finally {
+          setTimeout(cleanup, 700);
+        }
+      }, 120);
+    };
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) { cleanup(); return; }
+    doc.open();
+    doc.write(html);
+    doc.close();
+  }, []);
+
+  const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
+    setArmed(null);
+    setProcessingId(pedido.id);
+    try {
+      const res = await fetch('/api/tienda-virtual/orders/confirm', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: pedido.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) throw new Error();
+      setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
+      await fetchPendingCount();
+      showToast('PEDIDO CONFIRMADO', 'success');
+      printTicket(pedido);
+    } catch { showToast('No se pudo confirmar el pedido.', 'error'); } finally { setProcessingId(null); }
+  }, [fetchPendingCount, showToast, printTicket]);
+
+  const handleRechazar = useCallback(async (pedido: PedidoPendiente) => {
+    setArmed(null);
+    setProcessingId(pedido.id);
+    try {
+      const res = await fetch('/api/tienda-virtual/orders/reject', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: pedido.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) throw new Error();
+      setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
+      await fetchPendingCount();
+      showToast('PEDIDO RECHAZADO', 'error');
+    } catch { showToast('No se pudo rechazar el pedido.', 'error'); } finally { setProcessingId(null); }
+  }, [fetchPendingCount, showToast]);
 
   const takeaway = pedidos.filter(p => p.modalidadEntrega === 'takeaway');
   const delivery  = pedidos.filter(p => p.modalidadEntrega === 'delivery');
@@ -211,13 +334,74 @@ export default function TiendaVirtualOrdersFloating() {
   const renderTicket = useCallback((pedido: PedidoPendiente) => {
     const totalFinal = pedido.total + pedido.costoEnvio;
     const esDelivery = pedido.modalidadEntrega === 'delivery';
+    const procesando = processingId === pedido.id;
+    const armadoConfirmar = armed?.id === pedido.id && armed.action === 'confirm';
+    const armadoRechazar = armed?.id === pedido.id && armed.action === 'reject';
     return (
       <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
         <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
           <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
         </svg>
         <div className="bg-white dark:bg-slate-800">
-          <div className="flex items-center justify-between px-3 pt-3">
+          {/* Acciones — confirmación en dos pasos para evitar toques accidentales */}
+          <div className="grid grid-cols-2 gap-2 px-3 pt-3">
+            {armadoConfirmar ? (
+              <>
+                <button
+                  type="button" disabled={procesando}
+                  data-skip-normalize="true"
+                  onClick={() => void handleConfirmar(pedido)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+                >
+                  <CheckCircle size={14} /> {procesando ? 'Confirmando...' : 'Sí, confirmar'}
+                </button>
+                <button
+                  type="button" disabled={procesando}
+                  onClick={() => setArmed(null)}
+                  className="rounded-xl bg-slate-200 py-2 text-sm font-bold text-slate-600 active:scale-[0.98] disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200"
+                >
+                  Cancelar
+                </button>
+              </>
+            ) : armadoRechazar ? (
+              <>
+                <button
+                  type="button" disabled={procesando}
+                  onClick={() => void handleRechazar(pedido)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+                >
+                  <XCircle size={14} /> {procesando ? 'Rechazando...' : 'Sí, rechazar'}
+                </button>
+                <button
+                  type="button" disabled={procesando}
+                  onClick={() => setArmed(null)}
+                  className="rounded-xl bg-slate-200 py-2 text-sm font-bold text-slate-600 active:scale-[0.98] disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200"
+                >
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button" disabled={procesando}
+                  data-skip-normalize="true"
+                  onClick={() => setArmed({ id: pedido.id, action: 'confirm' })}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+                >
+                  <CheckCircle size={14} /> Confirmar
+                </button>
+                <button
+                  type="button" disabled={procesando}
+                  onClick={() => setArmed({ id: pedido.id, action: 'reject' })}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+                >
+                  <XCircle size={14} /> Rechazar
+                </button>
+              </>
+            )}
+          </div>
+          <div className="mx-3 mt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
+          <div className="flex items-center justify-between px-3 pt-2">
             <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">#{pedido.id.toUpperCase()}</span>
             {pedido.fechaPedido && (
               <div className="text-right">
@@ -281,7 +465,7 @@ export default function TiendaVirtualOrdersFloating() {
         </svg>
       </div>
     );
-  }, []);
+  }, [processingId, armed, handleConfirmar, handleRechazar]);
 
   const isPublicRoute =
     pathname === '/tienda-virtual' ||
@@ -291,6 +475,7 @@ export default function TiendaVirtualOrdersFloating() {
 
   return (
     <>
+      <ToastContainer />
       {/* Botón flotante */}
       <button
         type="button"
