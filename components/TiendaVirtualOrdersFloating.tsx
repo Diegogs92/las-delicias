@@ -305,10 +305,13 @@ ${pedido.costoEnvio > 0 ? `<div class="envio">incl. envío ${formatCurrency(pedi
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok) throw new Error();
+      // Imprimir PRIMERO, mientras el componente sigue montado. Si lo hicieramos
+      // tras el await, al confirmar el ultimo pedido pendingCount baja a 0, el
+      // componente se desmonta y la impresion se pierde en la carrera.
+      printTicket(pedido);
+      showToast('PEDIDO CONFIRMADO', 'success');
       setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
       await fetchPendingCount();
-      showToast('PEDIDO CONFIRMADO', 'success');
-      printTicket(pedido);
     } catch { showToast('No se pudo confirmar el pedido.', 'error'); } finally { setProcessingId(null); }
   }, [fetchPendingCount, showToast, printTicket]);
 
