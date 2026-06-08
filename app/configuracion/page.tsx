@@ -50,8 +50,8 @@ export default function ConfiguracionPage() {
     return (
       <div className="app-module max-w-3xl mx-auto py-12">
         <div className="card text-center">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
-          <p className="text-slate-600 dark:text-slate-400">Solo administradores pueden acceder a Configuración.</p>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Acceso restringido</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">Solo administradores pueden acceder a Configuración.</p>
         </div>
       </div>
     );
@@ -62,9 +62,9 @@ export default function ConfiguracionPage() {
       <header className="module-hero space-y-1">
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-primary dark:text-dark-accent" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Configuración</h1>
+          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Configuración</h1>
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona una subseccion para administrar.</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Selecciona una subseccion para administrar.</p>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -74,13 +74,13 @@ export default function ConfiguracionPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="card rounded-lg border border-slate-200 bg-white p-4 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              className="group rounded-lg border border-zinc-200 bg-white p-4 transition-all hover:border-primary hover:bg-primary hover:shadow-md hover:-translate-y-0.5 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-primary dark:hover:bg-primary"
             >
               <div className="flex items-center gap-2">
-                <Icon className="h-5 w-5 text-primary" />
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{item.label}</h2>
+                <Icon className="h-5 w-5 text-primary group-hover:text-white" />
+                <h2 className="text-base font-semibold text-zinc-900 group-hover:text-white dark:text-white">{item.label}</h2>
               </div>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{item.description}</p>
+              <p className="mt-2 text-sm text-zinc-600 group-hover:text-orange-100 dark:text-zinc-400 dark:group-hover:text-orange-100">{item.description}</p>
             </Link>
           );
         })}

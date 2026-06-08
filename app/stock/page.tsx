@@ -1678,15 +1678,15 @@ export default function StockPage() {
   };
 
   return (
-    <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-slate-900 dark:text-white [&_section]:shadow-md">
+    <div className="app-module module-stock mx-auto w-full max-w-screen-2xl space-y-5 text-zinc-900 dark:text-white [&_section]:shadow-md">
       <ToastContainer />
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Package className="h-5 w-5 text-primary dark:text-dark-accent" />
-              <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">Stock</h1>
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Stock</h1>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
               Ingreso y egreso de materia prima.
             </p>
           </div>
@@ -1695,14 +1695,14 @@ export default function StockPage() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white shadow-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
                 aria-label="Cambiar tema"
               >
-                {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-slate-500" />}
+                {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-zinc-500" />}
               </button>
               <a
                 href="/stock"
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-600 shadow-sm transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
               >
                 <X className="h-3.5 w-3.5" />
                 Salir de vista de tablet
@@ -1713,7 +1713,7 @@ export default function StockPage() {
               href="/stock?tablet=true"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <Tablet className="h-4 w-4" />
               Vista de tablet
@@ -1721,59 +1721,53 @@ export default function StockPage() {
           )}
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => openMovementModal('IN')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] border-emerald-500 bg-emerald-50 text-emerald-900 shadow-lg transition active:scale-[0.98] active:bg-emerald-200 hover:bg-emerald-100 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900"
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-emerald-600 py-5 font-semibold text-white shadow-md shadow-emerald-600/30 transition-all hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-emerald-600 dark:shadow-emerald-900/50 dark:hover:bg-emerald-500"
           >
-            <ArrowDownLeft className="h-10 w-10 stroke-[2.5]" />
-            <span className="text-3xl font-black tracking-wider">INGRESO</span>
-            <span className="text-xs font-semibold uppercase tracking-widest opacity-60">Registrar entrada</span>
+            <ArrowDownLeft className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-base font-bold tracking-wide">Ingreso</span>
+            <span className="text-xs font-normal opacity-75">Registrar entrada</span>
           </button>
           <button
             type="button"
             onClick={() => openMovementModal('OUT')}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] border-rose-500 bg-rose-50 text-rose-900 shadow-lg transition active:scale-[0.98] active:bg-rose-200 hover:bg-rose-100 dark:border-rose-500 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900"
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-rose-600 py-5 font-semibold text-white shadow-md shadow-rose-600/30 transition-all hover:bg-rose-700 hover:shadow-lg hover:shadow-rose-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-rose-600 dark:shadow-rose-900/50 dark:hover:bg-rose-500"
           >
-            <ArrowUpRight className="h-10 w-10 stroke-[2.5]" />
-            <span className="text-3xl font-black tracking-wider">EGRESO</span>
-            <span className="text-xs font-semibold uppercase tracking-widest opacity-60">Registrar salida</span>
+            <ArrowUpRight className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-base font-bold tracking-wide">Egreso</span>
+            <span className="text-xs font-normal opacity-75">Registrar salida</span>
           </button>
         </section>
 
-        <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
-          <div className="grid grid-cols-4 gap-1.5">
-            {[
-              { id: 'RESUMEN' as const, label: 'Resumen' },
-              { id: 'MOVIMIENTOS' as const, label: 'Movimientos' },
-              { id: 'DESTINOS' as const, label: 'Destinos' },
-              { id: 'CATALOGO' as const, label: 'Catálogo' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveMainTab(tab.id)}
-                className={`min-h-[64px] rounded-xl text-base font-black uppercase tracking-wider transition ${
-                  activeMainTab === tab.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </section>
+        <div className="module-subnav">
+          {[
+            { id: 'RESUMEN' as const, label: 'Resumen' },
+            { id: 'MOVIMIENTOS' as const, label: 'Movimientos' },
+            { id: 'DESTINOS' as const, label: 'Destinos' },
+            { id: 'CATALOGO' as const, label: 'Catálogo' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveMainTab(tab.id)}
+              className={`module-tab ${activeMainTab === tab.id ? 'module-tab-active' : ''}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
         {activeMainTab === 'RESUMEN' && (
         <>
-        <section className="flex flex-col rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300">
+        <section className="flex flex-col rounded-xl border-2 border-zinc-300 bg-white p-4 shadow-md dark:border-zinc-600 dark:bg-zinc-900">
+          <p className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
             STOCK POR DESTINO
           </p>
           {destinationStockSummary.length === 0 ? (
-            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <div className="mt-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
               NO HAY DESTINOS ACTIVOS.
             </div>
           ) : (
@@ -1783,31 +1777,31 @@ export default function StockPage() {
                 return (
                   <div
                     key={destinationSummary.destinationId}
-                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/50"
+                    className="group relative overflow-hidden rounded-md border border-zinc-200 bg-zinc-50 px-5 py-4 dark:border-zinc-700 dark:bg-zinc-800/50"
                   >
                     {/* Vista normal */}
                     <div className="flex h-full flex-col items-center justify-center gap-3 transition-opacity duration-200 group-hover:opacity-20">
-                      <p className="text-lg font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                      <p className="text-lg font-bold text-zinc-500 dark:text-zinc-400">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
-                      <p className="text-8xl font-black leading-none text-slate-900 dark:text-white">
+                      <p className="text-8xl font-bold leading-none text-zinc-900 dark:text-white">
                         {formatDecimal(destinationSummary.total)}
                       </p>
-                      <p className="text-sm font-bold uppercase tracking-widest text-slate-400">ÍTEMS EN STOCK</p>
+                      <p className="text-sm font-bold text-zinc-400">ÍTEMS EN STOCK</p>
                     </div>
                     {/* Vista hover: lista de productos */}
-                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-2xl bg-[#c77a1f]/85 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-slate-700/85">
-                      <p className="mb-2 text-xs font-black uppercase tracking-widest text-white/70">
+                    <div className="absolute inset-0 flex flex-col overflow-y-auto rounded-md bg-[#c77a1f]/85 p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-zinc-700/85">
+                      <p className="mb-2 text-xs font-bold text-white/70">
                         {destinationSummary.destinationName.toUpperCase()}
                       </p>
                       {products.length === 0 ? (
-                        <p className="text-xs font-bold uppercase text-white/50">SIN STOCK</p>
+                        <p className="text-xs font-bold text-white/50">SIN STOCK</p>
                       ) : (
                         <ul className="space-y-1.5">
                           {products.map((product) => (
                             <li key={product.catalogId} className="flex items-baseline justify-between gap-2">
-                              <span className="text-xs font-bold uppercase text-white/80">{product.materialName.toUpperCase()}</span>
-                              <span className="shrink-0 text-sm font-black text-white">
+                              <span className="text-xs font-bold text-white/80">{product.materialName.toUpperCase()}</span>
+                              <span className="shrink-0 text-sm font-bold text-white">
                                 {formatDecimal(product.quantity)}{product.unit ? ` ${product.unit}` : ''}
                               </span>
                             </li>
@@ -1825,22 +1819,22 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'MOVIMIENTOS' && (
-        <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
-          <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Movimientos</h2>
+        <section className="rounded-xl border-2 border-zinc-300 bg-white p-4 shadow-md dark:border-zinc-600 dark:bg-zinc-900">
+          <h2 className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Movimientos</h2>
           {movements.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">Todavia no hay movimientos registrados.</p>
+            <p className="mt-4 text-sm text-zinc-500">Todavia no hay movimientos registrados.</p>
           ) : (
-            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="mt-3 overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
               <table className="min-w-full text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60">
+                <thead className="bg-zinc-50 dark:bg-zinc-800/60">
                   <tr>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Fecha</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Tipo de movimiento</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Cantidad</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Materia prima</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Destino</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Empleado</th>
-                    <th className="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300">Acciones</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Fecha</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Tipo de movimiento</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Cantidad</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Materia prima</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Destino</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Empleado</th>
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-300">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1857,20 +1851,20 @@ export default function StockPage() {
                     const isActionRunning = movementActionId === movement.id;
 
                     return (
-                      <tr key={movement.id} className="border-t border-slate-200 dark:border-slate-700">
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{formatMovementDate(movement.created_at)}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{formatMovementType(movement.type)}</td>
-                        <td className="px-3 py-2 font-semibold text-slate-900 dark:text-white">{qty}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{movement.material?.name || '-'}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{destination || '-'}</td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{employee || '-'}</td>
+                      <tr key={movement.id} className="border-t border-zinc-200 dark:border-zinc-700">
+                        <td className="px-3 py-2 text-zinc-700 dark:text-zinc-200">{formatMovementDate(movement.created_at)}</td>
+                        <td className="px-3 py-2 text-zinc-700 dark:text-zinc-200">{formatMovementType(movement.type)}</td>
+                        <td className="px-3 py-2 font-semibold text-zinc-900 dark:text-white">{qty}</td>
+                        <td className="px-3 py-2 text-zinc-700 dark:text-zinc-200">{movement.material?.name || '-'}</td>
+                        <td className="px-3 py-2 text-zinc-700 dark:text-zinc-200">{destination || '-'}</td>
+                        <td className="px-3 py-2 text-zinc-700 dark:text-zinc-200">{employee || '-'}</td>
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               onClick={() => startMovementEdit(movement)}
                               disabled={!canEditOrDelete || saving || isActionRunning}
-                              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="inline-flex h-8 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               Editar
@@ -1897,9 +1891,9 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'DESTINOS' && (
-          <section className="space-y-3 rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+          <section className="space-y-3 rounded-xl border-2 border-zinc-300 bg-white p-4 shadow-md dark:border-zinc-600 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Destinos</h2>
+              <h2 className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Destinos</h2>
               {canManageStockConfig && (
                 <form onSubmit={createDestination} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <input
@@ -1907,7 +1901,7 @@ export default function StockPage() {
                     value={destinationDraftName}
                     onChange={(e) => setDestinationDraftName(e.target.value)}
                     placeholder="Nuevo destino..."
-                    className="h-10 min-w-[220px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="h-10 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                   <button
                     type="submit"
@@ -1921,7 +1915,7 @@ export default function StockPage() {
             </div>
 
             {destinations.length === 0 ? (
-              <p className="text-sm text-slate-500">No hay destinos activos.</p>
+              <p className="text-sm text-zinc-500">No hay destinos activos.</p>
             ) : (
               <div className="grid gap-3 xl:grid-cols-2">
                 {destinations.map((destination) => {
@@ -1932,7 +1926,7 @@ export default function StockPage() {
                   return (
                     <div
                       key={destination.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/40"
+                      className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
@@ -1942,7 +1936,7 @@ export default function StockPage() {
                                 type="text"
                                 value={destinationEditName}
                                 onChange={(e) => setDestinationEditName(e.target.value)}
-                                className="h-9 min-w-[220px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                className="h-9 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                               <button
                                 type="button"
@@ -1955,16 +1949,16 @@ export default function StockPage() {
                               <button
                                 type="button"
                                 onClick={cancelDestinationEdit}
-                                className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               >
                                 Cancelar
                               </button>
                             </div>
                           ) : (
                             <>
-                              <p className="text-lg font-black text-slate-900 dark:text-white">{destination.nombre}</p>
-                              <p className="text-sm text-slate-500 dark:text-slate-400">
-                                Stock total asignado: <span className="font-bold text-slate-800 dark:text-slate-200">{formatDecimal(total)}</span>
+                              <p className="text-lg font-bold text-zinc-900 dark:text-white">{destination.nombre}</p>
+                              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                                Stock total asignado: <span className="font-bold text-zinc-800 dark:text-zinc-200">{formatDecimal(total)}</span>
                               </p>
                             </>
                           )}
@@ -1974,7 +1968,7 @@ export default function StockPage() {
                             <button
                               type="button"
                               onClick={() => startDestinationEdit(destination)}
-                              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                             >
                               Editar
                             </button>
@@ -1990,16 +1984,16 @@ export default function StockPage() {
                       </div>
 
                       {products.length === 0 ? (
-                        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Sin productos con stock en este destino.</p>
+                        <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">Sin productos con stock en este destino.</p>
                       ) : (
                         <div className="mt-3 space-y-2">
                           {products.map((product) => (
                             <div
                               key={`${destination.id}-${product.catalogId}`}
-                              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900/50"
+                              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900/50"
                             >
-                              <p className="font-semibold text-slate-900 dark:text-white">{product.materialName}</p>
-                              <p className="text-slate-500 dark:text-slate-400">
+                              <p className="font-semibold text-zinc-900 dark:text-white">{product.materialName}</p>
+                              <p className="text-zinc-500 dark:text-zinc-400">
                                 {formatStockLabel({
                                   quantity: product.quantity,
                                   unit: product.unit,
@@ -2022,9 +2016,9 @@ export default function StockPage() {
         )}
 
         {activeMainTab === 'CATALOGO' && (
-          <section className="space-y-3 rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+          <section className="space-y-3 rounded-xl border-2 border-zinc-300 bg-white p-4 shadow-md dark:border-zinc-600 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-black uppercase tracking-[0.14em] text-slate-700 dark:text-slate-200">Catálogo</h2>
+              <h2 className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Catálogo</h2>
               {canManageStockConfig && (
                 <button
                   type="button"
@@ -2037,13 +2031,13 @@ export default function StockPage() {
             </div>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -tranzinc-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar materia prima..."
-                className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 py-2 pl-12 pr-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-zinc-50 py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
               />
             </div>
 
@@ -2058,19 +2052,19 @@ export default function StockPage() {
                 }`}
               >
                 <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Sin foto</span>
-                <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-black text-amber-800 dark:bg-amber-800 dark:text-amber-100">{catalogSummary.sinFoto}</span>
+                <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-800 dark:text-amber-100">{catalogSummary.sinFoto}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setCatalogFilter((f) => f === 'SIN_CODIGO' ? 'ALL' : 'SIN_CODIGO')}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 transition ${
                   catalogFilter === 'SIN_CODIGO'
-                    ? 'border-slate-400 bg-slate-100 dark:border-slate-500 dark:bg-slate-700'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700'
+                    ? 'border-zinc-400 bg-zinc-100 dark:border-zinc-500 dark:bg-zinc-700'
+                    : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                 }`}
               >
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Sin código de barra</span>
-                <span className="rounded-md bg-slate-200 px-2 py-0.5 text-xs font-black text-slate-700 dark:bg-slate-700 dark:text-slate-100">{catalogSummary.sinCodigo}</span>
+                <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Sin código de barra</span>
+                <span className="rounded-md bg-zinc-200 px-2 py-0.5 text-xs font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">{catalogSummary.sinCodigo}</span>
               </button>
             </div>
 
@@ -2087,19 +2081,19 @@ export default function StockPage() {
                   className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 text-sm font-bold transition ${
                     stockFilter === filter.id
                       ? 'border-primary bg-primary text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
                   }`}
                 >
                   <span>{filter.label}</span>
-                  <span className={`text-xs font-black ${stockFilter === filter.id ? 'opacity-80' : 'text-slate-400'}`}>{filter.count}</span>
+                  <span className={`text-xs font-bold ${stockFilter === filter.id ? 'opacity-80' : 'text-zinc-400'}`}>{filter.count}</span>
                 </button>
               ))}
             </div>
 
             {loading ? (
-              <div className="py-10 text-center text-sm text-slate-500">Cargando materias primas...</div>
+              <div className="py-10 text-center text-sm text-zinc-500">Cargando materias primas...</div>
             ) : filteredMaterials.length === 0 ? (
-              <div className="py-10 text-center text-sm text-slate-500">No hay materias primas para mostrar.</div>
+              <div className="py-10 text-center text-sm text-zinc-500">No hay materias primas para mostrar.</div>
             ) : (
               <div className="space-y-2">
                 {filteredMaterials.map((material) => {
@@ -2116,7 +2110,7 @@ export default function StockPage() {
                   return (
                     <div
                       key={material.catalog_id}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/40"
+                      className="rounded-xl border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/40"
                     >
                       <div className="flex items-center gap-3">
                         <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -2124,36 +2118,36 @@ export default function StockPage() {
                             <img
                               src={catalogEntry.foto_url}
                               alt={material.name}
-                              className="h-10 w-10 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                              className="h-10 w-10 shrink-0 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700"
                             />
                           ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700">
-                              <Package className="h-5 w-5 text-slate-300 dark:text-slate-500" />
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700">
+                              <Package className="h-5 w-5 text-zinc-300 dark:text-zinc-500" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="text-sm font-bold text-slate-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
+                              <p className="text-sm font-bold text-zinc-900 dark:text-white">{catalogEntry?.producto || material.name}</p>
                               {(catalogEntry?.unidad_base || catalogEntry?.peso_tamano) && (() => {
                                 const parts: string[] = [];
                                 if (catalogEntry.unidad_base) parts.push(catalogEntry.unidad_base);
                                 if (catalogEntry.peso_tamano && catalogEntry.unidad_medida) parts.push(`${catalogEntry.peso_tamano} ${catalogEntry.unidad_medida.toUpperCase()}`);
                                 else if (catalogEntry.peso_tamano) parts.push(String(catalogEntry.peso_tamano));
                                 return (
-                                  <span className="rounded bg-slate-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-slate-600">
+                                  <span className="rounded bg-zinc-500 px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-zinc-600">
                                     {parts.join(' ')}
                                   </span>
                                 );
                               })()}
-                              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Depósito:</span><span className="text-sm font-black text-slate-700 dark:text-slate-200">{stockLabel || '—'}</span>
+                              <span className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">Depósito:</span><span className="text-sm font-bold text-zinc-700 dark:text-zinc-200">{stockLabel || '—'}</span>
                               {warnings.length > 0 && (
-                                <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
                                   ✗ Sin stock: {warnings.join(', ')}
                                 </span>
                               )}
                             </div>
                             {catalogEntry?.codigo_barras && (
-                              <p className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+                              <p className="flex items-center gap-1 text-[10px] text-zinc-400 dark:text-zinc-500">
                                 <ScanBarcode className="h-3 w-3" />
                                 {catalogEntry.codigo_barras}
                               </p>
@@ -2164,7 +2158,7 @@ export default function StockPage() {
                           <button
                             type="button"
                             onClick={() => openMovementModal('IN', material.catalog_id)}
-                            className="flex items-center gap-1 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-800 transition active:scale-95 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300"
+                            className="flex items-center gap-1 rounded-lg border-2 border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 transition active:scale-95 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-900/20 dark:text-emerald-300"
                           >
                             <ArrowDownLeft className="h-3.5 w-3.5" />
                             Ingresar
@@ -2173,7 +2167,7 @@ export default function StockPage() {
                             type="button"
                             disabled={Number(material.quantity || 0) <= 0}
                             onClick={() => openMovementModal('OUT', material.catalog_id)}
-                            className="flex items-center gap-1 rounded-lg border-2 border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-800 transition active:scale-95 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300"
+                            className="flex items-center gap-1 rounded-lg border-2 border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-800 transition active:scale-95 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-700/60 dark:bg-rose-900/20 dark:text-rose-300"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" />
                             Egresar
@@ -2193,7 +2187,7 @@ export default function StockPage() {
                                 <button
                                   type="button"
                                   onClick={() => { setBarcodeAssignEntryId(catalogEntry.id); setBarcodeAssignValue(catalogEntry.codigo_barras!); }}
-                                  className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                  className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                                 >
                                   <Printer className="h-3.5 w-3.5" />
                                   Etiqueta
@@ -2202,7 +2196,7 @@ export default function StockPage() {
                               <button
                                 type="button"
                                 onClick={() => startCatalogEdit(catalogEntry)}
-                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               >
                                 Editar
                               </button>
@@ -2256,7 +2250,7 @@ export default function StockPage() {
               onClick={closeMovementModal}
             >
               <div
-                className="flex max-h-[90dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+                className="flex max-h-[90dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
@@ -2271,12 +2265,12 @@ export default function StockPage() {
                       : <ArrowUpRight className="h-8 w-8 text-rose-700 dark:text-rose-300" />
                     }
                     <div>
-                      <h3 className={`text-2xl font-black ${movementType === 'IN' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
+                      <h3 className={`text-2xl font-bold ${movementType === 'IN' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
                         {editingMovementId
                           ? `Editar ${movementType === 'IN' ? 'ingreso' : 'egreso'}`
                           : movementType === 'IN' ? 'INGRESO' : 'EGRESO'}
                       </h3>
-                      <p className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                      <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                         Paso {modalStep} de {totalSteps} — {currentStepLabel}
                       </p>
                     </div>
@@ -2284,7 +2278,7 @@ export default function StockPage() {
                   <button
                     type="button"
                     onClick={closeMovementModal}
-                    className="rounded-full p-3 text-slate-500 hover:bg-black/10 dark:text-slate-400"
+                    className="rounded-full p-3 text-zinc-500 hover:bg-black/10 dark:text-zinc-400"
                   >
                     <X className="h-6 w-6" />
                   </button>
@@ -2300,7 +2294,7 @@ export default function StockPage() {
                           ? movementType === 'IN'
                             ? 'bg-emerald-500'
                             : 'bg-rose-500'
-                          : 'bg-slate-200 dark:bg-slate-700'
+                          : 'bg-zinc-200 dark:bg-zinc-700'
                       }`}
                     />
                   ))}
@@ -2314,18 +2308,18 @@ export default function StockPage() {
                     {modalStep === 1 && (
                       <div className="space-y-4">
                         <div>
-                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">
+                          <label className="mb-2 block text-xs font-bold text-zinc-500">
                             Fecha
                           </label>
                           <input
                             type="date"
                             value={movementDate}
                             onChange={(e) => setMovementDate(e.target.value)}
-                            className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           />
                         </div>
                         <div className="relative">
-                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">
+                          <label className="mb-2 block text-xs font-bold text-zinc-500">
                             Empleado
                           </label>
                           <input
@@ -2333,12 +2327,12 @@ export default function StockPage() {
                             value={movementEmployeeSearch}
                             onChange={(e) => handleMovementEmployeeSearchChange(e.target.value)}
                             placeholder="Nombre o apellido..."
-                            className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           />
                           {employees.length > 0 && movementEmployeeSearch.trim().length > 0 && movementEmployeeId === '' && (
-                            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
                               {filteredMovementEmployees.length === 0 ? (
-                                <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">Sin resultados.</p>
+                                <p className="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">Sin resultados.</p>
                               ) : (
                                 filteredMovementEmployees.map((employee) => {
                                   const employeeName = formatEmployeeName(employee);
@@ -2347,7 +2341,7 @@ export default function StockPage() {
                                       key={employee.id}
                                       type="button"
                                       onClick={() => pickMovementEmployee(employee)}
-                                      className="w-full rounded-lg px-4 py-3 text-left text-base font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                                      className="w-full rounded-lg px-4 py-3 text-left text-base font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                                     >
                                       {employeeName}
                                     </button>
@@ -2357,7 +2351,7 @@ export default function StockPage() {
                             </div>
                           )}
                           {employees.length === 0 && (
-                            <p className="mt-2 text-sm text-slate-500">No hay empleados disponibles.</p>
+                            <p className="mt-2 text-sm text-zinc-500">No hay empleados disponibles.</p>
                           )}
                         </div>
                       </div>
@@ -2367,7 +2361,7 @@ export default function StockPage() {
                     {modalStep === 2 && (
                       <div className="space-y-4">
                         {selectedMaterial ? (
-                          <div className={`rounded-2xl border-2 p-4 ${
+                          <div className={`rounded-md border-2 p-4 ${
                             movementType === 'IN'
                               ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700/60 dark:bg-emerald-900/20'
                               : 'border-rose-300 bg-rose-50 dark:border-rose-700/60 dark:bg-rose-900/20'
@@ -2378,14 +2372,14 @@ export default function StockPage() {
                                   <img
                                     src={selectedMaterial.foto_url}
                                     alt={selectedMaterial.name}
-                                    className="h-14 w-14 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                                    className="h-14 w-14 shrink-0 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700"
                                   />
                                 ) : (
                                   <Package className={`h-6 w-6 shrink-0 ${movementType === 'IN' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`} />
                                 )}
                                 <div className="min-w-0">
-                                  <p className="truncate text-xl font-black text-slate-900 dark:text-white">{selectedMaterial.name}</p>
-                                  <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                                  <p className="truncate text-xl font-bold text-zinc-900 dark:text-white">{selectedMaterial.name}</p>
+                                  <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
                                     Stock actual: {formatEnvasesLabel({
                                       quantity: Number(selectedMaterial.quantity || 0),
                                       unit: selectedMaterial.unit,
@@ -2401,7 +2395,7 @@ export default function StockPage() {
                               <button
                                 type="button"
                                 onClick={() => { setSelectedMaterialId(''); setMovementSearch(''); }}
-                                className="shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="shrink-0 rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                               >
                                 Cambiar
                               </button>
@@ -2410,7 +2404,7 @@ export default function StockPage() {
                         ) : (
                           <div className="space-y-4">
                             <div>
-                              <label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+                              <label className="mb-2 flex items-center gap-2 text-xs font-bold text-zinc-500">
                                 <ScanBarcode className="h-4 w-4" />
                                 Código de barras
                               </label>
@@ -2426,29 +2420,29 @@ export default function StockPage() {
                                 }}
                                 placeholder="Escanear o escribir el código..."
                                 autoFocus
-                                className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">o buscar por nombre</span>
-                              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                              <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
+                              <span className="text-xs font-bold text-zinc-400">o buscar por nombre</span>
+                              <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
                             </div>
                             <div>
                               <div className="relative">
-                                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -tranzinc-y-1/2 text-zinc-400" />
                                 <input
                                   type="text"
                                   value={movementSearch}
                                   onChange={(e) => handleMovementSearchChange(e.target.value)}
                                   placeholder="Escribí el nombre de la materia prima..."
-                                  className="h-14 w-full rounded-2xl border-2 border-slate-200 bg-white py-2 pl-12 pr-4 text-base text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                  className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                                 />
                               </div>
                               {movementSearch.trim().length > 0 && (
                                 <div className="mt-2 space-y-1.5">
                                   {filteredMovementMaterials.length === 0 ? (
-                                    <p className="px-2 py-3 text-sm text-slate-500 dark:text-slate-400">
+                                    <p className="px-2 py-3 text-sm text-zinc-500 dark:text-zinc-400">
                                       Sin resultados para &quot;{movementSearch}&quot;.
                                     </p>
                                   ) : (
@@ -2457,19 +2451,19 @@ export default function StockPage() {
                                         key={material.catalog_id}
                                         type="button"
                                         onClick={() => pickMovementMaterial(material)}
-                                        className="flex w-full items-center gap-3 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                                        className="flex w-full items-center gap-3 rounded-md border-2 border-zinc-200 bg-white px-4 py-3 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
                                       >
                                         {material.foto_url ? (
-                                          <img src={material.foto_url} alt={material.name} className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700" />
+                                          <img src={material.foto_url} alt={material.name} className="h-12 w-12 shrink-0 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700" />
                                         ) : (
-                                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700">
-                                            <Package className="h-5 w-5 text-slate-400" />
+                                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700">
+                                            <Package className="h-5 w-5 text-zinc-400" />
                                           </div>
                                         )}
                                         <div className="min-w-0 flex-1">
-                                          <span className="block truncate text-base font-bold text-slate-800 dark:text-white">{material.name}</span>
+                                          <span className="block truncate text-base font-bold text-zinc-800 dark:text-white">{material.name}</span>
                                           {material.codigo_barras && (
-                                            <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                                            <span className="flex items-center gap-1 text-xs text-zinc-400 dark:text-zinc-500">
                                               <ScanBarcode className="h-3 w-3" />
                                               {material.codigo_barras}
                                             </span>
@@ -2489,11 +2483,11 @@ export default function StockPage() {
                     {/* STEP 3 EGRESO: Destino */}
                     {isDestinationStep && (
                       <div className="space-y-4">
-                        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                        <p className="text-xs font-bold text-zinc-500">
                           ¿A dónde va esta materia prima?
                         </p>
                         {destinations.length === 0 ? (
-                          <p className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+                          <p className="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900">
                             No hay destinos configurados.
                           </p>
                         ) : (
@@ -2503,10 +2497,10 @@ export default function StockPage() {
                                 key={destination.id}
                                 type="button"
                                 onClick={() => setMovementDestinationId(destination.id)}
-                                className={`min-h-[80px] rounded-2xl border-2 text-base font-black transition active:scale-95 ${
+                                className={`min-h-[80px] rounded-md border-2 text-base font-bold transition active:scale-95 ${
                                   movementDestinationId === destination.id
                                     ? 'border-rose-500 bg-rose-500 text-white shadow-lg'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-rose-300 hover:bg-rose-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200'
                                 }`}
                               >
                                 {destination.nombre}
@@ -2522,12 +2516,12 @@ export default function StockPage() {
                       <div className="space-y-3">
                         {/* Quantity stepper */}
                         <div>
-                          <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-500">Cantidad</label>
+                          <label className="mb-2 block text-xs font-bold text-zinc-500">Cantidad</label>
                           <div className="grid grid-cols-3 gap-2">
                             <button
                               type="button"
                               onClick={() => adjustMovementQuantity(1, -1)}
-                              className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-white text-4xl font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="h-16 w-full rounded-md border-2 border-zinc-300 bg-white text-4xl font-bold text-zinc-700 transition active:scale-95 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               aria-label="Disminuir cantidad"
                             >
                               −
@@ -2539,12 +2533,12 @@ export default function StockPage() {
                               value={quantity}
                               onChange={(e) => setQuantity(e.target.value.replace(',', '.'))}
                               placeholder="0"
-                              className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white px-0 text-center text-3xl font-black text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                              className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white px-0 text-center text-3xl font-bold text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                             />
                             <button
                               type="button"
                               onClick={() => adjustMovementQuantity(1, 1)}
-                              className="h-16 w-full rounded-2xl border-2 border-slate-300 bg-white text-4xl font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                              className="h-16 w-full rounded-md border-2 border-zinc-300 bg-white text-4xl font-bold text-zinc-700 transition active:scale-95 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               aria-label="Aumentar cantidad"
                             >
                               +
@@ -2556,7 +2550,7 @@ export default function StockPage() {
                                 key={step}
                                 type="button"
                                 onClick={() => adjustMovementQuantity(step, 1)}
-                                className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white text-sm font-black text-slate-700 transition active:scale-95 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white text-sm font-bold text-zinc-700 transition active:scale-95 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               >
                                 +{step}
                               </button>
@@ -2570,7 +2564,7 @@ export default function StockPage() {
                                     ? setQuantity(formatQuantityValue(Number(selectedMaterial.quantity || 0)))
                                     : null
                                 }
-                                className="h-10 w-full rounded-xl border-2 border-rose-300 bg-rose-100 text-sm font-black text-rose-800 transition active:scale-95 hover:bg-rose-200 disabled:opacity-40 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
+                                className="h-10 w-full rounded-xl border-2 border-rose-300 bg-rose-100 text-sm font-bold text-rose-800 transition active:scale-95 hover:bg-rose-200 disabled:opacity-40 dark:border-rose-800/60 dark:bg-rose-900/30 dark:text-rose-300"
                               >
                                 Todo
                               </button>
@@ -2580,14 +2574,14 @@ export default function StockPage() {
 
                         {/* Projected stock */}
                         {selectedMaterial && projectedStockState && (
-                          <div className={`rounded-2xl px-4 py-3 text-sm font-semibold ${
+                          <div className={`rounded-md px-4 py-3 text-sm font-semibold ${
                             projectedStockState.isNegative
                               ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300'
                               : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
                           }`}>
                             {projectedStockState.isNegative && <span className="mr-1">⚠</span>}
                             En depósito quedarán:{' '}
-                            <span className="font-black">
+                            <span className="font-bold">
                               {formatEnvasesLabel({
                                 quantity: projectedStockState.displayQuantity,
                                 envase: selectedMaterial.envase,
@@ -2601,9 +2595,9 @@ export default function StockPage() {
                           </div>
                         )}
                         {selectedMaterial && movementType === 'OUT' && projectedDestinationState && (
-                          <div className="rounded-2xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
+                          <div className="rounded-md bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-700 dark:bg-sky-900/20 dark:text-sky-300">
                             En {projectedDestinationState.destinationLabel} quedarán:{' '}
-                            <span className="font-black">
+                            <span className="font-bold">
                               {formatEnvasesLabel({
                                 quantity: projectedDestinationState.projectedQuantity,
                                 envase: selectedMaterial.envase,
@@ -2622,12 +2616,12 @@ export default function StockPage() {
                   </div>
 
                   {/* Footer */}
-                  <div className="shrink-0 border-t border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
+                  <div className="shrink-0 border-t border-zinc-200 bg-white px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
                     <div className="flex gap-3">
                       <button
                         type="button"
                         onClick={handleBack}
-                        className="flex h-14 items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-5 text-base font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        className="flex h-14 items-center justify-center gap-1 rounded-md border-2 border-zinc-200 bg-zinc-50 px-5 text-base font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                       >
                         {modalStep === 1 ? 'Cancelar' : '← Atrás'}
                       </button>
@@ -2635,7 +2629,7 @@ export default function StockPage() {
                         <button
                           type="submit"
                           disabled={saving || !selectedMaterial || !quantity || Number(quantity) <= 0}
-                          className={`h-14 flex-1 rounded-2xl text-lg font-black text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50 ${
+                          className={`h-14 flex-1 rounded-md text-lg font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50 ${
                             movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
                           }`}
                         >
@@ -2652,7 +2646,7 @@ export default function StockPage() {
                           type="button"
                           onClick={handleNext}
                           disabled={!isStepValid}
-                          className={`h-14 flex-1 rounded-2xl text-lg font-black text-white shadow-sm transition active:scale-[0.98] disabled:opacity-40 ${
+                          className={`h-14 flex-1 rounded-md text-lg font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-40 ${
                             movementType === 'IN' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
                           }`}
                         >
@@ -2675,14 +2669,14 @@ export default function StockPage() {
         return (
           <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-              <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Código de barras</p>
-                <p className="mt-1 text-lg font-black text-slate-900 dark:text-white">{entry?.producto || '—'}</p>
+              <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="text-xs font-bold text-zinc-400 dark:text-zinc-500">Código de barras</p>
+                <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{entry?.producto || '—'}</p>
 
                 <div className="mt-4 space-y-3">
                   {alreadyHadCode ? (
                     /* Vista de solo lectura: barcode renderizado */
-                    <div className="flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="flex flex-col items-center overflow-hidden rounded-md border border-zinc-200 bg-white py-4 dark:border-zinc-700 dark:bg-zinc-800">
                       <BarcodeDisplay code={barcodeAssignValue} />
                     </div>
                   ) : (
@@ -2696,18 +2690,18 @@ export default function StockPage() {
                           onKeyDown={(e) => { if (e.key === 'Enter') void saveBarcodeAssign(); }}
                           autoFocus
                           placeholder="Escanea o escribe el código"
-                          className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          className="h-12 min-w-0 flex-1 rounded-md border-2 border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                         <button
                           type="button"
                           onClick={() => setBarcodeAssignValue(generateEAN13())}
-                          className="h-12 shrink-0 rounded-2xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                          className="h-12 shrink-0 rounded-md border border-zinc-300 bg-zinc-50 px-3 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                         >
                           Generar
                         </button>
                       </div>
                       {hasCode && (
-                        <div className="flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white py-4 dark:border-slate-700 dark:bg-slate-800">
+                        <div className="flex flex-col items-center overflow-hidden rounded-md border border-zinc-200 bg-white py-4 dark:border-zinc-700 dark:bg-zinc-800">
                           <BarcodeDisplay code={barcodeAssignValue} />
                         </div>
                       )}
@@ -2720,7 +2714,7 @@ export default function StockPage() {
                     <button
                       type="button"
                       onClick={() => printBarcode(barcodeAssignValue.trim(), entry?.producto || '')}
-                      className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-md border border-zinc-300 bg-zinc-50 text-sm font-bold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                     >
                       <Printer className="h-4 w-4" />
                       Imprimir etiqueta
@@ -2730,7 +2724,7 @@ export default function StockPage() {
                     <button
                       type="button"
                       onClick={() => { setBarcodeAssignEntryId(null); setBarcodeAssignValue(''); }}
-                      className="h-12 w-full rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      className="h-12 w-full rounded-md border border-zinc-300 bg-white text-sm font-bold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                     >
                       Cerrar
                     </button>
@@ -2739,7 +2733,7 @@ export default function StockPage() {
                       <button
                         type="button"
                         onClick={() => { setBarcodeAssignEntryId(null); setBarcodeAssignValue(''); }}
-                        className="h-12 flex-1 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="h-12 flex-1 rounded-md border border-zinc-300 bg-white text-sm font-bold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                       >
                         Cancelar
                       </button>
@@ -2747,7 +2741,7 @@ export default function StockPage() {
                         type="button"
                         disabled={!hasCode || savingBarcodeAssign}
                         onClick={() => void saveBarcodeAssign()}
-                        className="h-12 flex-1 rounded-2xl border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-12 flex-1 rounded-md border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {savingBarcodeAssign ? 'Guardando...' : 'Guardar'}
                       </button>
@@ -2763,26 +2757,26 @@ export default function StockPage() {
       {showCatalogModal && canManageStockConfig && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-              <p className="text-lg font-black text-slate-900 dark:text-white">
+            <div className="w-full max-w-lg rounded-lg border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+              <p className="text-lg font-bold text-zinc-900 dark:text-white">
                 {catalogDraftMode === 'CREATE' ? 'Nuevo producto' : 'Editar producto'}
               </p>
 
               <form onSubmit={saveCatalogDraft} className="mt-4 space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">Nombre del producto *</label>
+                    <label className="mb-1 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">Nombre del producto *</label>
                     <input
                       type="text"
                       value={catalogDraftName}
                       onChange={(e) => setCatalogDraftName(e.target.value)}
                       placeholder="Ej: Harina 000"
                       autoFocus
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                       <ScanBarcode className="h-3.5 w-3.5" />
                       Código de barras
                     </label>
@@ -2791,17 +2785,17 @@ export default function StockPage() {
                       value={catalogDraftCodigoBarras}
                       onChange={(e) => setCatalogDraftCodigoBarras(e.target.value)}
                       placeholder="Escanea o ingresa el código"
-                      className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
 
                 {/* Foto del producto */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-slate-400">Foto del producto</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">Foto del producto</label>
                   <div className="flex items-center gap-3">
                     {(catalogDraftFotoFile ? URL.createObjectURL(catalogDraftFotoFile) : catalogDraftFotoUrl) ? (
-                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                         <img
                           src={catalogDraftFotoFile ? URL.createObjectURL(catalogDraftFotoFile) : catalogDraftFotoUrl}
                           alt="Preview"
@@ -2816,11 +2810,11 @@ export default function StockPage() {
                         </button>
                       </div>
                     ) : (
-                      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800">
-                        <Package className="h-7 w-7 text-slate-300 dark:text-slate-600" />
+                      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800">
+                        <Package className="h-7 w-7 text-zinc-300 dark:text-zinc-600" />
                       </div>
                     )}
-                    <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                    <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-zinc-300 bg-zinc-50 px-3 text-xs font-bold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700">
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -2836,10 +2830,10 @@ export default function StockPage() {
                 </div>
 
                 <div>
-                  <p className="mb-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">Unidad base</p>
+                  <p className="mb-1.5 text-xs font-semibold text-zinc-400 dark:text-zinc-500">Unidad base</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div className="relative">
-                      <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Envase unitario</label>
+                      <label className="mb-1 block text-xs text-zinc-500 dark:text-zinc-400">Envase unitario</label>
                       <input
                         type="text"
                         value={catalogDraftEnvase}
@@ -2847,10 +2841,10 @@ export default function StockPage() {
                         onFocus={() => setShowEnvaseDropdown(true)}
                         onBlur={() => setTimeout(() => setShowEnvaseDropdown(false), 150)}
                         placeholder="Ej: Botella, Bolsa, Tacho"
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       />
                       {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || normalizeText(o).includes(normalizeText(catalogDraftEnvase))).length > 0 && (
-                        <ul className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                        <ul className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
                           {envaseOptions
                             .filter((o) => !catalogDraftEnvase || normalizeText(o).includes(normalizeText(catalogDraftEnvase)))
                             .map((envase) => (
@@ -2858,7 +2852,7 @@ export default function StockPage() {
                                 <button
                                   type="button"
                                   onMouseDown={() => { setCatalogDraftEnvase(envase); setShowEnvaseDropdown(false); }}
-                                  className="w-full px-3 py-2 text-left text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                                  className="w-full px-3 py-2 text-left text-sm font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                 >
                                   {envase}
                                 </button>
@@ -2869,21 +2863,21 @@ export default function StockPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Peso / Tamaño</label>
+                        <label className="mb-1 block text-xs text-zinc-500 dark:text-zinc-400">Peso / Tamaño</label>
                         <input
                           type="text"
                           value={catalogDraftPesoTamano}
                           onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
                           placeholder="Ej: 5"
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Unidad</label>
+                        <label className="mb-1 block text-xs text-zinc-500 dark:text-zinc-400">Unidad</label>
                         <select
                           value={catalogDraftUnidad}
                           onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
-                          className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         >
                           <option value="un">Unidades (un)</option>
                           <option value="kg">Kilogramos (kg)</option>
@@ -2897,11 +2891,11 @@ export default function StockPage() {
                 </div>
 
 
-                <div className="flex gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+                <div className="flex gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
                   <button
                     type="button"
                     onClick={resetCatalogDraft}
-                    className="h-10 flex-1 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="h-10 flex-1 rounded-xl border border-zinc-300 bg-white text-sm font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                   >
                     Cancelar
                   </button>

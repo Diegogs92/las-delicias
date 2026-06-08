@@ -1007,22 +1007,22 @@ export default function FanzolotoPage() {
   if (!canAccess) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500 dark:text-slate-400">Sin acceso.</p>
+        <p className="text-zinc-500 dark:text-zinc-400">Sin acceso.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900">
       <ToastContainer />
 
       {/* ── Selector de turno al inicio de sesión ───────────────────────────── */}
       {turnoSesion === null && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-              <h2 className="text-2xl font-black text-slate-900 dark:text-white">¿De qué turno sos?</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-8 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+              <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">¿De qué turno sos?</h2>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Seleccioná tu turno para empezar a operar en Fanzolato
               </p>
               <div className="mt-6 grid grid-cols-2 gap-4">
@@ -1031,7 +1031,7 @@ export default function FanzolotoPage() {
                     key={t}
                     type="button"
                     onClick={() => seleccionarTurno(t)}
-                    className="flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-slate-50 py-8 text-xl font-black text-slate-700 transition hover:border-primary hover:bg-orange-50 hover:text-primary active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-zinc-200 bg-zinc-50 py-8 text-xl font-bold text-zinc-700 transition hover:border-primary hover:bg-orange-50 hover:text-primary active:scale-[0.97] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                   >
                     {t}
                   </button>
@@ -1043,38 +1043,34 @@ export default function FanzolotoPage() {
       )}
 
       {/* ── Encabezado ──────────────────────────────────────────────────────── */}
-      <div className="border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
+      <div className="px-6 pt-4 pb-2">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Fanzolato</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Yerba Buena — registro de operaciones</p>
+            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Fanzolato</h1>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Yerba Buena — registro de operaciones</p>
           </div>
           {turnoSesion && (
             <button
               type="button"
               onClick={limpiarTurno}
-              className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="flex items-center gap-2 rounded-md border-2 border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-bold text-zinc-700 transition hover:border-zinc-300 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
             >
-              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Turno</span>
+              <span className="text-xs font-bold text-zinc-400">Turno</span>
               <span>{turnoSesion}</span>
-              <span className="text-xs text-slate-400">cambiar</span>
+              <span className="text-xs text-zinc-400">cambiar</span>
             </button>
           )}
         </div>
       </div>
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
-      <div className="flex gap-2 border-b-2 border-slate-200 bg-slate-50 px-6 dark:border-slate-700 dark:bg-slate-800/40">
+      <div className="module-subnav">
         {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'por_medio', 'estadisticas'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setTabActiva(tab)}
-            className={`relative -mb-0.5 px-5 py-3.5 text-base font-bold transition border-b-2 whitespace-nowrap ${
-              tabActiva === tab
-                ? 'border-primary text-primary'
-                : 'border-transparent text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300'
-            }`}
+            className={`module-tab ${tabActiva === tab ? 'module-tab-active' : ''}`}
           >
             {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : tab === 'por_medio' ? 'Operaciones por medio de pago' : 'Estadísticas'}
           </button>
@@ -1103,15 +1099,15 @@ export default function FanzolotoPage() {
         <div className="p-6 space-y-6">
           {/* Selector de fecha */}
           <div className="flex items-center gap-3">
-            <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+            <label className="text-xs font-bold text-zinc-400">Fecha</label>
             <div className="relative">
               <input
                 type="date"
                 value={fechaNovedades}
                 onChange={(e) => setFechaNovedades(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
               />
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                 {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaNovedades}T12:00:00`))}
               </span>
             </div>
@@ -1119,7 +1115,7 @@ export default function FanzolotoPage() {
               <button
                 type="button"
                 onClick={() => setFechaNovedades(fechaHoy)}
-                className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                className="rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
               >
                 Hoy
               </button>
@@ -1128,18 +1124,18 @@ export default function FanzolotoPage() {
 
           {/* Input nueva novedad — solo para el día actual */}
           {canWrite && turnoSesion && fechaNovedades === fechaHoy && (
-            <div className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-              <p className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400">Nueva anotación</p>
+            <div className="rounded-md border-2 border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800">
+              <p className="mb-3 text-xs font-bold text-zinc-400">Nueva anotación</p>
               <textarea
                 value={novedadTexto}
                 onChange={(e) => setNovedadTexto(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleAgregarNovedad(); }}
                 placeholder="Escribí una novedad del turno..."
                 rows={3}
-                className="w-full resize-none rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full resize-none rounded-xl border-2 border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               />
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-400">Ctrl+Enter para guardar</span>
+                <span className="text-xs text-zinc-400">Ctrl+Enter para guardar</span>
                 <button
                   type="button"
                   onClick={handleAgregarNovedad}
@@ -1154,29 +1150,29 @@ export default function FanzolotoPage() {
 
           {/* Lista de novedades */}
           {loadingNovedades ? (
-            <div className="flex items-center justify-center py-12 text-slate-400">Cargando...</div>
+            <div className="flex items-center justify-center py-12 text-zinc-400">Cargando...</div>
           ) : novedades.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+            <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
               <p className="text-sm">Sin novedades registradas {fechaNovedades === fechaHoy ? 'hoy' : 'en este día'}</p>
             </div>
           ) : (
             <div className="space-y-3">
               {novedades.map((n) => (
-                <div key={n.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div key={n.id} className="rounded-md border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="flex-1 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100">{n.texto}</p>
+                    <p className="flex-1 whitespace-pre-wrap text-sm text-zinc-800 dark:text-zinc-100">{n.texto}</p>
                     {canWrite && fechaNovedades === fechaHoy && (
                       <button
                         type="button"
                         onClick={() => handleEliminarNovedad(n.id)}
-                        className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        className="shrink-0 rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
-                  <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold dark:bg-slate-700">{n.turno}</span>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-zinc-400">
+                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-semibold dark:bg-zinc-700">{n.turno}</span>
                     <span>{n.usuario}</span>
                     <span>·</span>
                     <span>{new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(n.created_at))}</span>
@@ -1194,17 +1190,17 @@ export default function FanzolotoPage() {
           {/* Filtro de fechas */}
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
+              <label className="text-xs font-bold text-zinc-400">Desde</label>
               <input type="date" value={envioDates.desde}
                 onChange={(e) => setEnvioDates((p) => ({ ...p, desde: e.target.value }))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+              <label className="text-xs font-bold text-zinc-400">Hasta</label>
               <input type="date" value={envioDates.hasta}
                 onChange={(e) => setEnvioDates((p) => ({ ...p, hasta: e.target.value }))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
             </div>
           </div>
@@ -1212,41 +1208,41 @@ export default function FanzolotoPage() {
           {/* Resumen del período */}
           {enviosCC.length > 0 && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Total enviado a CC</p>
-                <p className="mt-1 text-2xl font-black text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado_cc, 0))}</p>
+              <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="text-xs font-bold text-zinc-400">Total enviado a CC</p>
+                <p className="mt-1 text-2xl font-bold text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado_cc, 0))}</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Envíos registrados</p>
-                <p className="mt-1 text-2xl font-black text-slate-700 dark:text-slate-200">{enviosCC.length}</p>
+              <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="text-xs font-bold text-zinc-400">Envíos registrados</p>
+                <p className="mt-1 text-2xl font-bold text-zinc-700 dark:text-zinc-200">{enviosCC.length}</p>
               </div>
             </div>
           )}
 
           {/* Lista */}
           {loadingEnvios ? (
-            <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+            <div className="flex items-center justify-center py-16 text-zinc-400">Cargando...</div>
           ) : enviosCC.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+            <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
               <p className="text-sm">Sin envíos a CC registrados en este período</p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                  <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
                     {['Fecha', 'Turno', 'Enviado a CC'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-400">{h}</th>
+                      <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold text-zinc-400">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {enviosCC.map((e) => (
                     <tr key={e.id}>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-200">
                         {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(e.fecha + 'T12:00:00'))}
                       </td>
-                      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{e.turno}</td>
+                      <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-300">{e.turno}</td>
                       <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado_cc)}</td>
                     </tr>
                   ))}
@@ -1263,29 +1259,29 @@ export default function FanzolotoPage() {
           {/* Selector de período */}
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
+              <label className="text-xs font-bold text-zinc-400">Desde</label>
               <div className="relative">
                 <input
                   type="date"
                   value={estadisticasDates.desde}
                   onChange={(e) => setEstadisticasDates((p) => ({ ...p, desde: e.target.value }))}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.desde}T12:00:00`))}
                 </span>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+              <label className="text-xs font-bold text-zinc-400">Hasta</label>
               <div className="relative">
                 <input
                   type="date"
                   value={estadisticasDates.hasta}
                   onChange={(e) => setEstadisticasDates((p) => ({ ...p, hasta: e.target.value }))}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
-                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.hasta}T12:00:00`))}
                 </span>
               </div>
@@ -1293,56 +1289,56 @@ export default function FanzolotoPage() {
           </div>
 
           {loadingEstadisticas ? (
-            <div className="flex items-center justify-center py-20 text-slate-400">Calculando...</div>
+            <div className="flex items-center justify-center py-20 text-zinc-400">Calculando...</div>
           ) : !estadisticasData || estadisticasData.diasConVentas === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+            <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
               <p className="text-sm">Sin ventas en este período</p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-3">
 
               {/* Promedio de venta por día */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Monto promedio de venta por día</p>
-                <p className="mt-3 text-3xl font-black text-emerald-600 dark:text-emerald-400">
+              <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="text-xs font-bold text-zinc-400">Monto promedio de venta por día</p>
+                <p className="mt-3 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                   {formatMoneda(Math.round(estadisticasData.promedioVentaDia))}
                 </p>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-zinc-400">
                   {formatMoneda(estadisticasData.totalVentas)} en {estadisticasData.diasConVentas} día{estadisticasData.diasConVentas !== 1 ? 's' : ''} con ventas
                 </p>
               </div>
 
               {/* Medio de pago más usado */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago más usado</p>
+              <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="text-xs font-bold text-zinc-400">Medio de pago más usado</p>
                 {estadisticasData.medioMasUsado ? (
                   <>
-                    <p className="mt-3 text-2xl font-black text-primary dark:text-primary-light leading-tight">
+                    <p className="mt-3 text-2xl font-bold text-primary dark:text-primary-light leading-tight">
                       {estadisticasData.medioMasUsado}
                     </p>
-                    <p className="mt-2 text-xs text-slate-400">
+                    <p className="mt-2 text-xs text-zinc-400">
                       {estadisticasData.medioMasUsadoCount} transacción{estadisticasData.medioMasUsadoCount !== 1 ? 'es' : ''}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-400">Sin datos</p>
+                  <p className="mt-3 text-sm text-zinc-400">Sin datos</p>
                 )}
               </div>
 
               {/* Producto más vendido */}
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Producto más vendido</p>
+              <div className="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="text-xs font-bold text-zinc-400">Producto más vendido</p>
                 {estadisticasData.productoMasVendido ? (
                   <>
-                    <p className="mt-3 text-2xl font-black text-blue-600 dark:text-blue-400 leading-tight">
+                    <p className="mt-3 text-2xl font-bold text-blue-600 dark:text-blue-400 leading-tight">
                       {estadisticasData.productoMasVendido}
                     </p>
-                    <p className="mt-2 text-xs text-slate-400">
+                    <p className="mt-2 text-xs text-zinc-400">
                       {estadisticasData.productoMasVendidoCantidad} unidad{estadisticasData.productoMasVendidoCantidad !== 1 ? 'es' : ''} vendida{estadisticasData.productoMasVendidoCantidad !== 1 ? 's' : ''}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-400">Sin datos de productos</p>
+                  <p className="mt-3 text-sm text-zinc-400">Sin datos de productos</p>
                 )}
               </div>
 
@@ -1356,15 +1352,15 @@ export default function FanzolotoPage() {
         <div className="p-6 space-y-5">
           {/* Filtro fecha */}
           <div className="flex items-center gap-3">
-            <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+            <label className="text-xs font-bold text-zinc-400">Fecha</label>
             <div className="relative">
               <input
                 type="date"
                 value={fechaPorMedio}
                 onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); setTurnoPorMedio('Todos'); }}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
               />
-              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                 {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaPorMedio}T12:00:00`))}
               </span>
             </div>
@@ -1372,7 +1368,7 @@ export default function FanzolotoPage() {
               <button
                 type="button"
                 onClick={() => { setFechaPorMedio(fechaHoy); setMedioPorMedio('Todos'); }}
-                className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                className="rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
               >
                 Hoy
               </button>
@@ -1388,8 +1384,8 @@ export default function FanzolotoPage() {
                 onClick={() => setTurnoPorMedio(t)}
                 className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                   turnoPorMedio === t
-                    ? t === 'Mañana' ? 'bg-sky-600 text-white' : t === 'Tarde' ? 'bg-violet-600 text-white' : 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    ? t === 'Mañana' ? 'bg-sky-600 text-white' : t === 'Tarde' ? 'bg-violet-600 text-white' : 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900'
+                    : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                 }`}
               >
                 {t}
@@ -1408,7 +1404,7 @@ export default function FanzolotoPage() {
                   className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     medioPorMedio === m
                       ? 'bg-primary text-white'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                   }`}
                 >
                   {m}
@@ -1420,17 +1416,17 @@ export default function FanzolotoPage() {
           {/* Totales */}
           {!loadingPorMedio && opsFiltradasPorMedio.length > 0 && (
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-                <p className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">{formatMoneda(totalesPorMedio.ingresos)}</p>
+              <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="text-xs font-bold text-zinc-400">Ingresos</p>
+                <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">{formatMoneda(totalesPorMedio.ingresos)}</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-                <p className="mt-1 text-xl font-black text-rose-600 dark:text-rose-400">{formatMoneda(totalesPorMedio.egresos)}</p>
+              <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="text-xs font-bold text-zinc-400">Egresos</p>
+                <p className="mt-1 text-xl font-bold text-rose-600 dark:text-rose-400">{formatMoneda(totalesPorMedio.egresos)}</p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Balance</p>
-                <p className={`mt-1 text-xl font-black ${totalesPorMedio.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
+              <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                <p className="text-xs font-bold text-zinc-400">Balance</p>
+                <p className={`mt-1 text-xl font-bold ${totalesPorMedio.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
                   {formatMoneda(totalesPorMedio.balance)}
                 </p>
               </div>
@@ -1439,30 +1435,30 @@ export default function FanzolotoPage() {
 
           {/* Lista */}
           {loadingPorMedio ? (
-            <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+            <div className="flex items-center justify-center py-16 text-zinc-400">Cargando...</div>
           ) : opsFiltradasPorMedio.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+            <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
               <p className="text-sm">Sin operaciones para este filtro</p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b-2 border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                  <tr className="border-b-2 border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
                     {['Hora', 'Tipo', 'Medio', 'Turno', 'Productos', 'Importe'].map((h) => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-zinc-400 dark:text-zinc-500">
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {opsFiltradasPorMedio.map((op) => {
                     const importeEfectivo = op.importe_redondeado ?? op.importe;
                     const esVenta = op.tipo === 'ingreso';
                     return (
                       <tr key={op.id} className={`transition-colors ${esVenta ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/20' : 'hover:bg-rose-50/80 dark:hover:bg-rose-950/20'}`}>
-                        <td className="whitespace-nowrap px-4 py-3 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-bold tabular-nums text-zinc-800 dark:text-zinc-100">
                           {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
                         </td>
                         <td className="px-4 py-3">
@@ -1474,11 +1470,11 @@ export default function FanzolotoPage() {
                             {esVenta ? 'Venta' : LABEL_SUBTIPO[op.subtipo] ?? 'Egreso'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-200">
-                          {op.medio}{op.medio2 && <span className="text-slate-400"> · {op.medio2}</span>}
+                        <td className="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-200">
+                          {op.medio}{op.medio2 && <span className="text-zinc-400"> · {op.medio2}</span>}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                             {op.turno}
                           </span>
                         </td>
@@ -1486,13 +1482,13 @@ export default function FanzolotoPage() {
                           {op.items && op.items.length > 0 ? (
                             <ul className="space-y-0.5">
                               {op.items.map((it, i) => (
-                                <li key={i} className="text-sm text-slate-700 dark:text-slate-200">
-                                  {it.nombre} <span className="text-xs text-slate-400">× {it.cantidad}</span>
+                                <li key={i} className="text-sm text-zinc-700 dark:text-zinc-200">
+                                  {it.nombre} <span className="text-xs text-zinc-400">× {it.cantidad}</span>
                                 </li>
                               ))}
                             </ul>
                           ) : (
-                            <span className="text-sm text-slate-300 dark:text-slate-600">—</span>
+                            <span className="text-sm text-zinc-300 dark:text-zinc-600">—</span>
                           )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -1517,25 +1513,25 @@ export default function FanzolotoPage() {
       {/* ── Acciones principales ─────────────────────────────────────────────── */}
       {canWrite && (
         <>
-        <div className="grid grid-cols-2 gap-4 p-6">
+        <div className="grid grid-cols-2 gap-3 p-6 pb-3">
           <button
             type="button"
             onClick={() => openWizard('ingreso')}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-emerald-200 bg-emerald-50 py-6 font-bold text-emerald-700 transition hover:border-emerald-400 hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-700/50 dark:bg-emerald-900/20 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-emerald-600 py-5 font-semibold text-white shadow-md shadow-emerald-600/30 transition-all hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-emerald-600 dark:shadow-emerald-900/50 dark:hover:bg-emerald-500"
           >
-            <ArrowUpCircle className="h-8 w-8" />
-            <span className="text-lg">Venta</span>
+            <ArrowUpCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-base font-bold tracking-wide">Venta</span>
           </button>
           <button
             type="button"
             onClick={() => openWizard('egreso')}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50 py-6 font-bold text-rose-700 transition hover:border-rose-400 hover:bg-rose-100 active:scale-[0.98] dark:border-rose-700/50 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/30"
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-rose-600 py-5 font-semibold text-white shadow-md shadow-rose-600/30 transition-all hover:bg-rose-700 hover:shadow-lg hover:shadow-rose-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-rose-600 dark:shadow-rose-900/50 dark:hover:bg-rose-500"
           >
-            <ArrowDownCircle className="h-8 w-8" />
-            <span className="text-lg">Egreso</span>
+            <ArrowDownCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-base font-bold tracking-wide">Egreso</span>
           </button>
         </div>
-        <div className="px-6 pb-2">
+        <div className="px-6 pb-3">
           <button
             type="button"
             onClick={() => {
@@ -1555,10 +1551,10 @@ export default function FanzolotoPage() {
               });
               cargarDatosTicketsDia(hoyAr);
             }}
-            className="w-full flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-violet-200 bg-violet-50 py-4 font-bold text-violet-700 transition hover:border-violet-400 hover:bg-violet-100 active:scale-[0.98] dark:border-violet-700/50 dark:bg-violet-900/20 dark:text-violet-400 dark:hover:bg-violet-900/30"
+            className="group w-full flex flex-col items-center justify-center gap-1 rounded-xl bg-violet-600 py-4 font-semibold text-white shadow-md shadow-violet-600/30 transition-all hover:bg-violet-700 hover:shadow-lg hover:shadow-violet-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-violet-700 dark:shadow-violet-900/50 dark:hover:bg-violet-600"
           >
-            <span className="text-base">Cierre Z</span>
-            <span className="text-xs font-normal opacity-70">→ Contabilidad</span>
+            <span className="text-base font-bold tracking-wide">Cierre Z</span>
+            <span className="text-xs font-normal opacity-75">→ Contabilidad</span>
           </button>
         </div>
         </>
@@ -1566,17 +1562,17 @@ export default function FanzolotoPage() {
 
       {/* ── Resumen ──────────────────────────────────────────────────────────── */}
       <div className={`grid grid-cols-3 gap-3 ${canWrite ? 'px-6 pb-6' : 'p-6'}`}>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-          <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatMoneda(totales.ingresos)}</p>
+        <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-800 dark:bg-zinc-900">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Ingresos</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoneda(totales.ingresos)}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-          <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">{formatMoneda(totales.egresos)}</p>
+        <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-800 dark:bg-zinc-900">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Egresos</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-rose-600 dark:text-rose-400">{formatMoneda(totales.egresos)}</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-sm font-bold uppercase tracking-widest text-slate-400">Balance</p>
-          <p className={`mt-1 text-2xl font-black ${totales.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'}`}>
+        <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-800 dark:bg-zinc-900">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Balance</p>
+          <p className={`mt-1 text-2xl font-semibold tabular-nums ${totales.balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
             {formatMoneda(totales.balance)}
           </p>
         </div>
@@ -1584,47 +1580,41 @@ export default function FanzolotoPage() {
 
       {/* ── Filtros ──────────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3 px-6 pb-4">
-        <div className="inline-flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+        <div className="module-subnav">
           {(['todos', 'ingreso', 'egreso', 'anuladas'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setFiltroTipo(t)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${
-                filtroTipo === t
-                  ? t === 'anuladas'
-                    ? 'bg-red-600 text-white shadow-sm'
-                    : 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-              }`}
+              className={`module-tab ${filtroTipo === t ? 'module-tab-active' : ''}`}
             >
               {t === 'todos' ? 'Todos' : t === 'ingreso' ? 'Ingresos' : t === 'egreso' ? 'Egresos' : 'Anuladas'}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Desde</label>
+          <label className="text-xs font-bold text-zinc-400">Desde</label>
           <input
             type="date"
             value={fechasFiltro.desde}
             onChange={(e) => setFechasFiltro((p) => ({ ...p, desde: e.target.value }))}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Hasta</label>
+          <label className="text-xs font-bold text-zinc-400">Hasta</label>
           <input
             type="date"
             value={fechasFiltro.hasta}
             onChange={(e) => setFechasFiltro((p) => ({ ...p, hasta: e.target.value }))}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
         </div>
         {(fechasFiltro.desde !== fechaHoy || fechasFiltro.hasta !== fechaHoy) && (
           <button
             type="button"
             onClick={() => setFechasFiltro({ desde: fechaHoy, hasta: fechaHoy })}
-            className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+            className="rounded-lg border border-zinc-200 bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-500 transition hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
           >
             Hoy
           </button>
@@ -1634,9 +1624,9 @@ export default function FanzolotoPage() {
       {/* ── Tabla ────────────────────────────────────────────────────────────── */}
       <div className="px-6 pb-10">
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-slate-400">Cargando...</div>
+          <div className="flex items-center justify-center py-16 text-zinc-400">Cargando...</div>
         ) : operacionesFiltradas.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 py-16 text-slate-400 dark:border-slate-700">
+          <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
             <p className="text-sm">
               {filtroTipo === 'anuladas'
                 ? 'No se han encontrado facturas anuladas en el día de la fecha'
@@ -1644,10 +1634,10 @@ export default function FanzolotoPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <table className="w-full">
               <thead>
-                <tr className="border-b-2 border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                <tr className="border-b-2 border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
                   {[
                     { label: 'Hora',      cls: 'w-24' },
                     { label: 'Tipo',      cls: 'w-32' },
@@ -1658,13 +1648,13 @@ export default function FanzolotoPage() {
                     { label: 'Importe',   cls: 'w-36 text-right' },
                     { label: '',          cls: 'w-32' },
                   ].map((h) => (
-                    <th key={h.label} className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 ${h.cls}`}>
+                    <th key={h.label} className={`px-4 py-3 text-left text-xs font-semibold text-zinc-400 dark:text-zinc-500 ${h.cls}`}>
                       {h.label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                 {operacionesFiltradas.map((op) => {
                   const importeEfectivo = op.importe_redondeado ?? op.importe;
                   const tieneRedondeo = op.importe_redondeado != null && op.importe_redondeado !== op.importe;
@@ -1676,10 +1666,10 @@ export default function FanzolotoPage() {
                     {/* Hora */}
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                        <span className="text-sm font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">
                           {new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(op.created_at))}
                         </span>
-                        <span className="text-xs tabular-nums text-slate-400">
+                        <span className="text-xs tabular-nums text-zinc-400">
                           {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit' }).format(new Date(op.created_at))}
                         </span>
                       </div>
@@ -1698,20 +1688,20 @@ export default function FanzolotoPage() {
 
                     {/* Medio */}
                     <td className="px-4 py-3">
-                      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{op.medio}</span>
-                      {op.medio2 && <span className="text-sm text-slate-400"> · {op.medio2}</span>}
+                      <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{op.medio}</span>
+                      {op.medio2 && <span className="text-sm text-zinc-400"> · {op.medio2}</span>}
                     </td>
 
                     {/* Turno — chip */}
                     <td className="whitespace-nowrap px-4 py-3">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                         {op.turno}
                       </span>
                     </td>
 
                     {/* Usuario */}
                     <td className="whitespace-nowrap px-4 py-3">
-                      <span className="text-sm text-slate-500 dark:text-slate-400">{op.usuario}</span>
+                      <span className="text-sm text-zinc-500 dark:text-zinc-400">{op.usuario}</span>
                     </td>
 
                     {/* Productos */}
@@ -1720,26 +1710,26 @@ export default function FanzolotoPage() {
                         <ul className="space-y-1">
                           {op.items.map((it, i) => (
                             <li key={i} className="flex items-baseline gap-1.5">
-                              <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{it.nombre}</span>
-                              <span className="shrink-0 text-xs text-slate-400">× {it.cantidad} {it.unidad}</span>
+                              <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{it.nombre}</span>
+                              <span className="shrink-0 text-xs text-zinc-400">× {it.cantidad} {it.unidad}</span>
                             </li>
                           ))}
                         </ul>
                       ) : op.producto_nombre ? (
-                        <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{op.producto_nombre}</span>
+                        <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{op.producto_nombre}</span>
                       ) : (
-                        <span className="text-sm text-slate-300 dark:text-slate-600">—</span>
+                        <span className="text-sm text-zinc-300 dark:text-zinc-600">—</span>
                       )}
                     </td>
 
                     {/* Importe */}
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="flex flex-col items-end gap-0.5">
-                        <span className={`font-mono text-base font-bold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                        <span className={`text-base font-semibold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                           {formatMoneda(importeEfectivo)}
                         </span>
                         {tieneRedondeo && (
-                          <span className="font-mono text-xs tabular-nums text-slate-400 line-through">{formatMoneda(op.importe)}</span>
+                          <span className="text-xs tabular-nums text-zinc-400 line-through">{formatMoneda(op.importe)}</span>
                         )}
                       </div>
                     </td>
@@ -1791,7 +1781,7 @@ export default function FanzolotoPage() {
                               >Sí</button>
                               <button
                                 onClick={() => setConfirmAnularId(null)}
-                                className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-200"
+                                className="rounded-full bg-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-300 dark:bg-zinc-600 dark:text-zinc-200"
                               >No</button>
                             </span>
                           ) : (
@@ -1799,7 +1789,7 @@ export default function FanzolotoPage() {
                               onClick={() => setConfirmAnularId(facturaOp.id)}
                               title="Emitir Nota de Crédito B (anular)"
                               disabled={anulandoId === facturaOp.id}
-                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-red-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-red-400 disabled:opacity-40"
+                              className="rounded-lg p-1.5 text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-zinc-100 hover:text-red-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-red-400 disabled:opacity-40"
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -1811,7 +1801,7 @@ export default function FanzolotoPage() {
                             <button
                               type="button"
                               onClick={() => openEdit(op)}
-                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-sky-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-sky-400"
+                              className="rounded-lg p-1.5 text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-zinc-100 hover:text-sky-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-sky-400"
                               title="Editar"
                             >
                               <Pencil className="h-4 w-4" />
@@ -1819,7 +1809,7 @@ export default function FanzolotoPage() {
                             <button
                               type="button"
                               onClick={() => { setDeleteTarget(op); setDeletingId(op.id); }}
-                              className="rounded-lg p-1.5 text-slate-300 opacity-0 transition group-hover:opacity-100 hover:bg-slate-100 hover:text-rose-600 dark:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-rose-400"
+                              className="rounded-lg p-1.5 text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-zinc-100 hover:text-rose-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-rose-400"
                               title="Eliminar"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -1850,7 +1840,7 @@ export default function FanzolotoPage() {
             onClick={closeWizard}
           >
             <div
-              className={`flex max-h-[90dvh] min-h-0 w-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 ${isVenta && !wiz.esPedidosYa && step === 1 ? 'max-w-4xl' : 'max-w-xl'}`}
+              className={`flex max-h-[90dvh] min-h-0 w-full flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900 ${isVenta && !wiz.esPedidosYa && step === 1 ? 'max-w-4xl' : 'max-w-xl'}`}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
@@ -1865,15 +1855,15 @@ export default function FanzolotoPage() {
                     : <ArrowDownCircle className="h-8 w-8 text-rose-700 dark:text-rose-300" />
                   }
                   <div>
-                    <h3 className={`text-2xl font-black ${wiz.tipo === 'ingreso' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
+                    <h3 className={`text-2xl font-bold ${wiz.tipo === 'ingreso' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
                       {wiz.tipo === 'ingreso' ? 'VENTA' : 'EGRESO'}
                     </h3>
-                    <p className="text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                       Paso {step} de {totalSteps} — {stepLabels[step - 1]}
                     </p>
                   </div>
                 </div>
-                <button type="button" onClick={closeWizard} className="rounded-full p-3 text-slate-500 hover:bg-black/10 dark:text-slate-400">
+                <button type="button" onClick={closeWizard} className="rounded-full p-3 text-zinc-500 hover:bg-black/10 dark:text-zinc-400">
                   <X className="h-6 w-6" />
                 </button>
               </div>
@@ -1886,7 +1876,7 @@ export default function FanzolotoPage() {
                     className={`h-1.5 flex-1 rounded-full transition-all ${
                       i < step
                         ? wiz.tipo === 'ingreso' ? 'bg-emerald-500' : 'bg-rose-500'
-                        : 'bg-slate-200 dark:bg-slate-700'
+                        : 'bg-zinc-200 dark:bg-zinc-700'
                     }`}
                   />
                 ))}
@@ -1898,8 +1888,8 @@ export default function FanzolotoPage() {
                 {/* ══ VENTA PedidosYa: Paso 1 — Solo monto ════════════════ */}
                 {isVenta && wiz.esPedidosYa && step === 1 && (
                   <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-3 rounded-2xl border-2 border-orange-300 bg-orange-50 px-4 py-3 dark:border-orange-700/50 dark:bg-orange-900/20">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-lg font-black text-white">PY</span>
+                    <div className="flex items-center gap-3 rounded-md border-2 border-orange-300 bg-orange-50 px-4 py-3 dark:border-orange-700/50 dark:bg-orange-900/20">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-lg font-bold text-white">PY</span>
                       <div>
                         <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
                         <p className="text-xs text-orange-600 dark:text-orange-400">Solo monto, sin detalle de productos</p>
@@ -1910,20 +1900,20 @@ export default function FanzolotoPage() {
                       </button>
                     </div>
                     <div>
-                      <label className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-400">Monto de la venta</label>
+                      <label className="mb-2 block text-xs font-bold text-zinc-400">Monto de la venta</label>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-400">$</span>
+                        <span className="pointer-events-none absolute left-4 top-1/2 -tranzinc-y-1/2 text-2xl font-bold text-zinc-400">$</span>
                         <input type="number" min="0" step="1" placeholder="0" autoFocus
                           value={wiz.importe}
                           onChange={(e) => setWiz((p) => ({ ...p, importe: e.target.value }))}
-                          className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white pl-12 pr-4 text-center text-3xl font-black text-slate-800 focus:border-orange-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white pl-12 pr-4 text-center text-3xl font-bold text-zinc-800 focus:border-orange-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                         />
                       </div>
                     </div>
                     <input type="text" value={wiz.notas}
                       onChange={(e) => setWiz((p) => ({ ...p, notas: e.target.value }))}
                       placeholder="Notas (opcional)..."
-                      className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-700 focus:border-orange-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-700 focus:border-orange-400 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 )}
@@ -1933,16 +1923,16 @@ export default function FanzolotoPage() {
                   <div className="flex flex-1 min-h-0">
 
                     {/* Panel izquierdo: selección de productos */}
-                    <div className="flex flex-1 flex-col min-h-0 min-w-0 border-r border-slate-200 dark:border-slate-700">
+                    <div className="flex flex-1 flex-col min-h-0 min-w-0 border-r border-zinc-200 dark:border-zinc-700">
                       
                       {/* Cabecera del panel izquierdo (fija) */}
                       <div className="flex shrink-0 flex-col gap-3 p-5 pb-3">
                         {/* Botón PedidosYa */}
                         <button type="button"
                           onClick={() => setWiz((p) => ({ ...p, esPedidosYa: true, items: [], importe: '' }))}
-                          className="flex shrink-0 items-center gap-3 rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 px-4 py-3 text-left transition hover:border-orange-400 hover:bg-orange-100 dark:border-orange-700/50 dark:bg-orange-900/10 dark:hover:bg-orange-900/20"
+                          className="flex shrink-0 items-center gap-3 rounded-md border-2 border-dashed border-orange-300 bg-orange-50 px-4 py-3 text-left transition hover:border-orange-400 hover:bg-orange-100 dark:border-orange-700/50 dark:bg-orange-900/10 dark:hover:bg-orange-900/20"
                         >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-sm font-black text-white">PY</span>
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-sm font-bold text-white">PY</span>
                           <div>
                             <p className="text-sm font-bold text-orange-800 dark:text-orange-200">Venta por PedidosYa</p>
                             <p className="text-xs text-orange-500 dark:text-orange-400">Solo monto, sin detalle de productos</p>
@@ -1951,17 +1941,17 @@ export default function FanzolotoPage() {
 
                         {/* Buscador */}
                         <div className="relative shrink-0">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
                           <input
                             type="text"
                             value={productoSearch}
                             onChange={(e) => setProductoSearch(e.target.value)}
                             placeholder="Filtrar productos..."
-                            className="h-10 w-full rounded-xl border-2 border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-sm text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-zinc-50 py-2 pl-9 pr-8 text-sm text-zinc-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                           />
                           {productoSearch && (
                             <button type="button" onClick={() => setProductoSearch('')}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600">
+                              className="absolute right-2 top-1/2 -tranzinc-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-600">
                               <X className="h-4 w-4" />
                             </button>
                           )}
@@ -1972,7 +1962,7 @@ export default function FanzolotoPage() {
                       <div className="flex-1 overflow-y-auto min-h-0 px-5 pb-5">
                         <div className="flex flex-col gap-2">
                           {searchItems.length === 0 ? (
-                            <p className="py-6 text-center text-sm text-slate-400">Sin resultados.</p>
+                            <p className="py-6 text-center text-sm text-zinc-400">Sin resultados.</p>
                           ) : searchItems.map((item, i) => {
                             const esPromo = item.tipo_item === 'promo';
                             const enCarrito = wiz.items.find((it) => it.id === item.id && it.nombre === item.nombre);
@@ -1984,22 +1974,22 @@ export default function FanzolotoPage() {
                                 className={`relative flex flex-col items-start rounded-xl border-2 p-3 text-left transition active:scale-[0.97] ${
                                   esPromo
                                     ? 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/30'
-                                    : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20'
+                                    : 'border-zinc-200 bg-white hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-emerald-700 dark:hover:bg-emerald-900/20'
                                 }`}
                               >
                                 {esPromo && (
-                                  <span className="mb-1 inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-amber-900">
+                                  <span className="mb-1 inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-bold text-amber-900">
                                     <Tag className="h-2.5 w-2.5" />PROMO
                                   </span>
                                 )}
-                                <p className={`w-full truncate text-sm font-bold leading-tight ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-slate-800 dark:text-white'}`}>
+                                <p className={`w-full truncate text-sm font-bold leading-tight ${esPromo ? 'text-amber-900 dark:text-amber-200' : 'text-zinc-800 dark:text-white'}`}>
                                   {item.nombre}
                                 </p>
-                                <p className={`mt-1 text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500'}`}>
+                                <p className={`mt-1 text-xs ${esPromo ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-500'}`}>
                                   {formatMoneda(item.precio)} / {item.unidad}
                                 </p>
                                 {enCarrito && (
-                                  <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
+                                  <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
                                     {enCarrito.cantidad}
                                   </span>
                                 )}
@@ -2013,16 +2003,16 @@ export default function FanzolotoPage() {
                     {/* Panel derecho: carrito */}
                     <div className="flex flex-1 flex-col min-h-0 min-w-0">
                       {wiz.items.length === 0 ? (
-                        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-slate-300 dark:text-slate-600">
+                        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-zinc-300 dark:text-zinc-600">
                           <ShoppingCart className="h-12 w-12" />
-                          <p className="text-center text-sm font-medium text-slate-400">Tocá un producto para agregarlo al carrito</p>
+                          <p className="text-center text-sm font-medium text-zinc-400">Tocá un producto para agregarlo al carrito</p>
                         </div>
                       ) : (
                         <>
                           {/* Lista del carrito (con scroll) */}
                           <div className="flex-1 overflow-y-auto min-h-0 p-5 pb-3">
                             <div className="flex flex-col gap-3">
-                              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-700/40 dark:bg-emerald-900/10">
+                              <div className="rounded-md border border-emerald-200 bg-emerald-50 dark:border-emerald-700/40 dark:bg-emerald-900/10">
                                 <div className="divide-y divide-emerald-100 dark:divide-emerald-800/40">
                                   {wiz.items.map((it, i) => {
                                     const esDecimal = it.unidad === 'kg';
@@ -2032,25 +2022,25 @@ export default function FanzolotoPage() {
                                       <div key={i} className="px-3 py-2.5">
                                         {/* Nombre + total + eliminar */}
                                         <div className="flex items-center gap-2">
-                                          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{it.nombre}</p>
-                                          <span className="shrink-0 text-sm font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
+                                          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{it.nombre}</p>
+                                          <span className="shrink-0 text-sm font-bold text-emerald-700 dark:text-emerald-400">{formatMoneda(it.subtotal)}</span>
                                           <button type="button" onClick={() => removeFromCart(i)}
-                                            className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
+                                            className="shrink-0 rounded-lg p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
                                             <Trash2 className="h-3.5 w-3.5" />
                                           </button>
                                         </div>
 
                                         {/* Toggle + input */}
                                         <div className="mt-2 flex items-center gap-2">
-                                          <div className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200 text-xs font-bold dark:border-slate-600">
+                                          <div className="flex shrink-0 overflow-hidden rounded-lg border border-zinc-200 text-xs font-bold dark:border-zinc-600">
                                             <button type="button"
                                               onClick={() => setModoCarrito((p) => ({ ...p, [i]: 'cantidad' }))}
-                                              className={`px-2.5 py-1.5 transition ${modo === 'cantidad' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                              className={`px-2.5 py-1.5 transition ${modo === 'cantidad' ? 'bg-emerald-500 text-white' : 'bg-white text-zinc-500 hover:bg-zinc-50 dark:bg-zinc-800 dark:text-zinc-400'}`}>
                                               Cantidad
                                             </button>
                                             <button type="button"
                                               onClick={() => setModoCarrito((p) => ({ ...p, [i]: 'monto' }))}
-                                              className={`px-2.5 py-1.5 transition ${modo === 'monto' ? 'bg-emerald-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-400'}`}>
+                                              className={`px-2.5 py-1.5 transition ${modo === 'monto' ? 'bg-emerald-500 text-white' : 'bg-white text-zinc-500 hover:bg-zinc-50 dark:bg-zinc-800 dark:text-zinc-400'}`}>
                                               Monto $
                                             </button>
                                           </div>
@@ -2058,7 +2048,7 @@ export default function FanzolotoPage() {
                                           {modo === 'cantidad' ? (
                                             <div className="flex flex-1 items-center gap-1">
                                               <button type="button" onClick={() => updateCartCantidad(i, -stepCant)}
-                                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-zinc-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-zinc-800">
                                                 <Minus className="h-3.5 w-3.5" />
                                               </button>
                                               <input
@@ -2068,23 +2058,23 @@ export default function FanzolotoPage() {
                                                   const v = esDecimal ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
                                                   if (v > 0) updateCartCantidad(i, v - it.cantidad);
                                                 }}
-                                                className="h-8 w-14 rounded-lg border border-emerald-300 bg-white text-center text-sm font-bold text-slate-800 focus:outline-none dark:border-emerald-700 dark:bg-slate-800 dark:text-slate-100"
+                                                className="h-8 w-14 rounded-lg border border-emerald-300 bg-white text-center text-sm font-bold text-zinc-800 focus:outline-none dark:border-emerald-700 dark:bg-zinc-800 dark:text-zinc-100"
                                               />
                                               <button type="button" onClick={() => updateCartCantidad(i, stepCant)}
-                                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-slate-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-slate-800">
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300 bg-white text-zinc-600 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-zinc-800">
                                                 <Plus className="h-3.5 w-3.5" />
                                               </button>
-                                              <span className="text-xs text-slate-400">{it.unidad}</span>
+                                              <span className="text-xs text-zinc-400">{it.unidad}</span>
                                             </div>
                                           ) : (
                                             <div className="flex flex-1 items-center gap-2">
                                               <div className="relative flex-1">
-                                                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">$</span>
+                                                <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-bold text-zinc-400">$</span>
                                                 <input
                                                   type="number" min="0" step="1" placeholder="0" autoFocus
                                                   value={it.subtotal || ''}
                                                   onChange={(e) => updateCartPorMonto(i, e.target.value)}
-                                                  className="h-8 w-full rounded-lg border border-emerald-300 bg-white pl-7 pr-3 text-right text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-emerald-700 dark:bg-slate-800 dark:text-slate-100"
+                                                  className="h-8 w-full rounded-lg border border-emerald-300 bg-white pl-7 pr-3 text-right text-sm font-bold text-zinc-800 focus:border-emerald-500 focus:outline-none dark:border-emerald-700 dark:bg-zinc-800 dark:text-zinc-100"
                                                 />
                                               </div>
                                               {it.cantidad > 0 && (
@@ -2105,16 +2095,16 @@ export default function FanzolotoPage() {
 
                           {/* Sección inferior del carrito (fija) */}
                           <div className="flex shrink-0 flex-col gap-3 px-5 pb-5 pt-0">
-                            <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-100 px-4 py-3 dark:border-emerald-800/40 dark:bg-emerald-900/30">
-                              <span className="text-sm font-bold text-slate-700 dark:text-slate-200">Total</span>
-                              <span className="text-xl font-black text-emerald-700 dark:text-emerald-400">{formatMoneda(totalVenta)}</span>
+                            <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-100 px-4 py-3 dark:border-emerald-800/40 dark:bg-emerald-900/30">
+                              <span className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Total</span>
+                              <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">{formatMoneda(totalVenta)}</span>
                             </div>
 
                             {/* Notas */}
                             <input type="text" value={wiz.notas}
                               onChange={(e) => setWiz((prev) => ({ ...prev, notas: e.target.value }))}
                               placeholder="Notas (opcional)..."
-                              className="h-10 w-full shrink-0 rounded-xl border-2 border-slate-200 bg-slate-50 px-4 text-sm text-slate-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                              className="h-10 w-full shrink-0 rounded-xl border-2 border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                             />
                           </div>
                         </>
@@ -2129,7 +2119,7 @@ export default function FanzolotoPage() {
                   <div className="space-y-4">
                     {/* Descuento cumpleaños — solo visible si hay torta en el carrito */}
                     {wiz.items.some((i) => normalizeStr(i.nombre).includes('torta o imperial')) && (
-                      <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 px-4 py-3 transition hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/30">
+                      <label className="flex cursor-pointer items-center gap-3 rounded-md border-2 border-dashed border-amber-300 bg-amber-50 px-4 py-3 transition hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:hover:bg-amber-900/30">
                         <input
                           type="checkbox"
                           checked={wiz.descuentoCumple}
@@ -2143,12 +2133,12 @@ export default function FanzolotoPage() {
                       </label>
                     )}
 
-                    <div className="rounded-2xl bg-emerald-50 px-4 py-3 text-center dark:bg-emerald-900/20">
-                      <p className="text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Total a cobrar</p>
+                    <div className="rounded-md bg-emerald-50 px-4 py-3 text-center dark:bg-emerald-900/20">
+                      <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Total a cobrar</p>
                       {wiz.descuentoCumple && hayTorta && (
-                        <p className="text-base font-semibold text-slate-400 line-through dark:text-slate-500">{formatMoneda(totalVenta)}</p>
+                        <p className="text-base font-semibold text-zinc-400 line-through dark:text-zinc-500">{formatMoneda(totalVenta)}</p>
                       )}
-                      <p className="text-3xl font-black text-emerald-700 dark:text-emerald-300">{formatMoneda(totalConDescuento)}</p>
+                      <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-300">{formatMoneda(totalConDescuento)}</p>
                       {wiz.importe_redondeado && parseFloat(wiz.importe_redondeado) > 0 && (
                         <p className="mt-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
                           Redondeado: {formatMoneda(parseFloat(wiz.importe_redondeado))}
@@ -2158,9 +2148,9 @@ export default function FanzolotoPage() {
 
                     {/* Redondeo — monto personalizado */}
                     <div>
-                      <label className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Redondeo (opcional)</label>
+                      <label className="mb-1.5 text-xs font-bold text-zinc-400">Redondeo (opcional)</label>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-lg font-bold text-zinc-400">$</span>
                         <input
                           type="number"
                           min="0"
@@ -2168,18 +2158,18 @@ export default function FanzolotoPage() {
                           placeholder={formatMoneda(totalConDescuento)}
                           value={wiz.importe_redondeado}
                           onChange={(e) => setWiz((prev) => ({ ...prev, importe_redondeado: e.target.value }))}
-                          className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white pl-9 pr-4 text-sm font-bold text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          className="h-11 w-full rounded-xl border-2 border-zinc-200 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                         />
                       </div>
-                      <p className="mt-1 text-xs text-slate-400">Ingresá el monto que desees cobrar</p>
+                      <p className="mt-1 text-xs text-zinc-400">Ingresá el monto que desees cobrar</p>
                     </div>
 
                     <div>
-                      <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 1</p>
+                      <p className="mb-1.5 text-xs font-bold text-zinc-400">Medio de pago 1</p>
                       <select
                         value={wiz.medio}
                         onChange={(e) => setWiz((prev) => ({ ...prev, medio: e.target.value, medio2: prev.medio2 === e.target.value ? '' : prev.medio2 }))}
-                        className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="h-11 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm font-semibold text-zinc-800 focus:border-emerald-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       >
                         <option value="">Seleccioná un medio...</option>
                         {MEDIOS_VENTA.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -2192,8 +2182,8 @@ export default function FanzolotoPage() {
                         onClick={() => { setSegundoMedio((v) => !v); setWiz((prev) => ({ ...prev, medio2: '', importe_medio1: '', importe_medio2: '' })); }}
                         className={`w-full rounded-xl border-2 py-2.5 text-sm font-bold transition ${
                           medio2Activo
-                            ? 'border-slate-400 bg-slate-100 text-slate-700 dark:border-slate-500 dark:bg-slate-700 dark:text-slate-200'
-                            : 'border-dashed border-slate-300 bg-transparent text-slate-400 hover:border-slate-400 hover:text-slate-600 dark:border-slate-600 dark:hover:border-slate-500'
+                            ? 'border-zinc-400 bg-zinc-100 text-zinc-700 dark:border-zinc-500 dark:bg-zinc-700 dark:text-zinc-200'
+                            : 'border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-zinc-400 hover:text-zinc-600 dark:border-zinc-600 dark:hover:border-zinc-500'
                         }`}
                       >
                         {medio2Activo ? '✕ Quitar segundo medio' : '+ Agregar segundo medio de pago'}
@@ -2201,13 +2191,13 @@ export default function FanzolotoPage() {
                     </div>
 
                     {medio2Activo && (
-                      <div className="space-y-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
+                      <div className="space-y-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
                         <div>
-                          <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-slate-400">Medio de pago 2</p>
+                          <p className="mb-1.5 text-xs font-bold text-zinc-400">Medio de pago 2</p>
                           <select
                             value={wiz.medio2.trim()}
                             onChange={(e) => setWiz((prev) => ({ ...prev, medio2: e.target.value }))}
-                            className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            className="h-11 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm font-semibold text-zinc-800 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           >
                             <option value="">Seleccioná un medio...</option>
                             {MEDIOS_VENTA.filter((m) => m !== wiz.medio).map((m) => <option key={m} value={m}>{m}</option>)}
@@ -2215,24 +2205,24 @@ export default function FanzolotoPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-400">{wiz.medio || 'Medio 1'}</p>
+                            <p className="mb-1 text-xs font-semibold text-zinc-400">{wiz.medio || 'Medio 1'}</p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">$</span>
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 font-bold text-zinc-400">$</span>
                               <input type="number" min="0" step="1" placeholder="0"
                                 value={wiz.importe_medio1}
                                 onChange={(e) => setWiz((prev) => ({ ...prev, importe_medio1: e.target.value }))}
-                                className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white pl-7 pr-2 text-right text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                                className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white pl-7 pr-2 text-right text-sm font-bold text-zinc-800 focus:border-emerald-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                             </div>
                           </div>
                           <div>
-                            <p className="mb-1 text-xs font-semibold text-slate-400">{wiz.medio2.trim() || 'Medio 2'}</p>
+                            <p className="mb-1 text-xs font-semibold text-zinc-400">{wiz.medio2.trim() || 'Medio 2'}</p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">$</span>
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 font-bold text-zinc-400">$</span>
                               <input type="text" readOnly
                                 value={importeMedio1Num > 0 && importeMedio1Num < totalConDescuento ? formatMoneda(totalConDescuento - importeMedio1Num) : ''}
                                 placeholder="auto"
-                                className="h-10 w-full cursor-default rounded-xl border-2 border-slate-200 bg-slate-100 pl-7 pr-2 text-right text-sm font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                                className="h-10 w-full cursor-default rounded-xl border-2 border-zinc-200 bg-zinc-100 pl-7 pr-2 text-right text-sm font-bold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400"
                               />
                             </div>
                           </div>
@@ -2245,14 +2235,14 @@ export default function FanzolotoPage() {
                 {/* ══ EGRESO: Paso 1 — Subtipo ════════════════════════════ */}
                 {!isVenta && step === 1 && (
                   <div className="space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-widest text-slate-400">¿Qué tipo de egreso?</p>
+                    <p className="text-xs font-bold text-zinc-400">¿Qué tipo de egreso?</p>
                     {SUBTIPOS_EGRESO.map((s) => (
                       <button key={s.value} type="button"
                         onClick={() => setWiz((prev) => ({ ...prev, subtipo: s.value }))}
-                        className={`w-full rounded-2xl border-2 px-5 py-4 text-left text-base font-bold transition active:scale-[0.98] ${
+                        className={`w-full rounded-md border-2 px-5 py-4 text-left text-base font-bold transition active:scale-[0.98] ${
                           wiz.subtipo === s.value
                             ? 'border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-900/30 dark:text-rose-200'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200'
+                            : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-200'
                         }`}>
                         {s.label}
                       </button>
@@ -2264,23 +2254,23 @@ export default function FanzolotoPage() {
                 {!isVenta && step === 2 && (
                   <div className="space-y-4">
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Importe</p>
+                      <p className="mb-2 text-xs font-bold text-zinc-400">Importe</p>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-400">$</span>
+                        <span className="pointer-events-none absolute left-4 top-1/2 -tranzinc-y-1/2 text-2xl font-bold text-zinc-400">$</span>
                         <input type="number" min="0.01" step="0.01" placeholder="0"
                           value={wiz.importe}
                           onChange={(e) => setWiz((prev) => ({ ...prev, importe: e.target.value }))}
                           autoFocus
-                          className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white pl-12 pr-4 text-center text-3xl font-black text-slate-800 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white pl-12 pr-4 text-center text-3xl font-bold text-zinc-800 focus:border-rose-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                         />
                       </div>
                     </div>
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">Notas (opcional)</p>
+                      <p className="mb-2 text-xs font-bold text-zinc-400">Notas (opcional)</p>
                       <input type="text" value={wiz.notas}
                         onChange={(e) => setWiz((prev) => ({ ...prev, notas: e.target.value }))}
                         placeholder="Observaciones..."
-                        className="h-12 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-base text-slate-700 focus:border-rose-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="h-12 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-rose-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                   </div>
@@ -2289,11 +2279,11 @@ export default function FanzolotoPage() {
               </div>
 
               {/* Footer — navegación */}
-              <div className="flex items-center gap-3 border-t border-slate-200 px-6 py-4 dark:border-slate-700">
+              <div className="flex items-center gap-3 border-t border-zinc-200 px-6 py-4 dark:border-zinc-700">
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border-2 border-zinc-200 bg-zinc-50 text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -2303,12 +2293,12 @@ export default function FanzolotoPage() {
                     type="button"
                     onClick={handleNext}
                     disabled={!canNext()}
-                    className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-base font-bold transition ${
+                    className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-md text-base font-bold transition ${
                       canNext()
                         ? wiz.tipo === 'ingreso'
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]'
                           : 'bg-rose-600 text-white hover:bg-rose-700 active:scale-[0.98]'
-                        : 'cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500'
+                        : 'cursor-not-allowed bg-zinc-200 text-zinc-400 dark:bg-zinc-700 dark:text-zinc-500'
                     }`}
                   >
                     Siguiente <ChevronRight className="h-5 w-5" />
@@ -2318,12 +2308,12 @@ export default function FanzolotoPage() {
                     type="button"
                     onClick={handleGuardar}
                     disabled={!canNext() || saving}
-                    className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-base font-bold transition ${
+                    className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-md text-base font-bold transition ${
                       canNext() && !saving
                         ? wiz.tipo === 'ingreso'
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]'
                           : 'bg-rose-600 text-white hover:bg-rose-700 active:scale-[0.98]'
-                        : 'cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500'
+                        : 'cursor-not-allowed bg-zinc-200 text-zinc-400 dark:bg-zinc-700 dark:text-zinc-500'
                     }`}
                   >
                     {saving ? 'Guardando...' : 'Confirmar'}
@@ -2343,72 +2333,72 @@ export default function FanzolotoPage() {
             onClick={() => setEditTarget(null)}
           >
             <div
-              className="w-full max-w-md rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="w-full max-w-md rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5 dark:border-slate-700">
-                <h2 className="text-base font-bold text-slate-800 dark:text-white">Editar operación</h2>
-                <button onClick={() => setEditTarget(null)} className="rounded-lg p-1 text-slate-400 hover:text-slate-600">
+              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-5 dark:border-zinc-700">
+                <h2 className="text-base font-bold text-zinc-800 dark:text-white">Editar operación</h2>
+                <button onClick={() => setEditTarget(null)} className="rounded-lg p-1 text-zinc-400 hover:text-zinc-600">
                   <X className="h-5 w-5" />
                 </button>
               </div>
               <div className="space-y-4 px-6 py-5">
                 {/* Importe */}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Importe</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Importe</label>
                   <input
                     type="number"
                     min={0}
                     step={1}
                     value={editForm.importe}
                     onChange={(e) => setEditForm((f) => ({ ...f, importe: e.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   />
                 </div>
                 {/* Medio */}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Medio de pago</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Medio de pago</label>
                   <select
                     value={editForm.medio}
                     onChange={(e) => setEditForm((f) => ({ ...f, medio: e.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   >
                     {MEDIOS_VENTA.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>
                 </div>
                 {/* Turno */}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Turno</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Turno</label>
                   <select
                     value={editForm.turno}
                     onChange={(e) => setEditForm((f) => ({ ...f, turno: e.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   >
                     {TURNOS.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
                 {/* Notas */}
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Notas</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Notas</label>
                   <textarea
                     value={editForm.notas}
                     onChange={(e) => setEditForm((f) => ({ ...f, notas: e.target.value }))}
                     rows={2}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                   />
                 </div>
               </div>
-              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-700">
+              <div className="flex gap-3 border-t border-zinc-100 px-6 py-4 dark:border-zinc-700">
                 <button
                   onClick={() => setEditTarget(null)}
-                  className="flex-1 rounded-2xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300"
+                  className="flex-1 rounded-md border border-zinc-200 py-2.5 text-sm font-semibold text-zinc-600 dark:border-zinc-600 dark:text-zinc-300"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleGuardarEdicion}
                   disabled={savingEdit}
-                  className="flex-1 rounded-2xl bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                  className="flex-1 rounded-md bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
                 >
                   {savingEdit ? 'Guardando...' : 'Guardar cambios'}
                 </button>
@@ -2435,20 +2425,20 @@ export default function FanzolotoPage() {
       {cierreModal.open && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">Cierre Z — Fanzolato</h2>
+            <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Cierre Z — Fanzolato</h2>
                 <button
                   type="button"
                   onClick={() => setCierreModal((p) => ({ ...p, open: false }))}
                   disabled={cierreModal.saving}
-                  className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                  className="rounded-xl p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
               <div className="px-6 py-5 space-y-4">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   Resumen del cierre del día. Se registrará automáticamente en <strong>Contabilidad</strong>.
                 </p>
 
@@ -2481,12 +2471,12 @@ export default function FanzolotoPage() {
 
                 {/* Resumen de tickets del día */}
                 {cierreModal.loadingTickets ? (
-                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                     Cargando datos de tickets...
                   </div>
                 ) : cierreModal.primerTicket !== null && cierreModal.ultimoTicket !== null ? (
                   <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-900/20">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
+                    <p className="mb-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                       Resumen del día
                     </p>
                     <div className="space-y-1 text-sm">
@@ -2523,7 +2513,7 @@ export default function FanzolotoPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                     No hay facturas emitidas en el día
                   </div>
                 )}
@@ -2531,7 +2521,7 @@ export default function FanzolotoPage() {
                 {/* Facturas anuladas del día */}
                 {cierreModal.facturasAnuladas.length > 0 ? (
                   <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-700 dark:text-red-300">
+                    <p className="mb-2 text-xs font-bold text-red-700 dark:text-red-300">
                       Operaciones anuladas (NC emitida)
                     </p>
                     <div className="space-y-1 text-sm">
@@ -2552,17 +2542,17 @@ export default function FanzolotoPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-lg bg-slate-50 p-3 text-center text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                     No se han encontrado facturas anuladas en el día de la fecha
                   </div>
                 )}
               </div>
-              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+              <div className="flex gap-3 border-t border-zinc-100 px-6 py-4 dark:border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setCierreModal((p) => ({ ...p, open: false }))}
                   disabled={cierreModal.saving}
-                  className="flex-1 rounded-xl border-2 border-slate-200 bg-white py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex-1 rounded-xl border-2 border-zinc-200 bg-white py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 >
                   Cancelar
                 </button>
@@ -2570,7 +2560,7 @@ export default function FanzolotoPage() {
                   type="button"
                   onClick={handleRegistrarCierre}
                   disabled={cierreModal.saving || cierreModal.primerTicket === null || cierreModal.sumaTickets <= 0}
-                  className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
                 </button>
@@ -2584,7 +2574,7 @@ export default function FanzolotoPage() {
       {cierreImpresion && (
         <div className="hidden print:block fixed inset-0 bg-white p-10 text-black z-[99999]">
           <div className="max-w-sm mx-auto text-center space-y-4">
-            <h1 className="text-2xl font-black">Cierre Z — Fanzolato</h1>
+            <h1 className="text-2xl font-bold">Cierre Z — Fanzolato</h1>
             <p className="text-sm text-gray-500">{cierreImpresion.fecha}</p>
             <div className="border border-gray-300 rounded-xl p-6 text-left space-y-3 mt-4">
               <div className="flex justify-between text-sm">
@@ -2613,7 +2603,7 @@ export default function FanzolotoPage() {
               )}
               <div className="flex justify-between text-sm border-t border-gray-200 pt-3">
                 <span className="font-bold">Total facturado:</span>
-                <span className="font-black text-lg">{formatMoneda(cierreImpresion.sumaTickets)}</span>
+                <span className="font-bold text-lg">{formatMoneda(cierreImpresion.sumaTickets)}</span>
               </div>
             </div>
           </div>
@@ -2624,12 +2614,12 @@ export default function FanzolotoPage() {
       {cierreModal.open && cierreModal.confirmando && (
         <ModalPortal>
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">Confirmar Cierre Z</h2>
+            <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Confirmar Cierre Z</h2>
               </div>
               <div className="px-6 py-5 space-y-4">
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-zinc-600 dark:text-zinc-300">
                   ¿Confirmas registrar el Cierre Z en Contabilidad?
                 </p>
                 <div className="rounded-lg border border-violet-200 bg-violet-50 p-4 dark:border-violet-800 dark:bg-violet-900/20">
@@ -2667,12 +2657,12 @@ export default function FanzolotoPage() {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+              <div className="flex gap-3 border-t border-zinc-100 px-6 py-4 dark:border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setCierreModal((p) => ({ ...p, confirmando: false }))}
                   disabled={cierreModal.saving}
-                  className="flex-1 rounded-xl border-2 border-slate-200 bg-white py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex-1 rounded-xl border-2 border-zinc-200 bg-white py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 >
                   Cancelar
                 </button>
@@ -2680,7 +2670,7 @@ export default function FanzolotoPage() {
                   type="button"
                   onClick={handleConfirmarCierre}
                   disabled={cierreModal.saving}
-                  className="flex-1 rounded-xl bg-violet-600 py-3 text-sm font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Registrando...' : 'Confirmar'}
                 </button>

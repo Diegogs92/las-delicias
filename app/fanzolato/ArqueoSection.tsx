@@ -378,14 +378,14 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
 
       {/* Selector de fecha */}
       <div className="flex items-center gap-3">
-        <label className="text-xs font-bold uppercase tracking-widest text-slate-400">Fecha</label>
+        <label className="text-xs font-bold text-zinc-400">Fecha</label>
         <input
           type="date"
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
         />
-        <span className="text-sm text-slate-500">{formatFechaDisplay(fecha)}</span>
+        <span className="text-sm text-zinc-500">{formatFechaDisplay(fecha)}</span>
       </div>
 
       {/* Cards de turnos */}
@@ -404,20 +404,20 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
             <div key={turno}>
               {idx > 0 && (
                 <div className="mb-8 flex items-center gap-4">
-                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                  <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-slate-400 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
+                  <span className="rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-400 dark:border-zinc-700 dark:bg-zinc-800">
                     Turno Tarde
                   </span>
-                  <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
                 </div>
               )}
             <div
-              className={`overflow-hidden rounded-3xl border-2 bg-white dark:bg-slate-900 ${
+              className={`overflow-hidden rounded-lg border-2 bg-white dark:bg-zinc-900 ${
                 isDone
                   ? turno === 'Mañana'
                     ? 'border-sky-300 dark:border-sky-700/50'
                     : 'border-violet-300 dark:border-violet-700/50'
-                  : 'border-slate-200 dark:border-slate-700'
+                  : 'border-zinc-200 dark:border-zinc-700'
               }`}
             >
               {/* Card header */}
@@ -427,7 +427,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   : 'bg-violet-50 dark:bg-violet-900/20'
               }`}>
                 <div className="flex items-center gap-3">
-                  <span className={`text-xl font-black ${
+                  <span className={`text-xl font-bold ${
                     turno === 'Mañana'
                       ? 'text-sky-700 dark:text-sky-300'
                       : 'text-violet-700 dark:text-violet-300'
@@ -448,26 +448,26 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
               </div>
 
               {td.loading ? (
-                <div className="flex items-center justify-center py-10 text-slate-400">Cargando...</div>
+                <div className="flex items-center justify-center py-10 text-zinc-400">Cargando...</div>
               ) : (
                 <div className="p-5 space-y-5">
                   {/* Totales del turno */}
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-                      <p className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                      <p className="text-[10px] font-bold text-zinc-400">Ingresos</p>
+                      <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">
                         {formatCurrency(td.totalIngresos)}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-                      <p className="mt-1 text-xl font-black text-rose-600 dark:text-rose-400">
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                      <p className="text-[10px] font-bold text-zinc-400">Egresos</p>
+                      <p className="mt-1 text-xl font-bold text-rose-600 dark:text-rose-400">
                         {formatCurrency(td.totalEgresos)}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-800">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo</p>
-                      <p className={`mt-1 text-xl font-black ${
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 text-center dark:border-zinc-700 dark:bg-zinc-800">
+                      <p className="text-[10px] font-bold text-zinc-400">Efectivo</p>
+                      <p className={`mt-1 text-xl font-bold ${
                         td.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400'
                       }`}>
                         {formatCurrency(td.balance)}
@@ -476,14 +476,14 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   </div>
 
                   {/* Conteo de billetes — mismo layout que reventa */}
-                  <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.4em] text-slate-500 dark:text-slate-400">
+                  <div className="rounded-lg border border-primary/20 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                    <h3 className="mb-2 text-xs font-semibold tracking-[0.4em] text-zinc-500 dark:text-zinc-400">
                       Billetes
                     </h3>
                     <div className="grid gap-4 md:grid-cols-2">
                       {DENOMINACIONES_COLUMNAS.map((col, ci) => (
                         <div key={ci} className="space-y-2">
-                          <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">
+                          <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold tracking-[0.3em] text-zinc-500 dark:text-zinc-400">
                             <span />
                             <span className="text-left">Billete</span>
                             <span className="text-left">Cantidad</span>
@@ -500,10 +500,10 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                                     alt={`Billete ${formatCurrency(denom)}`}
                                     width={72}
                                     height={30}
-                                    className="h-[30px] w-[72px] rounded-md bg-white object-contain shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg dark:bg-slate-900"
+                                    className="h-[30px] w-[72px] rounded-md bg-white object-contain shadow-sm transition duration-200 ease-out group-hover:scale-125 group-hover:shadow-lg dark:bg-zinc-900"
                                   />
                                 </div>
-                                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-white">
                                   {formatCurrency(denom)}
                                 </div>
                                 <input
@@ -518,7 +518,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                                     setCounts((prev) => ({ ...prev, [turno]: { ...prev[turno], [denom]: v } }));
                                   }}
                                 />
-                                <div className="text-sm font-medium text-slate-900 dark:text-white">
+                                <div className="text-sm font-medium text-zinc-900 dark:text-white">
                                   {formatCurrency(subtotal)}
                                 </div>
                               </div>
@@ -529,17 +529,17 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     </div>
 
                     {/* Total + diferencia dentro del mismo card */}
-                    <div className="mt-3 border-t border-primary/20 pt-3 dark:border-slate-700">
+                    <div className="mt-3 border-t border-primary/20 pt-3 dark:border-zinc-700">
                       <div className="flex items-center justify-between">
-                        <span className="text-base font-bold text-slate-900 dark:text-white">Total en caja:</span>
+                        <span className="text-base font-bold text-zinc-900 dark:text-white">Total en caja:</span>
                         <span className="text-xl font-bold text-primary dark:text-primary-light">{formatCurrency(totalCaja)}</span>
                       </div>
-                      <div className="mt-1 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                      <div className="mt-1 flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
                         <span>Efectivo esperado</span>
                         <span>{formatCurrency(td.balance)}</span>
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs">
-                        <span className="text-slate-600 dark:text-slate-400">Diferencia vs. Efectivo</span>
+                        <span className="text-zinc-600 dark:text-zinc-400">Diferencia vs. Efectivo</span>
                         <span className={`font-semibold ${
                           Math.abs(diferencia) < 0.01
                             ? 'text-emerald-600 dark:text-emerald-400'
@@ -555,19 +555,19 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
 
                   {/* Fondo inicial (solo turno Mañana) */}
                   {turno === 'Mañana' && fondoInicialMañana !== null && fondoInicialMañana > 0 && (
-                    <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
-                      <p className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">Fondo inicial del día</p>
-                      <p className="mt-1 text-xl font-black text-sky-700 dark:text-sky-300">{formatCurrency(fondoInicialMañana)}</p>
+                    <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
+                      <p className="text-xs font-bold text-sky-600 dark:text-sky-400">Fondo inicial del día</p>
+                      <p className="mt-1 text-xl font-bold text-sky-700 dark:text-sky-300">{formatCurrency(fondoInicialMañana)}</p>
                       <p className="mt-0.5 text-xs text-sky-500 dark:text-sky-500">Remanente del turno Tarde del día anterior</p>
                     </div>
                   )}
 
                   {/* Envío a Casa Central (solo turno Tarde) */}
                   {turno === 'Tarde' && (
-                    <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
-                      <p className="text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
+                    <div className="rounded-md border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
+                      <p className="text-xs font-bold text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-lg font-bold text-zinc-400">$</span>
                         <input
                           type="number"
                           min="0"
@@ -575,13 +575,13 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           placeholder="0"
                           value={montoEnviadoCC}
                           onChange={(e) => setMontoEnviadoCC(e.target.value)}
-                          className="h-11 w-full rounded-xl border-2 border-violet-200 bg-white pl-9 pr-4 text-sm font-bold text-slate-800 focus:border-violet-500 focus:outline-none dark:border-violet-700 dark:bg-slate-900 dark:text-slate-100"
+                          className="h-11 w-full rounded-xl border-2 border-violet-200 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:border-violet-500 focus:outline-none dark:border-violet-700 dark:bg-zinc-900 dark:text-zinc-100"
                         />
                       </div>
                       {montoEnviadoCC && parseFloat(montoEnviadoCC) > 0 && (
-                        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-slate-800">
-                          <span className="text-sm text-slate-600 dark:text-slate-400">Fondo para turno Mañana:</span>
-                          <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-zinc-800">
+                          <span className="text-sm text-zinc-600 dark:text-zinc-400">Fondo para turno Mañana:</span>
+                          <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                             {formatCurrency(Math.max(0, totalCaja - parseFloat(montoEnviadoCC)))}
                           </span>
                         </div>
@@ -595,7 +595,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       type="button"
                       onClick={() => setCierreModal(turno)}
                       disabled={isSaving || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
-                      className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`flex w-full items-center justify-center gap-2 rounded-md py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
                         turno === 'Mañana'
                           ? 'bg-sky-600 hover:bg-sky-700 active:scale-[0.98]'
                           : 'bg-violet-600 hover:bg-violet-700 active:scale-[0.98]'
@@ -609,7 +609,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       <button
                         type="button"
                         onClick={() => setConfirming(null)}
-                        className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                        className="flex-1 rounded-md border-2 border-zinc-200 py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
                       >
                         Cancelar
                       </button>
@@ -617,7 +617,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                         type="button"
                         onClick={() => guardarArqueo(turno)}
                         disabled={isSaving}
-                        className={`flex-1 rounded-2xl py-3 text-sm font-bold text-white transition ${
+                        className={`flex-1 rounded-md py-3 text-sm font-bold text-white transition ${
                           turno === 'Mañana'
                             ? 'bg-sky-600 hover:bg-sky-700'
                             : 'bg-violet-600 hover:bg-violet-700'
@@ -631,7 +631,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       type="button"
                       onClick={() => setConfirming(turno)}
                       disabled={isSaving || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
-                      className={`w-full rounded-2xl py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`w-full rounded-md py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
                         turno === 'Mañana'
                           ? 'bg-sky-600 hover:bg-sky-700 active:scale-[0.98]'
                           : 'bg-violet-600 hover:bg-violet-700 active:scale-[0.98]'
@@ -644,14 +644,14 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     <button
                       type="button"
                       onClick={() => setDeletingId(td.arqueo!.id)}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                      className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-rose-200 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-800/50 dark:text-rose-400 dark:hover:bg-rose-900/20"
                     >
                       <Trash2 className="h-4 w-4" />
                       Eliminar arqueo
                     </button>
                   )}
                   {td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone && (
-                    <p className="text-center text-xs text-slate-400">
+                    <p className="text-center text-xs text-zinc-400">
                       Sin operaciones en este turno
                     </p>
                   )}
@@ -667,19 +667,19 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       {cierreModal && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-8 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
               <div className="mb-5 flex items-center justify-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
                   <LogOut className="h-8 w-8 text-amber-600 dark:text-amber-400" />
                 </div>
               </div>
-              <h2 className="text-center text-xl font-black text-slate-900 dark:text-white">
+              <h2 className="text-center text-xl font-bold text-zinc-900 dark:text-white">
                 Cerrar turno {cierreModal}
               </h2>
-              <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 ¿Seguro que deseas guardar el arqueo de caja y cerrar el turno?
               </p>
-              <p className="mt-1 text-center text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-1 text-center text-xs text-zinc-400 dark:text-zinc-500">
                 Tu sesión se cerrará y no podrás volver a ingresar hasta mañana.
               </p>
               <div className="mt-6 flex gap-3">
@@ -687,7 +687,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   type="button"
                   onClick={() => setCierreModal(null)}
                   disabled={saving === cierreModal}
-                  className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+                  className="flex-1 rounded-md border-2 border-zinc-200 py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300"
                 >
                   Cancelar
                 </button>
@@ -695,7 +695,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   type="button"
                   onClick={handleConfirmarCierre}
                   disabled={saving === cierreModal}
-                  className="flex-1 rounded-2xl bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[0.98] disabled:opacity-60"
+                  className="flex-1 rounded-md bg-amber-500 py-3 text-sm font-bold text-white transition hover:bg-amber-600 active:scale-[0.98] disabled:opacity-60"
                 >
                   {saving === cierreModal ? 'Guardando...' : 'Sí, cerrar turno'}
                 </button>
@@ -709,28 +709,28 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       {deletingId && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-8 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
               <div className="mb-5 flex items-center justify-center">
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-900/30">
                   <Trash2 className="h-8 w-8 text-rose-600 dark:text-rose-400" />
                 </div>
               </div>
-              <h2 className="text-center text-xl font-black text-slate-900 dark:text-white">Eliminar arqueo</h2>
-              <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+              <h2 className="text-center text-xl font-bold text-zinc-900 dark:text-white">Eliminar arqueo</h2>
+              <p className="mt-2 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 ¿Seguro que deseas eliminar este arqueo? Esta acción no se puede deshacer.
               </p>
               <div className="mt-6 flex gap-3">
                 <button
                   type="button"
                   onClick={() => setDeletingId(null)}
-                  className="flex-1 rounded-2xl border-2 border-slate-200 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                  className="flex-1 rounded-md border-2 border-zinc-200 py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={() => eliminarArqueo(deletingId)}
-                  className="flex-1 rounded-2xl bg-rose-600 py-3 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[0.98]"
+                  className="flex-1 rounded-md bg-rose-600 py-3 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[0.98]"
                 >
                   Eliminar
                 </button>
@@ -742,7 +742,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
 
       {/* Historial */}
       <div>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-widest text-slate-400">
+        <h2 className="mb-3 text-sm font-bold text-zinc-400">
           Historial de arqueos
         </h2>
 
@@ -752,18 +752,18 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
             type="date"
             value={filtroFecha}
             onChange={(e) => { setFiltroFecha(e.target.value); setSeleccionados(new Set()); }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
           />
           {filtroFecha && (
             <button
               type="button"
               onClick={() => { setFiltroFecha(''); setSeleccionados(new Set()); }}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
             >
               Todos los días
             </button>
           )}
-          <div className="flex rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-700 dark:bg-zinc-900">
             {(['todos', 'Mañana', 'Tarde'] as const).map((t) => (
               <button
                 key={t}
@@ -772,7 +772,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                 className={`px-3 py-1.5 text-xs font-semibold transition ${
                   filtroTurno === t
                     ? 'bg-primary text-white'
-                    : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    : 'text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                 }`}
               >
                 {t === 'todos' ? 'Todos' : t}
@@ -783,7 +783,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
             <button
               type="button"
               onClick={() => setSeleccionados(new Set())}
-              className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              className="ml-auto rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
             >
               Deseleccionar todo
             </button>
@@ -798,27 +798,27 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const sumIng  = filas.reduce((a, r) => a + r.totalIngresos, 0);
           const sumEgr  = filas.reduce((a, r) => a + r.totalEgresos, 0);
           return (
-            <div className="mb-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 dark:bg-primary/10">
-              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-primary">
+            <div className="mb-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-3 dark:bg-primary/10">
+              <p className="mb-2 text-xs font-bold text-primary">
                 {seleccionados.size} arqueo{seleccionados.size > 1 ? 's' : ''} seleccionado{seleccionados.size > 1 ? 's' : ''}
               </p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
-                <div><span className="text-slate-500">Caja total</span><p className="font-bold text-slate-800 dark:text-slate-100">{formatCurrency(sumCaja)}</p></div>
-                <div><span className="text-slate-500">Ingresos</span><p className="font-bold text-emerald-600">{formatCurrency(sumIng)}</p></div>
-                <div><span className="text-slate-500">Egresos</span><p className="font-bold text-rose-600">{formatCurrency(sumEgr)}</p></div>
-                <div><span className="text-slate-500">Diferencia</span><p className={`font-bold ${sumDif >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>{sumDif >= 0 ? '+' : ''}{formatCurrency(sumDif)}</p></div>
+                <div><span className="text-zinc-500">Caja total</span><p className="font-bold text-zinc-800 dark:text-zinc-100">{formatCurrency(sumCaja)}</p></div>
+                <div><span className="text-zinc-500">Ingresos</span><p className="font-bold text-emerald-600">{formatCurrency(sumIng)}</p></div>
+                <div><span className="text-zinc-500">Egresos</span><p className="font-bold text-rose-600">{formatCurrency(sumEgr)}</p></div>
+                <div><span className="text-zinc-500">Diferencia</span><p className={`font-bold ${sumDif >= 0 ? 'text-blue-600' : 'text-rose-600'}`}>{sumDif >= 0 ? '+' : ''}{formatCurrency(sumDif)}</p></div>
               </div>
             </div>
           );
         })()}
 
         {loadingHist ? (
-          <div className="flex justify-center py-8 text-slate-400">Cargando...</div>
+          <div className="flex justify-center py-8 text-zinc-400">Cargando...</div>
         ) : historial.filter((r) =>
             (!filtroFecha || r.fecha === filtroFecha) &&
             (filtroTurno === 'todos' || r.turno === filtroTurno)
           ).length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-slate-200 py-10 text-center text-sm text-slate-400 dark:border-slate-700">
+          <div className="rounded-md border-2 border-dashed border-zinc-200 py-10 text-center text-sm text-zinc-400 dark:border-zinc-700">
             Sin arqueos registrados
           </div>
         ) : (
@@ -842,16 +842,16 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
               };
               return (
                 <div
-                  className={`overflow-hidden rounded-2xl border transition ${
+                  className={`overflow-hidden rounded-md border transition ${
                     isSelected
                       ? 'border-primary/50 bg-primary/5 dark:bg-primary/10'
-                      : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                      : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => setExpandedId(isOpen ? null : row.id)}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                   >
                     <span
                       role="checkbox"
@@ -860,7 +860,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       className={`shrink-0 flex h-4 w-4 items-center justify-center rounded border transition ${
                         isSelected
                           ? 'border-primary bg-primary text-white'
-                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                          : 'border-zinc-300 bg-white dark:border-zinc-600 dark:bg-zinc-800'
                       }`}
                     >
                       {isSelected && <Check className="h-3 w-3" />}
@@ -872,10 +872,10 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     }`}>
                       {row.turno}
                     </span>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">
                       {formatFechaDisplay(row.fecha)}
                     </span>
-                    <span className="ml-auto text-sm font-semibold text-slate-500">
+                    <span className="ml-auto text-sm font-semibold text-zinc-500">
                       Caja: {formatCurrency(row.totalCaja)}
                     </span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
@@ -887,46 +887,46 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     }`}>
                       {diff >= 0 ? '+' : ''}{formatCurrency(diff)}
                     </span>
-                    {isOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />}
+                    {isOpen ? <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" /> : <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />}
                   </button>
 
                   {isOpen && (
-                    <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+                    <div className="border-t border-zinc-100 px-4 py-3 dark:border-zinc-800">
                       <div className="grid grid-cols-3 gap-3 mb-3">
                         <div className="text-center">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ingresos</p>
-                          <p className="text-sm font-black text-emerald-600">{formatCurrency(row.totalIngresos)}</p>
+                          <p className="text-[10px] font-bold text-zinc-400">Ingresos</p>
+                          <p className="text-sm font-bold text-emerald-600">{formatCurrency(row.totalIngresos)}</p>
                         </div>
                         <div className="text-center">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Egresos</p>
-                          <p className="text-sm font-black text-rose-600">{formatCurrency(row.totalEgresos)}</p>
+                          <p className="text-[10px] font-bold text-zinc-400">Egresos</p>
+                          <p className="text-sm font-bold text-rose-600">{formatCurrency(row.totalEgresos)}</p>
                         </div>
                         <div className="text-center">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Efectivo esperado</p>
-                          <p className={`text-sm font-black ${row.balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
+                          <p className="text-[10px] font-bold text-zinc-400">Efectivo esperado</p>
+                          <p className={`text-sm font-bold ${row.balance >= 0 ? 'text-blue-600' : 'text-orange-600'}`}>
                             {formatCurrency(row.balance)}
                           </p>
                         </div>
                       </div>
                       <div className="space-y-1">
                         {DENOMINACIONES.filter((d) => (row.conteos[d] ?? 0) > 0).map((d) => (
-                          <div key={d} className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                          <div key={d} className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
                             <span>{formatCurrency(d)} × {row.conteos[d]}</span>
                             <span className="font-semibold">{formatCurrency(d * (row.conteos[d] ?? 0))}</span>
                           </div>
                         ))}
                         {DENOMINACIONES.every((d) => !(row.conteos[d] ?? 0)) && (
-                          <p className="text-xs text-slate-400">Sin conteo de billetes</p>
+                          <p className="text-xs text-zinc-400">Sin conteo de billetes</p>
                         )}
                       </div>
                       {row.turno === 'Tarde' && row.monto_enviado_cc != null && (
                         <div className="mt-3 space-y-1 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-700/40 dark:bg-violet-900/20">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-600 dark:text-slate-400">Enviado a Casa Central</span>
+                            <span className="text-zinc-600 dark:text-zinc-400">Enviado a Casa Central</span>
                             <span className="font-bold text-violet-700 dark:text-violet-300">{formatCurrency(row.monto_enviado_cc)}</span>
                           </div>
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-slate-600 dark:text-slate-400">Fondo para turno Mañana</span>
+                            <span className="text-zinc-600 dark:text-zinc-400">Fondo para turno Mañana</span>
                             <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(Math.max(0, row.totalCaja - row.monto_enviado_cc))}</span>
                           </div>
                         </div>

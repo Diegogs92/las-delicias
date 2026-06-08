@@ -9,8 +9,10 @@ import {
   DollarSign,
   FileText,
   Home,
+  LogOut,
   MapPin,
   Menu,
+  Moon,
   Package,
   Pin,
   PinOff,
@@ -18,11 +20,13 @@ import {
   Sandwich,
   Settings,
   Store,
+  Sun,
   Users,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/hooks/useTheme';
 import { getSeasonalLogo } from '@/lib/seasonalAssets';
 import ListaEsperaGlobal from './ListaEsperaGlobal';
 import ListosFloatingCard from './ListosFloatingCard';
@@ -45,10 +49,14 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, sucursal } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, sucursal, logout: authLogout, userName, username } = useAuth();
 
   // collapsed = true → sidebar en modo rail (hover para expandir)
   // collapsed = false → sidebar anclada/pinned (siempre expandida)
+  const { isDark, toggleTheme } = useTheme();
+  const displayName = userName || username || 'Operador';
+  const logout = authLogout;
+
   const [collapsed, setCollapsed] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -128,14 +136,14 @@ export default function Sidebar() {
         } ${
           active
             ? 'bg-primary/10 text-primary font-semibold dark:bg-amber-950/40 dark:text-amber-300'
-            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+            : 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
         }`}
       >
         <Icon
           className={`h-[18px] w-[18px] shrink-0 ${
             active
               ? 'text-primary dark:text-amber-400'
-              : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300'
+              : 'text-zinc-500 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'
           }`}
         />
         {isExpanded && (
@@ -148,11 +156,11 @@ export default function Sidebar() {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       {/* Header */}
-      <div className="flex h-14 items-center gap-3 border-b border-slate-200 px-4 dark:border-slate-700">
+      <div className="flex h-14 items-center gap-3 border-b border-zinc-200 px-4 dark:border-zinc-700">
         <Link href="/" className="flex items-center gap-3 min-w-0">
           <Image src={getSeasonalLogo()} alt="Las Delicias" width={28} height={28} className="h-7 w-7 shrink-0" />
           {isExpanded && (
-            <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">Las Delicias</p>
+            <p className="truncate text-sm font-bold text-zinc-900 dark:text-zinc-100">Las Delicias</p>
           )}
         </Link>
       </div>
@@ -166,11 +174,11 @@ export default function Sidebar() {
           return (
             <div key={gi} className={gi > 0 ? 'mt-6' : ''}>
               {group.title && isExpanded && (
-                <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <p className="mb-2 px-3 text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">
                   {group.title}
                 </p>
               )}
-              {gi > 0 && !isExpanded && <div className="mb-3 border-t border-slate-200 dark:border-slate-700" />}
+              {gi > 0 && !isExpanded && <div className="mb-3 border-t border-zinc-200 dark:border-zinc-700" />}
               <div className="space-y-0.5">{visibleItems.map(renderNavItem)}</div>
             </div>
           );
@@ -179,7 +187,7 @@ export default function Sidebar() {
 
       {/* Widgets lista de espera / listos */}
       {!isEstudio && isExpanded && (
-        <div className="border-t border-slate-200 px-3 py-3 dark:border-slate-700">
+        <div className="border-t border-zinc-200 px-3 py-3 dark:border-zinc-700">
           <div className="space-y-2">
             <ListaEsperaGlobal />
             <ListosFloatingCard />
@@ -187,20 +195,67 @@ export default function Sidebar() {
         </div>
       )}
       {!isEstudio && !isExpanded && (
-        <div className="border-t border-slate-200 px-2 py-3 dark:border-slate-700">
+        <div className="border-t border-zinc-200 px-2 py-3 dark:border-zinc-700">
           <div className="flex justify-center">
             <ListaEsperaGlobal compact />
           </div>
         </div>
       )}
 
+      {/* Usuario */}
+      <div className="border-t border-zinc-200 dark:border-zinc-700">
+        {isExpanded ? (
+          <div className="flex items-center gap-2 px-3 py-2.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary dark:bg-amber-950/50 dark:text-amber-400">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+            <span className="flex-1 truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{displayName}</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+              title={isDark ? 'Modo claro' : 'Modo oscuro'}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-md p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+              title="Cerrar sesión"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-1 py-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+              title={isDark ? 'Modo claro' : 'Modo oscuro'}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-md p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+              title="Cerrar sesión"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Botón pin — solo en desktop, visible cuando expandida */}
-      <div className="border-t border-slate-200 p-2 dark:border-slate-700">
+      <div className="border-t border-zinc-200 p-2 dark:border-zinc-700">
         {isExpanded ? (
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden w-full items-center justify-center gap-2 rounded-md border border-slate-200 py-1.5 text-xs text-slate-400 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-600 lg:flex dark:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+            className="hidden w-full items-center justify-center gap-2 rounded-md border border-zinc-200 py-1.5 text-xs text-zinc-400 transition-colors duration-150 hover:bg-zinc-50 hover:text-zinc-600 lg:flex dark:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
             aria-label={collapsed ? 'Anclar menú' : 'Desanclar menú'}
           >
             {collapsed ? (
@@ -229,7 +284,7 @@ export default function Sidebar() {
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="fixed left-3 z-50 rounded-md border border-slate-200 bg-white p-2 text-slate-600 shadow-sm lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+        className="fixed left-3 z-50 rounded-md border border-zinc-200 bg-white p-2 text-zinc-600 shadow-sm lg:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
         style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
         aria-label="Abrir menu"
       >
@@ -238,19 +293,19 @@ export default function Sidebar() {
 
       {/* Overlay mobile */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-zinc-900/50 lg:hidden" onClick={() => setMobileOpen(false)} />
       )}
 
       {/* Sidebar mobile */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-[260px] transform border-r border-slate-200 bg-white transition-transform duration-200 lg:hidden dark:border-slate-700 dark:bg-slate-900 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-[260px] transform border-r border-zinc-200 bg-white transition-transform duration-200 lg:hidden dark:border-zinc-700 dark:bg-zinc-900 ${
+          mobileOpen ? 'tranzinc-x-0' : '-tranzinc-x-full'
         }`}
       >
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="absolute right-3 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+          className="absolute right-3 rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
           aria-label="Cerrar menu"
         >
@@ -261,7 +316,7 @@ export default function Sidebar() {
 
       {/* Sidebar desktop */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-slate-200 bg-white transition-[width] duration-150 ease-out lg:block dark:border-slate-700 dark:bg-slate-900 ${
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-zinc-200 bg-white transition-[width] duration-150 ease-out lg:block dark:border-zinc-700 dark:bg-zinc-900 ${
           isExpanded ? 'w-60' : 'w-16'
         }`}
         onMouseEnter={() => setHovered(true)}
