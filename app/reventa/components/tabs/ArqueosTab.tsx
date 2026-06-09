@@ -543,36 +543,36 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+        <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
             Total rendido
           </p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+          <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
             {resumenCargando ? '...' : formatCurrency(totalRendiciones)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+          <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
             Cobros netos del día.
           </p>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+        <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
             Total en caja
           </p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+          <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
             {resumenCargando ? '...' : formatCurrency(total)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+          <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
             Conteo de efectivo actual.
           </p>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+        <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
             Diferencia
           </p>
           <p
             className={`mt-2 text-2xl font-semibold ${
               resumenCargando
-                ? 'text-slate-500 dark:text-dark-text-secondary'
+                ? 'text-zinc-500 dark:text-dark-text-secondary'
                 : diferencia >= 0
                 ? 'text-emerald-600 dark:text-emerald-300'
                 : 'text-red-600 dark:text-red-300'
@@ -580,18 +580,18 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
           >
             {resumenCargando ? '...' : formatCurrency(diferencia)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+          <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
             Caja vs. rendición.
           </p>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+        <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+          <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
             Estado
           </p>
-          <p className="mt-2 text-base font-semibold text-slate-900 dark:text-white">
+          <p className="mt-2 text-base font-semibold text-zinc-900 dark:text-white">
             {arqueoGuardado ? 'Arqueo realizado' : sinMovimientos ? 'Día sin movimientos' : 'Arqueo pendiente'}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+          <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
             {arqueoGuardado ? 'Actualizado el cierre.' : 'Pendiente de guardar.'}
           </p>
         </div>
@@ -600,15 +600,15 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       <div className="card space-y-4 pb-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
               Arqueo
             </p>
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+            <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">
               Arqueo de caja
             </h2>
           </div>
           {arqueoGuardado ? (
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-sm font-semibold text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/15 bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/30 dark:text-emerald-100">
                 Arqueo realizado
               </span>
@@ -617,7 +617,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               <span
                 className={
                   resumenCargando
-                    ? 'text-slate-500 dark:text-dark-text-secondary'
+                    ? 'text-zinc-500 dark:text-dark-text-secondary'
                     : diferencia >= 0
                     ? 'text-green-600 dark:text-green-300'
                     : 'text-red-600 dark:text-red-300'
@@ -631,12 +631,12 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               Día sin movimientos
             </span>
           ) : (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold text-slate-900 dark:border-amber-800/60 dark:bg-amber-900/30 dark:text-white">
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-semibold text-zinc-900 dark:border-amber-800/60 dark:bg-amber-900/30 dark:text-white">
               Arqueo pendiente
             </span>
           )}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
+            <label className="text-sm font-medium text-zinc-900 dark:text-white">Fecha</label>
             <input
               type="date"
               className="input-field"
@@ -647,7 +647,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             Cargando arqueo...
           </p>
         ) : (
@@ -657,13 +657,13 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 arqueoBloqueado ? 'opacity-60' : ''
               }`}
             >
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+              <h3 className="mb-2 text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                 Billetes
               </h3>
               <div className="grid gap-4 md:grid-cols-2">
                 {DENOMINACIONES_COLUMNAS.map((colDenoms, columnIndex) => (
                   <div key={`col-${columnIndex}`} className="space-y-2">
-                    <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                    <div className="grid grid-cols-[74px_110px_80px_100px] items-center gap-2 text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">
                       <span />
                       <span className="text-left">Billete</span>
                       <span className="text-left">Cantidad</span>
@@ -692,7 +692,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                               <div className="h-9 w-[72px] rounded-md border border-primary/20 bg-primary/5" />
                             )}
                           </div>
-                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <div className="text-sm font-semibold text-zinc-900 dark:text-white">
                             {formatCurrency(denom)}
                           </div>
                           <input
@@ -704,7 +704,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                             onChange={(e) => handleChangeCantidad(denom, e.target.value)}
                             disabled={arqueoBloqueado}
                           />
-                          <div className="text-sm font-medium text-slate-900 dark:text-white">
+                          <div className="text-sm font-medium text-zinc-900 dark:text-white">
                             {formatCurrency(subtotal)}
                           </div>
                         </div>
@@ -716,19 +716,19 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
               <div className="mt-3 border-t border-primary/20 pt-3 dark:border-dark-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-base font-bold text-slate-900 dark:text-white">
+                  <span className="text-base font-bold text-zinc-900 dark:text-white">
                     Total en caja:
                   </span>
                   <span className="text-xl font-bold text-primary dark:text-primary-light">
                     {formatCurrency(total)}
                   </span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-xs text-slate-600 dark:text-dark-text/70">
+                <div className="mt-1 flex items-center justify-between text-xs text-zinc-600 dark:text-dark-text/70">
                   <span>Total a rendir</span>
                   <span>{formatCurrency(totalRendiciones)}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-xs">
-                  <span className="text-slate-600 dark:text-dark-text/70">Diferencia vs. Rendición</span>
+                  <span className="text-zinc-600 dark:text-dark-text/70">Diferencia vs. Rendición</span>
                   <span className={`font-semibold ${diferencia >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                     {formatCurrency(diferencia)}
                   </span>
@@ -757,32 +757,32 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               </button>
             </div>
             {arqueoBloqueado && (
-              <p className="mt-2 text-sm text-slate-600 dark:text-dark-text-secondary">
+              <p className="mt-2 text-sm text-zinc-600 dark:text-dark-text-secondary">
                 Dia sin movimientos: no se puede registrar arqueo.
               </p>
             )}
 
             {confirmDeleteOpen && (
               <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl dark:bg-dark-card">
+                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                         Arqueo de caja
                       </p>
-                      <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                      <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                         Confirmar eliminación
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteOpen(false)}
-                      className="rounded-md p-1 text-slate-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                      className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                     >
                       X
                     </button>
                   </div>
-                  <p className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+                  <p className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     Esta acción elimina el arqueo del día seleccionado.
                   </p>
                   <div className="mt-5 flex justify-end gap-3">
@@ -811,25 +811,25 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
             {confirmSaveOpen && (
               <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl dark:bg-dark-card">
+                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                         Arqueo de caja
                       </p>
-                      <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                      <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                         Confirmar guardado
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => setConfirmSaveOpen(false)}
-                      className="rounded-md p-1 text-slate-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                      className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                     >
                       X
                     </button>
                   </div>
-                  <p className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+                  <p className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     {arqueoGuardado ? 'Se actualizará el arqueo del día seleccionado.' : 'Se guardará el arqueo del día seleccionado.'}
                   </p>
                   <div className="mt-5 flex justify-end gap-3">
@@ -868,21 +868,21 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
       <div className="card space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
               Historial de arqueos
             </p>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
               Arqueos registrados
             </h3>
           </div>
         </div>
 
         {loadingHistorial ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             Cargando arqueos...
           </p>
         ) : historial.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             No hay arqueos registrados.
           </p>
         ) : (
@@ -894,15 +894,15 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                 className="w-full flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/15 bg-white p-3 text-sm text-left transition hover:border-primary/40 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:hover:border-primary/40 dark:hover:bg-dark-hover"
                 onClick={() => setDetalleArqueo(row)}
               >
-                <div className="font-semibold text-slate-900 dark:text-white">
+                <div className="font-semibold text-zinc-900 dark:text-white">
                   {formatDateDisplay(row.fecha)}
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-slate-600 dark:text-dark-text-secondary">
+                <div className="flex flex-wrap items-center gap-4 text-zinc-600 dark:text-dark-text-secondary">
                   <span>
-                    Total a rendir: <strong className="text-slate-900 dark:text-white">{formatCurrency(row.totalRendir)}</strong>
+                    Total a rendir: <strong className="text-zinc-900 dark:text-white">{formatCurrency(row.totalRendir)}</strong>
                   </span>
                   <span>
-                    Total en caja: <strong className="text-slate-900 dark:text-white">{formatCurrency(row.totalCaja)}</strong>
+                    Total en caja: <strong className="text-zinc-900 dark:text-white">{formatCurrency(row.totalCaja)}</strong>
                   </span>
                   <span
                     className={
@@ -923,20 +923,20 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
       {detalleArqueo && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-xl dark:bg-dark-card">
             <div className="flex items-start justify-between border-b border-primary/10 px-6 py-4 dark:border-dark-border">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Arqueo de caja
                 </p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {formatDateDisplay(detalleArqueo.fecha)}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDetalleArqueo(null)}
-                className="rounded-md p-1 text-slate-500 hover:bg-primary/10 hover:text-slate-900 dark:text-dark-text-secondary dark:hover:bg-white/10 dark:hover:text-white"
+                className="rounded-md p-1 text-zinc-500 hover:bg-primary/10 hover:text-zinc-900 dark:text-dark-text-secondary dark:hover:bg-white/10 dark:hover:text-white"
               >
                 ✕
               </button>
@@ -944,45 +944,45 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
             <div className="space-y-4 overflow-y-auto px-6 py-5" style={{ maxHeight: 'calc(90vh - 80px)' }}>
               {/* Ingresos — clickeable */}
-              <div className="rounded-lg border border-primary/10 bg-slate-50 dark:border-dark-border dark:bg-dark-bg">
+              <div className="rounded-lg border border-primary/10 bg-zinc-50 dark:border-dark-border dark:bg-dark-bg">
                 <button
                   type="button"
                   className="flex w-full items-center justify-between px-3 py-2 text-left transition hover:bg-primary/5 dark:hover:bg-white/5"
                   onClick={() => void abrirSeccion('ingresos', detalleArqueo.fecha)}
                 >
-                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">Ingresos</span>
-                  <span className="text-xs text-slate-400">{seccionAbierta === 'ingresos' ? '▲' : '▼'}</span>
+                  <span className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">Ingresos</span>
+                  <span className="text-xs text-zinc-400">{seccionAbierta === 'ingresos' ? '▲' : '▼'}</span>
                 </button>
                 <div className="space-y-1 border-t border-primary/10 px-3 pb-3 pt-2 dark:border-dark-border">
-                  <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                  <div className="flex justify-between text-sm text-zinc-700 dark:text-dark-text">
                     <span>Cobros de pedidos</span>
-                    <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalCobrado)}</span>
+                    <span className="font-medium text-zinc-900 dark:text-white">{formatCurrency(detalleArqueo.totalCobrado)}</span>
                   </div>
                   {detalleArqueo.totalDevoluciones > 0 && (
-                    <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                    <div className="flex justify-between text-sm text-zinc-700 dark:text-dark-text">
                       <span>Devoluciones de cadetes</span>
-                      <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalDevoluciones)}</span>
+                      <span className="font-medium text-zinc-900 dark:text-white">{formatCurrency(detalleArqueo.totalDevoluciones)}</span>
                     </div>
                   )}
                 </div>
                 {seccionAbierta === 'ingresos' && (
                   <div className="border-t border-primary/10 px-3 pb-3 dark:border-dark-border">
                     {loadingPedidos ? (
-                      <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+                      <p className="py-2 text-xs text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
                     ) : detallePedidos && detallePedidos.length > 0 ? (
                       <div className="mt-2 space-y-1">
                         {detallePedidos.map((p, i) => (
-                          <div key={i} className="flex justify-between text-xs text-slate-600 dark:text-dark-text-secondary">
+                          <div key={i} className="flex justify-between text-xs text-zinc-600 dark:text-dark-text-secondary">
                             <span className="truncate pr-2">
                               {p.cliente?.nombre ?? 'Sin cliente'}
-                              {p.pedido_reventa ? <span className="ml-1 text-slate-400">R{p.pedido_reventa}</span> : null}
+                              {p.pedido_reventa ? <span className="ml-1 text-zinc-400">R{p.pedido_reventa}</span> : null}
                             </span>
-                            <span className="shrink-0 font-medium text-slate-900 dark:text-white">{formatCurrency(p.monto_pagado)}</span>
+                            <span className="shrink-0 font-medium text-zinc-900 dark:text-white">{formatCurrency(p.monto_pagado)}</span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Sin detalle.</p>
+                      <p className="py-2 text-xs text-zinc-500 dark:text-dark-text-secondary">Sin detalle.</p>
                     )}
                   </div>
                 )}
@@ -990,17 +990,17 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
 
               {/* Egresos — clickeable */}
               {detalleArqueo.totalEgresos > 0 && (
-                <div className="rounded-lg border border-primary/10 bg-slate-50 dark:border-dark-border dark:bg-dark-bg">
+                <div className="rounded-lg border border-primary/10 bg-zinc-50 dark:border-dark-border dark:bg-dark-bg">
                   <button
                     type="button"
                     className="flex w-full items-center justify-between px-3 py-2 text-left transition hover:bg-primary/5 dark:hover:bg-white/5"
                     onClick={() => void abrirSeccion('egresos', detalleArqueo.fecha)}
                   >
-                    <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">Egresos</span>
-                    <span className="text-xs text-slate-400">{seccionAbierta === 'egresos' ? '▲' : '▼'}</span>
+                    <span className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">Egresos</span>
+                    <span className="text-xs text-zinc-400">{seccionAbierta === 'egresos' ? '▲' : '▼'}</span>
                   </button>
                   <div className="border-t border-primary/10 px-3 pb-3 pt-2 dark:border-dark-border">
-                    <div className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                    <div className="flex justify-between text-sm text-zinc-700 dark:text-dark-text">
                       <span>Total egresos</span>
                       <span className="font-medium text-red-600 dark:text-red-400">− {formatCurrency(detalleArqueo.totalEgresos)}</span>
                     </div>
@@ -1008,21 +1008,21 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
                   {seccionAbierta === 'egresos' && (
                     <div className="border-t border-primary/10 px-3 pb-3 dark:border-dark-border">
                       {loadingEgresos ? (
-                        <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+                        <p className="py-2 text-xs text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
                       ) : detalleEgresos && detalleEgresos.length > 0 ? (
                         <div className="mt-2 space-y-1">
                           {detalleEgresos.map((e, i) => (
-                            <div key={i} className="flex justify-between text-xs text-slate-600 dark:text-dark-text-secondary">
+                            <div key={i} className="flex justify-between text-xs text-zinc-600 dark:text-dark-text-secondary">
                               <span className="truncate pr-2">
                                 {e.concepto || 'Sin concepto'}
-                                {e.cadete?.nombre ? <span className="ml-1 text-slate-400">({e.cadete.nombre})</span> : null}
+                                {e.cadete?.nombre ? <span className="ml-1 text-zinc-400">({e.cadete.nombre})</span> : null}
                               </span>
                               <span className="shrink-0 font-medium text-red-600 dark:text-red-400">− {formatCurrency(e.monto)}</span>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="py-2 text-xs text-slate-500 dark:text-dark-text-secondary">Sin detalle.</p>
+                        <p className="py-2 text-xs text-zinc-500 dark:text-dark-text-secondary">Sin detalle.</p>
                       )}
                     </div>
                   )}
@@ -1032,35 +1032,35 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               {/* Total a rendir */}
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg">
                 <div className="flex justify-between text-sm font-semibold">
-                  <span className="text-slate-900 dark:text-white">Total a rendir</span>
+                  <span className="text-zinc-900 dark:text-white">Total a rendir</span>
                   <span className="text-primary dark:text-primary-light">{formatCurrency(detalleArqueo.totalRendir)}</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+                <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
                   = Cobros{detalleArqueo.totalDevoluciones > 0 ? ' + Devoluciones' : ''}{detalleArqueo.totalEgresos > 0 ? ' − Egresos' : ''}
                 </p>
               </div>
 
               {/* Caja */}
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="mb-2 text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Conteo de caja
                 </p>
-                <div className="rounded-lg border border-primary/10 bg-slate-50 p-3 dark:border-dark-border dark:bg-dark-bg">
+                <div className="rounded-lg border border-primary/10 bg-zinc-50 p-3 dark:border-dark-border dark:bg-dark-bg">
                   <div className="space-y-1">
                     {DENOMINACIONES.filter((d) => (detalleArqueo.conteos[d] ?? 0) > 0).map((denom) => {
                       const cantidad = detalleArqueo.conteos[denom] ?? 0;
                       return (
-                        <div key={denom} className="flex justify-between text-sm text-slate-700 dark:text-dark-text">
+                        <div key={denom} className="flex justify-between text-sm text-zinc-700 dark:text-dark-text">
                           <span>{formatCurrency(denom)} × {cantidad}</span>
-                          <span className="font-medium text-slate-900 dark:text-white">{formatCurrency(denom * cantidad)}</span>
+                          <span className="font-medium text-zinc-900 dark:text-white">{formatCurrency(denom * cantidad)}</span>
                         </div>
                       );
                     })}
                   </div>
                   <div className="mt-2 border-t border-primary/10 pt-2 dark:border-dark-border">
                     <div className="flex justify-between text-sm font-semibold">
-                      <span className="text-slate-900 dark:text-white">Total en caja</span>
-                      <span className="text-slate-900 dark:text-white">{formatCurrency(detalleArqueo.totalCaja)}</span>
+                      <span className="text-zinc-900 dark:text-white">Total en caja</span>
+                      <span className="text-zinc-900 dark:text-white">{formatCurrency(detalleArqueo.totalCaja)}</span>
                     </div>
                   </div>
                 </div>
@@ -1069,7 +1069,7 @@ export function ArqueosTab({ showToast }: ArqueosTabProps) {
               {/* Diferencia */}
               <div className={`rounded-lg border p-3 ${detalleArqueo.diferencia >= 0 ? 'border-green-200 bg-green-50 dark:border-green-800/50 dark:bg-green-900/20' : 'border-red-200 bg-red-50 dark:border-red-800/50 dark:bg-red-900/20'}`}>
                 <div className="flex justify-between text-sm font-semibold">
-                  <span className="text-slate-900 dark:text-white">Diferencia (caja − rendición)</span>
+                  <span className="text-zinc-900 dark:text-white">Diferencia (caja − rendición)</span>
                   <span className={detalleArqueo.diferencia >= 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}>
                     {formatCurrency(detalleArqueo.diferencia)}
                   </span>

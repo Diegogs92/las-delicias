@@ -5,13 +5,11 @@ import Sidebar from "@/components/Sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AuthGuard from "@/components/AuthGuard";
 import Footer from "@/components/Footer";
-import RecordatoriosFloating from "@/components/RecordatoriosFloating";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getSeasonalLogo } from "@/lib/seasonalAssets";
 import { EmployeePanelProvider } from "@/contexts/EmployeePanelContext";
 import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
-import TopRightUserActions from "@/components/TopRightUserActions";
 import TiendaVirtualOrdersFloating from "@/components/TiendaVirtualOrdersFloating";
 import SalonUserGuard from "@/components/SalonUserGuard";
 
@@ -73,12 +71,6 @@ export default function RootLayout({
                 <Sidebar />
                 {/* Main content area offset by sidebar */}
                 <div className="sidebar-offset flex min-h-screen flex-col">
-                  <div className="w-full px-3 pt-3 sm:px-6 lg:px-8">
-                    <div className="flex items-start justify-between gap-3">
-                      <RecordatoriosFloating inline />
-                      <TopRightUserActions />
-                    </div>
-                  </div>
                   <main className="flex-1 w-full px-3 pb-8 pt-14 sm:px-6 sm:pb-10 sm:pt-4 lg:px-8 lg:pt-4">
                     {children}
                   </main>

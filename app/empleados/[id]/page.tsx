@@ -170,39 +170,39 @@ export default function EmpleadoDetailPage() {
         <div className="mx-auto max-w-[1200px] space-y-6">
             {/* Header / Profile Card */}
             <div className="mb-6">
-                <Link href="/empleados" className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-800 mb-4 transition-colors">
+                <Link href="/empleados" className="inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-800 mb-4 transition-colors">
                     <ArrowLeft className="h-4 w-4" /> Volver al directorio
                 </Link>
 
-                <div className="rounded-lg bg-white p-4 md:p-6 shadow-sm border border-slate-200 dark:bg-slate-900 dark:border-slate-700 flex flex-col md:flex-row gap-6 items-start">
-                    <div className="h-20 w-20 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center overflow-hidden border-2 border-slate-50 shadow-inner">
+                <div className="rounded-lg bg-white p-4 md:p-6 shadow-sm border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700 flex flex-col md:flex-row gap-6 items-start">
+                    <div className="h-20 w-20 rounded-full bg-zinc-100 flex-shrink-0 flex items-center justify-center overflow-hidden border-2 border-zinc-50 shadow-inner">
                         {empleado.foto_url ? (
                             <img src={empleado.foto_url} className="h-full w-full object-cover" />
                         ) : (
-                            <span className="text-xl font-bold text-slate-300">{getInitials(formatNombreCompleto(empleado))}</span>
+                            <span className="text-xl font-bold text-zinc-300">{getInitials(formatNombreCompleto(empleado))}</span>
                         )}
                     </div>
 
                     <div className="flex-1 space-y-3 w-full">
                         <div>
-                            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">{formatNombreCompleto(empleado)}</h1>
-                            <p className="text-slate-500 font-medium flex items-center gap-2 mt-1">
-                                {empleado.lugar_trabajo || 'Sin puesto asignado'} • <span className="text-xs bg-slate-100 px-2 py-0.5 rounded-full dark:bg-white/10">Activo</span>
+                            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">{formatNombreCompleto(empleado)}</h1>
+                            <p className="text-zinc-500 font-medium flex items-center gap-2 mt-1">
+                                {empleado.lugar_trabajo || 'Sin puesto asignado'} • <span className="text-xs bg-zinc-100 px-2 py-0.5 rounded-full dark:bg-white/10">Activo</span>
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-lg dark:bg-white/5">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-zinc-50 rounded-lg dark:bg-white/5">
                             <div>
-                                <span className="text-xs uppercase font-bold text-slate-400 flex items-center gap-1 mb-1"><Hash className="h-3 w-3" /> Legajo</span>
-                                <p className="font-semibold text-slate-700 dark:text-slate-200">{empleado.legajo || '-'}</p>
+                                <span className="text-xs font-bold text-zinc-400 flex items-center gap-1 mb-1"><Hash className="h-3 w-3" /> Legajo</span>
+                                <p className="font-semibold text-zinc-700 dark:text-zinc-200">{empleado.legajo || '-'}</p>
                             </div>
                             <div>
-                                <span className="text-xs uppercase font-bold text-slate-400 flex items-center gap-1 mb-1"><CreditCard className="h-3 w-3" /> DNI</span>
-                                <p className="font-semibold text-slate-700 dark:text-slate-200">{empleado.dni || '-'}</p>
+                                <span className="text-xs font-bold text-zinc-400 flex items-center gap-1 mb-1"><CreditCard className="h-3 w-3" /> DNI</span>
+                                <p className="font-semibold text-zinc-700 dark:text-zinc-200">{empleado.dni || '-'}</p>
                             </div>
                             <div>
-                                <span className="text-xs uppercase font-bold text-slate-400 flex items-center gap-1 mb-1"><Calendar className="h-3 w-3" /> Nacimiento</span>
-                                <p className="font-semibold text-slate-700 dark:text-slate-200">{formatDateDisplay(empleado.fecha_nacimiento)}</p>
+                                <span className="text-xs font-bold text-zinc-400 flex items-center gap-1 mb-1"><Calendar className="h-3 w-3" /> Nacimiento</span>
+                                <p className="font-semibold text-zinc-700 dark:text-zinc-200">{formatDateDisplay(empleado.fecha_nacimiento)}</p>
                             </div>
                             {/* Can add more fields like entry date if available */}
                         </div>
@@ -212,29 +212,29 @@ export default function EmpleadoDetailPage() {
 
             {/* Tabs */}
             <div>
-                <div className="border-b border-slate-200 dark:border-dark-border mb-6 flex gap-6 items-end justify-between">
+                <div className="border-b border-zinc-200 dark:border-dark-border mb-6 flex gap-6 items-end justify-between">
                     <button
                         onClick={() => setActiveTab('attendance')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'attendance' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'attendance' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Historial de Asistencia
                     </button>
                     <button
                         onClick={() => setActiveTab('payments')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'payments' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'payments' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Liquidaciones y Pagos
                     </button>
                     <button
                         onClick={() => setActiveTab('movements')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Mercadería y Adelantos
                     </button>
                     {(isAdmin || isDeveloper) && (
                         <button
                             onClick={() => setActiveTab('vacaciones')}
-                            className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'vacaciones' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                            className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'vacaciones' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                         >
                             Vacaciones
                         </button>
@@ -243,7 +243,7 @@ export default function EmpleadoDetailPage() {
                     <button
                         type="button"
                         onClick={handlePrintPdf}
-                        className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="mb-1 inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                     >
                         <Printer className="h-3.5 w-3.5" />
                         Imprimir PDF
@@ -253,28 +253,28 @@ export default function EmpleadoDetailPage() {
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                     {activeTab === 'attendance' && (
                         <div className="space-y-3">
-                            {history.attendance.length === 0 && <p className="text-slate-400 text-sm">No hay registros de asistencia.</p>}
+                            {history.attendance.length === 0 && <p className="text-zinc-400 text-sm">No hay registros de asistencia.</p>}
                             {history.attendance.map(item => {
                                 const typeInfo = PLANILLA_TIPOS.find(t => t.value === item.tipo);
                                 const Icon = typeInfo?.icon || Calendar;
                                 return (
-                                    <div key={item.id} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
+                                    <div key={item.id} className="flex items-center justify-between p-4 bg-white border border-zinc-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
                                         <div className="flex items-center gap-4">
-                                            <div className={`p-2 rounded-lg ${typeInfo?.tone.split(' ')[1] || 'bg-slate-100'} bg-opacity-20`}>
-                                                <Icon className={`h-5 w-5 ${typeInfo?.tone.split(' ')[0] || 'text-slate-500'}`} />
+                                            <div className={`p-2 rounded-lg ${typeInfo?.tone.split(' ')[1] || 'bg-zinc-100'} bg-opacity-20`}>
+                                                <Icon className={`h-5 w-5 ${typeInfo?.tone.split(' ')[0] || 'text-zinc-500'}`} />
                                             </div>
                                             <div>
-                                                <p className="font-bold text-slate-800 dark:text-white capitalize">
+                                                <p className="font-bold text-zinc-800 dark:text-white capitalize">
                                                     {typeInfo?.label || item.tipo.replace(/_/g, ' ')}
                                                 </p>
-                                                <p className="text-xs text-slate-500 flex gap-2">
+                                                <p className="text-xs text-zinc-500 flex gap-2">
                                                     <span>{formatDateDisplay(item.fecha)}</span>
                                                     {item.fecha_hasta && <span>→ {formatDateDisplay(item.fecha_hasta)}</span>}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="text-right text-sm">
-                                            {item.hora_llegada && <p className="font-mono bg-slate-100 px-2 py-1 rounded text-slate-700 dark:bg-white/10 dark:text-white">{item.hora_llegada}</p>}
+                                            {item.hora_llegada && <p className="font-mono bg-zinc-100 px-2 py-1 rounded text-zinc-700 dark:bg-white/10 dark:text-white">{item.hora_llegada}</p>}
                                             {item.certificado_url && (
                                                 <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-1 block">
                                                     Ver Certificado
@@ -289,21 +289,21 @@ export default function EmpleadoDetailPage() {
 
                     {activeTab === 'payments' && (
                         <div className="space-y-3">
-                            {history.payments.length === 0 && <p className="text-slate-400 text-sm">No hay registros de pagos.</p>}
+                            {history.payments.length === 0 && <p className="text-zinc-400 text-sm">No hay registros de pagos.</p>}
                             {history.payments.map(pay => (
-                                <div key={pay.id} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
+                                <div key={pay.id} className="flex items-center justify-between p-4 bg-white border border-zinc-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
                                     <div className="flex items-center gap-4">
                                         <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
                                             <Wallet className="h-5 w-5" />
                                         </div>
                                         <div>
-                                            <p className="font-bold text-slate-800 dark:text-white">Liquidación de Sueldo</p>
-                                            <p className="text-xs text-slate-500">Periodo: {formatDateDisplay(pay.periodo_inicio)} - {formatDateDisplay(pay.periodo_fin)}</p>
+                                            <p className="font-bold text-zinc-800 dark:text-white">Liquidación de Sueldo</p>
+                                            <p className="text-xs text-zinc-500">Periodo: {formatDateDisplay(pay.periodo_inicio)} - {formatDateDisplay(pay.periodo_fin)}</p>
                                         </div>
                                     </div>
                                     <div className="text-right">
                                         <p className="text-lg font-bold text-emerald-600">{formatCurrency(pay.total || 0)}</p>
-                                        <p className="text-xs text-slate-400">{pay.pagado_at ? formatDateDisplay(pay.pagado_at) : 'Pendiente'}</p>
+                                        <p className="text-xs text-zinc-400">{pay.pagado_at ? formatDateDisplay(pay.pagado_at) : 'Pendiente'}</p>
                                     </div>
                                 </div>
                             ))}
@@ -312,19 +312,19 @@ export default function EmpleadoDetailPage() {
 
                     {activeTab === 'movements' && (
                         <div className="space-y-3">
-                            {history.movements.length === 0 && <p className="text-slate-400 text-sm">No hay movimientos registrados.</p>}
+                            {history.movements.length === 0 && <p className="text-zinc-400 text-sm">No hay movimientos registrados.</p>}
                             {history.movements.map((mov, i) => (
-                                <div key={mov.id || i} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
+                                <div key={mov.id || i} className="flex items-center justify-between p-4 bg-white border border-zinc-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
                                     <div className="flex items-center gap-4">
                                         <div className={`p-2 rounded-lg ${mov.tipo === 'Adelanto' ? 'bg-amber-50 text-amber-600' : 'bg-orange-50 text-orange-600'}`}>
                                             {mov.tipo === 'Adelanto' ? <Wallet className="h-5 w-5" /> : <Briefcase className="h-5 w-5" />}
                                         </div>
                                         <div>
-                                            <p className="font-bold text-slate-800 dark:text-white capitalize">{mov.tipo}</p>
-                                            <p className="text-xs text-slate-500">{formatDateDisplay(mov.fecha)} • {mov.descripcion || 'Sin descripción'}</p>
+                                            <p className="font-bold text-zinc-800 dark:text-white capitalize">{mov.tipo}</p>
+                                            <p className="text-xs text-zinc-500">{formatDateDisplay(mov.fecha)} • {mov.descripcion || 'Sin descripción'}</p>
                                         </div>
                                     </div>
-                                    <span className="font-bold text-slate-700 dark:text-white">{formatCurrency(mov.monto)}</span>
+                                    <span className="font-bold text-zinc-700 dark:text-white">{formatCurrency(mov.monto)}</span>
                                 </div>
                             ))}
                         </div>
@@ -341,18 +341,18 @@ export default function EmpleadoDetailPage() {
                                     <Plus className="h-4 w-4" /> Agregar período
                                 </button>
                             </div>
-                            {vacaciones.length === 0 && <p className="text-slate-400 text-sm">No hay períodos de vacaciones registrados.</p>}
+                            {vacaciones.length === 0 && <p className="text-zinc-400 text-sm">No hay períodos de vacaciones registrados.</p>}
                             {vacaciones.map((v) => (
-                                <div key={v.id} className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
+                                <div key={v.id} className="flex items-center justify-between p-4 bg-white border border-zinc-200 rounded-xl shadow-sm dark:bg-dark-card dark:border-dark-border">
                                     <div className="flex items-center gap-4">
                                         <div className="p-2 rounded-lg bg-sky-50 text-sky-600">
                                             <Palmtree className="h-5 w-5" />
                                         </div>
                                         <div>
-                                            <p className="font-bold text-slate-800 dark:text-white">
+                                            <p className="font-bold text-zinc-800 dark:text-white">
                                                 {formatDateDisplay(v.fecha_inicio)} → {formatDateDisplay(v.fecha_fin)}
                                             </p>
-                                            {v.observaciones && <p className="text-xs text-slate-500">{v.observaciones}</p>}
+                                            {v.observaciones && <p className="text-xs text-zinc-500">{v.observaciones}</p>}
                                         </div>
                                     </div>
                                     <button
@@ -365,7 +365,7 @@ export default function EmpleadoDetailPage() {
                                             setVacaciones((prev) => prev.filter((x) => x.id !== v.id));
                                             setVacEliminando(null);
                                         }}
-                                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                                     >
                                         {vacEliminando === v.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                                     </button>
@@ -379,10 +379,10 @@ export default function EmpleadoDetailPage() {
             {/* Modal agregar vacaciones */}
             {vacModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setVacModalOpen(false)}>
-                    <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+                    <div className="w-full max-w-sm rounded-md border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
                         <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Agregar vacaciones</h2>
-                            <button type="button" onClick={() => setVacModalOpen(false)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
+                            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Agregar vacaciones</h2>
+                            <button type="button" onClick={() => setVacModalOpen(false)} className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-5 w-5" /></button>
                         </div>
                         <form
                             onSubmit={async (e) => {
@@ -403,23 +403,23 @@ export default function EmpleadoDetailPage() {
                         >
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Desde</label>
+                                    <label className="mb-1 block text-xs font-bold text-zinc-400">Desde</label>
                                     <input type="date" required value={vacInicio} onChange={(e) => setVacInicio(e.target.value)}
-                                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Hasta</label>
+                                    <label className="mb-1 block text-xs font-bold text-zinc-400">Hasta</label>
                                     <input type="date" required min={vacInicio} value={vacFin} onChange={(e) => setVacFin(e.target.value)}
-                                        className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                                 </div>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Observaciones (opcional)</label>
+                                <label className="mb-1 block text-xs font-bold text-zinc-400">Observaciones (opcional)</label>
                                 <input type="text" placeholder="Ej: Vacaciones de verano" value={vacObs} onChange={(e) => setVacObs(e.target.value)}
-                                    className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                    className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                             </div>
                             <div className="flex gap-3 pt-1">
-                                <button type="button" onClick={() => setVacModalOpen(false)} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300">Cancelar</button>
+                                <button type="button" onClick={() => setVacModalOpen(false)} className="flex-1 rounded-xl border-2 border-zinc-200 py-2.5 text-sm font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300">Cancelar</button>
                                 <button type="submit" disabled={vacGuardando} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50">
                                     {vacGuardando ? 'Guardando…' : 'Guardar'}
                                 </button>

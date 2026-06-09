@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
-  BarChart3,
   Package,
   Store,
   ChevronDown,
@@ -61,7 +60,6 @@ export default function Navigation() {
         { href: '/stock',                 label: 'Stock',          icon: Package,  enabled: esOperativo },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,    enabled: isAdmin || isDeveloper },
         { href: '/empleados',             label: 'Empleados',      icon: Users,    enabled: isAdmin || isDeveloper || isEstudio || isEmpleado },
-        { href: '/estadisticas',          label: 'Estadísticas',   icon: BarChart3, enabled: isAdmin || isDeveloper },
       ];
 
   const hasConfigAccess = isAdmin;
@@ -81,7 +79,7 @@ export default function Navigation() {
           <Link href="/" className="flex items-center gap-3" onClick={closeMenus}>
             <Image src={getSeasonalLogo()} alt="Las Delicias" width={34} height={34} className="h-8 w-8" />
             <div className="hidden sm:block">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
+              <p className="text-[10px] font-semibold tracking-[0.34em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
                 Las Delicias
               </p>
               <p className="text-sm font-bold text-[var(--color-text)] dark:text-dark-text">Panel Operativo</p>
@@ -112,7 +110,7 @@ export default function Navigation() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
               aria-label={isDark ? 'Modo claro' : 'Modo oscuro'}
               title={isDark ? 'Modo claro' : 'Modo oscuro'}
             >
@@ -123,7 +121,7 @@ export default function Navigation() {
               <Link
                 href="/configuracion"
                 onClick={closeMenus}
-                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
                 aria-label="Configuración"
                 title="Configuración"
               >
@@ -136,7 +134,7 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => setIsOnlineOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
                   aria-label="Usuarios en línea"
                   title="Usuarios en línea"
                 >
@@ -146,7 +144,7 @@ export default function Navigation() {
                 {isOnlineOpen && (
                   <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-lg dark:border-dark-border dark:bg-dark-card">
                     <div className="mb-2 flex items-center justify-between px-2 py-1">
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
+                      <p className="text-xs font-semibold tracking-[0.2em] text-[var(--color-text-secondary)] dark:text-dark-text-secondary">
                         En línea
                       </p>
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
@@ -190,7 +188,7 @@ export default function Navigation() {
               <button
                 type="button"
                 onClick={() => setIsSessionOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-translate-y-0.5 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-tranzinc-y-0.5 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
               >
                 {displayName}
                 <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-secondary)] dark:text-dark-text-secondary" />

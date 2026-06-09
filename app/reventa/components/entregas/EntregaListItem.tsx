@@ -96,11 +96,11 @@ export function EntregaListItem({
             {bloqueado && <Ban className="h-4 w-4 text-red-600 dark:text-red-400" />}
             {entregado && <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />}
             {pedidoReventa ? (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-slate-900 dark:bg-primary/20 dark:text-white">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:bg-primary/20 dark:text-white">
                 R{pedidoReventa}
               </span>
             ) : null}
-            <h4 className="font-semibold text-slate-900 dark:text-dark-text">
+            <h4 className="font-semibold text-zinc-900 dark:text-dark-text">
               {clienteNombre}
             </h4>
             {!bloqueado && (
@@ -117,7 +117,7 @@ export function EntregaListItem({
                       <button
                         type="button"
                         onClick={onRegistrarPago}
-                        className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                        className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-zinc-900 transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                         disabled={!onRegistrarPago}
                       >
                         {registrarPagoLabel}
@@ -173,7 +173,7 @@ export function EntregaListItem({
           </div>
 
           {fechaEntrega && (
-            <div className="mb-2 text-sm text-slate-500 dark:text-dark-text/60">
+            <div className="mb-2 text-sm text-zinc-500 dark:text-dark-text/60">
               Fecha: {formatDateDisplay(fechaEntrega)}
             </div>
           )}
@@ -187,8 +187,8 @@ export function EntregaListItem({
           {!bloqueado && (
             <div className="space-y-1 text-sm">
               {items.length > 0 && (
-                <div className="rounded-md border border-primary/10 bg-primary/5 p-2 text-xs text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
-                  <p className="mb-1 font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text/60">
+                <div className="rounded-md border border-primary/10 bg-primary/5 p-2 text-xs text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+                  <p className="mb-1 font-semibold text-zinc-500 dark:text-dark-text/60">
                     Detalle
                   </p>
                   <div className="space-y-1">
@@ -204,15 +204,15 @@ export function EntregaListItem({
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-slate-600 dark:text-dark-text/70">Total:</span>
-                <span className="font-medium text-slate-900 dark:text-dark-text">
+                <span className="text-zinc-600 dark:text-dark-text/70">Total:</span>
+                <span className="font-medium text-zinc-900 dark:text-dark-text">
                   {formatCurrency(totalPedido)}
                 </span>
               </div>
               {mostrarPago && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600 dark:text-dark-text/70">Pagó:</span>
-                  <span className="font-medium text-slate-900 dark:text-dark-text">
+                  <span className="text-zinc-600 dark:text-dark-text/70">Pagó:</span>
+                  <span className="font-medium text-zinc-900 dark:text-dark-text">
                     {pagado !== null ? formatCurrency(pagado) : '--'}
                   </span>
                 </div>

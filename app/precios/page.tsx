@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BadgeDollarSign, Clock3, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
@@ -1678,8 +1678,8 @@ export default function PreciosPage() {
         <div className="card flex items-center gap-3">
           <ShieldAlert className="h-8 w-8 text-red-500" />
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Acceso restringido</h1>
-            <p className="text-slate-600 dark:text-dark-text-secondary">
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white">Acceso restringido</h1>
+            <p className="text-zinc-600 dark:text-dark-text-secondary">
               Solo el administrador puede editar precios y ver el historial de cambios.
             </p>
           </div>
@@ -1692,8 +1692,8 @@ export default function PreciosPage() {
     <div className="app-module module-precios mx-auto max-w-screen-2xl space-y-6">
       <header className="module-hero flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Precios</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Precios</h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Productos, promociones y ajustes por categoría.
           </p>
         </div>
@@ -1744,10 +1744,10 @@ export default function PreciosPage() {
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
                       Agregar producto
                     </p>
-                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Carga guiada por destino</h3>
+                    <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Carga guiada por destino</h3>
                   </div>
                   <button
                     type="button"
@@ -1757,18 +1757,18 @@ export default function PreciosPage() {
                     Agregar producto
                   </button>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-dark-text-secondary">
+                <p className="text-xs text-zinc-600 dark:text-dark-text-secondary">
                   Crea productos para fiestas, salón, reventa o empleados con categoría y precio.
                 </p>
               </div>
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3">
-                  <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
                     Buscar productos
                   </p>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Filtro general</h3>
+                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Filtro general</h3>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-dark-text-secondary mb-2">
+                <p className="text-xs text-zinc-600 dark:text-dark-text-secondary mb-2">
                   Aplica a fiestas, salón, reventa y empleados.
                 </p>
                 <input
@@ -1782,36 +1782,34 @@ export default function PreciosPage() {
             </div>
           </div>
 
-          <div className="card">
-            <div className="module-subnav flex flex-wrap items-center gap-2">
-              {[
-                { key: 'fiestas', label: 'Fiestas' },
-                { key: 'catalogo', label: 'Reventa / Salón / Empleados' },
-                { key: 'fanzolato', label: 'Fanzolato' },
-                { key: 'promociones', label: 'Promociones' },
-                { key: 'historial', label: 'Historial' },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setListaActiva(item.key as typeof listaActiva)}
-                  className={`module-tab ${listaActiva === item.key ? 'module-tab-active' : ''}`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+          <div className="module-subnav">
+            {[
+              { key: 'fiestas', label: 'Fiestas' },
+              { key: 'catalogo', label: 'Reventa / Salón / Empleados' },
+              { key: 'fanzolato', label: 'Fanzolato' },
+              { key: 'promociones', label: 'Promociones' },
+              { key: 'historial', label: 'Historial' },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setListaActiva(item.key as typeof listaActiva)}
+                className={`module-tab ${listaActiva === item.key ? 'module-tab-active' : ''}`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           {listaActiva === 'fiestas' && (
             <section className="card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Fiestas</p>
-                  <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Lista de precios de productos para fiestas</h2>
+                  <p className="text-xs tracking-[0.4em] text-zinc-500 dark:text-dark-text-secondary">Fiestas</p>
+                  <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">Lista de precios de productos para fiestas</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                  <span className="text-xs font-semibold tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                     Resultados {totalVariedadFiltradas}/{filtradosVariedad.length}
                   </span>
                   <div className="min-w-[190px]">
@@ -1841,11 +1839,11 @@ export default function PreciosPage() {
                 </div>
               ) : filtradosVariedad.length === 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">No hay precios configurados.</p>
+                  <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay precios configurados.</p>
                 </div>
               ) : seccionesVariedadFiltradas.length === 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">
+                  <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     No hay productos en la categoría seleccionada.
                   </p>
                 </div>
@@ -1854,15 +1852,15 @@ export default function PreciosPage() {
                   {seccionesVariedadFiltradas.map((seccion) => (
                     <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
                       <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
-                        <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                        <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                           Categoria
                         </p>
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{seccion.categoria}</h3>
+                        <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{seccion.categoria}</h3>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
                           <thead className="bg-primary/5 dark:bg-dark-hover">
-                            <tr className="text-left text-slate-900 dark:text-white">
+                            <tr className="text-left text-zinc-900 dark:text-white">
                               <th className="px-4 py-2 font-semibold">Variedad</th>
                               <th className="px-4 py-2 font-semibold">Precio actual</th>
                               <th className="px-4 py-2 font-semibold">Actualizado</th>
@@ -1872,9 +1870,9 @@ export default function PreciosPage() {
                           <tbody>
                             {seccion.rows.map((row) => (
                               <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
-                                <td className="px-4 py-2 font-medium text-slate-900 dark:text-white">{row.variedad}</td>
-                                <td className="px-4 py-2 text-slate-900 dark:text-white">{formatCurrency(row.precio)}</td>
-                                <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary">
+                                <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{row.variedad}</td>
+                                <td className="px-4 py-2 text-zinc-900 dark:text-white">{formatCurrency(row.precio)}</td>
+                                <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary">
                                   {formatDateTime(row.updated_at)}
                                 </td>
                                 <td className="px-4 py-2 text-right space-x-2">
@@ -1929,13 +1927,13 @@ export default function PreciosPage() {
             <section className="card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-xs tracking-[0.4em] text-zinc-500 dark:text-dark-text-secondary">
                     Salón, reventa y empleados
                   </p>
-                  <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Lista de precios</h2>
+                  <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">Lista de precios</h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                  <span className="text-xs font-semibold tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                     Resultados {totalUnificadasFiltradas}/{filtradosUnificados.length}
                   </span>
                   <div className="min-w-[190px]">
@@ -1965,11 +1963,11 @@ export default function PreciosPage() {
                 </div>
               ) : filtradosUnificados.length === 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">No hay productos configurados.</p>
+                  <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay productos configurados.</p>
                 </div>
               ) : seccionesUnificadasFiltradas.length === 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">
+                  <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     No hay productos en la categoría seleccionada.
                   </p>
                 </div>
@@ -1978,15 +1976,15 @@ export default function PreciosPage() {
                   {seccionesUnificadasFiltradas.map((seccion) => (
                     <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
                       <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
-                        <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                        <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                           Categoria
                         </p>
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{seccion.categoria}</h3>
+                        <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{seccion.categoria}</h3>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
                           <thead className="bg-primary/5 dark:bg-dark-hover">
-                            <tr className="text-left text-slate-900 dark:text-white">
+                            <tr className="text-left text-zinc-900 dark:text-white">
                               <th className="px-4 py-2 font-semibold">Producto</th>
                               <th className="px-4 py-2 font-semibold">Precio Reventa</th>
                               <th className="px-4 py-2 font-semibold">Precio Salón</th>
@@ -1998,14 +1996,14 @@ export default function PreciosPage() {
                           <tbody>
                             {seccion.rows.map((row) => (
                               <tr key={row.nombre} className="border-t border-primary/10 dark:border-dark-border">
-                                <td className="px-4 py-2 font-medium text-slate-900 dark:text-white">{row.nombre}</td>
-                                <td className="px-4 py-2 text-slate-900 dark:text-white">
+                                <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{row.nombre}</td>
+                                <td className="px-4 py-2 text-zinc-900 dark:text-white">
                                   {row.reventa ? formatCurrency(row.reventa.precio) : '-'}
                                 </td>
-                                <td className="px-4 py-2 text-slate-900 dark:text-white">
+                                <td className="px-4 py-2 text-zinc-900 dark:text-white">
                                   {row.salon ? formatCurrency(row.salon.precio) : '-'}
                                 </td>
-                                <td className="px-4 py-2 text-slate-900 dark:text-white">
+                                <td className="px-4 py-2 text-zinc-900 dark:text-white">
                                   {row.empleados ? formatCurrency(row.empleados.precio) : '-'}
                                 </td>
                                 <td className="px-4 py-2">
@@ -2013,7 +2011,7 @@ export default function PreciosPage() {
                                     const unidades = obtenerUnidadesDisponibles(row);
                                     if (!unidades.length) {
                                       return (
-                                        <span className="text-xs text-slate-500 dark:text-dark-text-secondary">-</span>
+                                        <span className="text-xs text-zinc-500 dark:text-dark-text-secondary">-</span>
                                       );
                                     }
                                     return (
@@ -2021,7 +2019,7 @@ export default function PreciosPage() {
                                         {unidades.map((unidad) => (
                                           <span
                                             key={unidad}
-                                            className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold uppercase text-slate-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
+                                            className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
                                           >
                                             {unidad === 'paq' ? 'Paquetes' : unidad}
                                           </span>
@@ -2131,20 +2129,20 @@ export default function PreciosPage() {
             <section className="card space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Promociones</p>
-                  <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Promos por destino</h2>
+                  <p className="text-xs tracking-[0.4em] text-zinc-500 dark:text-dark-text-secondary">Promociones</p>
+                  <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">Promos por destino</h2>
                 </div>
-                <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <span className="text-xs font-semibold tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                   Resultados {promocionesFiltradas.length}/{promociones.length}
                 </span>
               </div>
 
               <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3">
-                  <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
                     Crear promoción
                   </p>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Producto, cantidad y precio</h3>
+                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Producto, cantidad y precio</h3>
                 </div>
                 <div className="grid gap-4 md:grid-cols-5">
                   <div className="space-y-1 md:col-span-2">
@@ -2160,7 +2158,7 @@ export default function PreciosPage() {
                       allowCustomValue
                       placeholder="Escribe o selecciona una promoción"
                     />
-                    <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                       Puedes escribir un nombre nuevo aunque no esté en la lista.
                     </p>
                   </div>
@@ -2204,10 +2202,10 @@ export default function PreciosPage() {
                   <div className="space-y-1 md:col-span-2">
                     <label className="label-field">Destino</label>
                     <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-slate-900 dark:border-dark-accent dark:text-dark-text">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-zinc-900 dark:border-dark-accent dark:text-dark-text">
                         Reventa
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-dark-text-secondary self-center">
+                      <span className="text-xs text-zinc-500 dark:text-dark-text-secondary self-center">
                         Todas las promociones se crean para reventa.
                       </span>
                     </div>
@@ -2231,13 +2229,13 @@ export default function PreciosPage() {
                 </div>
               ) : promocionesFiltradas.length === 0 ? (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-                  <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">No hay promociones configuradas.</p>
+                  <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay promociones configuradas.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-slate-900 dark:text-white">
+                      <tr className="text-left text-zinc-900 dark:text-white">
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Cantidad</th>
                         <th className="px-4 py-2 font-semibold">Unidad</th>
@@ -2250,16 +2248,16 @@ export default function PreciosPage() {
                     <tbody>
                       {promocionesFiltradas.map((promo) => (
                         <tr key={promo.id} className="border-t border-primary/10 dark:border-dark-border">
-                          <td className="px-4 py-2 font-medium text-slate-900 dark:text-white">{promo.producto}</td>
-                          <td className="px-4 py-2 text-slate-900 dark:text-white">{promo.cantidad}</td>
-                          <td className="px-4 py-2 text-slate-900 dark:text-white">
+                          <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{promo.producto}</td>
+                          <td className="px-4 py-2 text-zinc-900 dark:text-white">{promo.cantidad}</td>
+                          <td className="px-4 py-2 text-zinc-900 dark:text-white">
                             {promo.unidad === 'paq' ? 'Paquetes' : promo.unidad ?? 'un'}
                           </td>
-                          <td className="px-4 py-2 text-slate-900 dark:text-white">{formatCurrency(promo.precio)}</td>
-                          <td className="px-4 py-2 text-slate-900 dark:text-white">
+                          <td className="px-4 py-2 text-zinc-900 dark:text-white">{formatCurrency(promo.precio)}</td>
+                          <td className="px-4 py-2 text-zinc-900 dark:text-white">
                             {promo.destino === 'pedidos' ? 'Fiestas' : promo.destino === 'salon' ? 'Salón' : 'Reventa'}
                           </td>
-                          <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary">
+                          <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary">
                             {formatDateTime(promo.updated_at)}
                           </td>
                           <td className="px-4 py-2 text-right">
@@ -2294,10 +2292,10 @@ export default function PreciosPage() {
           <section className="card space-y-3">
             <div className="flex items-center gap-2">
               <Clock3 className="h-5 w-5 text-primary dark:text-dark-accent" />
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Cambios recientes</h3>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Cambios recientes</h3>
             </div>
             {historialReciente.length === 0 ? (
-              <p className="text-sm text-slate-600 dark:text-dark-text-secondary">Todavía no hay cambios registrados.</p>
+              <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">Todavía no hay cambios registrados.</p>
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {historialReciente.map((item, idx) => (
@@ -2305,12 +2303,12 @@ export default function PreciosPage() {
                     key={`${item.etiqueta}-${idx}`}
                     className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover"
                   >
-                    <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                       {item.tipo}
                     </p>
-                    <p className="text-base font-semibold text-slate-900 dark:text-white">{item.etiqueta}</p>
+                    <p className="text-base font-semibold text-zinc-900 dark:text-white">{item.etiqueta}</p>
                     <p className="text-sm font-bold text-primary dark:text-dark-accent">{formatCurrency(item.precio)}</p>
-                    <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                       {formatDateTime(item.fecha)}
                     </p>
                   </div>
@@ -2325,10 +2323,10 @@ export default function PreciosPage() {
                 <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                         Editar promoción
                       </p>
-                      <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Actualizar datos</h4>
+                      <h4 className="text-lg font-semibold text-zinc-900 dark:text-white">Actualizar datos</h4>
                     </div>
                     <button
                       type="button"
@@ -2404,8 +2402,8 @@ export default function PreciosPage() {
                             <label
                               key={destino.key}
                               className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${checked
-                                ? 'border-primary bg-primary/10 text-slate-900 dark:border-dark-accent dark:text-dark-text'
-                                : 'border-primary/20 text-slate-600 dark:border-dark-border dark:text-dark-text-secondary'
+                                ? 'border-primary bg-primary/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
+                                : 'border-primary/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
                                 }`}
                             >
                               <input
@@ -2450,10 +2448,10 @@ export default function PreciosPage() {
                 <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                         Agregar producto
                       </p>
-                      <h4 className="text-lg font-semibold text-slate-900 dark:text-white">Carga guiada por destino</h4>
+                      <h4 className="text-lg font-semibold text-zinc-900 dark:text-white">Carga guiada por destino</h4>
                     </div>
                     <button
                       type="button"
@@ -2478,8 +2476,8 @@ export default function PreciosPage() {
                           <label
                             key={destino.key}
                             className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${destino.checked
-                              ? 'border-primary bg-primary/10 text-slate-900 dark:border-dark-accent dark:text-dark-text'
-                              : 'border-primary/20 text-slate-600 dark:border-dark-border dark:text-dark-text-secondary'
+                              ? 'border-primary bg-primary/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
+                              : 'border-primary/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
                               }`}
                           >
                             <input
@@ -2537,7 +2535,7 @@ export default function PreciosPage() {
                           </label>
                         ))}
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                         Puedes marcar m&aacute;s de un destino.
                       </p>
                     </div>
@@ -2561,7 +2559,7 @@ export default function PreciosPage() {
                       {destinoCatalogo && (
                         <div className="space-y-2">
                           <label className="label-field">Categoría reventa/salón/empleados/Fanzolato</label>
-                          <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                          <div className="flex flex-wrap gap-3 text-sm text-zinc-900 dark:text-dark-text-secondary">
                             <label className="flex items-center gap-2">
                               <input
                                 type="radio"
@@ -2648,11 +2646,11 @@ export default function PreciosPage() {
                       <div className="grid gap-3 md:grid-cols-2">
                         {destinoPedidos && (
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                               Fiestas
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2670,11 +2668,11 @@ export default function PreciosPage() {
                         )}
                         {destinoReventa && (
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                               Reventa
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2692,11 +2690,11 @@ export default function PreciosPage() {
                         )}
                         {destinoSalon && (
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                               Salón
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2714,11 +2712,11 @@ export default function PreciosPage() {
                         )}
                         {destinoEmpleados && (
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                               Empleados
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2736,11 +2734,11 @@ export default function PreciosPage() {
                         )}
                         {destinoFanzolato && (
                           <div className="space-y-1">
-                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                               Fanzolato
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2761,7 +2759,7 @@ export default function PreciosPage() {
                     {destinoCatalogo && (
                       <div className="space-y-1 md:col-span-2">
                         <label className="label-field">Unidades disponibles</label>
-                        <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                        <div className="flex flex-wrap gap-3 text-sm text-zinc-900 dark:text-dark-text-secondary">
                           <label className="flex items-center gap-2">
                             <input
                               type="checkbox"
@@ -2828,29 +2826,29 @@ export default function PreciosPage() {
                   className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                   onClick={() => setConfirmDelete(null)}
                 />
-                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">Confirmar</p>
+                      <p className="text-xs tracking-[0.25em] text-zinc-600 dark:text-dark-text-secondary">Confirmar</p>
                       <h3 className="text-lg font-semibold">¿Eliminar {confirmDelete.label}?</h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(null)}
-                      className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                      className="rounded-full p-1 text-zinc-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-dark-text-secondary">
+                  <p className="text-sm text-zinc-700 dark:text-dark-text-secondary">
                     Esta acción lo ocultará de futuros pedidos/reventas/empleados. Puedes volver a crearlo más adelante si lo necesitas.
                   </p>
                   {confirmDelete.destinos.length > 1 && (
                     <div className="mt-4 space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+                      <p className="text-xs font-semibold tracking-[0.2em] text-zinc-500 dark:text-dark-text-secondary">
                         Aplicar en
                       </p>
-                      <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                      <div className="flex flex-wrap gap-3 text-sm text-zinc-900 dark:text-dark-text-secondary">
                         {confirmDelete.destinos.includes('reventa') && (
                           <label className="flex items-center gap-2">
                             <input
@@ -2939,10 +2937,10 @@ export default function PreciosPage() {
                   className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                   onClick={() => setConfirmCategoria(null)}
                 />
-                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs uppercase tracking-[0.25em] text-slate-600 dark:text-dark-text-secondary">
+                      <p className="text-xs tracking-[0.25em] text-zinc-600 dark:text-dark-text-secondary">
                         Actualizar categoría
                       </p>
                       <h3 className="text-lg font-semibold">¿Aplicar el nuevo precio a toda la categoría?</h3>
@@ -2950,16 +2948,16 @@ export default function PreciosPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmCategoria(null)}
-                      className="rounded-full p-1 text-slate-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                      className="rounded-full p-1 text-zinc-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  <div className="mb-4 space-y-2 text-sm text-slate-700 dark:text-dark-text-secondary">
+                  <div className="mb-4 space-y-2 text-sm text-zinc-700 dark:text-dark-text-secondary">
                     <p>
-                      Estás editando <span className="font-semibold text-slate-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
+                      Estás editando <span className="font-semibold text-zinc-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-dark-text-secondary">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.18em] text-zinc-500 dark:text-dark-text-secondary">
                       <span className="rounded-full border border-primary/20 px-2 py-1 dark:border-dark-border">
                         {confirmCategoria.destino === 'fiestas'
                           ? 'Fiestas'
@@ -2998,10 +2996,10 @@ export default function PreciosPage() {
               <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                       {editTarget.tipo === 'variedad' ? editarVariedadCategoria : 'Reventa / Salón / Empleados'}
                     </p>
-                    <h4 className="text-lg font-semibold text-slate-900 dark:text-white">
+                    <h4 className="text-lg font-semibold text-zinc-900 dark:text-white">
                       {editTarget.tipo === 'variedad' ? editarVariedadNombre || editTarget.label : editTarget.label}
                     </h4>
                   </div>
@@ -3067,7 +3065,7 @@ export default function PreciosPage() {
                             <option key={categoria} value={categoria} />
                           ))}
                         </datalist>
-                        <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
+                        <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-dark-text-secondary">
                           <input
                             type="checkbox"
                             checked={renombrarCategoria}
@@ -3090,7 +3088,7 @@ export default function PreciosPage() {
                       </div>
                       <div>
                         <label className="label-field">Aplicar cambios en</label>
-                        <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                        <div className="flex flex-wrap gap-3 text-sm text-zinc-900 dark:text-dark-text-secondary">
                           <label className="flex items-center gap-2">
                             <input
                               type="radio"
@@ -3149,7 +3147,7 @@ export default function PreciosPage() {
                       </div>
                       <div>
                         <label className="label-field">Unidades disponibles</label>
-                        <div className="flex flex-wrap gap-3 text-sm text-slate-900 dark:text-dark-text-secondary">
+                        <div className="flex flex-wrap gap-3 text-sm text-zinc-900 dark:text-dark-text-secondary">
                           <label className="flex items-center gap-2">
                             <input
                               type="checkbox"
@@ -3202,7 +3200,7 @@ export default function PreciosPage() {
                         : ''}
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
                         $
                       </span>
                       <input
@@ -3217,7 +3215,7 @@ export default function PreciosPage() {
                       />
                     </div>
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-dark-text-secondary">
                     <input
                       type="checkbox"
                       checked={aplicarPrecioCategoria}

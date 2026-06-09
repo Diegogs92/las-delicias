@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
@@ -1169,14 +1169,14 @@ export default function EmployeeProfilePanel({
     const periodoSeleccionadoLabel = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
 
     return (
-        <div className="flex h-full max-h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex h-full max-h-full flex-col overflow-hidden rounded-md border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 pt-1.5 xl:overflow-hidden">
                 <div className="mb-1 flex flex-wrap items-center justify-end gap-1">
                     <button
                         aria-label="Editar empleado"
                         onClick={() => onEdit?.(empleado)}
                         disabled={!onEdit}
-                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                         title={onEdit ? 'Editar' : 'Sin permiso para editar'}
                     >
                         <Pencil className="h-4 w-4" />
@@ -1185,7 +1185,7 @@ export default function EmployeeProfilePanel({
                         aria-label="Eliminar empleado"
                         onClick={() => onDelete?.(empleado.id)}
                         disabled={!onDelete}
-                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                         title={onDelete ? 'Eliminar' : 'Sin permiso para eliminar'}
                     >
                         <Trash2 className="h-4 w-4" />
@@ -1193,17 +1193,17 @@ export default function EmployeeProfilePanel({
                     <button
                         aria-label="Cerrar perfil de empleado"
                         onClick={onClose}
-                        className="rounded-lg border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     >
                         <X className="h-4 w-4" />
                     </button>
                 </div>
                 <div className="flex flex-col gap-2 xl:flex-1 xl:min-h-0 xl:flex-row">
                     <section className="flex min-w-0 flex-col gap-1.5 xl:h-full xl:w-[54%] xl:min-h-0">
-                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                        <article className="rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="flex min-w-0 items-start gap-2.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-slate-100 text-xs font-bold text-slate-500 shadow-sm">
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-zinc-100 text-xs font-bold text-zinc-500 shadow-sm">
                                         {empleado.foto_url ? (
                                             <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
                                         ) : (
@@ -1211,12 +1211,12 @@ export default function EmployeeProfilePanel({
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <h2 className="truncate text-[1.5rem] font-bold leading-tight text-slate-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
+                                        <h2 className="truncate text-[1.5rem] font-bold leading-tight text-zinc-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
                                         <div className="mt-1 flex flex-wrap items-center gap-1">
-                                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                            <span className="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                                                 {legajoDisplay}
                                             </span>
-                                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                            <span className="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                                                 {puestoDisplay}
                                             </span>
                                             <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
@@ -1233,7 +1233,7 @@ export default function EmployeeProfilePanel({
                                     <select
                                         value={periodMonth}
                                         onChange={(e) => setPeriodMonth(Number(e.target.value))}
-                                        className="h-9 min-w-[8.75rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        className="h-9 min-w-[8.75rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
                                         aria-label="Mes del periodo"
                                     >
                                         {MONTH_NAMES.map((name, idx) => (
@@ -1245,7 +1245,7 @@ export default function EmployeeProfilePanel({
                                     <select
                                         value={periodYear}
                                         onChange={(e) => setPeriodYear(Number(e.target.value))}
-                                        className="h-9 min-w-[6.25rem] rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-semibold text-slate-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                                        className="h-9 min-w-[6.25rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
                                         aria-label="Anio del periodo"
                                     >
                                         {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
@@ -1258,27 +1258,27 @@ export default function EmployeeProfilePanel({
                             </div>
                         </article>
 
-                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                        <article className="rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                             <div className="mb-1 flex items-center gap-2">
-                                <h3 className="text-[13px] font-bold uppercase tracking-[0.11em] text-slate-600 dark:text-slate-300">Resumen de liquidacion</h3>
+                                <h3 className="text-[13px] font-bold tracking-[0.11em] text-zinc-600 dark:text-zinc-300">Resumen de liquidacion</h3>
                             </div>
                             <div className="grid gap-1.5 md:grid-cols-2">
-                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700 dark:bg-slate-900/60">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">1. Total a descontar este mes</p>
-                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(totalGeneradoMes)}</p>
+                                <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-1.5 dark:border-zinc-700 dark:bg-zinc-900/60">
+                                    <p className="text-[11px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">1. Total a descontar este mes</p>
+                                    <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-zinc-900 dark:text-white">{formatCurrency(totalGeneradoMes)}</p>
                                     <div className="mt-1 space-y-0.5 text-xs">
-                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
-                                            <span className="font-medium text-slate-600 dark:text-slate-300">Mercaderia</span>
-                                            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</span>
+                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-zinc-800/60">
+                                            <span className="font-medium text-zinc-600 dark:text-zinc-300">Mercaderia</span>
+                                            <span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(totalMercaderia)}</span>
                                         </div>
-                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-slate-800/60">
-                                            <span className="font-medium text-slate-600 dark:text-slate-300">Adelantos</span>
-                                            <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</span>
+                                        <div className="flex items-center justify-between rounded-md bg-white/70 px-1.5 py-0.5 dark:bg-zinc-800/60">
+                                            <span className="font-medium text-zinc-600 dark:text-zinc-300">Adelantos</span>
+                                            <span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(totalAdelantos)}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="rounded-xl border border-sky-200 bg-sky-50 p-1.5 dark:border-sky-800/40 dark:bg-sky-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sky-700 dark:text-sky-300">2. Saldo anterior</p>
+                                    <p className="text-[11px] font-semibold tracking-[0.08em] text-sky-700 dark:text-sky-300">2. Saldo anterior</p>
                                     <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-sky-800 dark:text-sky-100">{formatCurrency(carryoverPendiente)}</p>
                                     <p className="mt-1 text-xs text-sky-700/90 dark:text-sky-200/90">
                                         Pendiente de periodos previos.
@@ -1287,26 +1287,26 @@ export default function EmployeeProfilePanel({
                             </div>
                             <div className="mt-1 grid gap-1.5 sm:grid-cols-2">
                                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-1.5 dark:border-emerald-800/40 dark:bg-emerald-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">3. Ya descontado</p>
+                                    <p className="text-[11px] font-semibold tracking-[0.08em] text-emerald-700 dark:text-emerald-300">3. Ya descontado</p>
                                     <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-emerald-800 dark:text-emerald-100">{formatCurrency(descuentoAplicadoTotal)}</p>
                                 </div>
                                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-1.5 dark:border-amber-800/40 dark:bg-amber-900/20">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
+                                    <p className="text-[11px] font-semibold tracking-[0.08em] text-amber-700 dark:text-amber-300">4. Pendiente</p>
                                     <p className="mt-0.5 text-[1.65rem] font-bold leading-none text-amber-800 dark:text-amber-100">{formatCurrency(pendienteDescontar)}</p>
                                 </div>
                             </div>
                         </article>
 
-                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                        <article className="rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                             <div className="mb-1 flex items-start justify-between gap-2">
                                 <div>
-                                    <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Liquidacion</h3>
-                                    <p className="mt-0 text-xs text-slate-500 dark:text-slate-400">Periodo: {periodoSeleccionadoLabel}</p>
+                                    <h3 className="text-xs font-bold tracking-[0.12em] text-zinc-600 dark:text-zinc-300">Liquidacion</h3>
+                                    <p className="mt-0 text-xs text-zinc-500 dark:text-zinc-400">Periodo: {periodoSeleccionadoLabel}</p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowTimelineModal(true)}
-                                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                 >
                                     Ver historial
                                 </button>
@@ -1323,7 +1323,7 @@ export default function EmployeeProfilePanel({
                                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                                 )}
                                 <div className="min-w-0">
-                                    <p className="text-[11px] font-bold uppercase tracking-[0.08em]">
+                                    <p className="text-[11px] font-bold tracking-[0.08em]">
                                         {liquidacionYaRealizada
                                             ? `${descuentosDelPeriodo.length} liquidacion${descuentosDelPeriodo.length > 1 ? 'es' : ''} registrada${descuentosDelPeriodo.length > 1 ? 's' : ''}`
                                             : 'Sin liquidacion registrada'}
@@ -1336,10 +1336,10 @@ export default function EmployeeProfilePanel({
                                 </div>
                             </div>
 
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Registrar descuento</p>
+                            <p className="text-[11px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">Registrar descuento</p>
                             <div className="mt-0.5 flex flex-col gap-1 sm:flex-row sm:items-center">
                                 <div className="relative w-full">
-                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
                                     <input
                                         type="number"
                                         min={0}
@@ -1357,7 +1357,7 @@ export default function EmployeeProfilePanel({
                                             if (Number.isNaN(next)) return;
                                             setDescontadoInput(String(next));
                                         }}
-                                        className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-slate-900 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-zinc-900 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Monto a descontar"
                                         aria-label="Monto a descontar"
                                     />
@@ -1372,14 +1372,14 @@ export default function EmployeeProfilePanel({
                                 </button>
                             </div>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                     Pendiente: {formatCurrency(pendientePostLiquidacion)}
                                 </p>
                                 {canLiquidarVacaciones && (
                                     <button
                                         type="button"
                                         onClick={() => setShowLiquidarVacacionesModal(true)}
-                                        className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                     >
                                         Liquidar vacaciones
                                     </button>
@@ -1387,10 +1387,10 @@ export default function EmployeeProfilePanel({
                             </div>
                         </article>
 
-                        <article className="rounded-2xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800/30">
+                        <article className="rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                             <div className="mb-1 flex items-center justify-between gap-3">
-                                <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Movimientos del periodo</h3>
-                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Usa + para cargar</span>
+                                <h3 className="text-sm font-bold tracking-[0.12em] text-zinc-600 dark:text-zinc-300">Movimientos del periodo</h3>
+                                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Usa + para cargar</span>
                             </div>
                             <div className="grid grid-cols-2 gap-0.5 md:grid-cols-3">
                                 {quickActionCards.map((card) => (
@@ -1399,14 +1399,14 @@ export default function EmployeeProfilePanel({
                                         type="button"
                                         onClick={card.onAdd}
                                         aria-label={card.ariaLabel}
-                                        className="group rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
+                                        className="group rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-zinc-700 dark:bg-zinc-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{card.title}</p>
-                                                <p className="mt-0.5 text-sm font-bold leading-tight text-slate-900 dark:text-white">{card.value}</p>
+                                                <p className="text-[10px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">{card.title}</p>
+                                                <p className="mt-0.5 text-sm font-bold leading-tight text-zinc-900 dark:text-white">{card.value}</p>
                                             </div>
-                                            <span className="rounded-md border border-slate-200 bg-white px-1 py-0 text-sm font-semibold text-slate-700 transition-colors group-hover:border-primary/30 group-hover:text-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                                            <span className="rounded-md border border-zinc-200 bg-white px-1 py-0 text-sm font-semibold text-zinc-700 transition-colors group-hover:border-primary/30 group-hover:text-primary dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
                                                 +
                                             </span>
                                         </div>
@@ -1417,19 +1417,19 @@ export default function EmployeeProfilePanel({
                     </section>
 
                     <section className="flex min-w-0 flex-col xl:h-full xl:w-[46%] xl:min-h-0 xl:overflow-hidden">
-                        <article className="flex h-[62vh] min-h-[20rem] max-h-[78vh] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800 sm:h-[66vh] lg:h-[70vh] xl:h-full xl:max-h-full">
+                        <article className="flex h-[62vh] min-h-[20rem] max-h-[78vh] flex-1 flex-col overflow-hidden rounded-md border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-800 sm:h-[66vh] lg:h-[70vh] xl:h-full xl:max-h-full">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Historial</h3>
+                            <h3 className="text-sm font-bold tracking-[0.12em] text-zinc-600 dark:text-zinc-300">Historial</h3>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
                                     onClick={handleOpenPrintPeriodModal}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                 >
                                     <Printer className="h-3.5 w-3.5" />
                                     Imprimir reporte
                                 </button>
-                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                                <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-200">
                                     {filteredHistory.length}
                                 </span>
                             </div>
@@ -1437,34 +1437,34 @@ export default function EmployeeProfilePanel({
 
                         <div className="mb-3 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                                <label className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Periodo</label>
+                                <label className="block text-[11px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">Periodo</label>
                             </div>
-                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                                 {periodoSeleccionadoLabel}
                             </p>
                         </div>
 
                         <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pr-1 pb-3 [scrollbar-gutter:stable]">
                             {loading ? (
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Cargando movimientos...</p>
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando movimientos...</p>
                             ) : filteredHistory.length === 0 ? (
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Sin movimientos registrados.</p>
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin movimientos registrados.</p>
                             ) : (
                                 filteredHistory.map((item) => (
                                     <div
                                         key={`header-preview-${item.type}-${item.id}`}
-                                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900"
+                                        className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{getHistoryItemLabel(item)}</p>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400">{getHistoryDateLabel(item)}</p>
+                                                <p className="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{getHistoryItemLabel(item)}</p>
+                                                <p className="text-xs text-zinc-500 dark:text-zinc-400">{getHistoryDateLabel(item)}</p>
                                             </div>
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     aria-label={`Editar ${item.type}`}
                                                     onClick={() => handleEditItem(item)}
-                                                    className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-slate-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                                    className="rounded-md border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                                     title="Editar"
                                                 >
                                                     <Pencil className="h-3.5 w-3.5" />
@@ -1472,7 +1472,7 @@ export default function EmployeeProfilePanel({
                                                 <button
                                                     aria-label={`Eliminar ${item.type}`}
                                                     onClick={() => handleDeleteClick(item)}
-                                                    className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                                    className="rounded-md border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                                     title="Eliminar"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
@@ -1486,12 +1486,12 @@ export default function EmployeeProfilePanel({
                                                         ? 'text-indigo-700 dark:text-indigo-300'
                                                         : item.type === 'liquidacion_vacaciones'
                                                             ? 'text-teal-700 dark:text-teal-300'
-                                                            : 'text-slate-700 dark:text-slate-300'
+                                                            : 'text-zinc-700 dark:text-zinc-300'
                                                 }`}>
                                                     {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
                                                 </span>
                                             ) : (
-                                                <span className="text-xs font-medium text-slate-400">-</span>
+                                                <span className="text-xs font-medium text-zinc-400">-</span>
                                             )}
                                         </div>
                                     </div>
@@ -1541,29 +1541,29 @@ export default function EmployeeProfilePanel({
             {showTimelineModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowTimelineModal(false)}>
-                        <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
+                        <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-md bg-white shadow-xl dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-between border-b border-zinc-100 p-6 dark:border-zinc-800">
                                 <div>
-                                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">{filteredHistory.length} registros segun filtros</p>
+                                    <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Historial</h2>
+                                    <p className="mt-0.5 text-sm text-zinc-500">{filteredHistory.length} registros segun filtros</p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={handlePrintHistoryPdf}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                        className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                     >
                                         <Printer className="h-3.5 w-3.5" />
                                         Imprimir PDF
                                     </button>
-                                    <button aria-label="Cerrar timeline" onClick={() => setShowTimelineModal(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                                        <X className="h-5 w-5 text-slate-500" />
+                                    <button aria-label="Cerrar timeline" onClick={() => setShowTimelineModal(false)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                                        <X className="h-5 w-5 text-zinc-500" />
                                     </button>
                                 </div>
                             </div>
-                            <div className="border-b border-slate-100 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50 space-y-3">
+                            <div className="border-b border-zinc-100 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/50 space-y-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Filtro de historial</p>
+                                    <p className="text-[11px] font-semibold tracking-[0.12em] text-zinc-500 dark:text-zinc-400">Filtro de historial</p>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -1573,7 +1573,7 @@ export default function EmployeeProfilePanel({
                                             setPeriodMonth(parsed.month);
                                             setPeriodYear(parsed.year);
                                         }}
-                                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                     >
                                         Limpiar
                                     </button>
@@ -1597,7 +1597,7 @@ export default function EmployeeProfilePanel({
                                             className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
                                                 typeFilter === key
                                                     ? color === 'slate'
-                                                        ? 'bg-slate-700 text-white dark:bg-slate-200 dark:text-slate-900'
+                                                        ? 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900'
                                                         : color === 'orange'
                                                             ? 'bg-orange-500 text-white'
                                                             : color === 'emerald'
@@ -1613,7 +1613,7 @@ export default function EmployeeProfilePanel({
                                                                                 : color === 'teal'
                                                                                     ? 'bg-teal-500 text-white'
                                                                                 : 'bg-red-500 text-white'
-                                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                                                    : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700 dark:hover:bg-zinc-700'
                                             }`}
                                         >
                                             {label}
@@ -1622,11 +1622,11 @@ export default function EmployeeProfilePanel({
                                 </div>
                                 <div className="grid gap-2 sm:grid-cols-2">
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Mes</label>
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-zinc-500">Mes</label>
                                         <select
                                             value={periodMonth}
                                             onChange={(e) => setPeriodMonth(Number(e.target.value))}
-                                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                            className="w-full rounded-lg border-zinc-200 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
                                         >
                                             {MONTH_NAMES.map((name, idx) => (
                                                 <option key={`timeline-${name}`} value={idx}>
@@ -1636,11 +1636,11 @@ export default function EmployeeProfilePanel({
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="ml-1 mb-1 block text-xs font-medium text-slate-500">Año</label>
+                                        <label className="ml-1 mb-1 block text-xs font-medium text-zinc-500">Año</label>
                                         <select
                                             value={periodYear}
                                             onChange={(e) => setPeriodYear(Number(e.target.value))}
-                                            className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                            className="w-full rounded-lg border-zinc-200 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
                                         >
                                             {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
                                                 <option key={`timeline-year-${year}`} value={year}>
@@ -1650,18 +1650,18 @@ export default function EmployeeProfilePanel({
                                         </select>
                                     </div>
                                 </div>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                                     Este filtro por período solo afecta el listado, no los totales de liquidacion.
                                 </p>
                             </div>
                             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-2">
                                 {loading ? (
-                                    <div className="text-center py-8 text-slate-500">Cargando historial...</div>
+                                    <div className="text-center py-8 text-zinc-500">Cargando historial...</div>
                                 ) : filteredHistory.length === 0 ? (
-                                    <div className="text-center py-8 text-slate-500 text-sm">No hay movimientos registrados en este periodo.</div>
+                                    <div className="text-center py-8 text-zinc-500 text-sm">No hay movimientos registrados en este periodo.</div>
                                 ) : (
                                     filteredHistory.map((item) => (
-                                        <div key={`${item.type}-${item.id}`} className="flex items-center gap-3 rounded-lg border border-slate-100 bg-white px-3 py-2.5 dark:bg-slate-800 dark:border-slate-700">
+                                        <div key={`${item.type}-${item.id}`} className="flex items-center gap-3 rounded-lg border border-zinc-100 bg-white px-3 py-2.5 dark:bg-zinc-800 dark:border-zinc-700">
                                             <div className={`
                 h-10 w-10 rounded-full flex items-center justify-center shrink-0
                 ${item.type === 'consumo' ? 'bg-orange-100 text-orange-600' : ''}
@@ -1685,7 +1685,7 @@ export default function EmployeeProfilePanel({
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="min-w-0">
-                                                        <p className="truncate font-semibold text-sm text-slate-900 dark:text-white">
+                                                        <p className="truncate font-semibold text-sm text-zinc-900 dark:text-white">
                                                         {item.type === 'consumo' ? 'Mercaderia'
                                                             : item.type === 'adelanto' ? 'Adelanto'
                                                             : item.type === 'descuento' ? 'Descuento'
@@ -1697,7 +1697,7 @@ export default function EmployeeProfilePanel({
                                                                 ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : item.tipo === 'falta_art' ? 'Falta ART' : 'Falta')
                                                                 : item.type}
                                                         </p>
-                                                        <p className="mt-0.5 truncate pr-2 text-xs text-slate-500">
+                                                        <p className="mt-0.5 truncate pr-2 text-xs text-zinc-500">
                                                             {item.type === 'falta' && item.certificado_url
                                                                 ? <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">Certificado</a>
                                                                 : (item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-'))
@@ -1705,18 +1705,18 @@ export default function EmployeeProfilePanel({
                                                         </p>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <span className="text-xs text-slate-400 font-mono">{getHistoryDateLabel(item)}</span>
-                                                        <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-slate-400 hover:text-primary transition-colors" title="Editar">
+                                                        <span className="text-xs text-zinc-400 font-mono">{getHistoryDateLabel(item)}</span>
+                                                        <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-zinc-400 hover:text-primary transition-colors" title="Editar">
                                                             <Pencil className="h-3.5 w-3.5" />
                                                         </button>
-                                                        <button aria-label={`Eliminar ${item.type}`} onClick={() => handleDeleteClick(item)} className="p-1 text-slate-400 hover:text-red-500 transition-colors" title="Eliminar">
+                                                        <button aria-label={`Eliminar ${item.type}`} onClick={() => handleDeleteClick(item)} className="p-1 text-zinc-400 hover:text-red-500 transition-colors" title="Eliminar">
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                         </button>
                                                     </div>
                                                 </div>
                                                 {item.monto !== undefined && (
                                                     <div className="mt-1 text-right">
-                                                        <span className={`font-bold text-sm ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : item.type === 'liquidacion_vacaciones' ? 'text-teal-700 dark:text-teal-300' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                        <span className={`font-bold text-sm ${item.type === 'descuento' ? 'text-indigo-700 dark:text-indigo-300' : item.type === 'liquidacion_vacaciones' ? 'text-teal-700 dark:text-teal-300' : 'text-zinc-700 dark:text-zinc-300'}`}>
                                                             {item.type === 'descuento' ? `-${formatCurrency(item.monto)}` : formatCurrency(item.monto)}
                                                         </span>
                                                     </div>
@@ -1734,29 +1734,29 @@ export default function EmployeeProfilePanel({
             {showFeriadoModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
                         <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                                 {editingItem?.type === 'feriado' ? 'Editar feriado' : 'Trabaja en feriado'}
                             </h2>
                             <button
                                 aria-label="Cerrar modal de feriado"
                                 onClick={() => handleCloseModal(setShowFeriadoModal)}
-                                className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                             >
-                                <X className="h-5 w-5 text-slate-500" />
+                                <X className="h-5 w-5 text-zinc-500" />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                     Fecha
                                 </label>
                                 <input
                                     type="date"
                                     value={feriadoFecha}
                                     onChange={(e) => setFeriadoFecha(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 />
                             </div>
                         </div>
@@ -1764,7 +1764,7 @@ export default function EmployeeProfilePanel({
                             <button
                                 type="button"
                                 onClick={() => handleCloseModal(setShowFeriadoModal)}
-                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                                 Cancelar
                             </button>
@@ -1785,41 +1785,41 @@ export default function EmployeeProfilePanel({
             {showVacacionesModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
                         <div className="mb-6 flex items-center justify-between">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                            <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                                 {editingItem?.type === 'vacaciones' ? 'Editar vacaciones' : 'Registrar vacaciones'}
                             </h2>
                             <button
                                 aria-label="Cerrar modal de vacaciones"
                                 onClick={() => handleCloseModal(setShowVacacionesModal)}
-                                className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                             >
-                                <X className="h-5 w-5 text-slate-500" />
+                                <X className="h-5 w-5 text-zinc-500" />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div className="grid gap-3 md:grid-cols-2">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Desde
                                     </label>
                                     <input
                                         type="date"
                                         value={vacacionesDesde}
                                         onChange={(e) => setVacacionesDesde(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Hasta
                                     </label>
                                     <input
                                         type="date"
                                         value={vacacionesHasta}
                                         onChange={(e) => setVacacionesHasta(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                             </div>
@@ -1828,7 +1828,7 @@ export default function EmployeeProfilePanel({
                             <button
                                 type="button"
                                 onClick={() => handleCloseModal(setShowVacacionesModal)}
-                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                                 Cancelar
                             </button>
@@ -1849,28 +1849,28 @@ export default function EmployeeProfilePanel({
             {showLiquidarVacacionesModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
                             <div className="mb-6 flex items-center justify-between">
-                                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Liquidar vacaciones</h2>
+                                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Liquidar vacaciones</h2>
                                 <button
                                     aria-label="Cerrar modal de liquidar vacaciones"
                                     onClick={() => {
                                         setShowLiquidarVacacionesModal(false);
                                         setEditingItem(null);
                                     }}
-                                    className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                    className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                                 >
-                                    <X className="h-5 w-5 text-slate-500" />
+                                    <X className="h-5 w-5 text-zinc-500" />
                                 </button>
                             </div>
                             <div className="space-y-4">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Vacaciones a liquidar</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Vacaciones a liquidar</label>
                                     <select
                                         value={liquidarVacacionesSeleccionKey}
                                         onChange={(e) => setLiquidarVacacionesSeleccionKey(e.target.value)}
                                         disabled={editingItem?.type === 'liquidacion_vacaciones' || vacacionesPendientesLiquidar.length === 0}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     >
                                         {(editingItem?.type === 'liquidacion_vacaciones' ? vacacionesCreadasOpciones : vacacionesPendientesLiquidar).length === 0 ? (
                                             <option value="">No hay vacaciones pendientes</option>
@@ -1889,27 +1889,27 @@ export default function EmployeeProfilePanel({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Monto a liquidar</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Monto a liquidar</label>
                                     <div className="relative">
-                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">$</span>
+                                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
                                         <input
                                             type="number"
                                             min={0}
                                             step="1"
                                             value={liquidarVacacionesMonto}
                                             onChange={(e) => setLiquidarVacacionesMonto(e.target.value)}
-                                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-8 pr-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 py-2.5 pl-8 pr-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="0"
                                         />
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Observacion (opcional)</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Observacion (opcional)</label>
                                     <textarea
                                         value={liquidarVacacionesObs}
                                         onChange={(e) => setLiquidarVacacionesObs(e.target.value)}
                                         rows={3}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Detalle adicional"
                                     />
                                 </div>
@@ -1921,7 +1921,7 @@ export default function EmployeeProfilePanel({
                                         setShowLiquidarVacacionesModal(false);
                                         setEditingItem(null);
                                     }}
-                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                 >
                                     Cancelar
                                 </button>
@@ -1952,18 +1952,18 @@ export default function EmployeeProfilePanel({
             {showPrintPeriodModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowPrintPeriodModal(false)}>
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800" onClick={(e) => e.stopPropagation()}>
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir reporte</h3>
-                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-800" onClick={(e) => e.stopPropagation()}>
+                            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Imprimir reporte</h3>
+                            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                                 Selecciona el periodo de tiempo que deseas analizar.
                             </p>
                             <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                 <div>
-                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Mes</label>
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-zinc-500">Mes</label>
                                     <select
                                         value={printPeriodMonth}
                                         onChange={(e) => setPrintPeriodMonth(Number(e.target.value))}
-                                        className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                        className="w-full rounded-lg border-zinc-200 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
                                     >
                                         {MONTH_NAMES.map((name, idx) => (
                                             <option key={`print-${name}`} value={idx}>
@@ -1973,11 +1973,11 @@ export default function EmployeeProfilePanel({
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Año</label>
+                                    <label className="mb-1 ml-1 block text-xs font-medium text-zinc-500">Año</label>
                                     <select
                                         value={printPeriodYear}
                                         onChange={(e) => setPrintPeriodYear(Number(e.target.value))}
-                                        className="w-full rounded-lg border-slate-200 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                        className="w-full rounded-lg border-zinc-200 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
                                     >
                                         {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
                                             <option key={`print-year-${year}`} value={year}>
@@ -1999,7 +1999,7 @@ export default function EmployeeProfilePanel({
                                         setPrintPeriodError('');
                                         setShowPrintPeriodModal(false);
                                     }}
-                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                 >
                                     Cancelar
                                 </button>
@@ -2018,28 +2018,28 @@ export default function EmployeeProfilePanel({
             {showLiquidarConfirm && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800">
-                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Confirmar liquidacion</h3>
-                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-800">
+                            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Confirmar liquidacion</h3>
+                            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                                 Se aplicara una unica liquidacion para este periodo.
                             </p>
-                            <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Consumo de mercaderia</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalMercaderia)}</span></div>
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Adelantos</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalAdelantos)}</span></div>
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Arrastre</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(carryoverPendiente)}</span></div>
-                                <div className="my-1 h-px bg-slate-200 dark:bg-slate-700" />
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Total generado</span><span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(totalDescontar)}</span></div>
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Monto a liquidar</span><span className="font-semibold text-emerald-700 dark:text-emerald-300">{formatCurrency(descontadoValue)}</span></div>
-                                <div className="flex items-center justify-between text-sm"><span className="text-slate-600 dark:text-slate-300">Pendiente luego de liquidar</span><span className="font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(pendientePostLiquidacion)}</span></div>
+                            <div className="mt-4 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-900/60">
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Consumo de mercaderia</span><span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(totalMercaderia)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Adelantos</span><span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(totalAdelantos)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Arrastre</span><span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(carryoverPendiente)}</span></div>
+                                <div className="my-1 h-px bg-zinc-200 dark:bg-zinc-700" />
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Total generado</span><span className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(totalDescontar)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Monto a liquidar</span><span className="font-semibold text-emerald-700 dark:text-emerald-300">{formatCurrency(descontadoValue)}</span></div>
+                                <div className="flex items-center justify-between text-sm"><span className="text-zinc-600 dark:text-zinc-300">Pendiente luego de liquidar</span><span className="font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(pendientePostLiquidacion)}</span></div>
                             </div>
-                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                                 Si queda saldo pendiente, se arrastra automaticamente al proximo periodo.
                             </p>
                             <div className="mt-5 flex justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setShowLiquidarConfirm(false)}
-                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                 >
                                     Cancelar
                                 </button>
@@ -2061,11 +2061,11 @@ export default function EmployeeProfilePanel({
             {descuentoFeedback && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800">
+                        <div className="w-full max-w-sm rounded-md bg-white p-6 shadow-xl dark:bg-zinc-800">
                             <h3 className={`text-lg font-bold ${descuentoFeedback.type === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
                                 {descuentoFeedback.title}
                             </h3>
-                            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{descuentoFeedback.message}</p>
+                            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">{descuentoFeedback.message}</p>
                             <div className="mt-5 flex justify-end">
                                 <button
                                     type="button"

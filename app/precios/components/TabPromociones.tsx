@@ -115,7 +115,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
               Promociones
             </p>
             <h2 className="text-xl font-semibold text-primary-dark dark:text-white">

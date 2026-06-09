@@ -77,7 +77,7 @@ export default function ProduccionPage() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <ChefHat className="w-8 h-8 text-primary dark:text-dark-accent" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Producción</h1>
+          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Producción</h1>
         </div>
         <button
           onClick={() => void fetchPedidos()}
@@ -107,15 +107,15 @@ export default function ProduccionPage() {
 
       {/* Resumen total */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
+        <div className="card ">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
           <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{formatNumber(totalSandwiches)}</p>
         </div>
-        <div className="card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
+        <div className="card ">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Variedades Distintas</p>
           <p className="text-4xl font-bold text-green-600 dark:text-green-400">{formatNumber(resumenPorVariedad.length)}</p>
         </div>
-        <div className="card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20">
+        <div className="card ">
           <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
           <p className="text-4xl font-bold text-purple-600 dark:text-purple-400">{formatNumber(pedidos.length)}</p>
         </div>

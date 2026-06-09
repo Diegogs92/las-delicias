@@ -219,9 +219,9 @@ function EmpleadosPageContent() {
       <header className="module-hero">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-primary dark:text-dark-accent" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Empleados</h1>
+          <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Empleados</h1>
         </div>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
           Liquidación, descuentos e incidencias del personal.
         </p>
       </header>
@@ -264,7 +264,7 @@ function EmpleadosPageContent() {
             onClick={() => handleSelectEmpleado(null)}
           >
             <div
-              className="h-[90vh] w-full max-w-[92vw] xl:max-w-[1500px] max-h-[90vh] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="h-[90vh] w-full max-w-[92vw] xl:max-w-[1500px] max-h-[90vh] overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
               onClick={(e) => e.stopPropagation()}
             >
               <EmployeeProfilePanel
@@ -285,9 +285,9 @@ function EmpleadosPageContent() {
       {canManage && formOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+            <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
               <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                   {formData.id ? 'Editar Empleado' : 'Nuevo Empleado'}
                 </h2>
                 <button
@@ -295,14 +295,14 @@ function EmpleadosPageContent() {
                   onClick={() => { setFormOpen(false); setFotoFile(null); }}
                   className="btn-secondary rounded-full p-2"
                 >
-                  <X className="h-5 w-5 text-slate-500" />
+                  <X className="h-5 w-5 text-zinc-500" />
                 </button>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre</label>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nombre</label>
                     <input
                       name="nombre"
                       autoComplete="given-name"
@@ -314,7 +314,7 @@ function EmpleadosPageContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Apellido</label>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Apellido</label>
                     <input
                       name="apellido"
                       autoComplete="family-name"
@@ -328,17 +328,17 @@ function EmpleadosPageContent() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Legajo</label>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Legajo</label>
                     <input
                       name="legajo"
                       autoComplete="off"
                       readOnly
                       value={formData.id ? (formData.legajo || '') : 'Se genera automáticamente'}
-                      className="input-field cursor-not-allowed bg-slate-50 text-slate-500 dark:text-slate-400"
+                      className="input-field cursor-not-allowed bg-zinc-50 text-zinc-500 dark:text-zinc-400"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">DNI</label>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">DNI</label>
                     <input
                       name="dni"
                       autoComplete="off"
@@ -351,7 +351,7 @@ function EmpleadosPageContent() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Puesto / Lugar</label>
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Puesto / Lugar</label>
                   <input
                     name="lugar_trabajo"
                     autoComplete="organization-title"
@@ -363,13 +363,13 @@ function EmpleadosPageContent() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Foto</label>
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Foto</label>
                   <input
                     name="foto_empleado"
                     type="file"
                     accept="image/*"
                     onChange={(e) => setFotoFile(e.target.files?.[0] || null)}
-                    className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                    className="w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
                   />
                 </div>
 
@@ -377,7 +377,7 @@ function EmpleadosPageContent() {
                   <button
                     type="button"
                     onClick={() => { setFormOpen(false); setFotoFile(null); }}
-                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   >
                     Cancelar
                   </button>

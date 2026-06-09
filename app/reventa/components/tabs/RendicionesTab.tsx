@@ -583,20 +583,20 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs uppercase tracking-[0.45em] text-slate-500 dark:text-dark-text-secondary">
+          <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
             Rendiciones
           </p>
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">
             Rendición de cadetes
           </h2>
-          <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
             Controla ingresos, egresos y cierres de caja.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           {rendicionesTab === 'diarias' && (
             <div className="space-y-1">
-              <label className="text-sm font-medium text-slate-900 dark:text-white">Fecha</label>
+              <label className="text-sm font-medium text-zinc-900 dark:text-white">Fecha</label>
               <input
                 type="date"
                 className="input-field"
@@ -607,7 +607,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           )}
           {rendicionesTab === 'mensuales' && (
             <div className="space-y-1">
-              <label className="text-sm font-medium text-slate-900 dark:text-white">Mes</label>
+              <label className="text-sm font-medium text-zinc-900 dark:text-white">Mes</label>
               <input
                 type="month"
                 className="input-field"
@@ -631,7 +631,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
               rendicionesTab === tab.key
                 ? 'bg-primary text-white'
-                : 'border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700'
+                : 'border border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-700'
             }`}
           >
             {tab.label}
@@ -642,36 +642,36 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
       {rendicionesTab === 'diarias' && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
                 Total cobrado
               </p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+              <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
                 {formatCurrency(totalCobrado)}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
                 Cobros registrados a cadetes.
               </p>
             </div>
-            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
                 Total egresos
               </p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+              <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
                 {formatCurrency(totalEgresos)}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
                 Gastos asignados al día.
               </p>
             </div>
-            <div className="rounded-lg border border-slate-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 dark:text-dark-text-secondary">
+            <div className="rounded-lg border border-zinc-100 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+              <p className="text-xs font-semibold text-zinc-400 dark:text-dark-text-secondary">
                 Total a rendir
               </p>
-              <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
+              <p className="mt-2 text-2xl font-semibold text-zinc-900 dark:text-white">
                 {formatCurrency(totalRendir)}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-dark-text-secondary">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
                 Diferencia entre cobros y egresos.
               </p>
             </div>
@@ -680,21 +680,21 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           <div className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.5em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                   Rendiciones del día
                 </p>
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
                   Historial de rendiciones
                 </h3>
               </div>
               {loadingResumen && (
-                <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                   Actualizando resumen...
                 </p>
               )}
             </div>
 
-            <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+            <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <div className="flex items-center justify-between">
                 <span>ENTRADA</span>
                 <span className="font-semibold text-green-600 dark:text-green-300">
@@ -722,19 +722,19 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <div className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
               Rendiciones mensuales
             </p>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
               Clientes con precio de salón
             </h3>
           </div>
         </div>
 
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-slate-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
           <div className="flex items-center justify-between">
             <span>Total pedido</span>
-            <span className="font-semibold text-slate-900 dark:text-white">
+            <span className="font-semibold text-zinc-900 dark:text-white">
               {formatCurrency(salonResumen.reduce((acc, row) => acc + row.totalPedido, 0))}
             </span>
           </div>
@@ -753,16 +753,16 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </span>
           </div>
           {salonLoading && (
-            <p className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+            <p className="mt-2 text-xs text-zinc-500 dark:text-dark-text-secondary">
               Actualizando resumen...
             </p>
           )}
         </div>
 
         {salonLoading ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">Cargando...</p>
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">Cargando...</p>
         ) : salonResumen.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             No hay rendiciones mensuales para {formatMonthLabel(salonMonth)}.
           </p>
         ) : (
@@ -775,13 +775,13 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="space-y-1">
-                    <div className="font-semibold text-slate-900 dark:text-white">
+                    <div className="font-semibold text-zinc-900 dark:text-white">
                       {row.nombre}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                       Total pedido: {formatCurrency(row.totalPedido)}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                    <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                       Pagado: {formatCurrency(row.totalPagado)}
                     </div>
                   </div>
@@ -806,10 +806,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
         <div className="card space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div>
-              <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                 Historial de rendiciones
               </p>
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
                 {fechaFiltro
                   ? `Rendiciones del ${formatDateDisplay(fechaFiltro)}`
                   : 'Todas las rendiciones'}
@@ -817,7 +817,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             </div>
             <div className="ml-auto flex flex-wrap items-start gap-4">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-900 dark:text-white">N° de pedido</label>
+                <label className="text-sm font-medium text-zinc-900 dark:text-white">N° de pedido</label>
                 <input
                   type="text"
                   className="input-field"
@@ -827,7 +827,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-900 dark:text-white">Filtrar por día</label>
+                <label className="text-sm font-medium text-zinc-900 dark:text-white">Filtrar por día</label>
                 <input
                   type="date"
                   className="input-field"
@@ -848,11 +848,11 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </div>
 
         {loadingLista ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             Cargando rendiciones...
           </p>
         ) : fechasListado.length === 0 ? (
-          <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
             {fechaFiltro
               ? 'No hay rendiciones registradas para esta fecha.'
               : 'No hay rendiciones registradas.'}
@@ -883,10 +883,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   className="rounded-xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-lg font-semibold text-slate-900 dark:text-white">
+                    <h4 className="text-lg font-semibold text-zinc-900 dark:text-white">
                       {fechaKey === 'sin-fecha' ? 'Sin fecha de entrega' : formatDateDisplay(fechaKey)}
                     </h4>
-                    <div className="text-sm text-slate-600 dark:text-white/70">
+                    <div className="text-sm text-zinc-600 dark:text-white/70">
                       {formatNumber(pedidosFecha.length)} pedidos - {formatNumber(egresosFecha.length)} egresos
                     </div>
                   </div>
@@ -907,20 +907,20 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                           className="rounded-lg border border-primary/10 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg"
                         >
                           <div className="mb-3 flex items-center justify-between">
-                            <h5 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            <h5 className="text-sm font-semibold text-zinc-900 dark:text-white">
                               {cadeteNombre}
                             </h5>
-                            <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                            <span className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                               {formatNumber(pedidosGrupo.length)} pedidos - {formatNumber(egresosGrupo.length)} egresos
                             </span>
                           </div>
                           <div className="grid gap-4 lg:grid-cols-2">
                             <div className="space-y-2">
-                              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                              <p className="text-sm font-semibold text-zinc-900 dark:text-white">
                                 Pedidos entregados
                               </p>
                               {pedidosGrupo.length === 0 ? (
-                                <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                                <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
                                   No hay pedidos entregados.
                                 </p>
                               ) : (
@@ -934,22 +934,22 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                     >
                                       <div className="flex flex-col">
                                         <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-slate-900 dark:text-white">
+                                          <span className="font-semibold text-zinc-900 dark:text-white">
                                             {pedido.cliente_nombre}
                                           </span>
                                           {pedido.pedido_reventa && (
-                                            <span className="text-xs text-slate-400 dark:text-white/40">
+                                            <span className="text-xs text-zinc-400 dark:text-white/40">
                                               R{pedido.pedido_reventa}
                                             </span>
                                           )}
                                         </div>
-                                        <span className="text-slate-500 dark:text-white/60">
+                                        <span className="text-zinc-500 dark:text-white/60">
                                           Total: {formatCurrency(pedido.totalPedido)}
                                         </span>
                                       </div>
-                                      <div className="text-right text-slate-900 dark:text-white">
+                                      <div className="text-right text-zinc-900 dark:text-white">
                                         {esEspecial || montoPagado === null || montoPagado === undefined ? (
-                                          <span className="text-slate-500 dark:text-white/60">Sin cobro</span>
+                                          <span className="text-zinc-500 dark:text-white/60">Sin cobro</span>
                                         ) : (
                                           <span className="font-semibold">
                                             Pago: {formatCurrency(montoPagado)}
@@ -962,9 +962,9 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                               )}
                             </div>
                             <div className="space-y-2">
-                              <p className="text-sm font-semibold text-slate-900 dark:text-white">Egresos</p>
+                              <p className="text-sm font-semibold text-zinc-900 dark:text-white">Egresos</p>
                               {egresosGrupo.length === 0 ? (
-                                <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                                <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
                                   No hay egresos registrados.
                                 </p>
                               ) : (
@@ -979,10 +979,10 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                       className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
                                     >
                                       <div className="flex flex-col">
-                                        <span className="font-semibold text-slate-900 dark:text-white">
+                                        <span className="font-semibold text-zinc-900 dark:text-white">
                                           {NORMALIZE_CONCEPTO(egreso.concepto)}
                                         </span>
-                                        <div className="text-slate-500 dark:text-white/60">
+                                        <div className="text-zinc-500 dark:text-white/60">
                                           {isLocal ? (
                                             <>Gastado: {formatCurrency(montoGastado)}</>
                                           ) : (
@@ -995,7 +995,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                                     className={
                                                       diferencia > 0
                                                         ? 'text-emerald-700 dark:text-emerald-300'
-                                                        : 'text-slate-900 dark:text-white'
+                                                        : 'text-zinc-900 dark:text-white'
                                                     }
                                                   >
                                                     {diferencia > 0 ? 'Devuelve' : 'Reintegro'}: {formatCurrency(Math.abs(diferencia))}
@@ -1008,12 +1008,12 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                           )}
                                         </div>
                                         {egreso.observaciones && (
-                                          <div className="text-slate-500 dark:text-white/60">
+                                          <div className="text-zinc-500 dark:text-white/60">
                                             {egreso.observaciones}
                                           </div>
                                         )}
                                       </div>
-                                      <div className="text-right text-slate-900 dark:text-white">
+                                      <div className="text-right text-zinc-900 dark:text-white">
                                         <span className="font-semibold">
                                           {isLocal
                                             ? formatCurrency(montoGastado)
@@ -1045,7 +1045,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${
             arqueoRegistrado
               ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800/50 dark:bg-green-900/30 dark:text-green-100'
-              : 'border-amber-200 bg-amber-50 text-slate-900 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-white'
+              : 'border-amber-200 bg-amber-50 text-zinc-900 dark:border-amber-800/50 dark:bg-amber-900/30 dark:text-white'
           }`}
         >
           <span>
@@ -1058,7 +1058,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               arqueoRegistrado
                 ? 'border border-green-300 bg-white text-green-800 hover:bg-green-100 dark:border-green-700 dark:bg-green-900/40 dark:text-green-100 dark:hover:bg-green-900/60'
-                : 'border border-amber-300 bg-white text-slate-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-white dark:hover:bg-amber-900/60'
+                : 'border border-amber-300 bg-white text-zinc-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/40 dark:text-white dark:hover:bg-amber-900/60'
             }`}
           >
             {arqueoRegistrado ? 'Revisar arqueo' : 'Realizar arqueo'}

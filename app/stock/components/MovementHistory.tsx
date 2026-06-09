@@ -59,17 +59,17 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
     return (
         <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900 max-h-[80vh] flex flex-col">
+            <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900 max-h-[80vh] flex flex-col">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Historial de Movimientos</h2>
-                        <p className="text-sm text-slate-500">{materialName}</p>
+                        <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Historial de Movimientos</h2>
+                        <p className="text-sm text-zinc-500">{materialName}</p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                        className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                     >
-                        <X className="h-5 w-5 text-slate-500" />
+                        <X className="h-5 w-5 text-zinc-500" />
                     </button>
                 </div>
 
@@ -79,34 +79,34 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
                             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
                         </div>
                     ) : movements.length === 0 ? (
-                        <div className="py-12 text-center text-slate-500">
+                        <div className="py-12 text-center text-zinc-500">
                             No hay movimientos registrados
                         </div>
                     ) : (
                         <div className="space-y-4">
                             {movements.map((movement) => (
-                                <div key={movement.id} className="flex items-start justify-between rounded-lg border border-slate-100 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                                <div key={movement.id} className="flex items-start justify-between rounded-lg border border-zinc-100 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
                                     <div className="flex gap-3">
-                                        <div className="mt-1 rounded-full bg-slate-100 p-2 dark:bg-slate-700">
+                                        <div className="mt-1 rounded-full bg-zinc-100 p-2 dark:bg-zinc-700">
                                             {getIcon(movement.type)}
                                         </div>
                                         <div>
-                                            <p className="font-medium text-slate-900 dark:text-white">
+                                            <p className="font-medium text-zinc-900 dark:text-white">
                                                 {getLabel(movement.type)}
                                                 <span className="ml-2 font-bold">
                                                     {movement.type === 'OUT' ? '-' : '+'}{movement.quantity}
                                                 </span>
                                             </p>
-                                            <p className="text-sm text-slate-500">
+                                            <p className="text-sm text-zinc-500">
                                                 {format(new Date(movement.created_at), "d 'de' MMMM, HH:mm", { locale: es })}
                                             </p>
                                             {movement.reason && (
-                                                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                                                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                                                     Motivo: {movement.reason}
                                                 </p>
                                             )}
                                             {movement.user_id && (
-                                                <p className="text-xs text-slate-400 mt-1">
+                                                <p className="text-xs text-zinc-400 mt-1">
                                                     Por: {movement.user_id}
                                                 </p>
                                             )}

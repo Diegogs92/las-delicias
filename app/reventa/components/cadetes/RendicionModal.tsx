@@ -74,7 +74,7 @@ export function RendicionModal({
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-dark-text">
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-dark-text">
             Rendición - {cadeteNombre}
           </h3>
           <button
@@ -90,7 +90,7 @@ export function RendicionModal({
         <div className="space-y-3">
           <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 text-sm dark:border-dark-border dark:bg-dark-bg">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-600 dark:text-dark-text/70">Total a rendir:</span>
+              <span className="text-xs text-zinc-600 dark:text-dark-text/70">Total a rendir:</span>
               <span className="text-base font-bold text-primary dark:text-primary-light">
                 {formatCurrency(montoEsperado)}
               </span>
@@ -98,7 +98,7 @@ export function RendicionModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-900 dark:text-dark-text">
+            <label className="mb-1 block text-xs font-medium text-zinc-900 dark:text-dark-text">
               Monto rendido
             </label>
             <input
@@ -158,7 +158,7 @@ export function RendicionModal({
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-900 dark:text-dark-text">
+            <label className="mb-1 block text-xs font-medium text-zinc-900 dark:text-dark-text">
               Notas (opcional)
             </label>
             <textarea

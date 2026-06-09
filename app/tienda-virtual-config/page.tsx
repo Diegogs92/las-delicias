@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -960,7 +960,7 @@ export default function TiendaVirtualConfigPage() {
   if (!canAccess) {
     return (
       <div className="flex h-[50vh] items-center justify-center">
-        <p className="text-lg text-slate-500">Acceso restringido.</p>
+        <p className="text-lg text-zinc-500">Acceso restringido.</p>
       </div>
     );
   }
@@ -973,16 +973,16 @@ export default function TiendaVirtualConfigPage() {
         <div>
           <div className="flex items-center gap-2">
             <Store className="h-5 w-5 text-primary dark:text-dark-accent" />
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">Tienda virtual</h1>
+            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Tienda virtual</h1>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Catálogo de productos y ventas online.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Catálogo de productos y ventas online.</p>
         </div>
         <div className="flex items-center gap-2">
           {canAccess && (
             <button
               type="button"
               onClick={() => setTab('configuracion')}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <Settings className="h-4 w-4" />
               Configuración
@@ -991,7 +991,7 @@ export default function TiendaVirtualConfigPage() {
           <Link
             href="/tienda-virtual"
             target="_blank"
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <Eye className="h-4 w-4" />
             Ver tienda
@@ -1000,55 +1000,50 @@ export default function TiendaVirtualConfigPage() {
       </header>
 
       {/* Tab bar — estilo stock tablet */}
-      <section className="w-full rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-md dark:border-slate-600 dark:bg-slate-900">
-        <div className="grid grid-cols-4 gap-1.5">
-          {[
-            { id: 'catalogo' as const, label: 'Catálogo', icon: Package },
-            { id: 'ventas' as const, label: 'Ventas', icon: ShoppingBag, badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
-            { id: 'hoy' as const, label: 'Para hoy', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === new Date().toISOString().slice(0, 10)).length || undefined },
-            { id: 'promos' as const, label: 'Promos', icon: Tag },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'hoy') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
-                className={`relative min-h-[64px] rounded-xl transition ${
-                  tab === t.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <span className="flex flex-col items-center justify-center gap-1">
-                  <span className="relative">
-                    <Icon className="h-5 w-5" />
-                    {t.badge != null && t.badge > 0 && (
-                      <span className="absolute -right-2.5 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-black text-white">
-                        {t.badge}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs font-black uppercase tracking-wider">{t.label}</span>
+      <div className="module-subnav flex flex-wrap">
+        {[
+          { id: 'catalogo' as const, label: 'Catálogo', icon: Package },
+          { id: 'ventas' as const, label: 'Ventas', icon: ShoppingBag, badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
+          { id: 'hoy' as const, label: 'Para hoy', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === new Date().toISOString().slice(0, 10)).length || undefined },
+          { id: 'promos' as const, label: 'Promos', icon: Tag },
+        ].map((t) => {
+          const Icon = t.icon;
+          const isActive = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'hoy') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
+              className={`module-tab inline-flex items-center gap-1.5 ${isActive ? 'module-tab-active' : ''}`}
+            >
+              <Icon className="h-4 w-4" />
+              {t.label}
+              {t.badge != null && t.badge > 0 && (
+                <span
+                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                    isActive ? 'bg-white text-primary' : 'bg-primary text-white'
+                  }`}
+                >
+                  {t.badge}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-      <section className="rounded-xl border-2 border-slate-300 bg-white p-4 shadow-md dark:border-slate-600 dark:bg-slate-900">
+      <section className="rounded-xl border-2 border-zinc-300 bg-white p-4 shadow-md dark:border-zinc-600 dark:bg-zinc-900">
         {/* Búsqueda — solo en catálogo y ventas */}
         {(tab === 'catalogo' || tab === 'ventas') && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={tab === 'ventas' ? 'Buscar por cliente...' : 'Buscar producto o categoría...'}
-                className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-10 pr-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -1062,24 +1057,24 @@ export default function TiendaVirtualConfigPage() {
                 {/* Stats cards */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { label: 'Total', value: catalogo.length, color: 'text-slate-900 dark:text-white' },
+                    { label: 'Total', value: catalogo.length, color: 'text-zinc-900 dark:text-white' },
                     { label: 'Sin precio', value: catalogo.filter((p) => p.precio == null).length, color: 'text-amber-600 dark:text-amber-400' },
-                    { label: 'Sin foto', value: catalogo.filter((p) => !p.imagenUrl).length, color: 'text-slate-400 dark:text-slate-500' },
+                    { label: 'Sin foto', value: catalogo.filter((p) => !p.imagenUrl).length, color: 'text-zinc-400 dark:text-zinc-500' },
                   ].map((stat) => (
-                    <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
-                      <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
-                      <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
+                    <div key={stat.label} className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-center dark:border-zinc-700 dark:bg-zinc-800/40">
+                      <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-zinc-400">{stat.label}</p>
                     </div>
                   ))}
                 </div>
                 {/* Acciones + toggle vista */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                  <div className="inline-flex rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
                     <button
                       type="button"
                       onClick={() => setViewMode('grid')}
                       title="Vista grilla"
-                      className={`rounded-l-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+                      className={`rounded-l-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-zinc-500 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
                     >
                       <LayoutGrid className="h-4 w-4" />
                     </button>
@@ -1087,7 +1082,7 @@ export default function TiendaVirtualConfigPage() {
                       type="button"
                       onClick={() => setViewMode('list')}
                       title="Vista lista"
-                      className={`rounded-r-lg p-1.5 transition ${viewMode === 'list' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800'}`}
+                      className={`rounded-r-lg p-1.5 transition ${viewMode === 'list' ? 'bg-primary text-white' : 'text-zinc-500 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
                     >
                       <LayoutList className="h-4 w-4" />
                     </button>
@@ -1105,10 +1100,10 @@ export default function TiendaVirtualConfigPage() {
                   <button
                     type="button"
                     onClick={() => { setSelectedSeccion(null); setSelectedCategoria(null); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-primary text-white shadow-sm' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'}`}
                   >
                     Todas
-                    <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${!selectedSeccion ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{catalogo.length}</span>
+                    <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${!selectedSeccion ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>{catalogo.length}</span>
                   </button>
                   {secciones.map((s) => {
                     const cnt = catalogo.filter((p) => p.seccion === s).length;
@@ -1117,10 +1112,10 @@ export default function TiendaVirtualConfigPage() {
                         key={s}
                         type="button"
                         onClick={() => { setSelectedSeccion(s); setSelectedCategoria(null); }}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white shadow-sm' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'}`}
                       >
                         {s}
-                        <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${selectedSeccion === s ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{cnt}</span>
+                        <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${selectedSeccion === s ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>{cnt}</span>
                       </button>
                     );
                   })}
@@ -1131,7 +1126,7 @@ export default function TiendaVirtualConfigPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedCategoria(null)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!selectedCategoria ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${!selectedCategoria ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400'}`}
                     >
                       Todas
                     </button>
@@ -1140,7 +1135,7 @@ export default function TiendaVirtualConfigPage() {
                         key={c}
                         type="button"
                         onClick={() => setSelectedCategoria(c)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${selectedCategoria === c ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${selectedCategoria === c ? 'bg-primary/15 text-primary dark:bg-primary/25' : 'border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400'}`}
                       >
                         {c}
                       </button>
@@ -1151,9 +1146,9 @@ export default function TiendaVirtualConfigPage() {
             )}
 
             {loading ? (
-              <p className="py-10 text-center text-sm text-slate-500">Cargando catálogo...</p>
+              <p className="py-10 text-center text-sm text-zinc-500">Cargando catálogo...</p>
             ) : filteredCatalogo.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">No hay productos para mostrar.</p>
+              <p className="py-10 text-center text-sm text-zinc-500">No hay productos para mostrar.</p>
             ) : (
               <div className="mt-4 space-y-8">
                 {Array.from(new Set(filteredCatalogo.map((p) => p.seccion))).map((seccion) => {
@@ -1163,14 +1158,14 @@ export default function TiendaVirtualConfigPage() {
                   <div key={seccion}>
                     <div className="mb-3">
                       <div className="flex items-center gap-2">
-                        <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.1em] text-primary dark:bg-primary/20">{seccion}</span>
-                        <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+                        <span className="rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold tracking-[0.1em] text-primary dark:bg-primary/20">{seccion}</span>
+                        <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
                       </div>
                     </div>
                     <div className="space-y-5">
                       {categorias.map((categoria) => (
                         <div key={categoria}>
-                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">{categoria}</p>
+                          <p className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-zinc-400 dark:text-zinc-500">{categoria}</p>
                           {viewMode === 'grid' ? (
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                               {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => {
@@ -1199,26 +1194,26 @@ export default function TiendaVirtualConfigPage() {
                                 return (
                                   <article
                                     key={item.id}
-                                    className="group flex gap-3 rounded-xl border bg-white p-3 transition hover:border-slate-300 dark:bg-slate-800/60 dark:hover:border-slate-600"
+                                    className="group flex gap-3 rounded-xl border bg-white p-3 transition hover:border-zinc-300 dark:bg-zinc-800/60 dark:hover:border-zinc-600"
                                     style={{ borderColor: item.precio == null ? 'rgb(251 191 36 / 0.5)' : undefined }}
                                   >
-                                    <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-900`}>
+                                    <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-zinc-200 dark:border-zinc-700' : 'border-2 border-dashed border-zinc-200 dark:border-zinc-700'} bg-zinc-50 dark:bg-zinc-900`}>
                                       {item.imagenUrl ? (
                                         <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
                                       ) : (
-                                        <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
+                                        <div className="flex h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
                                           <Store className="h-5 w-5" />
                                         </div>
                                       )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                      <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">{item.nombre}</p>
+                                      <p className="text-sm font-bold leading-tight text-zinc-900 dark:text-white">{item.nombre}</p>
                                       {item.unidad_de_venta && (
-                                        <p className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</p>
+                                        <p className="truncate text-[11px] text-zinc-400">{item.unidad_de_venta}</p>
                                       )}
                                       <div className="mt-1">
                                         {item.precio != null ? (
-                                          <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
+                                          <span className="text-sm font-bold text-primary">{formatCurrency(item.precio)}</span>
                                         ) : (
                                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
                                             Sin precio
@@ -1226,15 +1221,15 @@ export default function TiendaVirtualConfigPage() {
                                         )}
                                       </div>
                                       <div className="mt-2 space-y-1">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400">Disponibilidad</p>
+                                        <p className="text-[10px] font-semibold tracking-[0.06em] text-zinc-400">Disponibilidad</p>
                                         <div className="flex flex-wrap gap-1">{renderStockToggles}</div>
-                                        {savingStockId === item.id && <span className="text-[10px] text-slate-400">Guardando...</span>}
+                                        {savingStockId === item.id && <span className="text-[10px] text-zinc-400">Guardando...</span>}
                                       </div>
                                       <div className="mt-2 flex gap-1.5">
-                                        <button type="button" onClick={() => openEditModal(item)} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                                        <button type="button" onClick={() => openEditModal(item)} className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
                                           <Pencil className="h-3 w-3" />Editar
                                         </button>
-                                        <button type="button" onClick={() => void eliminarProducto(item)} disabled={deletingId === item.id} className="inline-flex items-center gap-1 rounded-md border border-rose-100 bg-white px-2 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-slate-900 dark:text-rose-400">
+                                        <button type="button" onClick={() => void eliminarProducto(item)} disabled={deletingId === item.id} className="inline-flex items-center gap-1 rounded-md border border-rose-100 bg-white px-2 py-1 text-[11px] font-semibold text-rose-500 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-900/50 dark:bg-zinc-900 dark:text-rose-400">
                                           <Trash2 className="h-3 w-3" />{deletingId === item.id ? '...' : 'Quitar'}
                                         </button>
                                       </div>
@@ -1245,7 +1240,7 @@ export default function TiendaVirtualConfigPage() {
                             </div>
                           ) : (
                             /* Vista lista */
-                            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-900">
+                            <div className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900">
                               {productosDeSeccion.filter((p) => p.categoria === categoria).map((item) => (
                                 <div
                                   key={item.id}
@@ -1253,26 +1248,26 @@ export default function TiendaVirtualConfigPage() {
                                   style={{ borderLeftWidth: item.precio == null ? 3 : 0, borderLeftColor: 'rgb(251 191 36)' }}
                                 >
                                   {/* Imagen */}
-                                  <div className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-slate-200 dark:border-slate-700' : 'border-2 border-dashed border-slate-200 dark:border-slate-700'} bg-slate-50 dark:bg-slate-800`}>
+                                  <div className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg ${item.imagenUrl ? 'border border-zinc-200 dark:border-zinc-700' : 'border-2 border-dashed border-zinc-200 dark:border-zinc-700'} bg-zinc-50 dark:bg-zinc-800`}>
                                     {item.imagenUrl ? (
                                       <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
                                     ) : (
-                                      <div className="flex h-full items-center justify-center text-slate-300 dark:text-slate-600">
+                                      <div className="flex h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
                                         <Store className="h-4 w-4" />
                                       </div>
                                     )}
                                   </div>
                                   {/* Nombre y precio */}
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{item.nombre}</p>
+                                    <p className="truncate text-sm font-bold text-zinc-900 dark:text-white">{item.nombre}</p>
                                     <div className="flex items-center gap-2">
                                       {item.precio != null ? (
-                                        <span className="text-sm font-black text-primary">{formatCurrency(item.precio)}</span>
+                                        <span className="text-sm font-bold text-primary">{formatCurrency(item.precio)}</span>
                                       ) : (
                                         <span className="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">Sin precio</span>
                                       )}
                                       {item.unidad_de_venta && (
-                                        <span className="truncate text-[11px] text-slate-400">{item.unidad_de_venta}</span>
+                                        <span className="truncate text-[11px] text-zinc-400">{item.unidad_de_venta}</span>
                                       )}
                                     </div>
                                   </div>
@@ -1300,11 +1295,11 @@ export default function TiendaVirtualConfigPage() {
                                         </button>
                                       );
                                     })}
-                                    {savingStockId === item.id && <span className="text-[10px] text-slate-400">...</span>}
+                                    {savingStockId === item.id && <span className="text-[10px] text-zinc-400">...</span>}
                                   </div>
                                   {/* Acciones */}
                                   <div className="flex shrink-0 gap-1">
-                                    <button type="button" onClick={() => openEditModal(item)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" title="Editar">
+                                    <button type="button" onClick={() => openEditModal(item)} className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800" title="Editar">
                                       <Pencil className="h-4 w-4" />
                                     </button>
                                     <button type="button" onClick={() => void eliminarProducto(item)} disabled={deletingId === item.id} className="rounded-md p-1.5 text-rose-400 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-900/30" title="Eliminar">
@@ -1335,14 +1330,14 @@ export default function TiendaVirtualConfigPage() {
                 { label: 'Confirmadas', value: ventas.filter((v) => v.estado === 'confirmada').length, color: 'text-emerald-600 dark:text-emerald-400' },
                 { label: 'Rechazadas', value: ventas.filter((v) => v.estado === 'rechazada').length, color: 'text-rose-500 dark:text-rose-400' },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
-                  <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
-                  <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
+                <div key={stat.label} className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-center dark:border-zinc-700 dark:bg-zinc-800/40">
+                  <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-zinc-400">{stat.label}</p>
                 </div>
               ))}
             </div>
             {ventas.length === 0 ? (
-              <p className="mt-6 py-10 text-center text-sm text-slate-500">No hay ventas registradas aun.</p>
+              <p className="mt-6 py-10 text-center text-sm text-zinc-500">No hay ventas registradas aun.</p>
             ) : (
               <div className="mt-4 space-y-2">
                 {ventas.map((venta) => {
@@ -1362,12 +1357,12 @@ export default function TiendaVirtualConfigPage() {
                   return (
                     <div
                       key={venta.id}
-                      className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-800/60"
+                      className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2 py-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60"
                     >
                       <button
                         type="button"
                         onClick={() => openVentaDetail(venta)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800"
                       >
                         {/* Ícono dinámico por estado */}
                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${venta.estado === 'pendiente_comprobante' ? 'bg-amber-100 dark:bg-amber-900/30' : venta.estado === 'confirmada' ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
@@ -1379,24 +1374,24 @@ export default function TiendaVirtualConfigPage() {
                         </div>
                         {/* Info principal */}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          <p className="truncate text-sm font-bold text-zinc-900 dark:text-white">
                             {venta.clienteNombre || 'Sin nombre'}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="flex items-center gap-1 text-xs text-slate-400">
+                            <span className="flex items-center gap-1 text-xs text-zinc-400">
                               <Clock className="h-3 w-3" />{fechaLabel}
                             </span>
-                            <span className="text-xs text-slate-400">·</span>
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            <span className="text-xs text-zinc-400">·</span>
+                            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                               {venta.totalUnidades} {venta.totalUnidades === 1 ? 'producto' : 'productos'}
                             </span>
-                            <span className="text-xs text-slate-400">·</span>
-                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            <span className="text-xs text-zinc-400">·</span>
+                            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                               {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
                             </span>
                             {venta.modalidadEntrega === 'delivery' && (
                               <>
-                                <span className="text-xs text-slate-400">·</span>
+                                <span className="text-xs text-zinc-400">·</span>
                                 <span className="text-xs font-semibold text-blue-500">Delivery</span>
                               </>
                             )}
@@ -1404,10 +1399,10 @@ export default function TiendaVirtualConfigPage() {
                         </div>
                         {/* Estado + monto */}
                         <div className="flex shrink-0 flex-col items-end gap-1">
-                          <p className="text-sm font-black text-primary">
+                          <p className="text-sm font-bold text-primary">
                             {formatCurrency(Number(venta.total || 0) + Number(venta.costoEnvio || 0))}
                           </p>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${estadoConfig.cls}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] ${estadoConfig.cls}`}>
                             {estadoConfig.label}
                           </span>
                         </div>
@@ -1419,7 +1414,7 @@ export default function TiendaVirtualConfigPage() {
                             type="button"
                             onClick={() => printVentaTicket(venta)}
                             title="Imprimir ticket"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
                           >
                             <Printer className="h-4 w-4" />
                           </button>
@@ -1429,7 +1424,7 @@ export default function TiendaVirtualConfigPage() {
                           onClick={() => setVentaToDelete(venta)}
                           disabled={deletingVentaId === venta.id}
                           title="Eliminar"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-100 bg-white text-rose-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-rose-900/40 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-900/20"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-100 bg-white text-rose-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 dark:border-rose-900/40 dark:bg-zinc-900 dark:text-rose-400 dark:hover:bg-rose-900/20"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1453,17 +1448,17 @@ export default function TiendaVirtualConfigPage() {
                   { label: 'Para hoy', value: pedidosHoy.length, color: 'text-primary' },
                   { label: 'Confirmados', value: pedidosHoy.filter((v) => v.estado === 'confirmada').length, color: 'text-emerald-600 dark:text-emerald-400' },
                 ].map((stat) => (
-                  <div key={stat.label} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center dark:border-slate-700 dark:bg-slate-800/40">
-                    <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
-                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{stat.label}</p>
+                  <div key={stat.label} className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-center dark:border-zinc-700 dark:bg-zinc-800/40">
+                    <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-zinc-400">{stat.label}</p>
                   </div>
                 ))}
               </div>
               {pedidosHoy.length === 0 ? (
-                <p className="py-10 text-center text-sm text-slate-500">No hay pedidos para hoy.</p>
+                <p className="py-10 text-center text-sm text-zinc-500">No hay pedidos para hoy.</p>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Pedidos para hoy</p>
+                  <p className="text-xs font-bold text-zinc-400">Pedidos para hoy</p>
                   {pedidosHoy.map((venta) => {
                     const estadoConfig = venta.estado === 'confirmada'
                       ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
@@ -1471,14 +1466,14 @@ export default function TiendaVirtualConfigPage() {
                       ? { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
                       : { label: 'Rechazada', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
                     return (
-                      <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                      <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60">
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
-                          <p className="text-xs text-slate-500">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'} · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}</p>
+                          <p className="font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
+                          <p className="text-xs text-zinc-500">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'} · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}</p>
                           {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${estadoConfig.cls}`}>{estadoConfig.label}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${estadoConfig.cls}`}>{estadoConfig.label}</span>
                           <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver detalle</button>
                         </div>
                       </div>
@@ -1488,12 +1483,12 @@ export default function TiendaVirtualConfigPage() {
               )}
               {pedidosSinFecha.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Sin fecha asignada</p>
+                  <p className="text-xs font-bold text-zinc-400">Sin fecha asignada</p>
                   {pedidosSinFecha.map((venta) => (
-                    <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/30">
+                    <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{venta.clienteNombre || 'Sin nombre'}</p>
-                        <p className="text-xs text-slate-400">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'}</p>
+                        <p className="text-sm font-bold text-zinc-700 dark:text-zinc-300">{venta.clienteNombre || 'Sin nombre'}</p>
+                        <p className="text-xs text-zinc-400">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'}</p>
                       </div>
                       <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver</button>
                     </div>
@@ -1507,42 +1502,42 @@ export default function TiendaVirtualConfigPage() {
         {tab === 'promos' && (
           <div className="mt-4 space-y-6">
             {/* Formulario */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+              <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-200">
                 {editandoPromo ? 'Editar promo' : 'Nueva promo'}
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Nombre</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Nombre</label>
                   <input
                     type="text"
                     value={promoForm.nombre}
                     onChange={(e) => setPromoForm((p) => ({ ...p, nombre: e.target.value }))}
                     placeholder="ej: Combo Vuelta al Cole"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Productos incluidos</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Productos incluidos</label>
                   <textarea
                     value={promoForm.descripcion}
                     onChange={(e) => setPromoForm((p) => ({ ...p, descripcion: e.target.value }))}
                     placeholder="ej: medio kg de pan + 10 tortillas"
                     rows={2}
-                    className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Precio</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
+                    <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-xs font-semibold text-zinc-400">$</span>
                     <input
                       type="text"
                       inputMode="numeric"
                       value={promoForm.precio}
                       onChange={(e) => setPromoForm((p) => ({ ...p, precio: e.target.value.replace(/\D/g, '') }))}
                       placeholder="3500"
-                      className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-6 pr-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -1559,7 +1554,7 @@ export default function TiendaVirtualConfigPage() {
                     <button
                       type="button"
                       onClick={() => { setEditandoPromo(null); setPromoForm({ nombre: '', descripcion: '', precio: '' }); }}
-                      className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
+                      className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 px-3 text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300"
                     >
                       Cancelar
                     </button>
@@ -1570,23 +1565,23 @@ export default function TiendaVirtualConfigPage() {
 
             {/* Lista de promos */}
             {loadingPromos ? (
-              <p className="text-center text-sm text-slate-500">Cargando promos...</p>
+              <p className="text-center text-sm text-zinc-500">Cargando promos...</p>
             ) : promos.length === 0 ? (
-              <p className="text-center text-sm text-slate-500">No hay promos todavía. Creá la primera arriba.</p>
+              <p className="text-center text-sm text-zinc-500">No hay promos todavía. Creá la primera arriba.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {promos.map((promo) => (
                   <div
                     key={promo.id}
-                    className={`rounded-xl border-2 p-4 transition ${promo.activo ? 'border-primary/30 bg-amber-50/60 dark:bg-amber-900/10' : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800/30'}`}
+                    className={`rounded-xl border-2 p-4 transition ${promo.activo ? 'border-primary/30 bg-amber-50/60 dark:bg-amber-900/10' : 'border-zinc-200 bg-zinc-50 opacity-60 dark:border-zinc-700 dark:bg-zinc-800/30'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-black text-slate-900 dark:text-white">{promo.nombre}</p>
+                        <p className="font-bold text-zinc-900 dark:text-white">{promo.nombre}</p>
                         {promo.descripcion && (
-                          <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{promo.descripcion}</p>
+                          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{promo.descripcion}</p>
                         )}
-                        <p className="mt-2 text-lg font-black text-primary">
+                        <p className="mt-2 text-lg font-bold text-primary">
                           ${Number(promo.precio).toLocaleString('es-AR')}
                         </p>
                       </div>
@@ -1594,21 +1589,21 @@ export default function TiendaVirtualConfigPage() {
                         <button
                           type="button"
                           onClick={() => togglePromoActivo(promo)}
-                          className={`rounded-lg px-2 py-1 text-xs font-bold transition ${promo.activo ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-slate-200 text-slate-500 hover:bg-slate-300'}`}
+                          className={`rounded-lg px-2 py-1 text-xs font-bold transition ${promo.activo ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-zinc-200 text-zinc-500 hover:bg-zinc-300'}`}
                         >
                           {promo.activo ? 'Activa' : 'Inactiva'}
                         </button>
                         <button
                           type="button"
                           onClick={() => { setEditandoPromo(promo); setPromoForm({ nombre: promo.nombre, descripcion: promo.descripcion, precio: String(promo.precio) }); }}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"
+                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => void deletePromo(promo.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
+                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1623,18 +1618,18 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'configuracion' && canAccess && (
           <div className="mt-4 space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Costo de envío</h3>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+              <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-200">Costo de envío</h3>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Delivery:</span>
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Delivery:</span>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">$</span>
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-xs font-semibold text-zinc-400">$</span>
                   <input
                     type="text"
                     inputMode="numeric"
                     value={formatThousands(deliveryCostInput)}
                     onChange={(e) => setDeliveryCostInput(e.target.value.replace(/\D/g, ''))}
-                    className="w-32 rounded-md border border-slate-200 bg-white py-1.5 pl-6 pr-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-32 rounded-md border border-zinc-200 bg-white py-1.5 pl-6 pr-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     aria-label="Costo de envio para delivery"
                   />
                 </div>
@@ -1649,27 +1644,27 @@ export default function TiendaVirtualConfigPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-              <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200">Datos de contacto y pago</h3>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+              <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-200">Datos de contacto y pago</h3>
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Celular WhatsApp</label>
+                  <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Celular WhatsApp</label>
                   <input
                     type="text"
                     value={whatsappPhoneInput}
                     onChange={(e) => setWhatsappPhoneInput(e.target.value)}
                     placeholder="+543812011518"
-                    className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-48 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Alias de transferencia</label>
+                  <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Alias de transferencia</label>
                   <input
                     type="text"
                     value={transferAliasInput}
                     onChange={(e) => setTransferAliasInput(e.target.value.toUpperCase())}
                     placeholder="DELICIAS.TIENDA"
-                    className="w-48 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-48 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <button
@@ -1693,21 +1688,21 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => setSelectedVenta(null)}
           >
             <div
-              className="flex w-full max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="flex w-full max-w-4xl flex-col rounded-md border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
               style={{ maxHeight: '90vh' }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+              <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
                     {selectedVenta.clienteNombre || 'Sin nombre'}
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-zinc-500">
                     {new Date(selectedVenta.createdAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                     selectedVenta.estado === 'confirmada'
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                       : selectedVenta.estado === 'pendiente_comprobante'
@@ -1719,7 +1714,7 @@ export default function TiendaVirtualConfigPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedVenta(null)}
-                    className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                    className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -1730,7 +1725,7 @@ export default function TiendaVirtualConfigPage() {
               <div className="grid gap-3">
                 <div>
                   {/* Info del pedido */}
-                  <div className="mb-3 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+                  <div className="mb-3 space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-800/60">
                     {[
                       { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
@@ -1739,20 +1734,20 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'ID', value: selectedVenta.id.toUpperCase() },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">
-                        <span className="shrink-0 font-bold uppercase tracking-wider text-slate-400">{label}:</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">{value}</span>
+                        <span className="shrink-0 font-bold text-zinc-400">{label}:</span>
+                        <span className="font-semibold text-zinc-700 dark:text-zinc-200">{value}</span>
                       </div>
                     ))}
                     {selectedVenta.modalidadEntrega === 'delivery' && selectedVenta.direccionEntrega && (
                       <div className="flex items-baseline gap-2">
-                        <span className="shrink-0 font-bold uppercase tracking-wider text-slate-400">Dirección:</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-200">{selectedVenta.direccionEntrega}</span>
+                        <span className="shrink-0 font-bold text-zinc-400">Dirección:</span>
+                        <span className="font-semibold text-zinc-700 dark:text-zinc-200">{selectedVenta.direccionEntrega}</span>
                       </div>
                     )}
                   </div>
                   {selectedVenta.nota && (
                     <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-800/40 dark:bg-amber-900/20">
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">📝 Nota del cliente</p>
+                      <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400">📝 Nota del cliente</p>
                       <p className="mt-0.5 text-sm text-amber-900 dark:text-amber-200">{selectedVenta.nota}</p>
                     </div>
                   )}
@@ -1761,7 +1756,7 @@ export default function TiendaVirtualConfigPage() {
                     {selectedVenta.items.map((item, index) => (
                       <div
                         key={`${item.id}-${index}`}
-                        className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 dark:border-slate-700"
+                        className="flex items-center justify-between rounded-lg border border-zinc-200 px-2.5 py-1.5 dark:border-zinc-700"
                       >
                         <div className="min-w-0 flex-1">
                           {(() => {
@@ -1771,39 +1766,39 @@ export default function TiendaVirtualConfigPage() {
                               const detalles = item.nombre.slice(colonIdx + 2).split(' | ');
                               return (
                                 <>
-                                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{header}</p>
+                                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">{header}</p>
                                   <div className="mt-0.5 space-y-0.5">
                                     {detalles.map((d, i) => (
-                                      <p key={i} className="text-xs text-slate-500 dark:text-slate-400">{d}</p>
+                                      <p key={i} className="text-xs text-zinc-500 dark:text-zinc-400">{d}</p>
                                     ))}
                                   </div>
                                 </>
                               );
                             }
-                            return <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.nombre}</p>;
+                            return <p className="text-sm font-semibold text-zinc-900 dark:text-white">{item.nombre}</p>;
                           })()}
-                          <p className="mt-0.5 text-[11px] text-slate-400">{item.cantidad} x {formatCurrency(item.precio)}</p>
+                          <p className="mt-0.5 text-[11px] text-zinc-400">{item.cantidad} x {formatCurrency(item.precio)}</p>
                         </div>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{formatCurrency(item.subtotal)}</p>
+                        <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">{formatCurrency(item.subtotal)}</p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-3 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="mt-3 rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total productos</span>
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{selectedVenta.totalUnidades}</span>
+                      <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Total productos</span>
+                      <span className="text-sm font-bold text-zinc-900 dark:text-white">{selectedVenta.totalUnidades}</span>
                     </div>
                     <div className="mt-1 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Total</span>
-                      <span className="text-base font-black text-slate-900 dark:text-white">
+                      <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Total</span>
+                      <span className="text-base font-bold text-zinc-900 dark:text-white">
                         {formatCurrency(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))}
                       </span>
                     </div>
                     {Number(selectedVenta.costoEnvio || 0) > 0 && (
                       <div className="mt-1 flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Incluye envio</span>
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Incluye envio</span>
+                        <span className="text-xs font-bold text-zinc-700 dark:text-zinc-200">
                           {formatCurrency(Number(selectedVenta.costoEnvio || 0))}
                         </span>
                       </div>
@@ -1890,20 +1885,20 @@ export default function TiendaVirtualConfigPage() {
             onClick={closeFormModal}
           >
             <div
-              className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="w-full max-w-lg rounded-md border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{editando ? 'Editar producto' : 'Nuevo producto'}</h3>
+                  <h3 className="text-xl font-bold text-zinc-900 dark:text-white">{editando ? 'Editar producto' : 'Nuevo producto'}</h3>
                   {editando && (
-                    <p className="mt-0.5 text-sm text-slate-500">{editando.seccion} · {editando.categoria}</p>
+                    <p className="mt-0.5 text-sm text-zinc-500">{editando.seccion} · {editando.categoria}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={closeFormModal}
-                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -1911,30 +1906,30 @@ export default function TiendaVirtualConfigPage() {
 
               <form onSubmit={submitProducto} className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Nombre</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Nombre</label>
                   <input
                     type="text"
                     required
                     value={editNombre}
                     onChange={(e) => setEditNombre(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Sección <span className="text-rose-500">*</span></label>
+                    <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Sección <span className="text-rose-500">*</span></label>
                     <select
                       required
                       value={newSeccion}
                       onChange={(e) => setNewSeccion(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     >
                       <option value="">Seleccionar...</option>
                       {secciones.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Categoría <span className="text-rose-500">*</span></label>
+                    <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Categoría <span className="text-rose-500">*</span></label>
                     <input
                       type="text"
                       required
@@ -1942,7 +1937,7 @@ export default function TiendaVirtualConfigPage() {
                       value={newCategoria}
                       onChange={(e) => setNewCategoria(e.target.value)}
                       placeholder="Ej: PAN, FACTURAS..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                     <datalist id="categorias-list">
                       {Array.from(new Set(catalogo.filter((p) => !newSeccion || p.seccion === newSeccion).map((p) => p.categoria))).map((c) => (
@@ -1952,48 +1947,48 @@ export default function TiendaVirtualConfigPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Unidad de venta</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Unidad de venta</label>
                   <input
                     type="text"
                     value={newUnidadDeVenta}
                     onChange={(e) => setNewUnidadDeVenta(e.target.value)}
                     placeholder="Ej: Unidad, Medio kilo, Docena..."
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Precio</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Precio</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500">$</span>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500">$</span>
                     <input
                       type="text"
                       inputMode="numeric"
                       placeholder="Dejar vacío si no tiene precio"
                       value={formatThousands(precio)}
                       onChange={(e) => setPrecio(e.target.value.replace(/\D/g, ''))}
-                      className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-7 pr-3 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-7 pr-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Imagen</label>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Imagen</label>
                   <div className="flex items-center gap-4">
                     {selectedPhotoUrl ? (
-                      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                         <img src={selectedPhotoUrl} alt="Imagen del producto" className="h-full w-full object-cover" />
                       </div>
                     ) : (
-                      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-slate-600 dark:bg-slate-800">
+                      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50 text-zinc-400 dark:border-zinc-600 dark:bg-zinc-800">
                         <Store className="h-8 w-8" />
                       </div>
                     )}
                     <div className="flex flex-col gap-2">
-                      <label className={`inline-flex cursor-pointer items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition ${uploadingPhoto ? 'cursor-not-allowed border-slate-300 bg-slate-100 text-slate-400 opacity-60' : 'border-primary bg-primary text-white hover:bg-primary-dark'}`}>
+                      <label className={`inline-flex cursor-pointer items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition ${uploadingPhoto ? 'cursor-not-allowed border-zinc-300 bg-zinc-100 text-zinc-400 opacity-60' : 'border-primary bg-primary text-white hover:bg-primary-dark'}`}>
                         {uploadingPhoto ? 'Subiendo...' : selectedPhotoUrl ? 'Cambiar imagen' : '+ Subir imagen'}
                         <input type="file" accept="image/*" className="sr-only" disabled={uploadingPhoto} onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPhoto(file); e.target.value = ''; }} />
                       </label>
                       {selectedPhotoUrl && (
-                        <button type="button" onClick={() => { setSelectedPhotoUrl(''); setImagenPreview(null); }} className="text-xs font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400">
+                        <button type="button" onClick={() => { setSelectedPhotoUrl(''); setImagenPreview(null); }} className="text-xs font-semibold text-zinc-500 hover:text-rose-600 dark:text-zinc-400">
                           Quitar imagen
                         </button>
                       )}
@@ -2004,7 +1999,7 @@ export default function TiendaVirtualConfigPage() {
                   <button
                     type="button"
                     onClick={closeFormModal}
-                    className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="rounded-lg px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   >
                     Cancelar
                   </button>
@@ -2029,18 +2024,18 @@ export default function TiendaVirtualConfigPage() {
             onClick={() => { setPresentacionesModalProduct(null); resetPresentacionForm(); }}
           >
             <div
-              className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+              className="w-full max-w-xl rounded-md border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Presentaciones</h3>
-                  <p className="text-xs text-slate-500">{presentacionesModalProduct.nombre}</p>
+                  <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Presentaciones</h3>
+                  <p className="text-xs text-zinc-500">{presentacionesModalProduct.nombre}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => { setPresentacionesModalProduct(null); resetPresentacionForm(); }}
-                  className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -2049,15 +2044,15 @@ export default function TiendaVirtualConfigPage() {
               {/* Lista de presentaciones existentes */}
               <div className="mb-4 space-y-2">
                 {loadingPresentaciones ? (
-                  <p className="py-4 text-center text-sm text-slate-500">Cargando...</p>
+                  <p className="py-4 text-center text-sm text-zinc-500">Cargando...</p>
                 ) : presentaciones.length === 0 ? (
-                  <p className="py-4 text-center text-sm text-slate-400">Sin presentaciones aún.</p>
+                  <p className="py-4 text-center text-sm text-zinc-400">Sin presentaciones aún.</p>
                 ) : (
                   presentaciones.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div key={p.id} className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800 dark:text-white">{p.nombre}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm font-semibold text-zinc-800 dark:text-white">{p.nombre}</p>
+                        <p className="text-xs text-zinc-500">
                           {p.cantidad != null ? `${p.cantidad} ` : ''}{p.unidad_medida || ''}{p.cantidad != null || p.unidad_medida ? ' · ' : ''}{formatCurrency(p.precio)}
                         </p>
                       </div>
@@ -2065,14 +2060,14 @@ export default function TiendaVirtualConfigPage() {
                         <button
                           type="button"
                           onClick={() => startEditPresentacion(p)}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                          className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200"
                         >
                           <Pencil className="h-3 w-3" />
                         </button>
                         <button
                           type="button"
                           onClick={() => void eliminarPresentacion(p)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300"
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-zinc-900 dark:text-rose-300"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -2084,23 +2079,23 @@ export default function TiendaVirtualConfigPage() {
 
               {/* Formulario para agregar/editar */}
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-indigo-600 dark:text-indigo-400">
+                <p className="mb-3 text-xs font-semibold tracking-[0.08em] text-indigo-600 dark:text-indigo-400">
                   {editingPresentacion ? 'Editar presentación' : 'Nueva presentación'}
                 </p>
                 <form onSubmit={(e) => void submitPresentacion(e)} className="space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Nombre *</label>
+                    <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Nombre *</label>
                     <input
                       required
                       placeholder="Ej: Unidad, Paquete x6, Por kilo"
                       value={pNombre}
                       onChange={(e) => setPNombre(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Cantidad</label>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Cantidad</label>
                       <input
                         type="number"
                         min="0"
@@ -2108,21 +2103,21 @@ export default function TiendaVirtualConfigPage() {
                         placeholder="Ej: 250, 0.5, 6"
                         value={pCantidad}
                         onChange={(e) => setPCantidad(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Unidad de medida</label>
+                      <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Unidad de medida</label>
                       <input
                         placeholder="Ej: gramos, kg, unidades"
                         value={pUnidad}
                         onChange={(e) => setPUnidad(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">Precio *</label>
+                    <label className="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">Precio *</label>
                     <input
                       required
                       type="number"
@@ -2130,7 +2125,7 @@ export default function TiendaVirtualConfigPage() {
                       placeholder="Ej: 2300"
                       value={pPrecio}
                       onChange={(e) => setPPrecio(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-1">
@@ -2138,7 +2133,7 @@ export default function TiendaVirtualConfigPage() {
                       <button
                         type="button"
                         onClick={resetPresentacionForm}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         Cancelar
                       </button>
@@ -2146,7 +2141,7 @@ export default function TiendaVirtualConfigPage() {
                     <button
                       type="submit"
                       disabled={savingPresentacion}
-                      className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                      className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-dark dark:text-zinc-950 disabled:opacity-60"
                     >
                       {savingPresentacion ? 'Guardando...' : editingPresentacion ? 'Actualizar' : 'Agregar'}
                     </button>

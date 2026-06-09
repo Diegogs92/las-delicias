@@ -202,8 +202,7 @@ export default function ListosFloatingCard() {
   const shouldHide =
     pathname === '/cocina' ||
     pathname === '/pedidos-en-espera' ||
-    pathname.startsWith('/reventa') ||
-    pathname.startsWith('/estadisticas');
+    pathname.startsWith('/reventa');
 
   if (shouldHide) {
     return null;
@@ -230,7 +229,7 @@ export default function ListosFloatingCard() {
       <div className="pointer-events-none relative">
         {expanded ? (
           <div
-            className={`pointer-events-auto w-[220px] max-w-[220px] rounded-lg border px-3 py-3 shadow-2xl backdrop-blur-xl transition-all duration-300 ${isSenado
+            className={`pointer-events-auto w-[220px] max-w-[220px] rounded-lg border px-3 py-3 shadow-xl backdrop-blur-xl transition-all duration-300 ${isSenado
               ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
               : isSalon
                 ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
@@ -239,7 +238,7 @@ export default function ListosFloatingCard() {
           >
             <div className="flex items-center justify-between">
               <p
-                className={`text-[10px] font-semibold uppercase tracking-[0.35em] ${isSenado
+                className={`text-[10px] font-semibold tracking-[0.35em] ${isSenado
                   ? 'text-amber-700 dark:text-amber-300'
                   : isSalon
                     ? 'text-sky-700 dark:text-sky-300'
@@ -252,7 +251,7 @@ export default function ListosFloatingCard() {
                 type="button"
                 onClick={() => setExpanded(null)}
                 aria-label="Cerrar"
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.3em] transition ${isSenado
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.3em] transition ${isSenado
                   ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
                   : isSalon
                     ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
@@ -264,7 +263,7 @@ export default function ListosFloatingCard() {
             </div>
             <div className="mt-2 flex items-start gap-3">
               <p
-                className={`text-3xl font-black ${isSenado
+                className={`text-3xl font-bold ${isSenado
                   ? 'text-amber-700 dark:text-amber-300'
                   : isSalon
                     ? 'text-sky-700 dark:text-sky-300'
@@ -281,7 +280,7 @@ export default function ListosFloatingCard() {
                     : 'text-emerald-700/80 dark:text-emerald-300/80'
                   }`}
               >
-                <span className="font-bold uppercase">
+                <span className="font-bold ">
                   {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
                 </span>
                 <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
@@ -308,7 +307,7 @@ export default function ListosFloatingCard() {
                       }`}
                   >
                     <p
-                      className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${isSenado
+                      className={`text-[10px] font-semibold tracking-[0.3em] ${isSenado
                         ? 'text-amber-600 dark:text-amber-400'
                         : isSalon
                           ? 'text-sky-600 dark:text-sky-400'
@@ -345,7 +344,7 @@ export default function ListosFloatingCard() {
                           type="button"
                           onClick={() => handleQuitarDeSalon(pedido)}
                           disabled={disableActions}
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.2em] transition ${disableActions
                             ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
                             : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
                             }`}
@@ -356,7 +355,7 @@ export default function ListosFloatingCard() {
                           type="button"
                           onClick={() => setConfirmingPedido(pedido)}
                           disabled={disableActions}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] transition ${disableActions
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.2em] transition ${disableActions
                             ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
                             : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             }`}
@@ -388,10 +387,10 @@ export default function ListosFloatingCard() {
                 className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-lg transition-colors duration-150 hover:bg-sky-600 dark:border-sky-600 dark:bg-sky-600 dark:hover:bg-sky-700"
               >
                 <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-black leading-none text-white">
+                  <span className="text-2xl font-bold leading-none text-white">
                     {formatNumber(listosEnSalon.length)}
                   </span>
-                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">En salón</span>
+                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">En salón</span>
                 </div>
               </button>
             )}
@@ -402,10 +401,10 @@ export default function ListosFloatingCard() {
                 className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-lg transition-colors duration-150 hover:bg-amber-600 dark:border-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700"
               >
                 <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-black leading-none text-white">
+                  <span className="text-2xl font-bold leading-none text-white">
                     {formatNumber(listosSenados.length)}
                   </span>
-                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y señados</span>
+                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">Listos y señados</span>
                 </div>
               </button>
             )}
@@ -416,10 +415,10 @@ export default function ListosFloatingCard() {
                 className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-lg transition-colors duration-150 hover:bg-emerald-600 dark:border-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700"
               >
                 <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-black leading-none text-white">
+                  <span className="text-2xl font-bold leading-none text-white">
                     {formatNumber(listosPagados.length)}
                   </span>
-                  <span className="text-[7px] font-bold uppercase leading-none tracking-wider text-white/90">Listos y pagados</span>
+                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">Listos y pagados</span>
                 </div>
               </button>
             )}
@@ -438,11 +437,11 @@ export default function ListosFloatingCard() {
             }}
           >
             <div
-              className="w-full max-w-sm rounded-lg bg-white p-5 shadow-2xl dark:bg-dark-card"
+              className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card"
               role="dialog"
               aria-modal="true"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Confirmar entrega
               </p>
               <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
@@ -456,7 +455,7 @@ export default function ListosFloatingCard() {
                 <button
                   type="button"
                   onClick={() => setConfirmingPedido(null)}
-                  className="rounded-full border border-primary/20 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded-full border border-primary/20 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
                 >
                   Cancelar
                 </button>
@@ -466,7 +465,7 @@ export default function ListosFloatingCard() {
                     void handleEntregarPedido(confirmingPedido);
                     setConfirmingPedido(null);
                   }}
-                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-white transition hover:bg-emerald-700"
                 >
                   Entregar
                 </button>

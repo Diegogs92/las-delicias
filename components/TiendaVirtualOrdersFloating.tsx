@@ -347,9 +347,9 @@ export default function TiendaVirtualOrdersFloating() {
     return (
       <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
         <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-          <path d={SCALLOP_TOP} className="fill-white dark:fill-slate-800" />
+          <path d={SCALLOP_TOP} className="fill-white dark:fill-zinc-800" />
         </svg>
-        <div className="bg-white dark:bg-slate-800">
+        <div className="bg-white dark:bg-zinc-800">
           {/* Acciones */}
           <div className="grid grid-cols-2 gap-2 px-3 pt-3">
             <button
@@ -368,22 +368,22 @@ export default function TiendaVirtualOrdersFloating() {
               <XCircle size={14} /> Rechazar
             </button>
           </div>
-          <div className="mx-3 mt-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
+          <div className="mx-3 mt-3 border-t-2 border-dashed border-zinc-200 dark:border-zinc-600" />
           <div className="flex items-center justify-between px-3 pt-2">
-            <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">#{pedido.id.toUpperCase()}</span>
+            <span className="font-mono text-[10px] font-bold text-zinc-400 dark:text-zinc-500">#{pedido.id.toUpperCase()}</span>
             {pedido.fechaPedido && (
               <div className="text-right">
-                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                   {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </p>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500">9 a 13 hs</p>
+                <p className="text-[10px] text-zinc-400 dark:text-zinc-500">9 a 13 hs</p>
               </div>
             )}
           </div>
           <div className="space-y-2 px-3 pb-2 pt-1">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Cliente</p>
-              <p className="text-base font-black text-slate-900 dark:text-slate-100">{pedido.clienteNombre}</p>
+              <p className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Cliente</p>
+              <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">{pedido.clienteNombre}</p>
             </div>
             {esDelivery && pedido.direccionEntrega && (
               <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800/40 dark:bg-blue-900/20">
@@ -393,19 +393,19 @@ export default function TiendaVirtualOrdersFloating() {
             )}
             {pedido.items.length > 0 && (
               <div>
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Productos</p>
+                <p className="mb-1 text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Productos</p>
                 <div className="space-y-0.5">
                   {pedido.items.map((item, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-slate-100 text-[9px] font-black text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-zinc-100 text-[9px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
                         {item.cantidad}
                       </span>
-                      <span className="min-w-0 flex-1 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      <span className="min-w-0 flex-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                         {item.nombre}
-                        {item.unidadDeVenta && <span className="ml-1 font-normal text-slate-400 dark:text-slate-500">({item.unidadDeVenta})</span>}
+                        {item.unidadDeVenta && <span className="ml-1 font-normal text-zinc-400 dark:text-zinc-500">({item.unidadDeVenta})</span>}
                       </span>
                       {item.subtotal > 0 && (
-                        <span className="shrink-0 text-xs font-black text-slate-700 dark:text-slate-300">{formatCurrency(item.subtotal)}</span>
+                        <span className="shrink-0 text-xs font-bold text-zinc-700 dark:text-zinc-300">{formatCurrency(item.subtotal)}</span>
                       )}
                     </div>
                   ))}
@@ -414,22 +414,22 @@ export default function TiendaVirtualOrdersFloating() {
             )}
             {pedido.nota && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 dark:border-amber-800/40 dark:bg-amber-900/20">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 dark:text-amber-400">Nota</p>
+                <p className="text-[10px] font-bold text-amber-500 dark:text-amber-400">Nota</p>
                 <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pedido.nota}</p>
               </div>
             )}
           </div>
-          <div className="mx-3 border-t-2 border-dashed border-slate-200 dark:border-slate-600" />
+          <div className="mx-3 border-t-2 border-dashed border-zinc-200 dark:border-zinc-600" />
           <div className="px-3 py-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Total</p>
-            <p className="text-xl font-black text-slate-900 dark:text-slate-100">{formatCurrency(totalFinal)}</p>
+            <p className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Total</p>
+            <p className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{formatCurrency(totalFinal)}</p>
             {pedido.costoEnvio > 0 && (
-              <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
+              <p className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
             )}
           </div>
         </div>
         <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-          <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-slate-800" />
+          <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-zinc-800" />
         </svg>
       </div>
     );
@@ -466,18 +466,18 @@ export default function TiendaVirtualOrdersFloating() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-3xl shadow-2xl"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-lg shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between bg-orange-50 px-5 py-4 dark:bg-slate-900">
+            <div className="flex shrink-0 items-center justify-between bg-orange-50 px-5 py-4 dark:bg-zinc-900">
               <div className="flex items-center gap-2.5">
                 <ShoppingBag className="h-6 w-6 text-primary dark:text-primary-light" />
                 <div>
-                  <h2 className="text-lg font-black text-primary dark:text-primary-light">
+                  <h2 className="text-lg font-bold text-primary dark:text-primary-light">
                     PEDIDOS
                   </h2>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
                     {pendingCount} pendiente{pendingCount !== 1 ? 's' : ''} de revisión
                   </p>
                 </div>
@@ -485,20 +485,20 @@ export default function TiendaVirtualOrdersFloating() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-2 text-slate-500 transition hover:bg-black/10 dark:text-slate-400"
+                className="rounded-full p-2 text-zinc-500 transition hover:bg-black/10 dark:text-zinc-400"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-100 px-4 py-5 dark:bg-slate-950">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100 px-4 py-5 dark:bg-zinc-950">
               {loadingModal ? (
-                <p className="py-10 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
+                <p className="py-10 text-center text-sm font-semibold text-zinc-400 dark:text-zinc-500">
                   Cargando pedidos...
                 </p>
               ) : pedidos.length === 0 ? (
-                <p className="py-10 text-center text-sm font-semibold text-slate-400 dark:text-slate-500">
+                <p className="py-10 text-center text-sm font-semibold text-zinc-400 dark:text-zinc-500">
                   No hay pedidos pendientes.
                 </p>
               ) : (
@@ -507,7 +507,7 @@ export default function TiendaVirtualOrdersFloating() {
                     <div>
                       <div className="mb-4 flex items-center gap-1.5">
                         <Bike className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                        <h3 className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Para delivery</h3>
+                        <h3 className="text-xs font-bold text-blue-600 dark:text-blue-400">Para delivery</h3>
                       </div>
                       {delivery.map(renderTicket)}
                     </div>
@@ -515,8 +515,8 @@ export default function TiendaVirtualOrdersFloating() {
                   {takeaway.length > 0 && (
                     <div>
                       <div className="mb-4 flex items-center gap-1.5">
-                        <Store className="h-4 w-4 text-slate-600 dark:text-slate-300" />
-                        <h3 className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300">Para retirar</h3>
+                        <Store className="h-4 w-4 text-zinc-600 dark:text-zinc-300" />
+                        <h3 className="text-xs font-bold text-zinc-600 dark:text-zinc-300">Para retirar</h3>
                       </div>
                       {takeaway.map(renderTicket)}
                     </div>

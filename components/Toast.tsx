@@ -65,9 +65,9 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
   };
 
   return (
-    <div className="fixed top-1/2 left-1/2 z-[999999] w-[min(90vw,32rem)] -translate-x-1/2 -translate-y-1/2">
+    <div className="fixed top-1/2 left-1/2 z-[999999] w-[min(90vw,32rem)] -tranzinc-x-1/2 -tranzinc-y-1/2">
       <div
-        className={`relative rounded-xl border border-l-[6px] ${getBorderColor()} ${type === 'info' ? 'border-slate-200 dark:border-slate-700' : 'border-transparent'} ${getBgColor()} px-6 py-5 shadow-2xl transition-all duration-300 ${
+        className={`relative rounded-xl border border-l-[6px] ${getBorderColor()} ${type === 'info' ? 'border-zinc-200 dark:border-zinc-700' : 'border-transparent'} ${getBgColor()} px-6 py-5 shadow-xl transition-all duration-300 ${
           isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
         }`}
       >
@@ -78,7 +78,7 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
           }}
           aria-label="Cerrar notificación"
           className={`absolute right-3 top-3 rounded-md p-1 transition hover:bg-white/20 ${
-            type === 'info' ? 'text-slate-400 hover:text-slate-600' : 'text-white/70 hover:text-white'
+            type === 'info' ? 'text-zinc-400 hover:text-zinc-600' : 'text-white/70 hover:text-white'
           }`}
         >
           <X className="w-4 h-4" />
@@ -86,8 +86,8 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
         <div className="flex items-center gap-4 pr-6">
           <div className="shrink-0">{getIcon()}</div>
           <div>
-            <p className={`text-sm font-bold uppercase tracking-wider ${type === 'info' ? 'text-slate-500 dark:text-slate-400' : 'text-white/80'}`}>{getLabel()}</p>
-            <p className={`mt-1 text-base font-semibold ${type === 'info' ? 'text-slate-800 dark:text-slate-100' : 'text-white'}`}>{message}</p>
+            <p className={`text-sm font-bold ${type === 'info' ? 'text-zinc-500 dark:text-zinc-400' : 'text-white/80'}`}>{getLabel()}</p>
+            <p className={`mt-1 text-base font-semibold ${type === 'info' ? 'text-zinc-800 dark:text-zinc-100' : 'text-white'}`}>{message}</p>
           </div>
         </div>
       </div>

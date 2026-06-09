@@ -8,6 +8,13 @@ import { supabase } from '@/lib/supabase';
 import ModalPortal from '@/components/ModalPortal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import { PeriodoSelector } from './components/ResumenUI';
+import ReventaResumenView from './components/ReventaResumenView';
+import SanguchitosResumenView from './components/SanguchitosResumenView';
+import FanzolatoResumenView from './components/FanzolatoResumenView';
+import EmpleadosResumenView from './components/EmpleadosResumenView';
+
+type SubTab = 'movimientos' | 'reventa' | 'sanguchitos' | 'fanzolato' | 'empleados';
 
 type Gasto = {
   id: string;
@@ -167,6 +174,10 @@ export default function GastosPage() {
   const [paramSaving, setParamSaving] = useState(false);
   const [nuevoConcepto, setNuevoConcepto] = useState('');
   const [nuevaFormaPago, setNuevaFormaPago] = useState('');
+  const [subTab, setSubTab] = useState<SubTab>('movimientos');
+  const now = new Date();
+  const [analisisYear, setAnalisisYear] = useState(now.getFullYear());
+  const [analisisMonth, setAnalisisMonth] = useState(now.getMonth() + 1);
 
 
   const fetchGastos = useCallback(async () => {
@@ -513,8 +524,8 @@ export default function GastosPage() {
     return (
       <div className="app-module max-w-3xl mx-auto py-12">
         <div className="card text-center">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
-          <p className="text-slate-600 dark:text-slate-400">Solo administrador, desarrollador o lector puede acceder.</p>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Acceso restringido</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">Solo administrador, desarrollador o lector puede acceder.</p>
         </div>
       </div>
     );
@@ -526,9 +537,9 @@ export default function GastosPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-primary dark:text-dark-accent" />
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Contabilidad</h1>
+            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Contabilidad</h1>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Registro diario y control mensual de gastos.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Registro diario y control mensual de gastos.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canManageMovements ? (
@@ -547,17 +558,73 @@ export default function GastosPage() {
               </button>
             </>
           ) : (
-            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+            <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
               Perfil lector: solo lectura
             </span>
           )}
         </div>
       </header>
 
+      <div className="module-subnav flex flex-wrap">
+        {(
+          [
+            { key: 'movimientos', label: 'Movimientos' },
+            ...(canManageMovements
+              ? [
+                  { key: 'reventa', label: 'Reventa' },
+                  { key: 'sanguchitos', label: 'Sanguchitos' },
+                  { key: 'fanzolato', label: 'Fanzolato' },
+                  { key: 'empleados', label: 'Empleados' },
+                ]
+              : []),
+          ] as Array<{ key: SubTab; label: string }>
+        ).map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setSubTab(key)}
+            className={`module-tab ${subTab === key ? 'module-tab-active' : ''}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subTab !== 'movimientos' && canManageMovements && (
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">
+                {subTab === 'reventa'
+                  ? 'Reventa y egresos'
+                  : subTab === 'sanguchitos'
+                    ? 'Sanguchitos'
+                    : subTab === 'fanzolato'
+                      ? 'Fanzolato'
+                      : 'Empleados'}
+              </h2>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Resumen del período seleccionado.</p>
+            </div>
+            <PeriodoSelector
+              year={analisisYear}
+              month={analisisMonth}
+              onYearChange={setAnalisisYear}
+              onMonthChange={setAnalisisMonth}
+            />
+          </div>
+          {subTab === 'reventa' && <ReventaResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'sanguchitos' && <SanguchitosResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'fanzolato' && <FanzolatoResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'empleados' && <EmpleadosResumenView year={analisisYear} month={analisisMonth} />}
+        </section>
+      )}
+
+      {subTab === 'movimientos' && (
+        <>
       <section className="card space-y-4">
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-500 dark:text-zinc-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -565,7 +632,7 @@ export default function GastosPage() {
               placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
             />
           </div>
-          <div className="flex overflow-hidden rounded-lg border border-slate-200 text-sm font-medium dark:border-slate-700">
+          <div className="module-subnav">
             {([
               { key: 'todos', label: 'Todos' },
               { key: 'ingreso', label: 'Ingresos' },
@@ -575,7 +642,7 @@ export default function GastosPage() {
                 key={key}
                 type="button"
                 onClick={() => setTipoFiltro(key)}
-                className={`px-3 py-2 transition ${tipoFiltro === key ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'}`}
+                className={`module-tab ${tipoFiltro === key ? 'module-tab-active' : ''}`}
               >
                 {label}
               </button>
@@ -583,31 +650,31 @@ export default function GastosPage() {
           </div>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900/40 dark:bg-emerald-900/20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
+          <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <p className="text-[11px] font-semibold tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
               Ingresos filtrados
             </p>
-            <p className="mt-0.5 text-lg font-bold text-emerald-800 dark:text-emerald-100">
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
               {formatCurrency(totalesFiltrados.ingresos)}
             </p>
           </div>
-          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 dark:border-rose-900/40 dark:bg-rose-900/20">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
+          <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <p className="text-[11px] font-semibold tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
               Egresos filtrados
             </p>
-            <p className="mt-0.5 text-lg font-bold text-rose-800 dark:text-rose-100">
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
               {formatCurrency(totalesFiltrados.egresos)}
             </p>
           </div>
         </div>
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Cargando gastos...</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando gastos...</p>
         ) : filteredItems.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">No hay gastos registrados.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No hay gastos registrados.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-100 dark:bg-slate-800">
+              <thead className="bg-zinc-100 dark:bg-zinc-800">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold">Fecha</th>
                   <th className="px-3 py-2 text-left font-semibold">Tipo</th>
@@ -621,7 +688,7 @@ export default function GastosPage() {
               </thead>
               <tbody>
                 {filteredItems.map((item) => (
-                  <tr key={item.id} className="border-t border-slate-200 dark:border-slate-700">
+                  <tr key={item.id} className="border-t border-zinc-200 dark:border-zinc-700">
                     <td className="px-3 py-2">{formatDateDisplay(item.fecha)}</td>
                     <td className="px-3 py-2">
                       {isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso'}
@@ -647,7 +714,7 @@ export default function GastosPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                            className="btn-icon btn-icon-sm btn-icon-ghost text-zinc-700 dark:text-zinc-200"
                             title="Editar gasto"
                           >
                             <Pencil className="h-4 w-4" />
@@ -663,7 +730,7 @@ export default function GastosPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400 dark:text-slate-500">-</span>
+                        <span className="text-xs text-zinc-400 dark:text-zinc-500">-</span>
                       )}
                     </td>
                   </tr>
@@ -675,13 +742,13 @@ export default function GastosPage() {
       </section>
 
       <section className="card space-y-4">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Resumen mensual</h2>
+        <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Resumen mensual</h2>
         {resumenMensual.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Todavia no hay datos para el resumen mensual.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Todavia no hay datos para el resumen mensual.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
             <table className="min-w-full text-sm">
-              <thead className="bg-slate-100 dark:bg-slate-800">
+              <thead className="bg-zinc-100 dark:bg-zinc-800">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold">Periodo</th>
                   <th className="px-3 py-2 text-right font-semibold">Saldo</th>
@@ -689,7 +756,7 @@ export default function GastosPage() {
               </thead>
               <tbody>
                 {resumenMensual.map((row) => (
-                  <tr key={`${row.anio}-${row.mes}`} className="border-t border-slate-200 dark:border-slate-700">
+                  <tr key={`${row.anio}-${row.mes}`} className="border-t border-zinc-200 dark:border-zinc-700">
                     <td className="px-3 py-2">
                       {MESES.find((mes) => mes.value === row.mes)?.label ?? row.mes} {row.anio}
                     </td>
@@ -699,7 +766,7 @@ export default function GastosPage() {
                           ? 'text-emerald-700 dark:text-emerald-300'
                           : row.saldo < 0
                             ? 'text-rose-700 dark:text-rose-300'
-                            : 'text-slate-900 dark:text-white'
+                            : 'text-zinc-900 dark:text-white'
                       }`}
                     >
                       {formatCurrency(row.saldo)}
@@ -711,13 +778,15 @@ export default function GastosPage() {
           </div>
         )}
       </section>
+        </>
+      )}
 
       {canManageMovements && isModalOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-4xl space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {editingId
                     ? form.tipo === 'cierre_z'
                       ? 'Editar ingreso'
@@ -729,7 +798,7 @@ export default function GastosPage() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-zinc-700 dark:text-zinc-200"
                   title="Cerrar"
                 >
                   <X className="h-4 w-4" />
@@ -776,13 +845,13 @@ export default function GastosPage() {
                 ) : (
                   <div className="space-y-1 md:col-span-2">
                     <label className="label-field">Subopcion de ingreso</label>
-                    <input value={form.concepto || CIERRE_Z_MOVIMIENTO_LABEL} readOnly className="input-field bg-slate-50 dark:bg-slate-800/70" />
+                    <input value={form.concepto || CIERRE_Z_MOVIMIENTO_LABEL} readOnly className="input-field bg-zinc-50 dark:bg-zinc-800/70" />
                   </div>
                 )}
                 <div className="space-y-1">
                   <label className="label-field">Monto</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-500">$</span>
                     <input
                       type="number"
                       step="0.01"
@@ -846,20 +915,20 @@ export default function GastosPage() {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-md space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Agregar movimiento</h3>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Agregar movimiento</h3>
                 <button
                   type="button"
                   onClick={() => {
                     setIsTipoModalOpen(false);
                     setShowIngresoSubopciones(false);
                   }}
-                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-zinc-700 dark:text-zinc-200"
                   title="Cerrar"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona el tipo de movimiento a registrar.</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Selecciona el tipo de movimiento a registrar.</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
@@ -878,7 +947,7 @@ export default function GastosPage() {
               </div>
               {showIngresoSubopciones && (
                 <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     Opciones de ingreso
                   </p>
                   <div className="grid grid-cols-1 gap-2">
@@ -887,7 +956,7 @@ export default function GastosPage() {
                         key={option}
                         type="button"
                         onClick={() => openCreateModal('cierre_z', option)}
-                        className="rounded-lg border border-emerald-600/40 bg-white px-3 py-2 text-left text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
+                        className="rounded-lg border border-emerald-600/40 bg-white px-3 py-2 text-left text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
                       >
                         {option}
                       </button>
@@ -905,11 +974,11 @@ export default function GastosPage() {
           <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="card w-full max-w-5xl space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Configuración</h3>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Configuración</h3>
                 <button
                   type="button"
                   onClick={() => setIsParamsModalOpen(false)}
-                  className="btn-icon btn-icon-sm btn-icon-ghost text-slate-700 dark:text-slate-200"
+                  className="btn-icon btn-icon-sm btn-icon-ghost text-zinc-700 dark:text-zinc-200"
                   title="Cerrar"
                 >
                   <X className="h-4 w-4" />
@@ -917,8 +986,8 @@ export default function GastosPage() {
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Conceptos</p>
+                <div className="space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">Conceptos</p>
                   <div className="flex gap-2">
                     <input
                       value={nuevoConcepto}
@@ -936,15 +1005,15 @@ export default function GastosPage() {
                     </button>
                   </div>
                   {parametrosLoading ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Cargando...</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando...</p>
                   ) : conceptosCatalogo.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Sin conceptos parametrizados.</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin conceptos parametrizados.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {conceptosCatalogo.map((item) => (
                         <span
                           key={item.id}
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+                          className="inline-flex items-center gap-1 rounded-full border border-zinc-300 px-2 py-1 text-xs dark:border-zinc-600"
                         >
                           {item.nombre}
                           <button
@@ -961,8 +1030,8 @@ export default function GastosPage() {
                   )}
                 </div>
 
-                <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">Formas de pago</p>
+                <div className="space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">Formas de pago</p>
                   <div className="flex gap-2">
                     <input
                       value={nuevaFormaPago}
@@ -980,15 +1049,15 @@ export default function GastosPage() {
                     </button>
                   </div>
                   {parametrosLoading ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Cargando...</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando...</p>
                   ) : formasPagoCatalogo.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Sin formas de pago parametrizadas.</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin formas de pago parametrizadas.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {formasPagoCatalogo.map((item) => (
                         <span
                           key={item.id}
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+                          className="inline-flex items-center gap-1 rounded-full border border-zinc-300 px-2 py-1 text-xs dark:border-zinc-600"
                         >
                           {item.nombre}
                           <button

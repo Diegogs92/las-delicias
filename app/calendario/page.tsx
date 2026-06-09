@@ -186,10 +186,10 @@ export default function CalendarioPage() {
   if (!isAdmin) {
     return (
       <div className="flex min-h-[500px] flex-col items-center justify-center p-6 text-center">
-        <div className="rounded-lg bg-slate-50 p-12 dark:bg-dark-card">
-          <CalendarDays className="mx-auto mb-4 h-16 w-16 text-slate-300 dark:text-slate-600" />
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Acceso Restringido</h1>
-          <p className="mt-2 text-slate-500">Esta sección es exclusiva para administradores.</p>
+        <div className="rounded-lg bg-zinc-50 p-12 dark:bg-dark-card">
+          <CalendarDays className="mx-auto mb-4 h-16 w-16 text-zinc-300 dark:text-zinc-600" />
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">Acceso Restringido</h1>
+          <p className="mt-2 text-zinc-500">Esta sección es exclusiva para administradores.</p>
         </div>
       </div>
     );
@@ -286,31 +286,31 @@ export default function CalendarioPage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-8">
       {/* ... (Header and Grid - unchanged) ... */}
-      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-slate-100 pb-6 dark:border-dark-border">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-zinc-100 pb-6 dark:border-dark-border">
         {/* ... Header content ...*/}
         <div>
           <div className="flex items-center gap-2 text-primary">
             <CalendarDays className="h-6 w-6" />
-            <p className="font-bold uppercase tracking-widest text-primary/80 text-xs">Gestión de Tiempos</p>
+            <p className="font-bold text-primary/80 text-xs">Gestión de Tiempos</p>
           </div>
-          <h1 className="mt-1 text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Calendario y Turnos</h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
+          <h1 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Calendario y Turnos</h1>
+          <p className="mt-1 text-zinc-500 dark:text-zinc-400">
             Administrá días feriados, inhábiles y asignación de turnos del personal.
           </p>
         </div>
         {/* ... rest of header ... */}
-        <div className="flex items-center bg-white p-1 rounded-lg shadow-sm border border-slate-200 dark:bg-dark-card dark:border-dark-border">
+        <div className="flex items-center bg-white p-1 rounded-lg shadow-sm border border-zinc-200 dark:bg-dark-card dark:border-dark-border">
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors dark:text-slate-400 dark:hover:bg-white/5"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-primary transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
             aria-label="Mes anterior"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
 
           <div className="px-6 text-center min-w-[160px]">
-            <span className="block text-sm font-semibold text-slate-900 dark:text-white capitalize">
+            <span className="block text-sm font-semibold text-zinc-900 dark:text-white capitalize">
               {monthLabel}
             </span>
           </div>
@@ -318,7 +318,7 @@ export default function CalendarioPage() {
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors dark:text-slate-400 dark:hover:bg-white/5"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-primary transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
             aria-label="Mes siguiente"
           >
             <ChevronRight className="h-5 w-5" />
@@ -327,29 +327,29 @@ export default function CalendarioPage() {
       </header>
 
       {/* Legend - unchanged */}
-      <div className="flex flex-wrap gap-4 text-xs font-medium text-slate-600 dark:text-slate-400">
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+      <div className="flex flex-wrap gap-4 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-sm shadow-amber-200" /> Inhábil
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+        <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-400 shadow-sm shadow-rose-200" /> Feriado
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+        <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-200" /> Turnos Asignados
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
+        <div className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 dark:border-dark-border dark:bg-dark-card">
           <span className="h-2.5 w-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-200" /> Cumpleaños
         </div>
       </div>
 
       {/* Grid - unchanged logic but keeping here for context replacement if needed, but I will modify range to only target bottom part */}
-      <section className="rounded-lg border border-slate-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
+      <section className="rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-dark-border dark:bg-dark-card">
         <div className="overflow-x-auto">
           <div className="min-w-[760px]">
         {/* ... Grid Content ... (Keeping existing grid code) */}
-        <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/50 dark:border-dark-border dark:bg-white/5">
+        <div className="grid grid-cols-7 border-b border-zinc-100 bg-zinc-50/50 dark:border-dark-border dark:bg-white/5">
           {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((day) => (
-            <div key={day} className="py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div key={day} className="py-3 text-center text-[11px] font-bold text-zinc-400">
               {day}
             </div>
           ))}
@@ -360,7 +360,7 @@ export default function CalendarioPage() {
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           </div>
         ) : (
-          <div className="grid grid-cols-7 auto-rows-[140px] divide-x divide-y divide-slate-100 dark:divide-dark-border bg-slate-100 dark:bg-dark-border gap-[1px]">
+          <div className="grid grid-cols-7 auto-rows-[140px] divide-x divide-y divide-zinc-100 dark:divide-dark-border bg-zinc-100 dark:bg-dark-border gap-[1px]">
             {cells.map((date, idx) => {
               if (!date) {
                 return <div key={`empty-${idx}`} className="bg-white dark:bg-dark-card bg-diagonal-stripes opacity-[0.2]" />;
@@ -388,13 +388,13 @@ export default function CalendarioPage() {
                      ${inhabil ? 'bg-amber-50/60 dark:bg-amber-500/10' : ''} 
                      ${feriado ? 'bg-rose-50/60 dark:bg-rose-500/10' : ''}
                      ${isToday ? 'ring-2 ring-inset ring-primary z-10' : 'hover:shadow-md'}
-                     ${isSelected ? 'ring-2 ring-inset ring-slate-400 z-20 shadow-lg scale-[1.02]' : ''}
+                     ${isSelected ? 'ring-2 ring-inset ring-zinc-400 z-20 shadow-lg scale-[1.02]' : ''}
                    `}
                 >
                   <div className="flex justify-between items-start">
                     <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
                        ${isToday ? 'bg-primary text-white' :
-                        isWeekend ? 'text-slate-400 bg-slate-100 dark:bg-white/10' : 'text-slate-700 dark:text-slate-200'}
+                        isWeekend ? 'text-zinc-400 bg-zinc-100 dark:bg-white/10' : 'text-zinc-700 dark:text-zinc-200'}
                      `}>
                       {date.getDate()}
                     </span>
@@ -432,10 +432,10 @@ export default function CalendarioPage() {
 
                   {/* Context Menu / Popover (Only visible when selected) */}
                   {isSelected && (
-                    <div className={`absolute ${idx >= cells.length - 7 ? 'bottom-full mb-2' : 'top-full mt-2'} ${(idx % 7) >= 5 ? 'right-0' : 'left-0'} w-64 z-50 p-4 bg-white rounded-lg shadow-xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border`}>
+                    <div className={`absolute ${idx >= cells.length - 7 ? 'bottom-full mb-2' : 'top-full mt-2'} ${(idx % 7) >= 5 ? 'right-0' : 'left-0'} w-64 z-50 p-4 bg-white rounded-lg shadow-xl border border-zinc-100 animate-in fade-in zoom-in-95 duration-200 dark:bg-dark-card dark:border-dark-border`}>
                       <div className="flex justify-between items-center mb-3">
-                        <h4 className="font-bold text-slate-800 dark:text-white">Opciones</h4>
-                        <button onClick={(e) => { e.stopPropagation(); setSelectedDate(null); }} className="text-slate-400 hover:text-slate-600">
+                        <h4 className="font-bold text-zinc-800 dark:text-white">Opciones</h4>
+                        <button onClick={(e) => { e.stopPropagation(); setSelectedDate(null); }} className="text-zinc-400 hover:text-zinc-600">
                           <X className="w-4 h-4" />
                         </button>
                       </div>
@@ -445,7 +445,7 @@ export default function CalendarioPage() {
                           onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_inhabil'); }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${inhabil
                             ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300'
                             }`}
                         >
                           <span className="flex items-center gap-2">
@@ -458,7 +458,7 @@ export default function CalendarioPage() {
                           onClick={(e) => { e.stopPropagation(); toggleDia(key, 'es_feriado'); }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors border ${feriado
                             ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300'
                             }`}
                         >
                           <span className="flex items-center gap-2">
@@ -467,7 +467,7 @@ export default function CalendarioPage() {
                           {feriado && <Check className="w-3.5 h-3.5" />}
                         </button>
 
-                        <hr className="border-slate-100 dark:border-dark-border" />
+                        <hr className="border-zinc-100 dark:border-dark-border" />
 
                         <button
                           onClick={(e) => { e.stopPropagation(); openTurnoModal(key); }}

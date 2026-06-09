@@ -64,7 +64,7 @@ export default function LoginForm() {
       </div>
       <div className="w-full max-w-md relative">
         <div
-          className={`bg-white/95 dark:bg-dark-card/90 rounded-lg shadow-2xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
+          className={`bg-white/95 dark:bg-dark-card/90 rounded-lg shadow-xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
             isShaking ? 'animate-shake' : 'animate-fade-in'
           }`}
         >
@@ -92,13 +92,13 @@ export default function LoginForm() {
                 Usuario
               </label>
               <div className="relative">
-                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black/70 dark:text-dark-text/60" />
+                <User className="w-5 h-5 absolute left-3 top-1/2 -tranzinc-y-1/2 text-black/70 dark:text-dark-text/60" />
                 <input
                   type="text"
                   id="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
                   placeholder="Ingresa tu usuario"
                   autoFocus
                   required
@@ -118,14 +118,14 @@ export default function LoginForm() {
                   id="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full px-4 pr-12 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-slate-400 transition-all duration-200"
+                  className="w-full px-4 pr-12 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
                   placeholder="Ingresa tu contraseña"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  className="absolute right-3 top-1/2 -tranzinc-y-1/2 text-zinc-500 transition-colors hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}

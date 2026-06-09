@@ -110,17 +110,17 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
         <>
             <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                     <div className="mb-6 flex items-center justify-between">
                         <div>
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Categorías</h2>
-                            <p className="text-sm text-slate-500">Administrar categorías de insumos</p>
+                            <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Categorías</h2>
+                            <p className="text-sm text-zinc-500">Administrar categorías de insumos</p>
                         </div>
                         <button
                             onClick={onClose}
-                            className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                         >
-                            <X className="h-5 w-5 text-slate-500" />
+                            <X className="h-5 w-5 text-zinc-500" />
                         </button>
                     </div>
 
@@ -130,7 +130,7 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                             value={newCategory}
                             onChange={(e) => setNewCategory(e.target.value)}
                             placeholder="Nueva categoría..."
-                            className="flex-1 rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                            className="flex-1 rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                         />
                         <button
                             type="submit"
@@ -143,10 +143,10 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
 
                     <div className="max-h-[300px] overflow-y-auto space-y-2">
                         {categories.length === 0 ? (
-                            <p className="text-center text-sm text-slate-500 py-4">No hay categorías personalizadas.</p>
+                            <p className="text-center text-sm text-zinc-500 py-4">No hay categorías personalizadas.</p>
                         ) : (
                             categories.map((cat) => (
-                                <div key={cat.id} className="flex items-center justify-between rounded-lg border border-slate-100 p-3 bg-slate-50 dark:bg-slate-800/50 dark:border-slate-700">
+                                <div key={cat.id} className="flex items-center justify-between rounded-lg border border-zinc-100 p-3 bg-zinc-50 dark:bg-zinc-800/50 dark:border-zinc-700">
                                     {editingId === cat.id ? (
                                         <form
                                             onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}
@@ -156,7 +156,7 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                                                 type="text"
                                                 value={editingName}
                                                 onChange={(e) => setEditingName(e.target.value)}
-                                                className="flex-1 rounded-md border border-slate-200 px-2 py-1 text-sm focus:border-primary focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+                                                className="flex-1 rounded-md border border-zinc-200 px-2 py-1 text-sm focus:border-primary focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                                                 autoFocus
                                             />
                                             <button
@@ -169,24 +169,24 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                                             <button
                                                 type="button"
                                                 onClick={() => setEditingId(null)}
-                                                className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                                                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                                             >
                                                 <X className="h-4 w-4" />
                                             </button>
                                         </form>
                                     ) : (
                                         <>
-                                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{cat.name}</span>
+                                            <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{cat.name}</span>
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     onClick={() => handleStartEdit(cat)}
-                                                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-700"
+                                                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-700"
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                 </button>
                                                 <button
                                                     onClick={() => setCategoryToDelete({ id: cat.id, name: cat.name })}
-                                                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                                                    className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
