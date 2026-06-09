@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useSaldos } from '@/app/reventa/hooks/useSaldos';
 import { useClientes } from '@/app/reventa/hooks/useClientes';
+import { TileAnimationStyles, TileIcon, getTileStyle } from '@/components/TileAnimations';
 
 // Detección de ingreso vs egreso — espejo de la lógica de Contabilidad (gastos.concepto / forma_pago).
 const INGRESO_CONCEPTOS = new Set(
@@ -220,6 +221,7 @@ export default function Home() {
 
   return (
     <div className="max-w-screen-2xl mx-auto space-y-4 pb-4">
+      <TileAnimationStyles />
       {/* Header */}
       <header>
         <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
@@ -312,8 +314,10 @@ function MetricTile({
     <Link
       href={href}
       data-skip-normalize="true"
-      className="card-interactive group flex flex-col gap-2 rounded-md border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900"
+      className="card-interactive group relative flex flex-col gap-2 overflow-hidden rounded-md border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900"
+      style={getTileStyle(label)}
     >
+      <TileIcon label={label} />
       <p className="text-[11px] font-medium leading-tight text-zinc-500 dark:text-zinc-400">{label}</p>
       <p className="text-2xl font-semibold tabular-nums leading-none text-zinc-900 dark:text-zinc-50">{value}</p>
       <p className="inline-flex min-h-[14px] items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">

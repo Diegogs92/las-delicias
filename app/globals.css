@@ -570,13 +570,13 @@ table,
   }
 
   @media (hover: hover) and (pointer: fine) {
-    /* Cards chicas (KPI): se PINTAN naranja sólido + texto blanco */
+    /* Cards chicas (KPI): se pintan con el color temático de cada card */
     .card-interactive:hover,
     .module-kpi:hover {
       transform: translateY(-4px);
-      border-color: #c77a1f;
-      background-color: #c77a1f;
-      box-shadow: 0 14px 32px rgba(199, 122, 31, 0.4);
+      border-color: var(--tc-bg, #c77a1f);
+      background-color: var(--tc-bg, #c77a1f);
+      box-shadow: var(--tc-shadow, 0 14px 32px rgba(199, 122, 31, 0.4));
     }
 
     .card-interactive:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div),
@@ -587,14 +587,14 @@ table,
 
     .dark .card-interactive:hover,
     .dark .module-kpi:hover {
-      border-color: #e0a85c;
-      background-color: #e0a85c;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+      border-color: var(--tc-bg, #e0a85c);
+      background-color: var(--tc-bg, #e0a85c);
+      box-shadow: var(--tc-shadow, 0 16px 36px rgba(0, 0, 0, 0.6));
     }
 
     .dark .card-interactive:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div),
     .dark .module-kpi:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div) {
-      color: #18181b;
+      color: var(--tc-text-d, #18181b);
     }
 
     /* Cards grandes (pedidos): elevación + borde naranja sólido, sin rellenar */
