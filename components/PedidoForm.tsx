@@ -1181,30 +1181,30 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 s.cantidad > 0
             ) && (
               <div className="card space-y-3">
-                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Resumen</h2>
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
                 {totalesPorCategoria.sandwiches > 0 && (
-                  <p className="text-slate-900 dark:text-dark-text">
+                  <p className="text-sm text-zinc-700 dark:text-zinc-200">
                     Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
                   </p>
                 )}
                 {totalesPorCategoria.picadas > 0 && (
-                  <p className="text-slate-900 dark:text-dark-text">
+                  <p className="text-sm text-zinc-700 dark:text-zinc-200">
                     Picadas: <span className="font-semibold">{totalesPorCategoria.picadas}</span>
                   </p>
                 )}
                 {totalesPorCategoria.bocaditos > 0 && (
-                  <p className="text-slate-900 dark:text-dark-text">
+                  <p className="text-sm text-zinc-700 dark:text-zinc-200">
                     Bocaditos: <span className="font-semibold">{totalesPorCategoria.bocaditos}</span>
                   </p>
                 )}
 
-                <p className="text-slate-900 dark:text-dark-text">
+                <p className="text-sm text-zinc-700 dark:text-zinc-200">
                   Total: <span className="font-semibold">{formatCurrency(precioTotal)}</span>
                 </p>
-                <p className="text-slate-900 dark:text-dark-text">
+                <p className="text-sm text-zinc-700 dark:text-zinc-200">
                   Seña: <span className="font-semibold">{formatCurrency(montoSena)}</span>
                 </p>
-                <p className="text-slate-900 dark:text-dark-text">
+                <p className="text-sm text-zinc-700 dark:text-zinc-200">
                   Saldo: <span className="font-semibold">{formatCurrency(saldoCalculado)}</span>
                 </p>
               </div>
@@ -1256,8 +1256,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       {/* Advertencia de límite */}
       {limiteActivo && verificandoLimite && (
-        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-          <p className="text-sm text-blue-800 dark:text-blue-200">
+        <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">
             Verificando disponibilidad para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}...
           </p>
         </div>
@@ -1322,22 +1322,22 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 id="confirmacion-pedido-titulo" className="text-2xl font-semibold text-primary-dark dark:text-white">
+                    <h3 id="confirmacion-pedido-titulo" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
                       {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
                     </h3>
                     {codigoPedidoDisplay && (
-                      <p className="text-lg font-semibold text-primary dark:text-dark-accent mt-1">
+                      <p className="text-base font-semibold text-primary dark:text-primary-dark-light mt-1">
                         Pedido {codigoPedidoDisplay}
                       </p>
                     )}
-                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
                       Revisá los datos antes de {pedido ? 'actualizar' : 'crear'} el pedido.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={cancelarConfirmacion}
-                    className="text-primary-dark dark:text-dark-text-secondary hover:text-primary"
+                    className="btn-icon btn-icon-sm btn-icon-ghost"
                     aria-label="Cerrar confirmación"
                     disabled={guardando}
                   >
@@ -1347,44 +1347,44 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                      Cliente
+                    <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+Cliente
                     </h4>
-                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-700 dark:text-zinc-200">
                       {clienteResumenNombre}
                     </p>
-                    <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
                       {clienteResumenTelefono}
                     </p>
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                      Retiro
+                    <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+Retiro
                     </h4>
-                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-700 dark:text-zinc-200">
                       {fechaRetiroFormateada} {horaRetiroFormateada ? `· ${horaRetiroFormateada}` : ''}
                     </p>
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                      Seña
+                    <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+Seña
                     </h4>
-                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-700 dark:text-zinc-200">
                       {formatCurrency(montoSena)} ({medioPagoSena})
                     </p>
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text">
-                      Saldo
+                    <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+Saldo
                     </h4>
-                    <p className="text-primary-dark dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-700 dark:text-zinc-200">
                       {formatCurrency(saldoCalculado)}
                     </p>
                     {saldoRestantePagado && (
-                      <p className="text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
                         Pagado el {fechaPagoSaldoFormateada || 'Sin fecha'} ({medioPagoSaldo})
                       </p>
                     )}
@@ -1392,19 +1392,19 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-semibold text-primary-dark dark:text-dark-text mb-2">
+                  <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
                     Variedades
                   </h4>
-                  <ul className="space-y-2 max-h-48 overflow-auto pr-2">
+                  <ul className="space-y-1.5 max-h-48 overflow-auto pr-2">
                     {resumenSandwiches.map((item) => (
                       <li
                         key={`resumen-sandwich-${item.id}`}
-                        className="flex items-center justify-between rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary-dark dark:border-dark-border dark:text-dark-text"
+                        className="flex items-center justify-between rounded-md border border-zinc-200 px-3 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-200"
                       >
                         <span className="mr-3">
                           {item.cantidad} × {item.descripcion}
                         </span>
-                        <span className="font-semibold">{item.subtotal}</span>
+                        <span className="font-semibold tabular-nums">{item.subtotal}</span>
                       </li>
                     ))}
                   </ul>
@@ -1437,32 +1437,29 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <ConfirmationPortal>
           <div className="fixed inset-0 z-[100001] flex min-h-screen items-center justify-center bg-black/50 px-4 py-10">
             <div className="w-full max-w-md">
-              <div className="relative rounded-[32px] border border-emerald-200 bg-gradient-to-b from-emerald-50 to-white px-8 py-10 text-center shadow-[0_25px_60px_rgba(16,185,129,0.25)]">
+              <div className="relative rounded-lg border border-zinc-200 bg-white px-8 py-10 text-center shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
                 <button
                   type="button"
                   onClick={cerrarModalExito}
                   aria-label="Cerrar confirmación"
-                  className="absolute right-5 top-5 text-emerald-800/60 transition hover:text-emerald-800"
+                  className="btn-icon btn-icon-sm btn-icon-ghost absolute right-4 top-4"
                 >
                   <X className="w-5 h-5" />
                 </button>
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
-                  <CheckCircle className="w-9 h-9" />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600 dark:bg-green-950/40 dark:text-green-400">
+                  <CheckCircle className="w-6 h-6" />
                 </div>
-                <p className="mt-4 text-xs font-semibold uppercase tracking-[0.4em] text-emerald-700">
-                  Operación exitosa
-                </p>
-                <div className="mt-3 space-y-1 text-emerald-900">
-                  <p className="text-xl font-semibold">
+                <div className="mt-4 space-y-1">
+                  <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
                     {successCodigoDisplay ? `Pedido ${successCodigoDisplay}` : successInfo.message}
                   </p>
                   {successCodigoDisplay && (
-                    <p className="text-base font-medium text-emerald-700">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
                       {successInfo.message.replace(/^[^A-Za-zÁÉÍÓÚáéíóúÜü0-9]+/, '').trim()}
                     </p>
                   )}
                 </div>
-                <div className="mt-4 space-y-1 text-sm text-emerald-800/80">
+                <div className="mt-4 space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
                   {successInfo.cliente && <p>Cliente: {successInfo.cliente}</p>}
                   {successInfo.fecha && (
                     <p>
@@ -1470,16 +1467,15 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                       {successInfo.turno ? ` · ${successInfo.turno}` : ''}
                     </p>
                   )}
-                  {successInfo.total && <p>Total: {successInfo.total}</p>}
+                  {successInfo.total && <p className="tabular-nums">Total: {successInfo.total}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={cerrarModalExito}
-                  className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-emerald-500 px-4 py-3 text-base font-semibold text-white shadow-lg transition hover:bg-emerald-600"
+                  className="btn-primary mt-6 w-full justify-center"
                 >
                   Entendido
                 </button>
-                <div className="pointer-events-none absolute inset-x-1/3 -bottom-3 h-2 rounded-full bg-emerald-200/70 blur-md" />
               </div>
             </div>
           </div>

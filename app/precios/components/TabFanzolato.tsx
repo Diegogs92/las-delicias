@@ -231,11 +231,11 @@ export function TabFanzolato() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">Fanzolato</p>
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Catálogo de productos</h2>
+          <p className="text-xs tracking-[0.4em] text-zinc-500 dark:text-dark-text-secondary">Fanzolato</p>
+          <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">Catálogo de productos</h2>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+          <span className="text-xs font-semibold tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
             {productosFiltrados.length} producto{productosFiltrados.length !== 1 ? 's' : ''}
           </span>
           <div className="min-w-[190px]">
@@ -274,7 +274,7 @@ export function TabFanzolato() {
         </div>
       ) : secciones.length === 0 ? (
         <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
-          <p className="p-4 text-sm text-slate-600 dark:text-dark-text-secondary">
+          <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
             {busqueda || filtroCategoria !== 'Todas'
               ? 'No hay productos que coincidan con los filtros.'
               : 'No hay productos en el catálogo Fanzolato.'}
@@ -285,13 +285,13 @@ export function TabFanzolato() {
           {secciones.map(([cat, items]) => (
             <div key={cat} className="rounded-xl border border-primary/20 dark:border-dark-border">
               <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
-                <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">Categoría</p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{cat}</h3>
+                <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">Categoría</p>
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{cat}</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead className="bg-primary/5 dark:bg-dark-hover">
-                    <tr className="text-left text-slate-900 dark:text-white">
+                    <tr className="text-left text-zinc-900 dark:text-white">
                       <th className="px-4 py-2 font-semibold">Producto</th>
                       <th className="px-4 py-2 font-semibold">Precio</th>
                       <th className="px-4 py-2 font-semibold">IVA</th>
@@ -302,9 +302,9 @@ export function TabFanzolato() {
                   <tbody>
                     {items.map((p) => (
                       <tr key={p.id} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-4 py-2 font-medium text-slate-900 dark:text-white">{p.nombre}</td>
-                        <td className="px-4 py-2 text-slate-900 dark:text-white">{formatCurrency(p.precio)}</td>
-                        <td className="px-4 py-2 text-slate-600 dark:text-dark-text-secondary text-sm">
+                        <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{p.nombre}</td>
+                        <td className="px-4 py-2 text-zinc-900 dark:text-white">{formatCurrency(p.precio)}</td>
+                        <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary text-sm">
                           {p.iva ?? 10.5}%
                         </td>
                         <td className="px-4 py-2">
@@ -312,7 +312,7 @@ export function TabFanzolato() {
                             {unidadesLabel(p).map((u) => (
                               <span
                                 key={u}
-                                className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
+                                className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
                               >
                                 {u}
                               </span>
@@ -352,14 +352,14 @@ export function TabFanzolato() {
       {modal && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-dark-card">
-              <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-dark-border">
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            <div className="w-full max-w-md rounded-md bg-white shadow-xl dark:bg-dark-card">
+              <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-dark-border">
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {modal.modo === 'agregar' ? 'Agregar producto Fanzolato' : 'Editar producto Fanzolato'}
                 </h2>
                 <button
                   type="button"
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-dark-hover"
+                  className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-dark-hover"
                   onClick={() => setModal(null)}
                 >
                   <X className="h-5 w-5" />
@@ -367,7 +367,7 @@ export function TabFanzolato() {
               </div>
               <div className="space-y-4 px-6 py-4">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Nombre</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">Nombre</label>
                   <input
                     type="text"
                     className="input-field w-full"
@@ -377,7 +377,7 @@ export function TabFanzolato() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Precio</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">Precio</label>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -388,7 +388,7 @@ export function TabFanzolato() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">
                     Alícuota IVA (%)
                   </label>
                   <select
@@ -401,7 +401,7 @@ export function TabFanzolato() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">Categoría</label>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">Categoría</label>
                   {!formUsarCategoriaCustom && categorias.length > 0 ? (
                     <div className="flex gap-2">
                       <select
@@ -444,7 +444,7 @@ export function TabFanzolato() {
                   )}
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-dark-text">Unidades de venta</label>
+                  <label className="mb-2 block text-sm font-medium text-zinc-700 dark:text-dark-text">Unidades de venta</label>
                   <div className="flex flex-wrap gap-3">
                     {[
                       { key: 'un', label: 'Unidad', value: formPermiteUn, set: setFormPermiteUn },
@@ -452,12 +452,12 @@ export function TabFanzolato() {
                       { key: 'gr', label: 'Gr', value: formPermiteGr, set: setFormPermiteGr },
                       { key: 'paq', label: 'Paquete', value: formPermitePaq, set: setFormPermitePaq },
                     ].map(({ key, label, value, set }) => (
-                      <label key={key} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-dark-text">
+                      <label key={key} className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-dark-text">
                         <input
                           type="checkbox"
                           checked={value}
                           onChange={(e) => set(e.target.checked)}
-                          className="h-4 w-4 rounded border-slate-300 accent-primary"
+                          className="h-4 w-4 rounded border-zinc-300 accent-primary"
                         />
                         {label}
                       </label>
@@ -465,7 +465,7 @@ export function TabFanzolato() {
                   </div>
                 </div>
               </div>
-              <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4 dark:border-dark-border">
+              <div className="flex justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-dark-border">
                 <button
                   type="button"
                   className="btn-outline-primary"
@@ -492,14 +492,14 @@ export function TabFanzolato() {
       {confirmDelete && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-white shadow-2xl dark:bg-dark-card">
+            <div className="w-full max-w-sm rounded-md bg-white shadow-xl dark:bg-dark-card">
               <div className="px-6 py-5">
-                <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">Confirmar eliminación</h2>
-                <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
-                  ¿Eliminar <span className="font-semibold text-slate-900 dark:text-white">{confirmDelete.nombre}</span> del catálogo Fanzolato?
+                <h2 className="mb-2 text-lg font-semibold text-zinc-900 dark:text-white">Confirmar eliminación</h2>
+                <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
+                  ¿Eliminar <span className="font-semibold text-zinc-900 dark:text-white">{confirmDelete.nombre}</span> del catálogo Fanzolato?
                 </p>
               </div>
-              <div className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4 dark:border-dark-border">
+              <div className="flex justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-dark-border">
                 <button
                   type="button"
                   className="btn-outline-primary"

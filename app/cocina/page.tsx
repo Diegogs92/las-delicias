@@ -236,12 +236,12 @@ export default function CocinaPage() {
   }, [enPreparacion, resumenListos]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 px-4 py-6 text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 px-4 py-6 text-zinc-900 dark:text-white">
       <div className="mx-auto w-full max-w-screen-2xl space-y-6">
         <header className="module-hero">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">
                 Cocina
               </h1>
             </div>
@@ -250,15 +250,15 @@ export default function CocinaPage() {
                 <button
                   type="button"
                   onClick={() => setShowEnPreparacionModal(true)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-center transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-center transition-all hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
                 >
-                  <p className="hidden text-xs font-semibold text-slate-500 lg:block mb-1">
+                  <p className="hidden text-xs font-semibold text-zinc-500 lg:block mb-1">
                     En preparación
                   </p>
                   <div className="flex items-baseline justify-center gap-1">
-                    <p className="text-lg font-black text-slate-900 dark:text-white">{formatNumber(resumen.totalPrep)}</p>
+                    <p className="text-lg font-bold text-zinc-900 dark:text-white">{formatNumber(resumen.totalPrep)}</p>
                   </div>
-                  <p className="hidden text-xs text-slate-500 dark:text-slate-400 lg:block">
+                  <p className="hidden text-xs text-zinc-500 dark:text-zinc-400 lg:block">
                     {formatNumber(resumen.sandwichesPrep)} unidades
                   </p>
                 </button>
@@ -271,7 +271,7 @@ export default function CocinaPage() {
                     Listos
                   </p>
                   <div className="flex items-baseline justify-center gap-1">
-                    <p className="text-lg font-black text-emerald-700 dark:text-emerald-400">{formatNumber(resumen.totalListos)}</p>
+                    <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{formatNumber(resumen.totalListos)}</p>
                   </div>
                   <p className="hidden text-xs text-emerald-600/80 dark:text-emerald-500/80 lg:block">
                     {formatNumber(resumen.sandwichesListos)} unidades
@@ -284,7 +284,7 @@ export default function CocinaPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                 >
                   <TabletSmartphone className="h-4 w-4" />
                   Ir a vista de tablet
@@ -297,16 +297,16 @@ export default function CocinaPage() {
         {!esVistaTablet && <PedidosSubnav />}
 
         <section className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl bg-white px-5 py-4 shadow-sm border border-slate-200 dark:bg-slate-900 dark:border-slate-800">
+          <div className="flex items-center justify-between rounded-xl bg-white px-5 py-4 shadow-sm border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-800">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-primary/10 rounded-lg">
                 <ChefHat className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">En preparación</h2>
+                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">En preparación</h2>
               </div>
             </div>
-            <span className="rounded-lg bg-slate-100 px-3 py-1 text-sm font-medium text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+            <span className="rounded-lg bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
               {formatNumber(enPreparacion.length)} pedidos
             </span>
           </div>
@@ -316,24 +316,24 @@ export default function CocinaPage() {
               {Array.from({ length: 10 }).map((_, index) => (
                 <div
                   key={`pedido-skeleton-${index}`}
-                  className="aspect-square rounded-xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse dark:border-slate-800 dark:bg-slate-900"
+                  className="aspect-square rounded-xl border border-zinc-200 bg-white p-5 shadow-sm animate-pulse dark:border-zinc-800 dark:bg-zinc-900"
                 >
                   <div className="flex h-full flex-col items-center justify-center gap-3">
-                    <div className="h-3 w-16 rounded bg-slate-100 dark:bg-slate-800/50" />
-                    <div className="h-16 w-24 rounded bg-slate-100 dark:bg-slate-800/50" />
+                    <div className="h-3 w-16 rounded bg-zinc-100 dark:bg-zinc-800/50" />
+                    <div className="h-16 w-24 rounded bg-zinc-100 dark:bg-zinc-800/50" />
                   </div>
                 </div>
               ))}
             </div>
           ) : enPreparacion.length === 0 ? (
-            <div className="rounded-xl bg-white py-16 px-4 text-center border border-slate-200 dashed dark:bg-slate-900 dark:border-slate-800">
-              <div className="mx-auto w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 dark:bg-slate-800">
-                <ChefHat className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+            <div className="rounded-xl bg-white py-16 px-4 text-center border border-zinc-200 dashed dark:bg-zinc-900 dark:border-zinc-800">
+              <div className="mx-auto w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-4 dark:bg-zinc-800">
+                <ChefHat className="h-8 w-8 text-zinc-300 dark:text-zinc-600" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
                 No hay pedidos en preparación
               </h3>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-zinc-500 dark:text-zinc-400">
                 Los pedidos aparecerán aquí apenas entren a cocina.
               </p>
             </div>
@@ -373,10 +373,10 @@ export default function CocinaPage() {
                     aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
                     onClick={handleCardAction}
                     onKeyDown={handleCardKeyDown}
-                    className={`group relative flex aspect-square flex-col rounded-lg border bg-white p-5 text-slate-900 shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:border-primary/40 dark:bg-slate-900 dark:text-white dark:border-slate-700 ${estaActualizando
+                    className={`group relative flex aspect-square flex-col rounded-lg border bg-white p-5 text-zinc-900 shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:border-primary/40 dark:bg-zinc-900 dark:text-white dark:border-zinc-700 ${estaActualizando
                       ? 'cursor-progress opacity-60'
                       : 'cursor-pointer'
-                      } ${isEnEspera ? 'waiting-pulse border-red-200 dark:border-red-900/50' : 'border-slate-200'
+                      } ${isEnEspera ? 'waiting-pulse border-red-200 dark:border-red-900/50' : 'border-zinc-200'
                       }`}
                   >
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
@@ -399,7 +399,7 @@ export default function CocinaPage() {
                       </div>
                     </div>
                     {estaActualizando && (
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-white/70 text-sm font-semibold text-slate-900 backdrop-blur-sm dark:bg-slate-900/70 dark:text-white">
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-white/70 text-sm font-semibold text-zinc-900 backdrop-blur-sm dark:bg-zinc-900/70 dark:text-white">
                         Procesando...
                       </div>
                     )}
@@ -435,17 +435,17 @@ export default function CocinaPage() {
       {/* Modal de confirmación */}
       {showConfirmModal && pedidoAConfirmar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-xs rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-xs rounded-md bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="text-center">
-              <p className="text-xs uppercase tracking-widest font-semibold text-slate-400 mb-1">Pedido</p>
-              <p className="text-7xl font-black text-slate-900 dark:text-white mb-6">
+              <p className="text-xs font-semibold text-zinc-400 mb-1">Pedido</p>
+              <p className="text-7xl font-bold text-zinc-900 dark:text-white mb-6">
                 {obtenerNumeroPedido(pedidoAConfirmar)}
               </p>
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={handleCancelarConfirmacion}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-4 text-lg font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white py-4 text-lg font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                 >
                   <X className="h-5 w-5" />
                   No
@@ -467,16 +467,16 @@ export default function CocinaPage() {
       {/* Modal de pedidos listos */}
       {showListosModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl rounded-lg bg-white shadow-2xl dark:bg-dark-card">
-            <div className="border-b border-slate-200 px-6 py-4 dark:border-dark-border">
+          <div className="w-full max-w-2xl rounded-lg bg-white shadow-xl dark:bg-dark-card">
+            <div className="border-b border-zinc-200 px-6 py-4 dark:border-dark-border">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                   Listos para entregar
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowListosModal(false)}
-                  className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-dark-hover"
+                  className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:bg-dark-hover"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -484,7 +484,7 @@ export default function CocinaPage() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto p-6">
               {pedidosListos.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
+                <div className="py-12 text-center text-zinc-500 dark:text-dark-text-secondary">
                   No hay pedidos listos para entregar
                 </div>
               ) : (
@@ -500,28 +500,28 @@ export default function CocinaPage() {
                         type="button"
                         onClick={() => !estaActualizando && handleVolverAPreparacion(pedido)}
                         disabled={estaActualizando}
-                        className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors duration-150 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                        className="w-full rounded-lg border border-zinc-200 bg-white p-4 text-left shadow-sm transition-colors duration-150 hover:bg-zinc-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
                             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                              <span className="text-lg font-black text-emerald-700 dark:text-emerald-300">
+                              <span className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
                                 {numeroPedido}
                               </span>
                             </div>
                             <div>
-                              <p className="font-semibold text-slate-900 dark:text-white">
+                              <p className="font-semibold text-zinc-900 dark:text-white">
                                 {pedido.cliente?.apellido_nombre || 'Cliente'}
                               </p>
-                              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                                 {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                               </p>
                             </div>
                           </div>
                           {estaActualizando ? (
-                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600" />
                           ) : (
-                            <RotateCcw className="h-5 w-5 text-slate-400" />
+                            <RotateCcw className="h-5 w-5 text-zinc-400" />
                           )}
                         </div>
                       </button>
@@ -539,16 +539,16 @@ export default function CocinaPage() {
       {
         showEnPreparacionModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="w-full max-w-2xl rounded-lg bg-white shadow-2xl dark:bg-dark-card">
-              <div className="border-b border-slate-200 px-6 py-4 dark:border-dark-border">
+            <div className="w-full max-w-2xl rounded-lg bg-white shadow-xl dark:bg-dark-card">
+              <div className="border-b border-zinc-200 px-6 py-4 dark:border-dark-border">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                     En preparación
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowEnPreparacionModal(false)}
-                    className="rounded-full p-2 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-dark-hover"
+                    className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:bg-dark-hover"
                   >
                     <X className="h-5 w-5" />
                   </button>
@@ -557,7 +557,7 @@ export default function CocinaPage() {
 
               <div className="max-h-[60vh] overflow-y-auto p-6">
                 {enPreparacion.length === 0 ? (
-                  <div className="py-12 text-center text-slate-500 dark:text-dark-text-secondary">
+                  <div className="py-12 text-center text-zinc-500 dark:text-dark-text-secondary">
                     No hay pedidos en preparación
                   </div>
                 ) : (
@@ -573,28 +573,28 @@ export default function CocinaPage() {
                           type="button"
                           onClick={() => !estaActualizando && handleVolverAPendiente(pedido)}
                           disabled={estaActualizando}
-                          className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors duration-150 hover:bg-slate-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
+                          className="w-full rounded-lg border border-zinc-200 bg-white p-4 text-left shadow-sm transition-colors duration-150 hover:bg-zinc-50 disabled:opacity-60 disabled:cursor-wait dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-bg"
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
-                                <span className="text-lg font-black text-blue-700 dark:text-blue-300">
+                                <span className="text-lg font-bold text-blue-700 dark:text-blue-300">
                                   {numeroPedido}
                                 </span>
                               </div>
                               <div>
-                                <p className="font-semibold text-slate-900 dark:text-white">
+                                <p className="font-semibold text-zinc-900 dark:text-white">
                                   {pedido.cliente?.apellido_nombre || 'Cliente'}
                                 </p>
-                                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                                <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                                   {formatNumber(cantidadSandwiches)} unidad{cantidadSandwiches !== 1 ? 'es' : ''}
                                 </p>
                               </div>
                             </div>
                             {estaActualizando ? (
-                              <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+                              <div className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600" />
                             ) : (
-                              <RotateCcw className="h-5 w-5 text-slate-400" />
+                              <RotateCcw className="h-5 w-5 text-zinc-400" />
                             )}
                           </div>
                         </button>

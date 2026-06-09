@@ -163,8 +163,8 @@ export default function SucursalesPage() {
     return (
       <div className="app-module max-w-3xl mx-auto py-12">
         <div className="card text-center">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Acceso restringido</h1>
-          <p className="text-slate-600 dark:text-slate-400">Solo desarrolladores pueden administrar sucursales.</p>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Acceso restringido</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">Solo desarrolladores pueden administrar sucursales.</p>
         </div>
       </div>
     );
@@ -173,8 +173,8 @@ export default function SucursalesPage() {
   return (
     <div className="app-module max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero space-y-1">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Sucursales</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Gestion de sucursales del sistema.</p>
+        <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Sucursales</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Gestion de sucursales del sistema.</p>
       </header>
 
       <section className="card space-y-4">
@@ -240,7 +240,7 @@ export default function SucursalesPage() {
 
       <section className="card space-y-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-500 dark:text-zinc-400" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -250,21 +250,21 @@ export default function SucursalesPage() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">Cargando sucursales...</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando sucursales...</p>
         ) : filteredItems.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">No hay sucursales para mostrar.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No hay sucursales para mostrar.</p>
         ) : (
           <div className="space-y-2">
             {filteredItems.map((item) => (
               <article
                 key={item.id}
-                className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
+                className="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-base font-semibold text-slate-900 dark:text-white">{item.nombre}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Codigo: {item.codigo}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="truncate text-base font-semibold text-zinc-900 dark:text-white">{item.nombre}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">Codigo: {item.codigo}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
                       Direccion: {item.direccion || 'Sin direccion'}
                     </p>
                   </div>
@@ -281,7 +281,7 @@ export default function SucursalesPage() {
                     <button
                       type="button"
                       onClick={() => startEdit(item)}
-                      className="btn-icon btn-icon-sm btn-icon-ghost text-slate-600 dark:text-slate-300"
+                      className="btn-icon btn-icon-sm btn-icon-ghost text-zinc-600 dark:text-zinc-300"
                       title="Editar sucursal"
                     >
                       <Edit className="h-4 w-4" />
@@ -310,8 +310,8 @@ export default function SucursalesPage() {
                 <Building2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Eliminar sucursal</h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Eliminar sucursal</h3>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   Esta accion eliminara <span className="font-semibold">{deleteTarget.nombre}</span>.
                 </p>
               </div>

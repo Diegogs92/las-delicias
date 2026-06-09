@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -77,22 +77,22 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                             {initialData ? 'Editar Llegada Tarde' : 'Registrar Llegada Tarde'}
                         </h2>
                         <button
                             onClick={onClose}
-                            className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                         >
-                            <X className="h-5 w-5 text-slate-500" />
+                            <X className="h-5 w-5 text-zinc-500" />
                         </button>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Fecha
                             </label>
                             <input
@@ -100,27 +100,27 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                                 required
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Observaciones (opcional)
                             </label>
                             <textarea
                                 value={observaciones}
                                 onChange={(e) => setObservaciones(e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 rows={3}
                                 placeholder="Ej: Llegó 30 minutos tarde..."
                             />
                         </div>
 
-                        <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
+                        <div className="flex justify-end gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-700">
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                                 Cancelar
                             </button>

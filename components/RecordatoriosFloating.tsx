@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -156,7 +156,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
         className={
           inline
             ? 'relative flex items-center gap-2'
-            : `pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`
+            : `pointer-events-none fixed top-1/2 z-40 -tranzinc-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`
         }
       >
         {crearExpandido ? (
@@ -219,7 +219,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
             type="button"
             className={`pointer-events-auto inline-flex ${inline ? 'h-9 w-9 rounded-lg shadow-sm' : 'h-11 w-11 sm:h-12 sm:w-12 rounded-full shadow-lg'} items-center justify-center border backdrop-blur-xl transition ${hayRecordatorios
               ? 'border-amber-300/80 bg-amber-50/95 text-amber-700 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40'
-              : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-amber-300/80 hover:bg-amber-50/85 hover:text-amber-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-900/30 dark:hover:text-amber-200'
+              : 'border-zinc-300/70 bg-white/58 text-zinc-500 hover:border-amber-300/80 hover:bg-amber-50/85 hover:text-amber-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-900/30 dark:hover:text-amber-200'
               }`}
             onClick={() => {
               setCrearExpandido(true);
@@ -288,7 +288,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
                         <p className="mt-1.5 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
                       )}
                       {vencido && (
-                        <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-700 dark:text-rose-300">
+                        <p className="mt-1.5 text-[10px] font-semibold tracking-[0.2em] text-rose-700 dark:text-rose-300">
                           Vencido
                         </p>
                       )}
@@ -303,7 +303,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
             type="button"
             className={`pointer-events-auto inline-flex ${inline ? 'h-9 w-9 rounded-lg shadow-sm' : 'h-11 w-11 sm:h-12 sm:w-12 rounded-full shadow-lg'} flex-col items-center justify-center border text-[10px] font-semibold backdrop-blur-xl transition ${hayRecordatorios
               ? 'border-emerald-300/80 bg-emerald-50/95 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40'
-              : 'border-slate-300/70 bg-white/58 text-slate-500 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-200'
+              : 'border-zinc-300/70 bg-white/58 text-zinc-500 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-200'
               }`}
             onClick={() => {
               setListaExpandida(true);
@@ -327,11 +327,11 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
             }}
           >
             <div
-              className="w-full max-w-xs rounded-lg bg-white p-4 shadow-2xl dark:bg-dark-card"
+              className="w-full max-w-xs rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card"
               role="dialog"
               aria-modal="true"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
                 Recordatorio
               </p>
               <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
@@ -344,7 +344,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
                 <button
                   type="button"
                   onClick={() => setConfirmarId(null)}
-                  className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
                 >
                   Cancelar
                 </button>
@@ -355,7 +355,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
                     setConfirmarId(null);
                     void eliminar(targetId);
                   }}
-                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white transition hover:bg-emerald-700"
+                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-white transition hover:bg-emerald-700"
                 >
                   Marcar listo
                 </button>

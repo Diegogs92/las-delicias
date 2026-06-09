@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -150,22 +150,22 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                             {initialData ? 'Editar Mercadería' : 'Registrar Mercadería'}
                         </h2>
                         <button
                             onClick={onClose}
-                            className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                         >
-                            <X className="h-5 w-5 text-slate-500" />
+                            <X className="h-5 w-5 text-zinc-500" />
                         </button>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Fecha
                             </label>
                             <input
@@ -173,13 +173,13 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                 required
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             />
                         </div>
                         {isEditing ? (
                             <>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Descripción
                                     </label>
                                     <input
@@ -187,15 +187,15 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                         required
                                         value={editDescripcion}
                                         onChange={(e) => setEditDescripcion(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Precio
                                     </label>
                                     <div className="relative">
-                                        <span className="absolute left-3 top-2.5 text-slate-500">$</span>
+                                        <span className="absolute left-3 top-2.5 text-zinc-500">$</span>
                                         <input
                                             type="number"
                                             required
@@ -203,7 +203,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                             step="1"
                                             value={editMonto}
                                             onChange={(e) => setEditMonto(e.target.value)}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="0"
                                         />
                                     </div>
@@ -212,7 +212,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                         ) : (
                             <>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Producto
                                     </label>
                                     <ProductCombobox
@@ -220,13 +220,13 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                         options={productosActivos}
                                         onChange={handleProductoChange}
                                         placeholder="Buscar producto..."
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                             Cantidad
                                         </label>
                                         <input
@@ -236,18 +236,18 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                             step="any"
                                             value={cantidad}
                                             onChange={(e) => setCantidad(e.target.value)}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="1"
                                         />
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                             Unidad
                                         </label>
                                         <select
                                             value={unidad}
                                             onChange={(e) => setUnidad(e.target.value as Unidad)}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         >
                                             {unidadesPermitidas.map((u) => (
                                                 <option key={u} value={u}>{UNIDAD_LABELS[u]}</option>
@@ -257,12 +257,12 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                 </div>
 
                                 {producto && (
-                                    <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800 space-y-1">
-                                        <div className="flex justify-between text-sm text-slate-500 dark:text-slate-400">
+                                    <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800 space-y-1">
+                                        <div className="flex justify-between text-sm text-zinc-500 dark:text-zinc-400">
                                             <span>Precio unitario</span>
                                             <span>{formatCurrency(precio)}</span>
                                         </div>
-                                        <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white">
+                                        <div className="flex justify-between text-sm font-bold text-zinc-900 dark:text-white">
                                             <span>Total</span>
                                             <span>{formatCurrency(total)}</span>
                                         </div>
@@ -275,7 +275,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                                 Cancelar
                             </button>

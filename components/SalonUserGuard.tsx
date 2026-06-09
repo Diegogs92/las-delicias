@@ -9,8 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
  * a rutas no autorizadas para su rol.
  *
  * - tienda_virtual: solo /tienda-virtual-config
- * - estudio: solo /empleados, /contabilidad, /reportes
- * - empleado: todo salvo /asistencias, /contabilidad, /estadisticas,
+ * - estudio: solo /empleados, /contabilidad
+ * - empleado: todo salvo /asistencias, /contabilidad,
  *             /tienda-virtual-config, /sandbox, /usuarios, /configuracion
  */
 export default function SalonUserGuard({ children }: { children: React.ReactNode }) {
@@ -34,7 +34,7 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     }
 
     if (isEstudio) {
-      const ESTUDIO_ALLOWED = ['/empleados', '/contabilidad', '/reportes'];
+      const ESTUDIO_ALLOWED = ['/empleados', '/contabilidad'];
       const allowed = ESTUDIO_ALLOWED.some(
         (route) => pathname === route || pathname.startsWith(`${route}/`)
       );
@@ -56,7 +56,6 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
       const EMPLEADO_BLOCKED = [
         '/asistencias',
         '/contabilidad',
-        '/estadisticas',
         '/tienda-virtual-config',
         '/sandbox',
         '/usuarios',

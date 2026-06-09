@@ -61,24 +61,24 @@ function DraggableCard({ empleado, origin, onRemove }: DraggableCardProps) {
         <div
             ref={setNodeRef}
             style={style}
-            className={`group flex items-center justify-between p-3 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-primary hover:shadow-md transition-all touch-none select-none dark:bg-dark-card dark:border-dark-border ${origin !== 'pool' ? 'pr-2' : ''}`}
+            className={`group flex items-center justify-between p-3 bg-white rounded-xl border border-zinc-200 shadow-sm hover:border-primary hover:shadow-md transition-all touch-none select-none dark:bg-dark-card dark:border-dark-border ${origin !== 'pool' ? 'pr-2' : ''}`}
             {...attributes}
             {...listeners}
         >
             <div className="flex items-center gap-3">
-                <div className="cursor-grab text-slate-300 hover:text-slate-500">
+                <div className="cursor-grab text-zinc-300 hover:text-zinc-500">
                     <GripVertical className="w-4 h-4" />
                 </div>
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600 overflow-hidden dark:bg-white/10 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs font-bold text-zinc-600 overflow-hidden dark:bg-white/10 dark:text-zinc-300">
                         {empleado.nombre.charAt(0)}{empleado.apellido?.charAt(0)}
                     </div>
                     <div>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200 line-clamp-1">
+                        <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200 line-clamp-1">
                             {empleado.apellido} {empleado.nombre}
                         </p>
                         {origin === 'pool' && (
-                            <p className="text-[10px] text-slate-400">Disponible</p>
+                            <p className="text-[10px] text-zinc-400">Disponible</p>
                         )}
                     </div>
                 </div>
@@ -97,7 +97,7 @@ function DraggableCard({ empleado, origin, onRemove }: DraggableCardProps) {
                         // We can isolate button from drag.
                     }}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className="p-1 rounded-full text-slate-300 hover:bg-rose-50 hover:text-rose-500 transition-colors"
+                    className="p-1 rounded-full text-zinc-300 hover:bg-rose-50 hover:text-rose-500 transition-colors"
                 >
                     <X className="w-4 h-4" />
                 </button>
@@ -256,12 +256,12 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
     };
 
     return (
-        <div className="flex flex-col h-[600px] w-full max-w-5xl bg-white rounded-[32px] overflow-hidden shadow-2xl dark:bg-dark-card border border-slate-200 dark:border-dark-border">
+        <div className="flex flex-col h-[600px] w-full max-w-5xl bg-white rounded-[32px] overflow-hidden shadow-xl dark:bg-dark-card border border-zinc-200 dark:border-dark-border">
             {/* Header */}
-            <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between dark:border-dark-border dark:bg-white/5">
+            <div className="p-6 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between dark:border-dark-border dark:bg-white/5">
                 <div>
-                    <p className="text-xs uppercase tracking-widest font-bold text-primary mb-1">Gestión de Turnos</p>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white capitalize">
+                    <p className="text-xs font-bold text-primary mb-1">Gestión de Turnos</p>
+                    <h3 className="text-xl font-bold text-zinc-900 dark:text-white capitalize">
                         {fecha.split('-').reverse().join('/')}
                     </h3>
                 </div>
@@ -277,7 +277,7 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                 onDragStart={handleDragStart}
                 onDragEnd={handleDragEnd}
             >
-                <div className="flex-1 grid grid-cols-3 divide-x divide-slate-100 dark:divide-dark-border min-h-0">
+                <div className="flex-1 grid grid-cols-3 divide-x divide-zinc-100 dark:divide-dark-border min-h-0">
 
                     {/* Left: Mañana */}
                     <div className="flex flex-col bg-emerald-50/30 dark:bg-emerald-500/5">
@@ -311,24 +311,24 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                     </div>
 
                     {/* Center: Pool */}
-                    <div className="flex flex-col bg-white dark:bg-dark-card z-10 shadow-xl shadow-slate-200/50 dark:shadow-none">
-                        <div className="p-4 border-b border-slate-100 dark:border-dark-border">
+                    <div className="flex flex-col bg-white dark:bg-dark-card z-10 shadow-xl shadow-zinc-200/50 dark:shadow-none">
+                        <div className="p-4 border-b border-zinc-100 dark:border-dark-border">
                             <div className="flex items-center gap-2 mb-3">
-                                <Users className="w-5 h-5 text-slate-500" />
-                                <h4 className="font-bold text-slate-700 dark:text-slate-200">Plantilla ({empleados.length})</h4>
+                                <Users className="w-5 h-5 text-zinc-500" />
+                                <h4 className="font-bold text-zinc-700 dark:text-zinc-200">Plantilla ({empleados.length})</h4>
                             </div>
                             <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                <Search className="absolute left-3 top-1/2 -tranzinc-y-1/2 w-4 h-4 text-zinc-400" />
                                 <input
                                     type="text"
                                     placeholder="Buscar empleado..."
                                     value={filter}
                                     onChange={e => setFilter(e.target.value)}
-                                    className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white transition-all dark:bg-white/5 dark:border-dark-border"
+                                    className="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-zinc-200 bg-zinc-50 focus:bg-white transition-all dark:bg-white/5 dark:border-dark-border"
                                 />
                             </div>
                         </div>
-                        <div className="flex-1 p-4 overflow-y-auto custom-scrollbar bg-slate-50/50 dark:bg-black/20">
+                        <div className="flex-1 p-4 overflow-y-auto custom-scrollbar bg-zinc-50/50 dark:bg-black/20">
                             <DroppableColumn
                                 id="pool-container"
                                 items={poolEmployees.map(id => `pool-${id.id}`)}
@@ -397,7 +397,7 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                                             {activeItem.empleado.nombre.charAt(0)}{activeItem.empleado.apellido?.charAt(0)}
                                         </div>
                                         <div>
-                                            <p className="text-sm font-bold text-slate-800 line-clamp-1">
+                                            <p className="text-sm font-bold text-zinc-800 line-clamp-1">
                                                 {activeItem.empleado.apellido} {activeItem.empleado.nombre}
                                             </p>
                                         </div>

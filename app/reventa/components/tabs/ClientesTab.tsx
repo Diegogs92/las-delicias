@@ -3187,7 +3187,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         ) : (
           <>
             <div className="flex flex-1 items-center gap-2">
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="font-medium text-zinc-900 dark:text-white">
                 {cliente.nombre}
               </span>
               <button
@@ -3212,14 +3212,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => void openHistorialCliente(cliente)}
-                className="rounded p-1 text-slate-700 hover:bg-primary/10"
+                className="rounded p-1 text-zinc-700 hover:bg-primary/10"
                 title="Historial"
                 aria-label="Historial"
               >
                 <History size={16} />
               </button>
               {prearmadoDiasMap[cliente.id]?.length ? (
-                <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
+                <div className="flex flex-col gap-1 text-[10px] font-semibold text-zinc-400 dark:text-dark-text-secondary">
                   <div className="flex flex-col">
                     {prearmadoDiasMap[cliente.id].map((label) => (
                       <span key={label}>{label}</span>
@@ -3227,11 +3227,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </div>
                   {pedidosDiaMap[cliente.id] && (
                     <div className="inline-flex items-center gap-2">
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
                         Pedido {etiquetaDiaHoy}
                       </span>
                       {pedidosDiaEntregadoMap[cliente.id] && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
                           Entregado
                         </span>
                       )}
@@ -3244,7 +3244,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="flex items-center gap-2">
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${saldoBadge.estado === 'al_dia'
-                  ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-200'
+                  ? 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-200'
                   : saldoBadge.estado === 'a_favor'
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                     : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
@@ -3357,7 +3357,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           Historial
         </button>
         {prearmadoDiasMap[cliente.id]?.length ? (
-          <div className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+          <div className="flex flex-col gap-1 text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">
             <div className="flex flex-col">
               {prearmadoDiasMap[cliente.id].map((label) => (
                 <span key={label}>{label}</span>
@@ -3365,11 +3365,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
             {pedidosDiaMap[cliente.id] && (
               <div className="inline-flex items-center gap-2">
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
                   Pedido {etiquetaDiaHoy}
                 </span>
                 {pedidosDiaEntregadoMap[cliente.id] && (
-                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
                     Entregado
                   </span>
                 )}
@@ -4209,16 +4209,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm uppercase tracking-[0.4em] text-slate-500 dark:text-dark-text-secondary">
+              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                 Clientes con precio de salón
               </p>
-              <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-2xl font-semibold text-zinc-900 dark:text-white">
                 {formatMonthLabel(salonMonth)}
               </h3>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
-                <label className="text-sm font-medium text-slate-700 dark:text-white">Mes</label>
+                <label className="text-sm font-medium text-zinc-700 dark:text-white">Mes</label>
                 <input
                   type="month"
                   className="input-field"
@@ -4261,9 +4261,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           )}
 
           {salonLoading ? (
-            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
           ) : salonClientes.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
               No hay clientes con precio de salón.
             </p>
           ) : (
@@ -4281,12 +4281,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-700 dark:text-white">
+                          <span className="font-semibold text-zinc-700 dark:text-white">
                             {cliente.nombre}
                           </span>
                           <button
                             type="button"
-                            className="rounded p-1 text-slate-900 hover:bg-primary/10 dark:text-white"
+                            className="rounded p-1 text-zinc-900 hover:bg-primary/10 dark:text-white"
                             onClick={() => {
                               setSalonHistorialCliente(cliente);
                               setSalonHistorialFechaDesdeFiltro('');
@@ -4306,10 +4306,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             <Trash2 size={16} />
                           </button>
                         </div>
-                        <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                        <div className="text-xs text-zinc-400 dark:text-dark-text-secondary">
                           Total pedido: {formatCurrency(totalPedido)}
                         </div>
-                        <div className="text-xs text-slate-400 dark:text-dark-text-secondary">
+                        <div className="text-xs text-zinc-400 dark:text-dark-text-secondary">
                           Pagado: {formatCurrency(pago)}
                         </div>
                         <div
@@ -4343,7 +4343,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
           )}
           {salonProductos.length === 0 && (
-            <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+            <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
               No hay productos en la categoria Pedidos.
             </p>
           )}
@@ -4355,11 +4355,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="flex flex-wrap items-start justify-between gap-4">
             {!isSpecialTab && (
               <div>
-                <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                   Gestion de clientes
                 </p>
-                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Clientes Reventa</h2>
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                <h2 className="text-2xl font-semibold text-zinc-900 dark:text-white">Clientes Reventa</h2>
+                <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                   Administrar cuentas, ver saldos y rastrear historial de pedidos.
                 </p>
               </div>
@@ -4402,42 +4402,42 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
           {!isSpecialTab && (
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+              <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Saldo pendiente total
                 </p>
-                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">
                   {formatCurrency(saldoPendienteTotal)}
                 </p>
                 <p className="text-xs text-rose-600">{formatNumber(clientesConSaldo)} clientes con deuda</p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+              <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Clientes activos
                 </p>
-                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">
                   {formatNumber(clientesVisibles.length)}
                 </p>
                 <p className="text-xs text-emerald-600">Total registrados</p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary">
+              <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Clientes con deuda
                 </p>
-                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">
                   {formatNumber(clientesConSaldo)}
                 </p>
-                <p className="text-xs text-slate-500">Saldo negativo</p>
+                <p className="text-xs text-zinc-500">Saldo negativo</p>
               </div>
             </div>
           )}
 
           {loading ? (
-            <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+            <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
           ) : isSpecialTab ? (
             <div className="space-y-3">
               {clientesVisibles.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                   No hay clientes cargados.
                 </p>
               ) : (
@@ -4450,9 +4450,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="space-y-4">
               {clientesEspeciales.length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     <span>Especiales</span>
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
+                    <span className="text-[11px] font-semibold text-zinc-400 dark:text-dark-text-secondary">
                       {formatNumber(clientesEspeciales.length)}
                     </span>
                   </div>
@@ -4469,12 +4469,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <div key={letra} className="space-y-2">
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.3em] text-slate-600 dark:bg-dark-hover dark:text-dark-text-secondary"
+                      className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold text-zinc-600 dark:bg-dark-hover dark:text-dark-text-secondary"
                       onClick={() => handleToggleGrupo(letra)}
                       aria-expanded={isExpanded}
                     >
                       <span>{letra}</span>
-                      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400 dark:text-dark-text-secondary">
+                      <span className="flex items-center gap-2 text-[11px] font-semibold text-zinc-400 dark:text-dark-text-secondary">
                         {formatNumber(grupo.length)}
                         {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                       </span>
@@ -4493,7 +4493,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Entrega - {entregaSeleccionada.clienteNombre}
               </h3>
               <button
@@ -4507,7 +4507,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
             {entregaPaso === 'inicio' ? (
               <div className="space-y-4">
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                   Como se entregara el pedido?
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -4522,7 +4522,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">
                     Cadete
                   </label>
                   <select
@@ -4539,7 +4539,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     ))}
                   </select>
                   {cadetes.length === 0 && (
-                    <p className="mt-2 text-xs text-slate-400 dark:text-dark-text-secondary">
+                    <p className="mt-2 text-xs text-zinc-400 dark:text-dark-text-secondary">
                       No hay cadetes cargados.
                     </p>
                   )}
@@ -4606,10 +4606,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-3xl rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <div className="space-y-1">
-                <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-[11px] text-zinc-500 dark:text-dark-text-secondary">
                   Devolución de productos
                 </p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {devolucionCliente.nombre}
                 </h3>
               </div>
@@ -4617,7 +4617,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closeDevolucionModal}
-                className="rounded-md p-1 text-slate-600 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-600 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -4625,7 +4625,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
             {!isFanzolato(devolucionCliente.nombre) && (
               <div className="mb-4">
-                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-dark-text">
+                <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">
                   Fecha del pedido
                 </label>
                 <input
@@ -4638,9 +4638,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             )}
 
             {devolucionLoading ? (
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando pedido...</p>
+              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Cargando pedido...</p>
             ) : !devolucionPedidoEncontrado ? (
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                 {isFanzolato(devolucionCliente.nombre)
                   ? 'No hay productos disponibles.'
                   : 'No hay productos entregados.'}
@@ -4656,7 +4656,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
                       <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
-                          <tr className="text-left text-slate-700 dark:text-white">
+                          <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold w-[45%]">Producto</th>
                             <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                             <th className="px-3 py-1.5 font-semibold w-[15%]">Unidad</th>
@@ -4666,7 +4666,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <tbody>
                           {devolucionSeleccionItems.length === 0 ? (
                             <tr>
-                              <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={4}>
+                              <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={4}>
                                 Sin productos seleccionados.
                               </td>
                             </tr>
@@ -4714,7 +4714,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                       }
                                     />
                                   </td>
-                                  <td className="px-3 py-1.5 w-[15%] text-slate-700 dark:text-white">
+                                  <td className="px-3 py-1.5 w-[15%] text-zinc-700 dark:text-white">
                                     {item.unidad === 'paq' ? 'Paquetes' : item.unidad || 'un'}
                                   </td>
                                   <td className="px-3 py-1.5 w-[15%] text-right">
@@ -4749,7 +4749,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
                       <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
-                          <tr className="text-left text-slate-700 dark:text-white">
+                          <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
                             <th className="px-3 py-1.5 font-semibold">Cantidad</th>
                             <th className="px-3 py-1.5 font-semibold w-[120px]">Devolver</th>
@@ -4764,7 +4764,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <tbody>
                           {devolucionItems.length === 0 ? (
                             <tr>
-                              <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
+                              <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={mostrarPreciosDevolucion ? 5 : 3}>
                                 Sin productos.
                               </td>
                             </tr>
@@ -4812,10 +4812,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   </td>
                                   {mostrarPreciosDevolucion && (
                                     <>
-                                      <td className="px-3 py-1.5 text-slate-900 dark:text-white">
+                                      <td className="px-3 py-1.5 text-zinc-900 dark:text-white">
                                         {formatCurrency(item.precio ?? 0)}
                                       </td>
-                                      <td className="px-3 py-1.5 text-slate-900 dark:text-white">
+                                      <td className="px-3 py-1.5 text-zinc-900 dark:text-white">
                                         {formatCurrency(subtotal)}
                                       </td>
                                     </>
@@ -4831,7 +4831,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 )}
 
                 {mostrarPreciosDevolucion && (
-                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
+                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-zinc-900 dark:text-white">
                     <span>Total a devolver:</span>
                     <span>{formatCurrency(devolucionTotal)}</span>
                   </div>
@@ -4872,22 +4872,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Pedido
                 </p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   Confirmar eliminacion
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setConfirmEliminarPrearmadoOpen(false)}
-                className="rounded-md p-1 text-slate-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
               Se eliminara el pedido prearmado de {prearmCliente.nombre}.
             </p>
             <div className="mt-5 flex justify-end gap-3">
@@ -4919,22 +4919,22 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Clientes
                 </p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   Confirmar eliminación
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDeleteClienteTarget(null)}
-                className="rounded-md p-1 text-slate-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
               Eliminar al cliente &quot;{deleteClienteTarget.nombre}&quot;?
             </p>
             <div className="mt-5 flex justify-end gap-3">
@@ -4963,26 +4963,26 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="mb-3 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto]">
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                     Historial de pedidos creados
                   </p>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                     {historialCliente.nombre}
                   </h3>
                 </div>
                 {!historialLoading && (
                   <div className="grid max-w-xl grid-cols-2 overflow-hidden rounded-lg border border-primary/15 bg-primary/5 text-sm dark:border-dark-border dark:bg-dark-bg">
                     <div className="px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-slate-500 dark:text-dark-text-secondary">Total filtrado</p>
+                      <p className="text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">Total filtrado</p>
                       <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                        <span className="text-base font-bold text-slate-900 dark:text-white">{formatCurrency(historialTotalFiltrado)}</span>
-                        <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                        <span className="text-base font-bold text-zinc-900 dark:text-white">{formatCurrency(historialTotalFiltrado)}</span>
+                        <span className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                           {historialPedidosFiltrados.length} pedido{historialPedidosFiltrados.length === 1 ? '' : 's'}
                         </span>
                       </div>
                     </div>
                     <div className="border-l border-primary/15 px-3 py-2 dark:border-dark-border">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-emerald-700 dark:text-emerald-300">Entregado</p>
+                      <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Entregado</p>
                       <div className="mt-1 text-base font-bold text-emerald-700 dark:text-emerald-300">
                         {formatCurrency(historialTotalEntregadoFiltrado)}
                       </div>
@@ -5001,7 +5001,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </button>
                 )}
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Desde</label>
+                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Desde</label>
                   <input
                     type="date"
                     className="input-field text-sm"
@@ -5010,7 +5010,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Hasta</label>
+                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Hasta</label>
                   <input
                     type="date"
                     className="input-field text-sm"
@@ -5040,7 +5040,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     setHistorialFechaDesdeFiltro('');
                     setHistorialFechaHastaFiltro('');
                   }}
-                  className="mt-8 rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  className="mt-8 rounded-md p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
                 >
                   X
                 </button>
@@ -5048,12 +5048,12 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             {historialLoading ? (
-              <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando historial...</p>
+              <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Cargando historial...</p>
             ) : (
               <div className="flex-1 overflow-y-auto pr-1">
                 <div className="space-y-2">
                   {historialTimeline.length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                       No hay movimientos registrados.
                     </p>
                   ) : (
@@ -5088,35 +5088,35 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <div key={entry.key} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <div className="space-y-1">
-                              <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                              <div className="text-sm font-semibold text-zinc-900 dark:text-white">
                                 {pedido.pedido_reventa ? `R${pedido.pedido_reventa}` : 'Pedido'}
                               </div>
-                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                                 Fecha: {formatDateDisplay(pedido.fecha_entrega)}
                               </div>
-                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                                 Hora: {horaMovimiento}
                               </div>
-                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                                 Estado: {entregado ? 'Entregado' : 'Pendiente'}
                               </div>
-                              <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                                 Modo: {modoEntregaLabel}
                               </div>
                             </div>
                             <div className="text-right text-xs">
-                              <div className="text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-zinc-500 dark:text-dark-text-secondary">
                                 Total pedido: {formatCurrency(totalPedido)}
                               </div>
-                              <div className="text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-zinc-500 dark:text-dark-text-secondary">
                                 Saldo previo: {formatCurrency(saldoPrevio)}
                               </div>
-                              <div className="font-semibold text-slate-900 dark:text-white">
+                              <div className="font-semibold text-zinc-900 dark:text-white">
                                 Total esperado: {formatCurrency(totalEsperado)}
                               </div>
                             </div>
                             <div className="text-right text-xs">
-                              <div className="text-slate-500 dark:text-dark-text-secondary">
+                              <div className="text-zinc-500 dark:text-dark-text-secondary">
                                 Pagado: {montoPagado !== null && montoPagado !== undefined ? formatCurrency(montoPagado) : '--'}
                               </div>
                             </div>
@@ -5139,8 +5139,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
 
                           {pedido.items?.length || pedido.promos?.length ? (
-                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-slate-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-zinc-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                              <p className="mb-1 text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">
                                 Detalle
                               </p>
                               <div className="space-y-1">
@@ -5202,7 +5202,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
                 {historialCliente && isFanzolato(historialCliente.nombre) && (
                   <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900 dark:border-purple-900/40 dark:bg-purple-950/30 dark:text-purple-100">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.3em] text-purple-700/70 dark:text-purple-200/70">
+                    <p className="mb-2 text-xs font-semibold text-purple-700/70 dark:text-purple-200/70">
                       Devoluciones registradas
                     </p>
                     {historialDevolucionesFiltradas.length === 0 ? (
@@ -5257,7 +5257,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Eliminar pedido
               </h3>
               <button
@@ -5268,7 +5268,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-slate-500 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-zinc-500 dark:text-dark-text-secondary">
               Se eliminara el pedido {historialDeleteTarget.pedido_reventa ? `R${historialDeleteTarget.pedido_reventa}` : ''}
               {' '}del {formatDateDisplay(historialDeleteTarget.fecha_entrega)}.
             </p>
@@ -5299,7 +5299,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Eliminar devolución
               </h3>
               <button
@@ -5310,7 +5310,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-3 text-sm text-slate-500 dark:text-dark-text-secondary">
+            <p className="mt-3 text-sm text-zinc-500 dark:text-dark-text-secondary">
               Se eliminara la devolución del {formatDateDisplay(historialDevolucionDeleteTarget.fecha_entrega)}.
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -5340,7 +5340,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Editar saldo
               </h3>
               <button
@@ -5354,11 +5354,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+            <p className="mt-2 text-xs text-zinc-500 dark:text-dark-text-secondary">
               Cliente: {saldoEditTarget.nombre}
             </p>
             <div className="mt-4 space-y-1">
-              <label className="text-sm font-semibold text-slate-700 dark:text-white">
+              <label className="text-sm font-semibold text-zinc-700 dark:text-white">
                 Saldo final (usar negativo para deuda)
               </label>
               <input
@@ -5404,29 +5404,29 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             className="w-full max-w-[min(1280px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card"
           >
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-dark-text">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-dark-text">
                 Pedido prearmado - {prearmCliente?.nombre ?? 'Cliente'}
               </h3>
               <button
                 type="button"
                 onClick={closePrearmModal}
-                className="rounded p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
 
             {prearmLoading ? (
-              <p className="text-xs text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+              <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
             ) : (
               <>
-                <p className="mb-2 text-[11px] text-slate-500 dark:text-dark-text-secondary">
+                <p className="mb-2 text-[11px] text-zinc-500 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
                 <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-slate-700 dark:text-white">
+                      <tr className="text-left text-zinc-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                         <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
@@ -5438,7 +5438,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {prearmItems.length === 0 ? (
                         <tr>
-                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={6}>
+                          <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={6}>
                             Sin productos cargados.
                           </td>
                         </tr>
@@ -5510,10 +5510,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   ))}
                                 </select>
                               </td>
-                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[10%]">
+                              <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[10%]">
                                 {formatCurrency(producto?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[12%]">
+                              <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[12%]">
                                 {formatCurrency(subtotal)}
                               </td>
                               <td className="px-3 py-1.5 text-right w-[12%]">
@@ -5553,7 +5553,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
                     <thead className="bg-primary/5 dark:bg-dark-hover">
-                      <tr className="text-left text-slate-700 dark:text-white">
+                      <tr className="text-left text-zinc-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
@@ -5564,7 +5564,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     <tbody>
                       {prearmPromos.length === 0 ? (
                         <tr>
-                          <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={5}>
+                          <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={5}>
                             Sin promociones cargadas.
                           </td>
                         </tr>
@@ -5585,7 +5585,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                   placeholder="Selecciona promoción"
                                 />
                                 {promo && formatPromocionDetalle(promo.detalle) && formatPromocionDetalle(promo.detalle) !== 'Surtidas' && (
-                                  <p className="mt-1 text-[11px] text-slate-500 dark:text-dark-text-secondary">
+                                  <p className="mt-1 text-[11px] text-zinc-500 dark:text-dark-text-secondary">
                                     {formatPromocionDetalle(promo.detalle)}
                                   </p>
                                 )}
@@ -5601,16 +5601,16 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                                     onChange={(e) => updatePrearmPromo(index, 'cantidad', stripNonDigits(e.target.value))}
                                   />
                                   {promo && promoUnidades > 0 && (
-                                    <p className="text-[11px] font-semibold text-slate-500 dark:text-dark-text-secondary">
+                                    <p className="text-[11px] font-semibold text-zinc-500 dark:text-dark-text-secondary">
                                       {formatNumberInput(String(promoUnidades))} {promo.producto}
                                     </p>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[15%] align-top">
                                 {formatCurrency(promo?.precio ?? 0)}
                               </td>
-                              <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[15%] align-top">
+                              <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[15%] align-top">
                                 {formatCurrency(subtotal)}
                               </td>
                               <td className="px-3 py-1.5 text-right w-[10%] align-top">
@@ -5640,7 +5640,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
 
                 <div className="mt-3 flex justify-end gap-2">
-                  <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+                  <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-white">
                     <span>Total:</span>
                     <span>{formatCurrency(prearmTotal)}</span>
                     {prearmCliente && prearmadoMap[prearmCliente.id] && (
@@ -5676,27 +5676,27 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl dark:bg-dark-card">
             <div className="mb-2 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.3em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-[11px] text-zinc-500 dark:text-dark-text-secondary">
                   {prearmadoMap[prearmCliente.id] ? 'Editar pedido para' : 'Pedido para'}
                 </p>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
                   {prearmCliente.nombre}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={closePrearmDiasModal}
-                className="rounded-md p-1 text-slate-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
             {
               prearmLoading ? (
-                <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Cargando...</p>
+                <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Cargando...</p>
               ) : (
                 <>
-                  <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                     Selecciona los dias para los que se guardara el pedido.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -5707,8 +5707,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           key={dia.value}
                           type="button"
                           className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${activo
-                            ? 'border-primary bg-primary/10 text-slate-700'
-                            : 'border-primary/20 text-slate-500 hover:border-primary/40'
+                            ? 'border-primary bg-primary/10 text-zinc-700'
+                            : 'border-primary/20 text-zinc-500 hover:border-primary/40'
                             }`}
                           onClick={() => togglePrearmDia(dia.value)}
                         >
@@ -5745,7 +5745,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Agregar cliente salón
               </h3>
               <button
@@ -5794,7 +5794,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             className="w-full max-w-[min(1280px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card"
           >
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-dark-text">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-dark-text">
                 Pedido del día - {salonPedidoCliente.nombre}
               </h3>
               <div className="flex items-center gap-2">
@@ -5814,14 +5814,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             </div>
 
-            <p className="mb-2 text-[11px] text-slate-500 dark:text-dark-text-secondary">
+            <p className="mb-2 text-[11px] text-zinc-500 dark:text-dark-text-secondary">
               Se guardara el pedido para el dia seleccionado.
             </p>
 
             <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
               <table className="min-w-full text-sm">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
-                  <tr className="text-left text-slate-700 dark:text-white">
+                  <tr className="text-left text-zinc-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                     <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
                     <th className="px-3 py-1.5 font-semibold w-[14%]">Unidad</th>
@@ -5833,7 +5833,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <tbody>
                   {salonPedidoItems.length === 0 ? (
                     <tr>
-                      <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={6}>
+                      <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={6}>
                         Sin productos cargados.
                       </td>
                     </tr>
@@ -5905,10 +5905,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               ))}
                             </select>
                           </td>
-                          <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[10%]">
+                          <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[10%]">
                             {formatCurrency(item.precio ?? 0)}
                           </td>
-                          <td className="px-3 py-1.5 text-slate-700 dark:text-white w-[12%]">
+                          <td className="px-3 py-1.5 text-zinc-700 dark:text-white w-[12%]">
                             {formatCurrency(subtotal)}
                           </td>
                           <td className="px-3 py-1.5 text-right w-[12%]">
@@ -5947,7 +5947,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
               <table className="min-w-full text-sm">
                 <thead className="bg-primary/5 dark:bg-dark-hover">
-                  <tr className="text-left text-slate-700 dark:text-white">
+                  <tr className="text-left text-zinc-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Precio</th>
@@ -5957,7 +5957,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="px-3 py-2 text-slate-500 dark:text-dark-text-secondary" colSpan={5}>
+                    <td className="px-3 py-2 text-zinc-500 dark:text-dark-text-secondary" colSpan={5}>
                       Sin promociones cargadas.
                     </td>
                   </tr>
@@ -5976,7 +5976,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             <div className="mt-3 flex justify-end gap-2">
-              <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+              <div className="mr-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-white">
                 <span>Total:</span>
                 <span>{formatCurrency(totalSalonPedido)}</span>
                 {salonPedidoActual?.id && (
@@ -6039,7 +6039,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Registrar pago mensual
               </h3>
               <button
@@ -6051,23 +6051,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="space-y-2 text-sm text-slate-500 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
               <div>
-                <span className="font-semibold text-slate-700 dark:text-white">Cliente:</span>{' '}
+                <span className="font-semibold text-zinc-700 dark:text-white">Cliente:</span>{' '}
                 {salonPagoCliente.nombre}
               </div>
               <div>
-                <span className="font-semibold text-slate-700 dark:text-white">Mes:</span>{' '}
+                <span className="font-semibold text-zinc-700 dark:text-white">Mes:</span>{' '}
                 {formatMonthLabel(salonMonth)}
               </div>
               <div>
-                <span className="font-semibold text-slate-700 dark:text-white">Total pedido:</span>{' '}
+                <span className="font-semibold text-zinc-700 dark:text-white">Total pedido:</span>{' '}
                 {formatCurrency(
                   salonPedidosTotales[salonPagoCliente.id] ?? 0
                 )}
               </div>
               <div>
-                <span className="font-semibold text-slate-700 dark:text-white">Restante:</span>{' '}
+                <span className="font-semibold text-zinc-700 dark:text-white">Restante:</span>{' '}
                 {formatCurrency(
                   Math.max(
                     0,
@@ -6079,7 +6079,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-white">
+              <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-white">
                 Monto recibido
               </label>
               <input
@@ -6122,23 +6122,23 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
           <div className="w-full max-w-[min(1360px,96vw)] max-h-[92vh] overflow-y-auto rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                   Historial de pedidos
                 </p>
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {salonHistorialCliente.nombre}
                 </h3>
                 <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
-                  <span className="font-semibold text-slate-500 dark:text-dark-text-secondary">Total filtrado</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(salonHistorialTotalFiltrado)}</span>
-                  <span className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                  <span className="font-semibold text-zinc-500 dark:text-dark-text-secondary">Total filtrado</span>
+                  <span className="font-bold text-zinc-900 dark:text-white">{formatCurrency(salonHistorialTotalFiltrado)}</span>
+                  <span className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                     {salonHistorialPedidos.length} pedido{salonHistorialPedidos.length === 1 ? '' : 's'}
                   </span>
                 </div>
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Desde</label>
+                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Desde</label>
                   <input
                     type="date"
                     className="input-field text-sm"
@@ -6147,7 +6147,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-900 dark:text-white">Hasta</label>
+                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Hasta</label>
                   <input
                     type="date"
                     className="input-field text-sm"
@@ -6185,7 +6185,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               return (
                 <div className="mb-3 rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                    <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                       Total por producto - {formatMonthLabel(salonMonth)}
                     </p>
                     <button
@@ -6205,7 +6205,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
                     <table className="min-w-full text-sm">
                       <thead className="bg-primary/5 dark:bg-dark-hover">
-                        <tr className="text-left text-slate-700 dark:text-white">
+                        <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-3 py-1.5 font-semibold">Producto</th>
                           <th className="px-3 py-1.5 font-semibold text-right">Cantidad</th>
                           <th className="px-3 py-1.5 font-semibold text-right">Total</th>
@@ -6214,17 +6214,17 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       <tbody>
                         {resumenProductos.map((row) => (
                           <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
-                            <td className="px-3 py-1.5 text-slate-700 dark:text-white">{row.variedad}</td>
-                            <td className="px-3 py-1.5 text-right text-slate-700 dark:text-white">{row.cantidadTotal}</td>
-                            <td className="px-3 py-1.5 text-right font-semibold text-slate-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
+                            <td className="px-3 py-1.5 text-zinc-700 dark:text-white">{row.variedad}</td>
+                            <td className="px-3 py-1.5 text-right text-zinc-700 dark:text-white">{row.cantidadTotal}</td>
+                            <td className="px-3 py-1.5 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
                           </tr>
                         ))}
                       </tbody>
                       <tfoot>
                         <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
-                          <td className="px-3 py-1.5 font-bold text-slate-900 dark:text-white">Total</td>
-                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white"></td>
-                          <td className="px-3 py-1.5 text-right font-bold text-slate-900 dark:text-white">
+                          <td className="px-3 py-1.5 font-bold text-zinc-900 dark:text-white">Total</td>
+                          <td className="px-3 py-1.5 text-right font-bold text-zinc-900 dark:text-white"></td>
+                          <td className="px-3 py-1.5 text-right font-bold text-zinc-900 dark:text-white">
                             {formatCurrency(resumenProductos.reduce((acc, r) => acc + r.montoTotal, 0))}
                           </td>
                         </tr>
@@ -6238,7 +6238,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <div>
                 {salonHistorialPedidos.length === 0 ? (
-                  <p className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                  <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay pedidos registrados para este mes.
                   </p>
                 ) : (
@@ -6249,11 +6249,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <span className="text-sm font-semibold text-zinc-900 dark:text-white">
                             {formatDateDisplay(pedido.fecha)}
                           </span>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-600 dark:text-dark-text-secondary">
+                            <span className="text-xs font-semibold text-zinc-600 dark:text-dark-text-secondary">
                               Total: {formatCurrency(
                                 pedido.items.reduce(
                                   (acc, item) => acc + Number(item.cantidad ?? 0) * Number(item.precio ?? 0),
@@ -6280,7 +6280,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
                       <table className="min-w-full text-sm">
                         <thead className="bg-primary/5 dark:bg-dark-hover">
-                          <tr className="text-left text-slate-700 dark:text-white">
+                          <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
                             <th className="px-3 py-1.5 font-semibold">Cantidad</th>
                             <th className="px-3 py-1.5 font-semibold">Unidad</th>
@@ -6292,14 +6292,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
                             return (
                               <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">{item.variedad}</td>
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                <td className="px-3 py-1.5 text-zinc-700 dark:text-white">{item.variedad}</td>
+                                <td className="px-3 py-1.5 text-zinc-700 dark:text-white">
                                   {item.cantidad}
                                 </td>
-                                <td className="px-3 py-1.5 text-slate-700 dark:text-white">
+                                <td className="px-3 py-1.5 text-zinc-700 dark:text-white">
                                   {item.unidad === 'paq' ? 'Paquetes' : item.unidad}
                                 </td>
-                                <td className="px-3 py-1.5 text-right font-semibold text-slate-700 dark:text-white">
+                                <td className="px-3 py-1.5 text-right font-semibold text-zinc-700 dark:text-white">
                                   {formatCurrency(subtotal)}
                                 </td>
                               </tr>
@@ -6309,7 +6309,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       </table>
                         </div>
                         {pedido.observaciones && (
-                          <div className="mt-2 text-xs text-slate-500 dark:text-dark-text-secondary">
+                          <div className="mt-2 text-xs text-zinc-500 dark:text-dark-text-secondary">
                             Observaciones: {pedido.observaciones}
                           </div>
                         )}
@@ -6320,11 +6320,11 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
 
               <div className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500 dark:text-dark-text-secondary">
+                <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Pagos del mes
                 </p>
                 {salonHistorialPagos.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-dark-text-secondary">
+                  <p className="mt-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay pagos registrados para este mes.
                   </p>
                 ) : (
@@ -6332,9 +6332,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {salonHistorialPagos.map((pago) => (
                       <div
                         key={pago.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-slate-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-zinc-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
                       >
-                        <div className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                        <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                           {pago.createdAt
                             ? new Date(pago.createdAt).toLocaleString('es-AR', {
                               day: '2-digit',
@@ -6346,7 +6346,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             : ''}
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <div className="text-sm font-semibold text-zinc-900 dark:text-white">
                             {formatCurrency(pago.monto)}
                           </div>
                           <button
@@ -6382,7 +6382,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Editar pago mensual
               </h3>
               <button
@@ -6394,9 +6394,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="space-y-2 text-sm text-slate-600 dark:text-dark-text-secondary">
+            <div className="space-y-2 text-sm text-zinc-600 dark:text-dark-text-secondary">
               <div className="flex justify-between">
-                <span className="font-semibold text-slate-900 dark:text-white">Fecha:</span>
+                <span className="font-semibold text-zinc-900 dark:text-white">Fecha:</span>
                 <span>
                   {salonPagoEditTarget.createdAt
                     ? new Date(salonPagoEditTarget.createdAt).toLocaleString('es-AR', {
@@ -6412,7 +6412,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             </div>
 
             <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-slate-900 dark:text-white">
+              <label className="mb-1 block text-sm font-medium text-zinc-900 dark:text-white">
                 Monto recibido
               </label>
               <input
@@ -6454,7 +6454,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-dark-card">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                 Eliminar pago
               </h3>
               <button
@@ -6465,7 +6465,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 X
               </button>
             </div>
-            <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+            <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
               Se eliminara este pago del mes.
             </p>
             <div className="mt-5 flex justify-end gap-2">

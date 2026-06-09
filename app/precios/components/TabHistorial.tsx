@@ -67,7 +67,7 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
       <div className="card">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
               Historial
             </p>
             <h2 className="text-xl font-semibold text-primary-dark dark:text-white">

@@ -191,7 +191,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
           compact ? 'h-10 w-10 justify-center' : 'w-full gap-2 px-3 py-2.5'
         } ${hayPedidosEnEspera
             ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
-            : 'border border-slate-300/70 bg-white/58 text-slate-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-slate-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
+            : 'border border-zinc-300/70 bg-white/58 text-zinc-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
           }`}
         title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
@@ -218,7 +218,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
             }
           }}
         >
-          <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-dark-card">
+          <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-xl dark:bg-dark-card">
             <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white z-10">
               <div className="flex items-center gap-3">
                 <Timer className="w-6 h-6" />
@@ -227,7 +227,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 transition-colors hover:text-slate-200"
+                className="p-1 transition-colors hover:text-zinc-200"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -306,7 +306,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
       {/* Modal de confirmación de entrega */}
       {confirmingPedido && (
         <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-2xl dark:bg-dark-card p-6 my-auto">
+          <div className="w-full max-w-md rounded-xl bg-white shadow-xl dark:bg-dark-card p-6 my-auto">
             <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
               Entregar pedido
             </h3>

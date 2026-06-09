@@ -186,22 +186,22 @@ export default function PedidosEnEsperaPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary-light/20 via-white to-primary-light/10 dark:from-dark-bg dark:via-dark-card dark:to-dark-bg px-4 py-6 text-slate-900 dark:text-white">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 px-4 py-6 text-zinc-900 dark:text-white">
       <div className="mx-auto w-full max-w-screen-2xl space-y-6">
         <header className="module-hero">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">
                 Pedidos en espera
               </h1>
-              <p className="text-sm text-slate-600 dark:text-dark-text-secondary mt-1">
+              <p className="text-sm text-zinc-600 dark:text-dark-text-secondary mt-1">
                 {formatNumber(rawPedidos.length)} {rawPedidos.length === 1 ? 'pedido' : 'pedidos'}
               </p>
             </div>
             <div className="flex w-full flex-row flex-wrap items-center gap-2 text-right sm:w-auto sm:justify-end">
               <div className="flex items-center gap-2 text-right">
                 <p className="text-lg font-bold">{nowString}</p>
-                <p className="hidden text-sm text-slate-500 dark:text-dark-text-secondary lg:block">
+                <p className="hidden text-sm text-zinc-500 dark:text-dark-text-secondary lg:block">
                   {new Date().toLocaleDateString('es-AR', {
                     weekday: 'long',
                     day: 'numeric',
@@ -233,7 +233,7 @@ export default function PedidosEnEsperaPage() {
             {STATUS_COLORS.map((status) => (
               <div key={status.label} className="flex items-center gap-2 text-sm font-medium">
                 <span className={`h-3.5 w-3.5 rounded-full ${status.className}`} />
-                <span className="text-slate-700 dark:text-dark-text">{status.label}</span>
+                <span className="text-zinc-700 dark:text-dark-text">{status.label}</span>
               </div>
             ))}
           </div>
@@ -243,7 +243,7 @@ export default function PedidosEnEsperaPage() {
           {displayedPedidos.length === 0 ? (
             <div className="rounded-lg bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
               <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
-              <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
+              <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white">
                 Sin pedidos en espera
               </h2>
             </div>
@@ -261,15 +261,15 @@ export default function PedidosEnEsperaPage() {
                         ? 'animate-fade-out opacity-0'
                         : highlightIds.has(pedido.id)
                           ? 'animate-green-pulse'
-                          : 'hover:shadow-2xl'
+                          : 'hover:shadow-xl'
                       }`}
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <h2 className="text-6xl font-extrabold leading-none text-slate-900 dark:text-white">
+                        <h2 className="text-6xl font-extrabold leading-none text-zinc-900 dark:text-white">
                           {formatCodigoDisplay(pedido.codigo, `#${pedido.id.slice(0, 4).toUpperCase()}`)}
                         </h2>
-                        <p className="mt-1 flex items-center gap-1 text-sm text-slate-600 dark:text-dark-text-secondary">
+                        <p className="mt-1 flex items-center gap-1 text-sm text-zinc-600 dark:text-dark-text-secondary">
                           <User className="h-4 w-4" />
                           {pedido.cliente?.apellido_nombre ?? 'Cliente sin nombre'}
                         </p>
@@ -281,14 +281,14 @@ export default function PedidosEnEsperaPage() {
                         {`${formatNumber(minutos)} min`}
                       </div>
                     </div>
-                    <div className="mt-3 text-sm text-slate-600 dark:text-dark-text-secondary">
+                    <div className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
                       <p>{formatFecha(pedido.fecha_retiro)} · {formatTime(pedido.hora_retiro)}</p>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-primary-light/30 px-4 py-3 text-slate-900 dark:bg-dark-hover dark:text-white">
+                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-primary-light/30 px-4 py-3 text-zinc-900 dark:bg-dark-hover dark:text-white">
                       <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-primary dark:bg-dark-card">
                         <Sandwich className="h-7 w-7" />
                       </div>
-                      <p className="text-4xl font-black leading-tight">{formatNumber(totalSandwiches)}</p>
+                      <p className="text-4xl font-bold leading-tight">{formatNumber(totalSandwiches)}</p>
                     </div>
                   </article>
                 );

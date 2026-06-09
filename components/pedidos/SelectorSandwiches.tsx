@@ -170,7 +170,7 @@ export default function SelectorSandwiches({
     <div className="space-y-6">
       {/* Header con botón de agregar */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Sandwiches</h2>
+        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Sandwiches</h2>
         <button
           type="button"
           onClick={agregarSandwich}
@@ -191,7 +191,7 @@ export default function SelectorSandwiches({
           return (
             <div
               key={sandwich.id ?? `sandwich-${index}`}
-              className={`rounded-xl border border-primary/30 bg-primary-light/20 p-4 transition-transform duration-300 dark:border-dark-border dark:bg-dark-hover ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
+              className={`rounded-md border border-zinc-200 bg-zinc-50 p-4 transition-transform duration-300 dark:border-zinc-800 dark:bg-zinc-800/30 ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
                 }`}
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -279,7 +279,7 @@ export default function SelectorSandwiches({
                         className="input-field"
                         required
                       />
-                      <p className="mt-1 text-xs text-primary-dark dark:text-dark-text-secondary">
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                         Para surtidos: cantidad libre (1-200).
                       </p>
                     </>
@@ -298,7 +298,7 @@ export default function SelectorSandwiches({
                           </option>
                         ))}
                       </select>
-                      <p className="mt-1 text-xs text-primary-dark dark:text-dark-text-secondary">
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                         Múltiplos de 8 (entre 8 y 96).
                       </p>
                     </>
@@ -316,7 +316,7 @@ export default function SelectorSandwiches({
                       value={formatNumberInput(sandwich.precio_unitario)}
                       readOnly
                       disabled
-                      className="input-field cursor-not-allowed bg-slate-100 text-slate-600 dark:bg-dark-card/60 dark:text-dark-text-secondary"
+                      className="input-field cursor-not-allowed bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                       aria-readonly
                     />
                   </div>
@@ -325,7 +325,7 @@ export default function SelectorSandwiches({
 
               {/* Subtotal y botón eliminar */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
                   Subtotal: {formatCurrency(subtotal)}
                 </span>
                 {sandwiches.length > 1 && (
@@ -347,31 +347,31 @@ export default function SelectorSandwiches({
 
       {/* Sugerencia de combo */}
       {comboSugerido && !comboSeleccionado && (
-        <div className="space-y-3 rounded-xl border border-primary/20 bg-primary-light/10 p-4 dark:border-dark-border dark:bg-dark-card/40">
-          <h3 className="text-xl font-semibold text-primary-dark dark:text-white">
+        <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
             Completa tu pedido para llegar a {comboSugerido.target}
           </h3>
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Con {totalSandwichesSinCombos} sándwiches mantenés la opción de elegir {comboSugerido.count}{' '}
             sándwiches surtidos (con o sin verduras).
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {COMBO_OPTIONS.map((opcion) => (
               <button
                 type="button"
                 key={opcion.value}
                 onClick={() => handleComboSelection(opcion.value)}
                 disabled={disabled}
-                className={`rounded-full border px-4 py-2 font-semibold transition-colors ${comboSeleccionado === opcion.value
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-primary/30 bg-transparent text-primary-dark dark:border-dark-border'
+                className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${comboSeleccionado === opcion.value
+                    ? 'border-primary bg-primary text-white dark:text-zinc-950'
+                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
                   }`}
               >
                 {comboSugerido.count} x {opcion.label}
               </button>
             ))}
           </div>
-          <p className="text-xs text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
             Elegí si preferís los surtidos con verduras o sin verduras.
           </p>
         </div>

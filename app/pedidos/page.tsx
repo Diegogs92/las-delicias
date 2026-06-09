@@ -111,17 +111,17 @@ const getEstadoBadgeClass = (estado?: string | null) => {
   const current = normalizeEstado(estado ?? '');
   switch (current) {
     case 'senado':
-      return 'bg-yellow-100 text-yellow-800';
+      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
     case 'en preparacion':
-      return 'bg-blue-100 text-blue-800';
+      return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
     case 'listo para entregar':
-      return 'bg-purple-100 text-purple-800';
+      return 'bg-primary/10 text-primary-darker dark:bg-primary/15 dark:text-primary-dark-light';
     case 'entregado':
-      return 'bg-green-100 text-green-800';
+      return 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300';
     case 'cancelado':
-      return 'bg-red-100 text-red-700';
+      return 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300';
     default:
-      return 'bg-slate-100 text-slate-800';
+      return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
   }
 };
 
@@ -355,19 +355,19 @@ export default function PedidosPage() {
         key: 'hoy',
         label: 'Hoy',
         action: applyTodayFilter,
-        className: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-200',
+        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
       },
       {
         key: 'manana',
         label: 'Mañana',
         action: applyTomorrowFilter,
-        className: 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-200',
+        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
       },
       {
         key: 'semana',
         label: 'Semana',
         action: applyWeekFilter,
-        className: 'bg-purple-50 text-purple-700 dark:bg-purple-900/20 dark:text-purple-200',
+        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
       },
     ],
     [applyTodayFilter, applyTomorrowFilter, applyWeekFilter, clearDateFilters]
@@ -1270,12 +1270,12 @@ export default function PedidosPage() {
           <div>
             <div className="flex items-center gap-2">
               <Sandwich className="h-5 w-5 text-primary dark:text-dark-accent" />
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">Sanguchitos</h1>
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Sanguchitos</h1>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-dark-text-secondary w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400 dark:text-dark-text-secondary w-4 h-4" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -1315,16 +1315,16 @@ export default function PedidosPage() {
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
-            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Pedidos hoy</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosHoyCount)}</p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pedidos hoy</p>
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosHoyCount)}</p>
           </div>
           <div className="module-kpi">
-            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">En cocina</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatNumber(pedidosPendientesPrep)}</p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">En cocina</p>
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosPendientesPrep)}</p>
           </div>
           <div className="module-kpi">
-            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Ingresos hoy</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(ingresosHoy)}</p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Ingresos hoy</p>
+            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(ingresosHoy)}</p>
           </div>
         </div>
 
@@ -1333,14 +1333,14 @@ export default function PedidosPage() {
 
           {/* Contador de resultados */}
           {searchTerm.trim() && (
-            <div className="mb-4 text-sm text-slate-500 dark:text-dark-text-secondary">
+            <div className="mb-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
               <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
             </div>
           )}
-          <div className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div className="mt-4 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3 dark:border-zinc-700 dark:bg-zinc-800/50">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium text-slate-500 dark:text-dark-text-secondary">
+                <span className="text-sm font-medium text-zinc-500 dark:text-dark-text-secondary">
                   Agenda
                 </span>
                 {quickDatePresets.map((preset) => (
@@ -1355,14 +1355,14 @@ export default function PedidosPage() {
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-2 rounded-full border border-primary/30 bg-white px-3 py-1 shadow-sm dark:border-dark-border dark:bg-dark-bg">
-                  <ArrowUpDown className="h-4 w-4 text-slate-500 dark:text-white" />
+                <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
+                  <ArrowUpDown className="h-4 w-4 text-zinc-400 dark:text-zinc-500" />
                   <select
                     value={ordenamiento}
                     onChange={(e) =>
                       setOrdenamiento(e.target.value as 'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido')
                     }
-                    className="bg-transparent text-sm font-semibold text-slate-700 focus:outline-none dark:text-white"
+                    className="bg-transparent text-sm font-medium text-zinc-700 focus:outline-none dark:text-zinc-200"
                   >
                     <option value="reciente">Pedidos recientes</option>
                     <option value="fecha">Fecha de retiro</option>
@@ -1398,7 +1398,7 @@ export default function PedidosPage() {
                   return (
                     <span
                       key={chip.key}
-                      className="flex items-center gap-2 rounded-full border border-primary/20 bg-white px-3 py-1 text-sm font-medium text-primary-dark shadow-sm dark:border-white/20 dark:bg-dark-bg dark:text-white"
+                      className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                     >
                       <Icon className="h-3.5 w-3.5 text-primary" />
                       <span>
@@ -1437,7 +1437,7 @@ export default function PedidosPage() {
                 >
                   <span>{chip.label}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-primary-light text-primary-dark'
+                    className={`rounded px-1.5 py-0.5 text-xs font-medium tabular-nums ${isActive ? 'bg-white/25 text-white dark:bg-zinc-950/20 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
                       }`}
                   >
                     {formatNumber(chip.count)}
@@ -1449,7 +1449,7 @@ export default function PedidosPage() {
         </div>
 
         <div className="card mb-6">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white mb-3">Resumen</h2>
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50 mb-3">Resumen</h2>
           {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               {[...Array(7)].map((_, index) => (
@@ -1459,38 +1459,38 @@ export default function PedidosPage() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               <div className="text-center">
-                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatNumber(filteredPedidos.length)}</p>
-                <p className="text-slate-500 text-xs mt-0.5">Pedidos</p>
+                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatNumber(filteredPedidos.length)}</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Pedidos</p>
               </div>
               <div className="text-center">
-                <p className="text-xl font-bold text-slate-900 dark:text-white">{totales.totalSandwiches}</p>
-                <p className="text-slate-500 text-xs mt-0.5">Sandwiches</p>
+                <p className="text-xl font-bold text-zinc-900 dark:text-white">{totales.totalSandwiches}</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Sandwiches</p>
               </div>
               <div className="text-center" title="Suma de precio_total de todos los pedidos">
-                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(totales.valorTotalPedidos)}</p>
-                <p className="text-slate-500 text-xs mt-0.5">Valor total</p>
+                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatCurrency(totales.valorTotalPedidos)}</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Valor total</p>
               </div>
               <div className="text-center" title="Señas + saldos pagados">
                 <p className="text-xl font-bold text-emerald-600">
                   {formatCurrency(totales.cobradoTotal)}
                 </p>
-                <p className="text-slate-500 text-xs mt-0.5">Cobrado</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Cobrado</p>
               </div>
               <div className="text-center" title="Total de señas recibidas">
-                <p className="text-xl font-bold text-slate-900 dark:text-white">{formatCurrency(totales.senas)}</p>
-                <p className="text-slate-500 text-xs mt-0.5">Señas</p>
+                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatCurrency(totales.senas)}</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Señas</p>
               </div>
               <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
                 <p className="text-xl font-bold text-green-600">
                   {formatCurrency(totales.saldosPagados)}
                 </p>
-                <p className="text-slate-500 text-xs mt-0.5">Saldos pagados</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Saldos pagados</p>
               </div>
               <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
                 <p className="text-xl font-bold text-red-600">
                   {formatCurrency(totales.saldosPendientes)}
                 </p>
-                <p className="text-slate-500 text-xs mt-0.5">Saldos pend.</p>
+                <p className="text-zinc-500 text-xs mt-0.5">Saldos pend.</p>
               </div>
             </div>
           )}
@@ -1513,12 +1513,12 @@ export default function PedidosPage() {
             <div className="space-y-10">
               {estadoSections.map((section) => (
                 <section key={section.key} className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-slate-900 dark:text-dark-text">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-zinc-900 dark:text-dark-text">
                     <div className="flex items-center gap-2">
                       <Tag className="w-5 h-5 text-primary" />
                       <h2 className="text-2xl font-semibold">{section.label}</h2>
                     </div>
-                    <span className="text-sm text-slate-500 dark:text-dark-text-secondary">
+                    <span className="text-sm text-zinc-500 dark:text-dark-text-secondary">
                       {formatNumber(section.pedidos.length)}{' '}
                       {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
                     </span>
@@ -1563,7 +1563,7 @@ export default function PedidosPage() {
                             icon: FileText,
                             action: () => handleVerPdf(pedido),
                             disabled: false,
-                            className: 'bg-slate-500 text-white hover:bg-slate-600',
+                            className: 'bg-zinc-500 text-white hover:bg-zinc-600',
                           };
                         }
 
@@ -1574,7 +1574,7 @@ export default function PedidosPage() {
                             icon: FileText,
                             action: () => handleVerPdf(pedido),
                             disabled: false,
-                            className: 'bg-slate-500 text-white hover:bg-slate-600',
+                            className: 'bg-zinc-500 text-white hover:bg-zinc-600',
                           };
                         }
 
@@ -1605,7 +1605,7 @@ export default function PedidosPage() {
                       return (
                         <div
                           key={pedido.id}
-                          className={`rounded-lg border border-primary/10 bg-white/90 p-4 sm:p-5 shadow-xl transition-all duration-300 dark:border-dark-border/60 dark:bg-dark-card/70 ${isSelected ? 'ring-2 ring-primary/40' : ''
+                          className={`card-raise rounded-md border bg-white p-4 sm:p-5 dark:bg-zinc-900 ${isSelected ? 'border-primary/50 ring-1 ring-primary/30' : 'border-zinc-200 dark:border-zinc-800'
                             }`}
                         >
                           <div className="flex flex-col gap-3">
@@ -1623,35 +1623,37 @@ export default function PedidosPage() {
                                 ) : null}
                                 <div className="space-y-2">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="text-3xl font-black text-slate-900 dark:text-primary-dark-light">
+                                    <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50 sm:text-2xl">
                                       {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                                     </h3>
-                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xl sm:text-2xl font-semibold uppercase tracking-[0.35em] text-slate-700 dark:bg-primary/20 dark:text-white">
+                                    <span className="rounded-md bg-zinc-100 px-2.5 py-1 font-mono text-sm font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                                       {getCodigoDisplay(pedido, 'Sin código')}
                                     </span>
                                     {pedido.cliente?.telefono && (
-                                      <span className="rounded-full bg-slate-50 px-3 py-1 text-sm font-semibold text-slate-600 dark:bg-primary/10 dark:text-white">
+                                      <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
                                         {pedido.cliente.telefono}
                                       </span>
                                     )}
                                     {pedido.observaciones && (
-                                      <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                                      <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-sm font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                                         <FileText className="h-3.5 w-3.5" />
                                         {pedido.observaciones}
                                       </span>
                                     )}
                                     {pedido.en_espera && (
-                                      <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 dark:bg-orange-500/20 dark:text-orange-200">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                                         En espera
                                       </span>
                                     )}
                                     {pedido.en_salon && !estaEntregado && (
-                                      <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
                                         En salón
                                       </span>
                                     )}
                                   </div>
-                                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-dark-text-secondary">
+                                  <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
                                     <span className="inline-flex items-center gap-1 font-semibold">
                                       <Tag className="h-4 w-4 text-primary" />
                                       Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
@@ -1669,9 +1671,9 @@ export default function PedidosPage() {
                                       )
                                     }
                                   </div >
-                                  <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                                  <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                                     <span
-                                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${getEstadoBadgeClass(
+                                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${getEstadoBadgeClass(
                                         pedido.estado_pedido
                                       )}`}
                                     >
@@ -1679,12 +1681,12 @@ export default function PedidosPage() {
                                       {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                                     </span>
                                     <span
-                                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 ${pedido.estado_pago === 'Pagado totalmente'
-                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
-                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-100'
+                                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${pedido.estado_pago === 'Pagado totalmente'
+                                        ? 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300'
+                                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
                                         }`}
                                     >
-                                      <DollarSign className="h-4 w-4" />
+                                      <DollarSign className="h-3.5 w-3.5" />
                                       {pedido.estado_pago}
                                     </span>
                                   </div>
@@ -1740,41 +1742,39 @@ export default function PedidosPage() {
                             </div >
 
                             <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-                              <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 dark:border-white/10 dark:bg-white/5">
-                                <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-dark-text-secondary">
+                              <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/30">
+                                <div className="mb-2 flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
                                   <span>Detalle</span>
-                                  <span>{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
+                                  <span className="tabular-nums">{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
                                 </div>
-                                <div className="space-y-2">
+                                <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                                   {pedido.sandwiches?.length ? (
                                     pedido.sandwiches.map((sandwich) => (
                                       <div
                                         key={sandwich.id}
-                                        className="rounded-xl bg-white/90 p-2.5 text-sm shadow-sm ring-1 ring-primary/5 dark:bg-dark-card/70"
+                                        className="flex items-center justify-between py-1.5 text-sm"
                                       >
-                                        <div className="flex items-center justify-between font-semibold text-slate-700 dark:text-primary-dark-light">
-                                          <span>
-                                            {sandwich.cantidad}x {sandwich.variedad ?? 'Sandwich'}
+                                        <span className="font-medium text-zinc-700 dark:text-zinc-200">
+                                          <span className="tabular-nums">{sandwich.cantidad}x</span> {sandwich.variedad ?? 'Sandwich'}
+                                        </span>
+                                        {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
+                                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                                            Pan {sandwich.tipo_pan}
                                           </span>
-                                          {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
-                                            <span className="text-xs font-medium text-slate-500 dark:text-dark-text-secondary">
-                                              Pan {sandwich.tipo_pan}
-                                            </span>
-                                          )}
-                                        </div>
+                                        )}
                                       </div>
                                     ))
                                   ) : (
-                                    <p className="text-sm text-slate-500 dark:text-dark-text-secondary">Sin ítems cargados.</p>
+                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin ítems cargados.</p>
                                   )}
                                 </div>
                               </div>
                               <div className="flex flex-col">
-                                <div className="rounded-xl border border-primary/10 p-3 dark:border-white/10">
-                                  <h4 className="text-xs font-semibold text-slate-500 dark:text-dark-text-secondary">
+                                <div className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+                                  <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                                     Pagos
                                   </h4>
-                                  <div className="mt-3 space-y-2 text-sm text-slate-700 dark:text-primary-dark-light">
+                                  <div className="mt-3 space-y-2 text-sm text-zinc-700 dark:text-zinc-200">
                                     <div className="flex items-center justify-between">
                                       <span>Total</span>
                                       <span className="font-semibold">
@@ -1799,7 +1799,7 @@ export default function PedidosPage() {
                                       </span>
                                     </div>
                                     {pedido.medio_pago_saldo && (
-                                      <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
+                                      <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                                         Medio saldo: {pedido.medio_pago_saldo}
                                       </p>
                                     )}
@@ -1836,7 +1836,7 @@ export default function PedidosPage() {
                                   type="button"
                                   onClick={() => dynamicAction.action?.()}
                                   disabled={dynamicAction.disabled}
-                                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
+                                  className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
                                     } ${dynamicAction.className}`}
                                 >
                                   <dynamicAction.icon className="h-4 w-4" />
@@ -1881,12 +1881,12 @@ export default function PedidosPage() {
         {!readOnlyPedidos && editingPedido && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
-              <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-dark-card">
-                <div className="sticky top-0 flex items-center justify-between rounded-t-xl bg-primary px-4 py-3 text-white z-10">
-                  <h2 className="text-lg font-semibold">
+              <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-lg border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+                  <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
                     {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                   </h2>
-                  <button onClick={handleCloseModal} className="rounded-lg p-1 transition-colors hover:bg-white/10">
+                  <button onClick={handleCloseModal} className="btn-icon btn-icon-sm btn-icon-ghost">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -1907,13 +1907,13 @@ export default function PedidosPage() {
         {!readOnlyPedidos && showNewPedidoModal && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100000] overflow-y-auto bg-black/55 p-2 backdrop-blur-[2px] sm:p-4">
-              <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:my-4">
-                <div className="flex items-center justify-between border-b border-slate-200 bg-primary px-3 py-2.5 text-white dark:border-slate-700 sm:px-4 sm:py-3">
-                  <h2 className="text-lg font-semibold">Formulario de nuevo pedido</h2>
+              <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 sm:my-4">
+                <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900 sm:px-4 sm:py-3">
+                  <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Formulario de nuevo pedido</h2>
                   <button
                     type="button"
                     onClick={handleCloseNewPedidoModal}
-                    className="rounded-lg p-1.5 transition-colors hover:bg-white/10"
+                    className="btn-icon btn-icon-sm btn-icon-ghost"
                     aria-label="Cerrar formulario"
                   >
                     <X className="h-5 w-5" />
@@ -1936,27 +1936,27 @@ export default function PedidosPage() {
           !readOnlyPedidos && showPaymentConfirm && pedidoParaPagar && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card my-auto">
                   <h3 className="mb-3 text-xl font-bold text-amber-600 dark:text-amber-500">
                     Confirmar pago de saldo
                   </h3>
                   <div className="mb-6 space-y-3">
-                    <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
                       <span className="font-semibold">Cliente:</span>{' '}
                       {pedidoParaPagar.cliente?.apellido_nombre || 'Desconocido'}
                     </p>
-                    <div className="rounded-lg bg-slate-50 p-4 dark:bg-slate-800">
+                    <div className="rounded-lg bg-zinc-50 p-4 dark:bg-zinc-800">
                       <div className="mb-2 flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-slate-400">Total del pedido:</span>
+                        <span className="text-zinc-600 dark:text-zinc-400">Total del pedido:</span>
                         <span className="font-semibold">{formatCurrency(Number(pedidoParaPagar.precio_total ?? 0))}</span>
                       </div>
                       <div className="mb-2 flex justify-between text-sm">
-                        <span className="text-slate-600 dark:text-slate-400">Seña pagada:</span>
+                        <span className="text-zinc-600 dark:text-zinc-400">Seña pagada:</span>
                         <span className="font-semibold text-green-600">
                           -{formatCurrency(Number(pedidoParaPagar.sena ?? 0))}
                         </span>
                       </div>
-                      <div className="border-t border-slate-300 pt-2 dark:border-slate-600">
+                      <div className="border-t border-zinc-300 pt-2 dark:border-zinc-600">
                         <div className="flex justify-between">
                           <span className="font-bold text-amber-700 dark:text-amber-500">Saldo a pagar:</span>
                           <span className="text-xl font-bold text-amber-700 dark:text-amber-500">
@@ -1967,7 +1967,7 @@ export default function PedidosPage() {
                         </div>
                       </div>
                     </div>
-                    <p className="text-sm text-slate-600 dark:text-dark-text-secondary">
+                    <p className="text-sm text-zinc-600 dark:text-dark-text-secondary">
                       ¿Deseas registrar el pago de este saldo?
                     </p>
                   </div>
@@ -1997,9 +1997,9 @@ export default function PedidosPage() {
           !readOnlyPedidos && showDeleteConfirm && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
-                  <h3 className="mb-3 text-xl font-bold text-slate-900 dark:text-white">Eliminar pedido</h3>
-                  <p className="mb-6 text-sm text-slate-600 dark:text-dark-text-secondary">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card my-auto">
+                  <h3 className="mb-3 text-xl font-bold text-zinc-900 dark:text-white">Eliminar pedido</h3>
+                  <p className="mb-6 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     ¿Estás seguro de que querés eliminar este pedido? Esta acción no se puede deshacer.
                   </p>
                   <div className="flex justify-end gap-3">
@@ -2031,11 +2031,11 @@ export default function PedidosPage() {
           !readOnlyPedidos && showRevertConfirm && pedidoParaRevertir && (
             <ModalPortal>
               <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-4 overflow-y-auto">
-                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl dark:bg-dark-card my-auto">
-                  <h3 className="mb-3 text-xl font-bold text-slate-900 dark:text-white">
+                <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card my-auto">
+                  <h3 className="mb-3 text-xl font-bold text-zinc-900 dark:text-white">
                     Revertir entrega
                   </h3>
-                  <p className="mb-6 text-sm text-slate-600 dark:text-dark-text-secondary">
+                  <p className="mb-6 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     Estas por revertir la entrega del pedido{' '}
                     <span className="font-semibold">
                       {getCodigoDisplay(pedidoParaRevertir, 'Sin codigo')}
@@ -2075,12 +2075,12 @@ export default function PedidosPage() {
                 onClick={() => setShowFilters(false)}
               >
                 <div
-                  className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-dark-card"
+                  className="flex h-full w-full max-w-md flex-col bg-white shadow-xl dark:bg-dark-card"
                   onClick={(event) => event.stopPropagation()}
                 >
                   <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
                     <div>
-                      <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                      <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
                         Filtros
                       </h3>
                     </div>
@@ -2141,7 +2141,7 @@ export default function PedidosPage() {
                       </div>
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-white">Atajos rapidos</p>
+                      <p className="text-sm font-semibold text-zinc-800 dark:text-white">Atajos rapidos</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {quickDatePresets.map((preset) => (
                           <button
@@ -2190,7 +2190,7 @@ export default function PedidosPage() {
                 type="button"
                 onClick={handleAgregarSalon}
                 disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
-                className="flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-3 font-semibold text-white shadow-lg transition-colors duration-150 hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-sky-500 dark:hover:bg-sky-600"
+                className="flex items-center gap-2 rounded-md bg-zinc-900 px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
                 title="Agregar pedidos seleccionados a salón"
               >
                 <Timer className="h-5 w-5" />
@@ -2205,7 +2205,7 @@ export default function PedidosPage() {
                   type="button"
                   onClick={handleImprimirComanda}
                   disabled={imprimiendoComandas}
-                  className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold text-white shadow-lg transition-colors duration-150 hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-purple-500 dark:hover:bg-purple-600"
+                  className="flex items-center gap-2 rounded-md bg-primary px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-950"
                   title="Imprimir comanda de pedidos seleccionados"
                 >
                   <Printer className="w-5 h-5" />

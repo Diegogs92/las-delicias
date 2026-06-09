@@ -23,19 +23,20 @@ const config: Config = {
           'dark-light': '#e0a85c', // Light variant for dark mode
         },
         dark: {
-          bg: '#0f172a',
-          card: '#1e293b',
-          border: '#334155',
-          hover: '#334155',
-          text: '#f1f5f9',
-          'text-secondary': '#94a3b8',
+          bg: '#0a0a0a',
+          card: '#141414',
+          border: '#262626',
+          hover: '#262626',
+          text: '#ededed',
+          'text-secondary': '#a1a1aa',
           accent: '#e0a85c',    // Warm accent for dark mode
         },
       },
       borderRadius: {
-        'lg': '8px',
+        'md': '6px',
+        'lg': '6px',
         'xl': '8px',
-        '2xl': '8px',
+        '2xl': '10px',
       },
     },
   },

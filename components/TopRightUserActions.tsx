@@ -28,8 +28,8 @@ export default function TopRightUserActions() {
   return (
     <div className={isPublicStoreRoute ? 'fixed right-4 top-4 z-[120] flex items-center gap-2' : 'flex items-center justify-end gap-2'}>
       {showUserControls && (
-        <div className="hidden max-w-[220px] rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-right shadow-sm backdrop-blur md:block dark:border-slate-700 dark:bg-slate-900/95">
-          <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{displayName}</p>
+        <div className="hidden max-w-[220px] rounded-lg border border-zinc-200 bg-white/95 px-2.5 py-1.5 text-right shadow-sm backdrop-blur md:block dark:border-zinc-700 dark:bg-zinc-900/95">
+          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{displayName}</p>
         </div>
       )}
 
@@ -38,22 +38,22 @@ export default function TopRightUserActions() {
           <button
             type="button"
             onClick={() => setShowOnline((prev) => !prev)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             title="Usuarios en linea"
           >
             <Users className="h-4 w-4" />
             <span>{onlineCount}</span>
           </button>
           {showOnline && (
-            <div className="absolute right-0 mt-1.5 w-64 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute right-0 mt-1.5 w-64 max-h-56 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
               {onlineUsers.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">Sin usuarios conectados.</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">Sin usuarios conectados.</p>
               ) : (
                 <ul className="space-y-1">
                   {onlineUsers.map((user) => (
-                    <li key={user.key} className="rounded px-2 py-1 text-xs hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <p className="truncate font-semibold text-slate-800 dark:text-slate-200">{user.name}</p>
-                      <p className="truncate text-slate-500 dark:text-slate-400">@{user.username}</p>
+                    <li key={user.key} className="rounded px-2 py-1 text-xs hover:bg-zinc-50 dark:hover:bg-zinc-800">
+                      <p className="truncate font-semibold text-zinc-800 dark:text-zinc-200">{user.name}</p>
+                      <p className="truncate text-zinc-500 dark:text-zinc-400">@{user.username}</p>
                     </li>
                   ))}
                 </ul>
@@ -66,7 +66,7 @@ export default function TopRightUserActions() {
       <button
         type="button"
         onClick={toggleTheme}
-        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
         title={isDark ? 'Modo claro' : 'Modo oscuro'}
       >
         {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -76,7 +76,7 @@ export default function TopRightUserActions() {
         <button
           type="button"
           onClick={logout}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50 dark:border-red-900/40 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/30"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 text-sm font-semibold text-red-600 shadow-sm hover:bg-red-50 dark:border-red-900/40 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/30"
           title="Cerrar sesion"
         >
           <LogOut className="h-4 w-4" />

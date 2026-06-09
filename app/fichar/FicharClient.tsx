@@ -161,7 +161,7 @@ export default function FicharClient() {
           </div>
           <div>
             <h2 className="text-xl font-bold text-red-600">QR inválido</h2>
-            <p className="mt-2 text-sm text-slate-500">{cargaError || 'Faltan parámetros.'}</p>
+            <p className="mt-2 text-sm text-zinc-500">{cargaError || 'Faltan parámetros.'}</p>
           </div>
         </div>
       </PantallaBase>
@@ -177,8 +177,8 @@ export default function FicharClient() {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
               <AlertTriangle className="h-8 w-8 text-amber-600" />
             </div>
-            <h2 className="mt-3 text-xl font-bold text-slate-900">Salida anticipada</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <h2 className="mt-3 text-xl font-bold text-zinc-900">Salida anticipada</h2>
+            <p className="mt-1 text-sm text-zinc-500">
               {horaSalidaEsperada
                 ? <>Tu horario de salida es <strong>{horaSalidaEsperada}</strong>. Indicá el motivo:</>
                 : <>Estás saliendo antes de tu horario habitual. Indicá el motivo:</>}
@@ -230,7 +230,7 @@ export default function FicharClient() {
           <button
             type="button"
             onClick={() => { setPaso('dni'); setHoraSalidaEsperada(null); }}
-            className="w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-700"
+            className="w-full text-center text-sm font-semibold text-zinc-500 hover:text-zinc-700"
           >
             Cancelar
           </button>
@@ -260,17 +260,17 @@ export default function FicharClient() {
           </div>
 
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-slate-400">
+            <p className="text-sm font-semibold text-zinc-400">
               {esSalida ? 'Salida registrada' : 'Entrada registrada'}
             </p>
-            <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="mt-1 text-3xl font-extrabold tracking-tight text-zinc-900">
               {resultado.empleado}
             </h2>
           </div>
 
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-slate-400" />
-            <span className="text-4xl font-mono font-bold text-slate-900">{resultado.hora}</span>
+            <Clock className="h-5 w-5 text-zinc-400" />
+            <span className="text-4xl font-mono font-bold text-zinc-900">{resultado.hora}</span>
           </div>
 
           <div className="w-full grid grid-cols-2 gap-2">
@@ -286,7 +286,7 @@ export default function FicharClient() {
 
           {esSalida && resultado.motivoSalidaTemprana && (
             <div className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600">
+              <p className="text-[10px] font-semibold text-amber-600">
                 Salida anticipada
               </p>
               <p className="mt-0.5 text-sm font-bold text-amber-800">
@@ -311,8 +311,8 @@ export default function FicharClient() {
                 <AlertTriangle className="h-10 w-10 text-yellow-500" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-800">Ubicación no disponible</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">{coordsError}</p>
+                <h2 className="text-lg font-bold text-zinc-800">Ubicación no disponible</h2>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-500">{coordsError}</p>
               </div>
               <button
                 type="button"
@@ -328,12 +328,12 @@ export default function FicharClient() {
                 <MapPin className="h-10 w-10 text-[#c77a1f] animate-pulse" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-800">Verificando tu ubicación…</h2>
-                <p className="mt-2 text-sm text-slate-500">
+                <h2 className="text-lg font-bold text-zinc-800">Verificando tu ubicación…</h2>
+                <p className="mt-2 text-sm text-zinc-500">
                   Asegurate de estar dentro de la sucursal y con el GPS activado.
                 </p>
               </div>
-              <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
             </>
           )}
         </div>
@@ -347,8 +347,8 @@ export default function FicharClient() {
       <PantallaBase sucursal={sucursalNombre}>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="text-center">
-            <h2 className="text-xl font-bold text-slate-900">Ingresá tu DNI</h2>
-            <p className="mt-1 text-sm text-slate-500">Sin puntos ni espacios</p>
+            <h2 className="text-xl font-bold text-zinc-900">Ingresá tu DNI</h2>
+            <p className="mt-1 text-sm text-zinc-500">Sin puntos ni espacios</p>
           </div>
 
           <input
@@ -360,7 +360,7 @@ export default function FicharClient() {
             autoFocus
             autoComplete="off"
             placeholder="12345678"
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-5 text-center text-3xl font-mono font-bold text-slate-900 tracking-widest placeholder-slate-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-5 text-center text-3xl font-mono font-bold text-zinc-900 tracking-widest placeholder-zinc-300 shadow-sm focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f]"
           />
 
           {enviarError && (
@@ -399,18 +399,18 @@ export default function FicharClient() {
 
 function PantallaBase({ sucursal, children }: { sucursal: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex min-h-screen w-full flex-col items-center justify-start overflow-y-auto bg-slate-100 px-4 pt-10 pb-8 text-slate-900">
+    <div className="fixed inset-0 flex min-h-screen w-full flex-col items-center justify-start overflow-y-auto bg-zinc-100 px-4 pt-10 pb-8 text-zinc-900">
       <div className="w-full max-w-sm space-y-6">
         <header className="text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#c77a1f]">
+          <p className="text-xs font-bold text-[#c77a1f]">
             Las Delicias · Fichaje
           </p>
           {sucursal && (
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{sucursal}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-zinc-900">{sucursal}</h1>
           )}
         </header>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg">
+        <div className="rounded-md border border-zinc-200 bg-white p-5 shadow-lg">
           {children}
         </div>
       </div>
@@ -420,9 +420,9 @@ function PantallaBase({ sucursal, children }: { sucursal: string; children: Reac
 
 function Chip({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-center">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="mt-0.5 text-sm font-bold text-slate-700">{value}</p>
+    <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-center">
+      <p className="text-[10px] font-semibold text-zinc-400">{label}</p>
+      <p className="mt-0.5 text-sm font-bold text-zinc-700">{value}</p>
     </div>
   );
 }

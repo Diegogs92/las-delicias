@@ -27,11 +27,11 @@ export default function EmployeeCompactList({
   readOnly = false,
 }: EmployeeCompactListProps) {
   return (
-    <aside className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
+    <aside className="w-full overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 flex flex-col xl:w-[calc(100%-6rem)] 2xl:w-[calc(100%-7rem)] xl:mx-auto">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 border-b border-zinc-100 p-4 dark:border-zinc-800 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
           <input
             type="text"
             name="buscar_empleado"
@@ -39,7 +39,7 @@ export default function EmployeeCompactList({
             placeholder="Buscar por nombre, legajo…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
             aria-label="Buscar empleado"
           />
         </div>
@@ -57,15 +57,15 @@ export default function EmployeeCompactList({
       </div>
 
       {/* Table Header */}
-      <div className="hidden border-b border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50 sm:grid sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:items-center sm:gap-4">
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Empleado</span>
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider w-20 text-center">Legajo</span>
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider text-center">Puesto</span>
+      <div className="hidden border-b border-zinc-100 bg-zinc-50 px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/50 sm:grid sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:items-center sm:gap-4">
+        <span className="text-xs font-semibold text-zinc-500 ">Empleado</span>
+        <span className="text-xs font-semibold text-zinc-500 w-20 text-center">Legajo</span>
+        <span className="text-xs font-semibold text-zinc-500 text-center">Puesto</span>
       </div>
 
       {/* Count */}
-      <div className="px-4 py-2 border-b border-slate-50 dark:border-slate-800/50">
-        <span className="text-xs text-slate-400">{empleados.length} empleados</span>
+      <div className="px-4 py-2 border-b border-zinc-50 dark:border-zinc-800/50">
+        <span className="text-xs text-zinc-400">{empleados.length} empleados</span>
       </div>
 
       {/* Scrollable rows */}
@@ -75,9 +75,9 @@ export default function EmployeeCompactList({
             <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" />
           </div>
         ) : empleados.length === 0 ? (
-          <p className="text-center text-sm text-slate-500 py-12">No se encontraron empleados.</p>
+          <p className="text-center text-sm text-zinc-500 py-12">No se encontraron empleados.</p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {empleados.map((empleado) => {
               const isSelected = selectedId === empleado.id;
               return (
@@ -96,13 +96,13 @@ export default function EmployeeCompactList({
                     grid w-full grid-cols-1 items-center gap-3 px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:gap-4
                     ${isSelected
                       ? 'bg-primary/5 border-l-[3px] border-l-primary dark:bg-primary/10'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-[3px] border-l-transparent'
+                      : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50 border-l-[3px] border-l-transparent'
                     }
                   `}
                 >
                   {/* Employee */}
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-slate-100 dark:bg-slate-800 flex-shrink-0 flex items-center justify-center overflow-hidden text-xs font-bold text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                    <div className="h-9 w-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex-shrink-0 flex items-center justify-center overflow-hidden text-xs font-bold text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                       {empleado.foto_url ? (
                         <img src={empleado.foto_url} alt="" className="h-full w-full object-cover" />
                       ) : (
@@ -111,7 +111,7 @@ export default function EmployeeCompactList({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                        <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
                           {formatNombreCompleto(empleado as any)}
                         </p>
                         {!readOnly && (
@@ -121,7 +121,7 @@ export default function EmployeeCompactList({
                               e.stopPropagation();
                               onQuickLateArrival(empleado);
                             }}
-                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-slate-900"
+                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-zinc-900"
                             aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
                           >
                             <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
@@ -130,10 +130,10 @@ export default function EmployeeCompactList({
                         )}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:hidden">
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                           {empleado.legajo || '-'}
                         </span>
-                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                           {empleado.lugar_trabajo || 'Sin Asignar'}
                         </span>
                       </div>
@@ -141,14 +141,14 @@ export default function EmployeeCompactList({
                   </div>
 
                   {/* Legajo */}
-                  <span className="hidden w-20 text-center font-mono text-xs text-slate-500 sm:block">
+                  <span className="hidden w-20 text-center font-mono text-xs text-zinc-500 sm:block">
                     {empleado.legajo || '-'}
                   </span>
 
                   {/* Puesto */}
                   <div className="hidden items-center justify-end sm:flex">
                     <span className="text-center">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                         {empleado.lugar_trabajo || 'Sin Asignar'}
                       </span>
                     </span>

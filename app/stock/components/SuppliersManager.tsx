@@ -116,11 +116,11 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
     };
 
     return (
-        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">Proveedores</h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">Gestiona contactos y estado de proveedores.</p>
+                    <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Proveedores</h2>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Gestiona contactos y estado de proveedores.</p>
                 </div>
                 <button
                     onClick={openCreate}
@@ -132,11 +132,11 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
             </div>
 
             {loading ? (
-                <div className="py-8 text-center text-sm text-slate-500">Cargando proveedores...</div>
+                <div className="py-8 text-center text-sm text-zinc-500">Cargando proveedores...</div>
             ) : (
-                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                        <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
                             <tr>
                                 <th className="px-4 py-3 font-medium">Proveedor</th>
                                 <th className="px-4 py-3 font-medium">Contacto</th>
@@ -146,17 +146,17 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                 <th className="px-4 py-3 text-right font-medium">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                             {suppliers.map((supplier) => (
-                                <tr key={supplier.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{supplier.name}</td>
-                                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{supplier.contact_name || '-'}</td>
-                                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{supplier.phone || '-'}</td>
-                                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{supplier.email || '-'}</td>
+                                <tr key={supplier.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-white">{supplier.name}</td>
+                                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{supplier.contact_name || '-'}</td>
+                                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{supplier.phone || '-'}</td>
+                                    <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{supplier.email || '-'}</td>
                                     <td className="px-4 py-3">
                                         <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${supplier.active
                                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                                                : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                                                : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200'
                                             }`}>
                                             {supplier.active ? 'Activo' : 'Inactivo'}
                                         </span>
@@ -165,14 +165,14 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         <div className="flex justify-end gap-2">
                                             <button
                                                 onClick={() => openEdit(supplier)}
-                                                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"
+                                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                                                 title="Editar"
                                             >
                                                 <Pencil className="h-4 w-4" />
                                             </button>
                                             <button
                                                 onClick={() => setToDelete(supplier)}
-                                                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-red-500 dark:hover:bg-slate-800"
+                                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-red-500 dark:hover:bg-zinc-800"
                                                 title="Eliminar"
                                             >
                                                 <Trash2 className="h-4 w-4" />
@@ -183,7 +183,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                             ))}
                             {suppliers.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                                    <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                                         No hay proveedores cargados.
                                     </td>
                                 </tr>
@@ -196,72 +196,72 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
             {openForm && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                             <div className="mb-4 flex items-center justify-between">
-                                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                                <h3 className="text-xl font-bold text-zinc-900 dark:text-white">
                                     {editing ? 'Editar proveedor' : 'Nuevo proveedor'}
                                 </h3>
-                                <button onClick={() => setOpenForm(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700">
-                                    <X className="h-5 w-5 text-slate-500" />
+                                <button onClick={() => setOpenForm(false)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700">
+                                    <X className="h-5 w-5 text-zinc-500" />
                                 </button>
                             </div>
 
                             <form onSubmit={handleSave} className="space-y-4">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Nombre</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Nombre</label>
                                     <input
                                         required
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Nombre del proveedor"
                                     />
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Contacto</label>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Contacto</label>
                                         <input
                                             value={form.contact_name}
                                             onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Teléfono</label>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Teléfono</label>
                                         <input
                                             value={form.phone}
                                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Email</label>
                                         <input
                                             type="email"
                                             value={form.email}
                                             onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
-                                    <label className="flex items-center gap-2 self-end pb-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="flex items-center gap-2 self-end pb-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         <input
                                             type="checkbox"
                                             checked={form.active}
                                             onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                                            className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                                            className="h-4 w-4 rounded border-zinc-300 text-primary focus:ring-primary"
                                         />
                                         Proveedor activo
                                     </label>
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Notas</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Notas</label>
                                     <textarea
                                         rows={3}
                                         value={form.notes}
                                         onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Observaciones de compra, horarios, condiciones, etc."
                                     />
                                 </div>
@@ -270,7 +270,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                     <button
                                         type="button"
                                         onClick={() => setOpenForm(false)}
-                                        className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                        className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                     >
                                         Cancelar
                                     </button>

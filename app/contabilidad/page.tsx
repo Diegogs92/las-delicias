@@ -8,6 +8,13 @@ import { supabase } from '@/lib/supabase';
 import ModalPortal from '@/components/ModalPortal';
 import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import { PeriodoSelector } from './components/ResumenUI';
+import ReventaResumenView from './components/ReventaResumenView';
+import SanguchitosResumenView from './components/SanguchitosResumenView';
+import FanzolatoResumenView from './components/FanzolatoResumenView';
+import EmpleadosResumenView from './components/EmpleadosResumenView';
+
+type SubTab = 'movimientos' | 'reventa' | 'sanguchitos' | 'fanzolato' | 'empleados';
 
 type Gasto = {
   id: string;
@@ -167,6 +174,10 @@ export default function GastosPage() {
   const [paramSaving, setParamSaving] = useState(false);
   const [nuevoConcepto, setNuevoConcepto] = useState('');
   const [nuevaFormaPago, setNuevaFormaPago] = useState('');
+  const [subTab, setSubTab] = useState<SubTab>('movimientos');
+  const now = new Date();
+  const [analisisYear, setAnalisisYear] = useState(now.getFullYear());
+  const [analisisMonth, setAnalisisMonth] = useState(now.getMonth() + 1);
 
 
   const fetchGastos = useCallback(async () => {
@@ -554,6 +565,62 @@ export default function GastosPage() {
         </div>
       </header>
 
+      <div className="module-subnav flex flex-wrap">
+        {(
+          [
+            { key: 'movimientos', label: 'Movimientos' },
+            ...(canManageMovements
+              ? [
+                  { key: 'reventa', label: 'Reventa' },
+                  { key: 'sanguchitos', label: 'Sanguchitos' },
+                  { key: 'fanzolato', label: 'Fanzolato' },
+                  { key: 'empleados', label: 'Empleados' },
+                ]
+              : []),
+          ] as Array<{ key: SubTab; label: string }>
+        ).map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setSubTab(key)}
+            className={`module-tab ${subTab === key ? 'module-tab-active' : ''}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subTab !== 'movimientos' && canManageMovements && (
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">
+                {subTab === 'reventa'
+                  ? 'Reventa y egresos'
+                  : subTab === 'sanguchitos'
+                    ? 'Sanguchitos'
+                    : subTab === 'fanzolato'
+                      ? 'Fanzolato'
+                      : 'Empleados'}
+              </h2>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Resumen del período seleccionado.</p>
+            </div>
+            <PeriodoSelector
+              year={analisisYear}
+              month={analisisMonth}
+              onYearChange={setAnalisisYear}
+              onMonthChange={setAnalisisMonth}
+            />
+          </div>
+          {subTab === 'reventa' && <ReventaResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'sanguchitos' && <SanguchitosResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'fanzolato' && <FanzolatoResumenView year={analisisYear} month={analisisMonth} />}
+          {subTab === 'empleados' && <EmpleadosResumenView year={analisisYear} month={analisisMonth} />}
+        </section>
+      )}
+
+      {subTab === 'movimientos' && (
+        <>
       <section className="card space-y-4">
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-0">
@@ -711,6 +778,8 @@ export default function GastosPage() {
           </div>
         )}
       </section>
+        </>
+      )}
 
       {canManageMovements && isModalOpen && (
         <ModalPortal>

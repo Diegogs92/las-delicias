@@ -83,7 +83,7 @@ export default function FormularioRetiro({
 
   return (
     <div className="card space-y-4">
-      <label className="label-field text-slate-700 dark:text-slate-300">Fecha de retiro</label>
+      <label className="label-field">Fecha de retiro</label>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Fecha de retiro */}

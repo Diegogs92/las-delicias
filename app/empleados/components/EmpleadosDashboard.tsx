@@ -295,11 +295,11 @@ export default function EmpleadosDashboard({
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className={`${compact ? 'rounded-xl p-3' : 'rounded-lg p-5'} animate-pulse border border-slate-200 bg-white dark:border-dark-border dark:bg-dark-card`}
+            className={`${compact ? 'rounded-xl p-3' : 'rounded-lg p-5'} animate-pulse border border-zinc-200 bg-white dark:border-dark-border dark:bg-dark-card`}
           >
-            <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="mt-3 h-8 w-16 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="mt-2 h-3 w-32 rounded bg-slate-100 dark:bg-slate-800" />
+            <div className="h-4 w-24 rounded bg-zinc-200 dark:bg-zinc-700" />
+            <div className="mt-3 h-8 w-16 rounded bg-zinc-200 dark:bg-zinc-700" />
+            <div className="mt-2 h-3 w-32 rounded bg-zinc-100 dark:bg-zinc-800" />
           </div>
         ))}
       </div>
@@ -308,7 +308,7 @@ export default function EmpleadosDashboard({
 
   if (!stats) {
     return (
-      <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-lg p-5 text-sm'} border border-slate-200 bg-white text-center text-slate-500 dark:border-dark-border dark:bg-dark-card`}>
+      <div className={`${compact ? 'rounded-xl p-3 text-xs' : 'rounded-lg p-5 text-sm'} border border-zinc-200 bg-white text-center text-zinc-500 dark:border-dark-border dark:bg-dark-card`}>
         Sin datos para el rango seleccionado.
       </div>
     );
@@ -319,20 +319,20 @@ export default function EmpleadosDashboard({
 
   const dashboardCards = compact ? (
     <div className="grid grid-cols-2 gap-3 sm:max-w-[620px]">
-      <button onClick={() => setActiveModal('faltas')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Faltas</p>
-        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{stats.totalFaltas}</p>
-        <p className="mt-2 text-xs text-slate-500">{stats.faltasSinCert} sin certificado / {stats.faltasConCert} con certificado / {stats.faltasArt} ART</p>
+      <button onClick={() => setActiveModal('faltas')} className="min-h-[116px] rounded-xl border border-zinc-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-xs font-semibold tracking-[0.08em] text-zinc-500">Faltas</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-zinc-900 dark:text-white">{stats.totalFaltas}</p>
+        <p className="mt-2 text-xs text-zinc-500">{stats.faltasSinCert} sin certificado / {stats.faltasConCert} con certificado / {stats.faltasArt} ART</p>
       </button>
-      <button onClick={() => setActiveModal('consumos')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Consumo de mercaderia</p>
-        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</p>
-        <p className="mt-2 text-xs text-slate-500">{stats.consumosCount} movimientos</p>
+      <button onClick={() => setActiveModal('consumos')} className="min-h-[116px] rounded-xl border border-zinc-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-xs font-semibold tracking-[0.08em] text-zinc-500">Consumo de mercaderia</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-zinc-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</p>
+        <p className="mt-2 text-xs text-zinc-500">{stats.consumosCount} movimientos</p>
       </button>
-      <button onClick={() => setActiveModal('adelantos')} className="min-h-[116px] rounded-xl border border-slate-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Adelantos</p>
-        <p className="mt-1 text-[2rem] font-bold leading-none text-slate-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</p>
-        <p className="mt-2 text-xs text-slate-500">{stats.adelantosCount} movimientos</p>
+      <button onClick={() => setActiveModal('adelantos')} className="min-h-[116px] rounded-xl border border-zinc-200 bg-white px-5 py-4 text-left transition-shadow hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-xs font-semibold tracking-[0.08em] text-zinc-500">Adelantos</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-zinc-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</p>
+        <p className="mt-2 text-xs text-zinc-500">{stats.adelantosCount} movimientos</p>
       </button>
     </div>
   ) : (
@@ -697,10 +697,10 @@ export default function EmpleadosDashboard({
 
   return (
     <>
-      <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="grid gap-2 lg:grid-cols-[minmax(0,0.85fr)_auto]">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-500">Periodo (mes/año)</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-500">Periodo (mes/año)</label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={periodMonth}
@@ -709,7 +709,7 @@ export default function EmpleadosDashboard({
                   setPeriodMonth(nextMonth);
                   applyPeriodoSelection(nextMonth + 1, periodYear);
                 }}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               >
                 {MONTH_NAMES.map((name, idx) => (
                   <option key={name} value={idx}>
@@ -724,7 +724,7 @@ export default function EmpleadosDashboard({
                   setPeriodYear(nextYear);
                   applyPeriodoSelection(periodMonth + 1, nextYear);
                 }}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               >
                 {yearOptions.map((year) => (
                   <option key={year} value={year}>
@@ -745,39 +745,19 @@ export default function EmpleadosDashboard({
               className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
                 isPeriodoFilterActive
                   ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-300 dark:hover:bg-amber-900/30'
-                  : 'border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400'
+                  : 'border-zinc-200 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400'
               }`}
             >
               Quitar filtro por periodo
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setReportFrom('');
-                setReportTo('');
-                setReportPeriodMonth(currentMonth);
-                setReportPeriodYear(currentYear);
-                setReportError('');
-                setReportScope('all');
-                setSelectedEmployeeIds([]);
-                setReportEmployeeQuery('');
-                setShowPrintReportModal(true);
-                loadReportEmployees();
-              }}
-              disabled={printingReport}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              <Printer className="h-4 w-4" />
-              Imprimir reportes mensuales
             </button>
           </div>
         </div>
         <div className={`mt-2 rounded-lg border px-3 py-2 text-xs font-medium ${
           isPeriodoFilterActive
             ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-900/20 dark:text-emerald-300'
-            : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300'
+            : 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-300'
         }`}>
-          <span className="mr-2 inline-flex items-center rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] dark:bg-slate-900/60">
+          <span className="mr-2 inline-flex items-center rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] dark:bg-zinc-900/60">
             {isPeriodoFilterActive ? 'FILTRO ACTIVO' : 'SIN FILTRO'}
           </span>
           {isPeriodoFilterActive
@@ -786,176 +766,30 @@ export default function EmpleadosDashboard({
         </div>
       </div>
 
-      {showPrintReportModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setShowPrintReportModal(false)}
-          >
-            <div
-              className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-800"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Imprimir reportes mensuales</h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                Selecciona el período de tiempo.
-              </p>
-              <div className="mt-4">
-                <label className="mb-1 ml-1 block text-xs font-medium text-slate-500">Periodo (mes/año)</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={reportPeriodMonth}
-                    onChange={(e) => setReportPeriodMonth(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    {MONTH_NAMES.map((name, idx) => (
-                      <option key={`report-${name}`} value={idx}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={reportPeriodYear}
-                    onChange={(e) => setReportPeriodYear(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    {yearOptions.map((year) => (
-                      <option key={`report-year-${year}`} value={year}>
-                        {year}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-semibold text-slate-500">Empleados</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
-                    <input
-                      type="radio"
-                      name="report-scope"
-                      checked={reportScope === 'all'}
-                      onChange={() => setReportScope('all')}
-                    />
-                    Todos los empleados
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
-                    <input
-                      type="radio"
-                      name="report-scope"
-                      checked={reportScope === 'selected'}
-                      onChange={() => setReportScope('selected')}
-                    />
-                    Seleccionar empleados
-                  </label>
-                </div>
-              </div>
-              {reportScope === 'selected' && (
-                <div className="mt-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-semibold text-slate-500">Seleccionados: {selectedEmployeeIds.length}</p>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEmployeeIds(reportEmployees.map((e) => e.id))}
-                        className="text-xs font-semibold text-primary hover:underline"
-                      >
-                        Todos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEmployeeIds([])}
-                        className="text-xs font-semibold text-slate-500 hover:underline"
-                      >
-                        Ninguno
-                      </button>
-                    </div>
-                  </div>
-                  <input
-                    type="text"
-                    value={reportEmployeeQuery}
-                    onChange={(e) => setReportEmployeeQuery(e.target.value)}
-                    placeholder="Buscar empleado..."
-                    className="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                  <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                    {reportEmployees
-                      .filter((emp) => {
-                        const fullName = formatEmpleadoName(emp.nombre || '', emp.apellido || null).toLowerCase();
-                        return fullName.includes(reportEmployeeQuery.trim().toLowerCase());
-                      })
-                      .map((emp) => {
-                        const fullName = formatEmpleadoName(emp.nombre || '', emp.apellido || null);
-                        const checked = selectedEmployeeIds.includes(emp.id);
-                        return (
-                          <label key={emp.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/40">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleEmployeeSelection(emp.id)}
-                            />
-                            <span className="truncate">{fullName}</span>
-                          </label>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-              {reportError && (
-                <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200">
-                  {reportError}
-                </p>
-              )}
-              <div className="mt-5 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportError('');
-                    setShowPrintReportModal(false);
-                  }}
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePrintReporteGeneral(reportFrom, reportTo, reportScope, selectedEmployeeIds)}
-                  disabled={printingReport}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Printer className="h-4 w-4" />
-                  {printingReport ? 'Generando...' : 'Generar PDF'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
       {activeModal && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setActiveModal(null)}>
-            <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
+            <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between border-b border-zinc-100 p-6 dark:border-zinc-800">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                     {activeModal === 'faltas' && 'Faltas del periodo'}
                     {activeModal === 'consumos' && 'Consumo de mercaderia del periodo'}
                     {activeModal === 'adelantos' && 'Adelantos del periodo'}
                   </h2>
-                  <p className="mt-0.5 text-sm text-slate-500">{stats.periodoLabel}</p>
+                  <p className="mt-0.5 text-sm text-zinc-500">{stats.periodoLabel}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handlePrintModal}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     Imprimir PDF
                   </button>
-                  <button onClick={() => setActiveModal(null)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <X className="h-5 w-5 text-slate-500" />
+                  <button onClick={() => setActiveModal(null)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                    <X className="h-5 w-5 text-zinc-500" />
                   </button>
                 </div>
               </div>
@@ -963,13 +797,13 @@ export default function EmpleadosDashboard({
               <div className="flex-1 overflow-y-auto p-6">
                 {activeModal === 'faltas' && (
                   faltasData.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-slate-500">No hay faltas registradas en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-zinc-500">No hay faltas registradas en este periodo.</p>
                   ) : (
                     <>
                       <div className="mb-4 grid gap-2 sm:grid-cols-4">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
-                          <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{stats.totalFaltas}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Total</p>
+                          <p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{stats.totalFaltas}</p>
                         </div>
                         <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 dark:border-rose-900/50 dark:bg-rose-900/20">
                           <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">Sin certificado</p>
@@ -986,23 +820,23 @@ export default function EmpleadosDashboard({
                       </div>
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Tipo</th>
+                          <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Tipo</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+                        <tbody className="divide-y divide-zinc-50 dark:divide-zinc-800">
                           {faltasData.map((f) => (
                             <tr key={f.id}>
-                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(f.empleado_nombre, f.empleado_apellido)}</td>
-                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(f.fecha)}</td>
+                              <td className="py-3 text-sm font-medium text-zinc-900 dark:text-white">{formatEmpleadoName(f.empleado_nombre, f.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-zinc-500">{formatDateDisplay(f.fecha)}</td>
                               <td className="py-3">
                                 <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
                                   f.tipo === 'falta_sin_cert' || f.tipo === 'falta_sin_aviso' ? 'bg-red-100 text-red-700' :
                                   f.tipo === 'falta_con_cert' ? 'bg-amber-100 text-amber-700' :
                                   f.tipo === 'falta_art' ? 'bg-cyan-100 text-cyan-700' :
-                                  'bg-slate-100 text-slate-600'
+                                  'bg-zinc-100 text-zinc-600'
                                 }`}>
                                   {TIPO_LABELS[f.tipo] || f.tipo?.replace(/_/g, ' ') || 'Falta'}
                                 </span>
@@ -1017,50 +851,50 @@ export default function EmpleadosDashboard({
 
                 {activeModal === 'consumos' && (
                   consumosData.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-slate-500">No hay consumo de mercaderia registrado en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-zinc-500">No hay consumo de mercaderia registrado en este periodo.</p>
                   ) : (
                     <>
                       <div className="mb-4 grid gap-2 sm:grid-cols-4">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.total)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Total</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(consumosStats.total)}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Registros</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{consumosData.length}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Registros</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{consumosData.length}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Promedio</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.avg)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Promedio</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(consumosStats.avg)}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Maximo</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(consumosStats.max)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Maximo</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(consumosStats.max)}</p>
                         </div>
                       </div>
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Descripcion</th>
-                            <th className="px-3 py-2 text-right text-xs font-semibold text-slate-500">Monto</th>
+                          <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Descripcion</th>
+                            <th className="px-3 py-2 text-right text-xs font-semibold text-zinc-500">Monto</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+                        <tbody className="divide-y divide-zinc-50 dark:divide-zinc-800">
                           {consumosData.map((c) => (
                             <tr key={c.id}>
-                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(c.empleado_nombre, c.empleado_apellido)}</td>
-                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(c.fecha)}</td>
-                              <td className="py-3 text-sm text-slate-600 dark:text-slate-400">{c.descripcion || '-'}</td>
-                              <td className="py-3 text-right text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(c.monto)}</td>
+                              <td className="py-3 text-sm font-medium text-zinc-900 dark:text-white">{formatEmpleadoName(c.empleado_nombre, c.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-zinc-500">{formatDateDisplay(c.fecha)}</td>
+                              <td className="py-3 text-sm text-zinc-600 dark:text-zinc-400">{c.descripcion || '-'}</td>
+                              <td className="py-3 text-right text-sm font-semibold text-zinc-900 dark:text-white">{formatCurrency(c.monto)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
-                        <span className="text-sm text-slate-500">{consumosData.length} registros</span>
-                        <span className="text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</span>
+                      <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                        <span className="text-sm text-zinc-500">{consumosData.length} registros</span>
+                        <span className="text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(stats.totalConsumos)}</span>
                       </div>
                     </>
                   )
@@ -1068,50 +902,50 @@ export default function EmpleadosDashboard({
 
                 {activeModal === 'adelantos' && (
                   adelantosData.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-slate-500">No hay adelantos registrados en este periodo.</p>
+                    <p className="py-8 text-center text-sm text-zinc-500">No hay adelantos registrados en este periodo.</p>
                   ) : (
                     <>
                       <div className="mb-4 grid gap-2 sm:grid-cols-4">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Total</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.total)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Total</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(adelantosStats.total)}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Registros</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{adelantosData.length}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Registros</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{adelantosData.length}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Promedio</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.avg)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Promedio</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(adelantosStats.avg)}</p>
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-                          <p className="text-[11px] font-semibold text-slate-500">Maximo</p>
-                          <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(adelantosStats.max)}</p>
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                          <p className="text-[11px] font-semibold text-zinc-500">Maximo</p>
+                          <p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(adelantosStats.max)}</p>
                         </div>
                       </div>
                       <table className="w-full text-left">
                         <thead>
-                          <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Empleado</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Fecha</th>
-                            <th className="px-3 py-2 text-left text-xs font-semibold text-slate-500">Descripcion</th>
-                            <th className="px-3 py-2 text-right text-xs font-semibold text-slate-500">Monto</th>
+                          <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Empleado</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Fecha</th>
+                            <th className="px-3 py-2 text-left text-xs font-semibold text-zinc-500">Descripcion</th>
+                            <th className="px-3 py-2 text-right text-xs font-semibold text-zinc-500">Monto</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+                        <tbody className="divide-y divide-zinc-50 dark:divide-zinc-800">
                           {adelantosData.map((a) => (
                             <tr key={a.id}>
-                              <td className="py-3 text-sm font-medium text-slate-900 dark:text-white">{formatEmpleadoName(a.empleado_nombre, a.empleado_apellido)}</td>
-                              <td className="py-3 font-mono text-sm text-slate-500">{formatDateDisplay(a.fecha)}</td>
-                              <td className="py-3 text-sm text-slate-600 dark:text-slate-400">{a.descripcion || '-'}</td>
-                              <td className="py-3 text-right text-sm font-semibold text-slate-900 dark:text-white">{formatCurrency(a.monto)}</td>
+                              <td className="py-3 text-sm font-medium text-zinc-900 dark:text-white">{formatEmpleadoName(a.empleado_nombre, a.empleado_apellido)}</td>
+                              <td className="py-3 font-mono text-sm text-zinc-500">{formatDateDisplay(a.fecha)}</td>
+                              <td className="py-3 text-sm text-zinc-600 dark:text-zinc-400">{a.descripcion || '-'}</td>
+                              <td className="py-3 text-right text-sm font-semibold text-zinc-900 dark:text-white">{formatCurrency(a.monto)}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
-                        <span className="text-sm text-slate-500">{adelantosData.length} registros</span>
-                        <span className="text-lg font-bold text-slate-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</span>
+                      <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                        <span className="text-sm text-zinc-500">{adelantosData.length} registros</span>
+                        <span className="text-lg font-bold text-zinc-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</span>
                       </div>
                     </>
                   )

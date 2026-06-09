@@ -114,7 +114,7 @@ export default function FeriadosPage() {
 
   if (!autorizado && !isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-slate-500 dark:text-slate-400">
+      <div className="flex items-center justify-center py-20 text-zinc-500 dark:text-zinc-400">
         Sin permisos para acceder a esta página.
       </div>
     );
@@ -124,14 +124,14 @@ export default function FeriadosPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <Link href="/asistencias" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+          <Link href="/asistencias" className="mb-2 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
             <ArrowLeft className="h-4 w-4" /> Volver a Asistencias
           </Link>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">
             <Calendar className="h-6 w-6 text-[#c77a1f]" />
             Feriados
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Los empleados tienen el día libre en feriados salvo que se los marque como trabajando.
           </p>
         </div>
@@ -146,21 +146,21 @@ export default function FeriadosPage() {
       </div>
 
       {cargando ? (
-        <div className="flex items-center justify-center py-12 text-slate-400">
+        <div className="flex items-center justify-center py-12 text-zinc-400">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando…
         </div>
       ) : (
         <div className="space-y-2">
           {feriados.length === 0 && (
-            <p className="py-12 text-center text-sm text-slate-400">No hay feriados cargados.</p>
+            <p className="py-12 text-center text-sm text-zinc-400">No hay feriados cargados.</p>
           )}
           {feriados.map((feriado) => (
-            <div key={feriado.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <div key={feriado.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
               {/* Fila principal */}
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-slate-900 dark:text-slate-100">{feriado.descripcion}</p>
-                  <p className="mt-0.5 text-xs capitalize text-slate-500 dark:text-slate-400">
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">{feriado.descripcion}</p>
+                  <p className="mt-0.5 text-xs capitalize text-zinc-500 dark:text-zinc-400">
                     {formatFecha(feriado.fecha)}
                   </p>
                 </div>
@@ -173,7 +173,7 @@ export default function FeriadosPage() {
                   <button
                     type="button"
                     onClick={() => setExpandido(expandido === feriado.id ? null : feriado.id)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
                     title="Gestionar trabajadores"
                   >
                     {expandido === feriado.id
@@ -184,7 +184,7 @@ export default function FeriadosPage() {
                     type="button"
                     onClick={() => eliminarFeriado(feriado.id)}
                     disabled={eliminandoId === feriado.id}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                     title="Eliminar feriado"
                   >
                     {eliminandoId === feriado.id
@@ -196,8 +196,8 @@ export default function FeriadosPage() {
 
               {/* Panel de empleados que trabajan */}
               {expandido === feriado.id && (
-                <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/50">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                  <p className="mb-2 text-xs font-bold text-zinc-400">
                     ¿Quiénes trabajan este feriado?
                   </p>
                   <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
@@ -210,11 +210,11 @@ export default function FeriadosPage() {
                           className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
                             trabaja
                               ? 'border-amber-300 bg-amber-50 font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                              : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                           }`}
                         >
                           {toggling === key ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
                           ) : (
                             <input
                               type="checkbox"
@@ -242,39 +242,39 @@ export default function FeriadosPage() {
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="w-full max-w-sm rounded-md border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Agregar feriado</h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Agregar feriado</h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={agregarFeriado} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Fecha</label>
+                <label className="mb-1 block text-xs font-bold text-zinc-400">Fecha</label>
                 <input
                   type="date"
                   required
                   value={nuevaFecha}
                   onChange={(e) => setNuevaFecha(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">Descripción</label>
+                <label className="mb-1 block text-xs font-bold text-zinc-400">Descripción</label>
                 <input
                   type="text"
                   required
                   placeholder="Ej: Día del Trabajador"
                   value={nuevaDesc}
                   onChange={(e) => setNuevaDesc(e.target.value)}
-                  className="h-10 w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                 />
               </div>
               <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setModalOpen(false)} className="flex-1 rounded-xl border-2 border-slate-200 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300">
+                <button type="button" onClick={() => setModalOpen(false)} className="flex-1 rounded-xl border-2 border-zinc-200 py-2.5 text-sm font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300">
                   Cancelar
                 </button>
                 <button type="submit" disabled={guardando} className="flex-1 rounded-xl bg-[#c77a1f] py-2.5 text-sm font-bold text-white hover:bg-[#b06a16] disabled:opacity-50">

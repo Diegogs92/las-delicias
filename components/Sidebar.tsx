@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import {
   Clock,
   DollarSign,
-  FileText,
   Home,
   LogOut,
   MapPin,
@@ -107,7 +106,6 @@ export default function Sidebar() {
         { href: '/empleados',           label: 'Empleados',       icon: Users,      enabled: veEmpleados },
         { href: '/asistencias',         label: 'Asistencias',     icon: Clock,      enabled: isAdmin || isDeveloper, subItem: true },
         { href: '/contabilidad',        label: 'Contabilidad',    icon: DollarSign, enabled: veContabilidad },
-        { href: '/reportes',            label: 'Reportes',        icon: FileText,   enabled: veContabilidad },
       ],
     },
     {

@@ -54,7 +54,7 @@ export default function EstadosLeyenda() {
       {/* Botón para abrir leyenda */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9998] flex items-center gap-2 bg-slate-600 dark:bg-slate-700 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-slate-700 dark:hover:bg-slate-600 transition-colors duration-150 text-sm font-medium"
+        className="fixed bottom-6 left-1/2 -tranzinc-x-1/2 z-[9998] flex items-center gap-2 bg-zinc-600 dark:bg-zinc-700 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-zinc-700 dark:hover:bg-zinc-600 transition-colors duration-150 text-sm font-medium"
         title="Ver leyenda de estados"
       >
         <Info className="w-4 h-4" />
@@ -64,8 +64,8 @@ export default function EstadosLeyenda() {
       {/* Modal de leyenda */}
       {isOpen && (
         <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-dark-card rounded-xl shadow-2xl max-w-2xl w-full mx-4 overflow-hidden">
-            <div className="flex items-center justify-between p-6 border-b dark:border-dark-border bg-gradient-to-r from-primary-light to-primary-medium dark:from-dark-hover dark:to-dark-card">
+          <div className="bg-white dark:bg-dark-card rounded-xl shadow-xl max-w-2xl w-full mx-4 overflow-hidden">
+            <div className="flex items-center justify-between p-6 border-b dark:border-dark-border bg-zinc-50 dark:bg-zinc-800/50">
               <h3 className="text-2xl font-bold text-primary-dark dark:text-white flex items-center gap-2">
                 <Info className="w-6 h-6" />
                 Estados de Pedidos

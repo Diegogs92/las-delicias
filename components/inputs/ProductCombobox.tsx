@@ -243,10 +243,10 @@ export function ProductCombobox({
                 {filteredOptions.map((option, index) => {
                   const active = index === activeIndex;
                   const activeClasses = forceDarkText
-                    ? 'bg-slate-100 text-slate-900'
+                    ? 'bg-zinc-100 text-zinc-900'
                     : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white';
                   const baseClasses = forceDarkText
-                    ? 'text-slate-900 hover:bg-slate-100'
+                    ? 'text-zinc-900 hover:bg-zinc-100'
                     : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text';
                   return (
                     <li key={option.id}>

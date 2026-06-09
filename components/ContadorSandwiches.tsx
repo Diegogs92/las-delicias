@@ -71,7 +71,7 @@ export default function ContadorSandwiches() {
 
   return (
     <div className="mb-8">
-      <div className="card bg-gradient-to-r from-primary-light to-primary-medium/80 dark:from-dark-card dark:to-dark-hover">
+      <div className="card">
         <div className="flex items-center mb-4">
           <Sandwich className="w-8 h-8 text-primary dark:text-dark-accent mr-3" />
           <h2 className="text-2xl font-bold text-primary-dark dark:text-white">

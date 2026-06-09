@@ -120,21 +120,19 @@ export default function ResumenCaja() {
 
   if (loading) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
-        <div className="flex items-center mb-5">
-          <DollarSign className="w-7 h-7 text-primary mr-2.5" />
-          <div className="space-y-2">
-            <div className="h-5 w-48 rounded bg-slate-200 animate-pulse dark:bg-slate-700" />
-          </div>
+      <div className="rounded-md border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex items-center gap-2 mb-5">
+          <DollarSign className="w-4 h-4 text-zinc-400" />
+          <div className="h-4 w-44 rounded bg-zinc-200 animate-pulse dark:bg-zinc-700" />
         </div>
-        <div className="space-y-3">
+        <div className="space-y-1.5">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-dark-bg animate-pulse">
-              <div className="flex items-center gap-2">
-                <div className="h-4 w-4 rounded bg-slate-200 dark:bg-slate-700" />
-                <div className="h-3 w-20 rounded bg-slate-200 dark:bg-slate-700" />
+            <div key={i} className="flex items-center justify-between px-3.5 py-2.5 rounded-md bg-zinc-50 dark:bg-zinc-800/50 animate-pulse">
+              <div className="flex items-center gap-2.5">
+                <div className="h-4 w-4 rounded bg-zinc-200 dark:bg-zinc-700" />
+                <div className="h-3 w-20 rounded bg-zinc-200 dark:bg-zinc-700" />
               </div>
-              <div className="h-4 w-16 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="h-4 w-16 rounded bg-zinc-200 dark:bg-zinc-700" />
             </div>
           ))}
         </div>
@@ -151,63 +149,63 @@ export default function ResumenCaja() {
   ];
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-dark-border dark:bg-dark-card">
-      <div className="flex items-center mb-5">
-        <DollarSign className="w-7 h-7 text-primary mr-2.5" />
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Resumen de Caja del Día</h2>
+    <div className="rounded-md border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex items-center gap-2 mb-5">
+        <DollarSign className="w-4 h-4 text-zinc-400" />
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Resumen de caja del día</h2>
       </div>
 
       {/* Pedidos Section */}
       <div className="mb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary mb-3">
+        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
           Sanguchitos
         </p>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {pedidosMedios.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="flex items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2.5 dark:bg-dark-bg/50">
+            <div key={label} className="flex items-center justify-between rounded-md bg-zinc-50 px-3.5 py-2.5 dark:bg-zinc-800/50">
               <div className="flex items-center gap-2.5">
-                <Icon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-                <span className="text-sm text-slate-600 dark:text-dark-text-secondary">{label}</span>
+                <Icon className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+                <span className="text-sm text-zinc-600 dark:text-zinc-300">{label}</span>
               </div>
-              <span className={`text-sm font-semibold ${value > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600'}`}>
+              <span className={`text-sm font-medium tabular-nums ${value > 0 ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-300 dark:text-zinc-600'}`}>
                 {formatCurrency(value)}
               </span>
             </div>
           ))}
         </div>
         <div className="mt-2 flex justify-end pr-1">
-          <p className="text-xs text-slate-500 dark:text-dark-text-secondary">
-            Subtotal: <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(resumen.total)}</span>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Subtotal: <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(resumen.total)}</span>
           </p>
         </div>
       </div>
 
       {/* Divider */}
-      <div className="border-t border-slate-200 dark:border-dark-border my-4" />
+      <div className="border-t border-zinc-200 dark:border-zinc-800 my-4" />
 
       {/* Reventa Section */}
       <div className="mb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-dark-text-secondary mb-3">
-          Reventa <span className="normal-case tracking-normal text-slate-400">(Efectivo)</span>
+        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
+          Reventa <span className="text-zinc-400 dark:text-zinc-500">(efectivo)</span>
         </p>
-        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2.5 dark:bg-dark-bg/50">
+        <div className="flex items-center justify-between rounded-md bg-zinc-50 px-3.5 py-2.5 dark:bg-zinc-800/50">
           <div className="flex items-center gap-2.5">
-            <Banknote className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <span className="text-sm text-slate-600 dark:text-dark-text-secondary">Efectivo</span>
+            <Banknote className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+            <span className="text-sm text-zinc-600 dark:text-zinc-300">Efectivo</span>
           </div>
-          <span className={`text-sm font-semibold ${reventaEfectivo > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-600'}`}>
+          <span className={`text-sm font-medium tabular-nums ${reventaEfectivo > 0 ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-300 dark:text-zinc-600'}`}>
             {formatCurrency(reventaEfectivo)}
           </span>
         </div>
       </div>
 
       {/* Divider */}
-      <div className="border-t-2 border-primary/30 my-4" />
+      <div className="border-t border-zinc-200 dark:border-zinc-800 my-4" />
 
       {/* Grand Total */}
-      <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-3.5">
-        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Total del Día</p>
-        <p className="text-xl font-bold text-primary-dark dark:text-primary">{formatCurrency(grandTotal)}</p>
+      <div className="flex items-center justify-between rounded-md bg-primary/5 border border-primary/15 px-4 py-3 dark:bg-primary/10">
+        <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">Total del día</p>
+        <p className="text-xl font-semibold tabular-nums text-primary-dark dark:text-primary-dark-light">{formatCurrency(grandTotal)}</p>
       </div>
     </div>
   );

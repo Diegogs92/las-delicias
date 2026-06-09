@@ -312,7 +312,7 @@ export default function AsistenciasPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-slate-500">
+      <div className="flex items-center justify-center py-20 text-zinc-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando…
       </div>
     );
@@ -333,11 +333,11 @@ export default function AsistenciasPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">
             <Clock className="h-6 w-6 text-[#c77a1f]" />
             Fichajes
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Asistencias registradas vía QR — todos los empleados activos.
           </p>
         </div>
@@ -346,11 +346,11 @@ export default function AsistenciasPage() {
             type="date"
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
           />
           <Link
             href="/asistencias/feriados"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             <Calendar className="h-4 w-4" />
             Feriados
@@ -394,29 +394,29 @@ export default function AsistenciasPage() {
 
       {/* Panel geo — solo developer */}
       {isDeveloper && sucursales.length > 0 && (
-        <div className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-700">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Restricción geolocalización</h2>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+        <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+            <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Restricción geolocalización</h2>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500">
               Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
             </p>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {sucursales.map((s) => (
               <div key={s.id} className="flex items-center justify-between px-4 py-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.nombre}</p>
-                  <p className="text-xs text-slate-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
+                  <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{s.nombre}</p>
+                  <p className="text-xs text-zinc-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
                 </div>
                 <button
                   type="button"
                   disabled={togglingId === s.id}
                   onClick={() => toggleGeo(s)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
-                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'
                   }`}
                 >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'tranzinc-x-6' : 'tranzinc-x-1'}`} />
                 </button>
               </div>
             ))}
@@ -438,7 +438,7 @@ export default function AsistenciasPage() {
                   : f === 'ausentes'
                   ? 'bg-red-500 text-white'
                   : 'bg-[#c77a1f] text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
             }`}
           >
             {f === 'todos' ? `Todos (${filas.length})` : f === 'presentes' ? `Presentes (${resumen.ficharon})` : `Ausentes (${filas.length - resumen.ficharon})`}
@@ -447,17 +447,17 @@ export default function AsistenciasPage() {
       </div>
 
       {/* Tabla principal */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
         {cargando ? (
-          <div className="flex items-center justify-center py-12 text-slate-500">
+          <div className="flex items-center justify-center py-12 text-zinc-500">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando fichajes…
           </div>
         ) : filasFiltradas.length === 0 ? (
-          <div className="py-12 text-center text-sm text-slate-500">Sin registros para este filtro.</div>
+          <div className="py-12 text-center text-sm text-zinc-500">Sin registros para este filtro.</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-500">
+              <tr className="border-b border-zinc-100 bg-zinc-50 text-[11px] font-semibold text-zinc-400 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-500">
                 <th className="whitespace-nowrap px-4 py-3 text-left">Empleado</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Puesto</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Horario</th>
@@ -468,7 +468,7 @@ export default function AsistenciasPage() {
                 {isDeveloper && <th className="px-4 py-3" />}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
               {filasFiltradas.map(({ emp, status, fichajes, ausencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
@@ -506,14 +506,14 @@ export default function AsistenciasPage() {
                         className="flex items-center gap-3 text-left hover:opacity-80 transition-opacity"
                         title="Ver ficha del empleado"
                       >
-                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300 ${avatarRing}`}>
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 ${avatarRing}`}>
                           {emp.foto_url ? (
                             <img src={emp.foto_url} alt="" className="h-full w-full rounded-full object-cover" />
                           ) : (
                             iniciales(emp.nombre, emp.apellido)
                           )}
                         </div>
-                        <span className="font-semibold text-slate-800 hover:text-primary dark:text-slate-100 dark:hover:text-primary transition-colors">
+                        <span className="font-semibold text-zinc-800 hover:text-primary dark:text-zinc-100 dark:hover:text-primary transition-colors">
                           {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
                         </span>
                       </button>
@@ -521,8 +521,8 @@ export default function AsistenciasPage() {
 
                     {/* Puesto */}
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {emp.lugar_trabajo || <span className="text-slate-300 dark:text-slate-600">—</span>}
+                      <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        {emp.lugar_trabajo || <span className="text-zinc-300 dark:text-zinc-600">—</span>}
                       </span>
                     </td>
 
@@ -552,13 +552,13 @@ export default function AsistenciasPage() {
                     {/* Entrada → Salida unificadas */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                           {formatearHora(fichajePrincipal?.hora_entrada)}
                         </span>
                         {fichajePrincipal?.hora_salida && (
                           <>
-                            <span className="text-slate-300 dark:text-slate-600">→</span>
-                            <span className="font-mono text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            <span className="text-zinc-300 dark:text-zinc-600">→</span>
+                            <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                               {formatearHora(fichajePrincipal.hora_salida)}
                             </span>
                             {fichajePrincipal.motivo_salida_temprana === 'enfermedad' && (
@@ -584,11 +584,11 @@ export default function AsistenciasPage() {
                     {/* Distancia */}
                     <td className="px-4 py-3">
                       {fichajePrincipal?.distancia_entrada_m != null ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                           <MapPin className="h-3 w-3" />
                           {Math.round(Number(fichajePrincipal.distancia_entrada_m))}m
                         </span>
-                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                      ) : <span className="text-zinc-300 dark:text-zinc-600">—</span>}
                     </td>
 
                     {/* Justificación */}
@@ -597,13 +597,13 @@ export default function AsistenciasPage() {
                         <select
                           value={ausencia?.justificacion ?? 'sin_certificado'}
                           onChange={(e) => handleJustificacion(emp.id, e.target.value as JustificacionAusencia)}
-                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                         >
                           <option value="sin_certificado">Sin certificado</option>
                           <option value="con_certificado">Con certificado</option>
                           <option value="con_art">Con ART</option>
                         </select>
-                      ) : <span className="text-slate-300 dark:text-slate-600">—</span>}
+                      ) : <span className="text-zinc-300 dark:text-zinc-600">—</span>}
                     </td>
 
                     {/* Acciones developer */}
@@ -614,7 +614,7 @@ export default function AsistenciasPage() {
                             type="button"
                             onClick={() => eliminarFichaje(fichajePrincipal.id)}
                             disabled={eliminandoId === fichajePrincipal.id}
-                            className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:text-slate-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                            className="rounded p-1 text-zinc-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:text-zinc-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                             title="Eliminar fichaje"
                           >
                             {eliminandoId === fichajePrincipal.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
@@ -640,7 +640,7 @@ export default function AsistenciasPage() {
           onClick={() => setEmpleadoModal(null)}
         >
           <div
-            className="h-[90vh] w-full max-w-[92vw] xl:max-w-[1500px] max-h-[90vh] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            className="h-[90vh] w-full max-w-[92vw] xl:max-w-[1500px] max-h-[90vh] overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
             <EmployeeProfilePanel
@@ -677,12 +677,12 @@ function TarjetaResumen({
     color === 'red'     ? 'text-red-600 dark:text-red-400' :
     color === 'sky'     ? 'text-sky-600 dark:text-sky-400' :
     color === 'violet'  ? 'text-violet-600 dark:text-violet-400' :
-    'text-slate-700 dark:text-slate-200';
+    'text-zinc-700 dark:text-zinc-200';
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span>
-        {icon && <span className="text-slate-400">{icon}</span>}
+        <span className="text-xs font-semibold text-zinc-500">{label}</span>
+        {icon && <span className="text-zinc-400">{icon}</span>}
       </div>
       <p className={`mt-1 text-2xl font-bold ${accent}`}>{valor}</p>
     </div>
@@ -712,13 +712,13 @@ function HorarioCell({
         className={`inline-flex flex-col items-start rounded-md px-2.5 py-1.5 transition-all ${
           activo
             ? 'bg-emerald-500 shadow-sm dark:bg-emerald-600'
-            : 'text-slate-400 dark:text-slate-500 ' + (autorizado ? 'hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer' : 'cursor-default')
+            : 'text-zinc-400 dark:text-zinc-500 ' + (autorizado ? 'hover:text-zinc-600 dark:hover:text-zinc-300 cursor-pointer' : 'cursor-default')
         }`}
       >
-        <span className={`text-[10px] font-bold uppercase tracking-wide leading-none ${activo ? 'text-white' : ''}`}>
+        <span className={`text-[10px] font-bold leading-none ${activo ? 'text-white' : ''}`}>
           {label}
         </span>
-        <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${activo ? 'text-white/90' : 'text-slate-400 dark:text-slate-500'}`}>
+        <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${activo ? 'text-white/90' : 'text-zinc-400 dark:text-zinc-500'}`}>
           {hhmm(entrada)}–{hhmm(salida)}
         </span>
       </button>
@@ -728,11 +728,11 @@ function HorarioCell({
   return (
     <div className="flex items-center gap-2">
       {/* Segmented control — incluye Dom para que todos tengan el mismo alto */}
-      <div className="inline-flex items-stretch gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800/60">
+      <div className="inline-flex items-stretch gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/60">
         {segBtn('manana', 'Mañana', horario.hora_entrada_manana, horario.hora_salida_manana)}
         {segBtn('tarde', 'Tarde', horario.hora_entrada_tarde, horario.hora_salida_tarde)}
         {/* Separador */}
-        <span className="my-1 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+        <span className="my-1 w-px bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
         {/* Domingo */}
         <button
           type="button"
@@ -742,13 +742,13 @@ function HorarioCell({
           className={`inline-flex flex-col items-start rounded-md px-2.5 py-1.5 transition-all ${
             horario.trabaja_domingo
               ? 'bg-emerald-500 dark:bg-emerald-600 ' + (autorizado ? 'cursor-pointer hover:bg-emerald-600 dark:hover:bg-emerald-700' : 'cursor-default')
-              : autorizado ? 'cursor-pointer hover:bg-slate-200/70 dark:hover:bg-slate-700/60' : 'cursor-default'
+              : autorizado ? 'cursor-pointer hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60' : 'cursor-default'
           }`}
         >
-          <span className={`text-[10px] font-bold uppercase tracking-wide leading-none ${horario.trabaja_domingo ? 'text-white' : 'text-slate-400 dark:text-slate-500'}`}>
+          <span className={`text-[10px] font-bold leading-none ${horario.trabaja_domingo ? 'text-white' : 'text-zinc-400 dark:text-zinc-500'}`}>
             Dom
           </span>
-          <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${horario.trabaja_domingo ? 'text-white/90' : 'text-slate-300 dark:text-slate-600'}`}>
+          <span className={`mt-0.5 font-mono text-[11px] tabular-nums leading-none ${horario.trabaja_domingo ? 'text-white/90' : 'text-zinc-300 dark:text-zinc-600'}`}>
             {horario.trabaja_domingo ? `${hhmm(horario.hora_entrada_domingo)}–${hhmm(horario.hora_salida_domingo)}` : '—'}
           </span>
         </button>
@@ -760,7 +760,7 @@ function HorarioCell({
           type="button"
           onClick={onEditar}
           title="Editar horarios"
-          className="rounded p-1 text-slate-300 transition-colors hover:text-[#c77a1f] dark:text-slate-600 dark:hover:text-[#e8a25c]"
+          className="rounded p-1 text-zinc-300 transition-colors hover:text-[#c77a1f] dark:text-zinc-600 dark:hover:text-[#e8a25c]"
         >
           <Pencil className="h-3.5 w-3.5" />
         </button>
@@ -798,37 +798,37 @@ function HorarioModal({
         className={`relative w-full rounded-lg border p-3 text-left transition-colors ${
           activo
             ? 'border-[#c77a1f] bg-[#c77a1f]/5 dark:border-[#c77a1f] dark:bg-[#c77a1f]/10'
-            : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
+            : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600'
         }`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span
               className={`flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors ${
-                activo ? 'border-[#c77a1f]' : 'border-slate-300 dark:border-slate-600'
+                activo ? 'border-[#c77a1f]' : 'border-zinc-300 dark:border-zinc-600'
               }`}
             >
               {activo && <span className="h-2 w-2 rounded-full bg-[#c77a1f]" />}
             </span>
-            <span className={`text-sm font-semibold ${activo ? 'text-[#c77a1f] dark:text-[#e8a25c]' : 'text-slate-700 dark:text-slate-200'}`}>
+            <span className={`text-sm font-semibold ${activo ? 'text-[#c77a1f] dark:text-[#e8a25c]' : 'text-zinc-700 dark:text-zinc-200'}`}>
               {label}
             </span>
           </div>
-          {activo && <span className="text-[10px] font-semibold uppercase tracking-wider text-[#c77a1f]">Activo</span>}
+          {activo && <span className="text-[10px] font-semibold text-[#c77a1f]">Activo</span>}
         </div>
         <div className="mt-2.5 flex items-center gap-2 pl-6" onClick={(e) => e.stopPropagation()}>
           <input
             type="time"
             value={hhmm(value[entradaKey])}
             onChange={(e) => set(entradaKey, e.target.value)}
-            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
-          <span className="text-xs text-slate-400">a</span>
+          <span className="text-xs text-zinc-400">a</span>
           <input
             type="time"
             value={hhmm(value[salidaKey])}
             onChange={(e) => set(salidaKey, e.target.value)}
-            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
         </div>
       </button>
@@ -842,19 +842,19 @@ function HorarioModal({
         onClick={onClose}
       >
         <div
-          className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          className="w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+          <div className="flex items-start justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Horarios</p>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{nombre}</h2>
+              <p className="text-[10px] font-semibold text-zinc-400">Horarios</p>
+              <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{nombre}</h2>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+              className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
               aria-label="Cerrar"
             >
               <X className="h-4 w-4" />
@@ -864,7 +864,7 @@ function HorarioModal({
           {/* Cuerpo */}
           <div className="space-y-5 px-5 py-5">
             <section className="space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-[10px] font-semibold text-zinc-400">
                 Lunes a sábado · turno activo
               </p>
               <div className="space-y-2">
@@ -873,21 +873,21 @@ function HorarioModal({
               </div>
             </section>
 
-            <section className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <section className="space-y-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Domingo</p>
+                <p className="text-[10px] font-semibold text-zinc-400">Domingo</p>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={value.trabaja_domingo}
                   onClick={() => set('trabaja_domingo', !value.trabaja_domingo)}
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                    value.trabaja_domingo ? 'bg-[#c77a1f]' : 'bg-slate-200 dark:bg-slate-700'
+                    value.trabaja_domingo ? 'bg-[#c77a1f]' : 'bg-zinc-200 dark:bg-zinc-700'
                   }`}
                 >
                   <span
                     className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
-                      value.trabaja_domingo ? 'translate-x-[18px]' : 'translate-x-[2px]'
+                      value.trabaja_domingo ? 'tranzinc-x-[18px]' : 'tranzinc-x-[2px]'
                     }`}
                   />
                 </button>
@@ -895,8 +895,8 @@ function HorarioModal({
               <div
                 className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 transition-opacity ${
                   value.trabaja_domingo
-                    ? 'border-slate-200 dark:border-slate-700'
-                    : 'border-slate-100 opacity-50 dark:border-slate-800'
+                    ? 'border-zinc-200 dark:border-zinc-700'
+                    : 'border-zinc-100 opacity-50 dark:border-zinc-800'
                 }`}
               >
                 <input
@@ -904,17 +904,17 @@ function HorarioModal({
                   value={hhmm(value.hora_entrada_domingo)}
                   onChange={(e) => set('hora_entrada_domingo', e.target.value)}
                   disabled={!value.trabaja_domingo}
-                  className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:disabled:bg-slate-900"
+                  className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
                 />
-                <span className="text-xs text-slate-400">a</span>
+                <span className="text-xs text-zinc-400">a</span>
                 <input
                   type="time"
                   value={hhmm(value.hora_salida_domingo)}
                   onChange={(e) => set('hora_salida_domingo', e.target.value)}
                   disabled={!value.trabaja_domingo}
-                  className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-slate-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:disabled:bg-slate-900"
+                  className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
                 />
-                <span className="ml-auto text-[10px] text-slate-400">
+                <span className="ml-auto text-[10px] text-zinc-400">
                   {value.trabaja_domingo ? 'Trabaja' : 'No trabaja'}
                 </span>
               </div>
@@ -922,11 +922,11 @@ function HorarioModal({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/40">
+          <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50/50 px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-md px-3 py-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               Cancelar
             </button>

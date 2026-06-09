@@ -35,13 +35,13 @@ export default function Footer() {
   if (isTiendaVirtual) {
     return (
       <footer className="mt-8 pb-24 text-center">
-        <p className="text-[10px] text-slate-400 dark:text-slate-600">
+        <p className="text-[10px] text-zinc-400 dark:text-zinc-600">
           Desarrollado por{' '}
           <a
             href="https://wa.me/54315151163"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold hover:text-slate-600 dark:hover:text-slate-400"
+            className="font-semibold hover:text-zinc-600 dark:hover:text-zinc-400"
           >
             DGS Solutions
           </a>
@@ -131,13 +131,13 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+    <footer className="mt-auto border-t border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
       <div className="relative w-full flex flex-col gap-2 px-3 py-[15px] text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
             <button
               onClick={openCommentForm}
-              className="btn-ghost flex items-center gap-2 text-xs uppercase tracking-wider"
+              className="btn-ghost flex items-center gap-2 text-xs "
             >
               <span>Deja tu comentario</span>
             </button>
@@ -145,7 +145,7 @@ export default function Footer() {
 
           <div className="flex items-center justify-center gap-1.5 text-xs">
             <span>Desarrollado por</span>
-            <a href="https://wa.me/54315151163" target="_blank" rel="noopener noreferrer" className="font-bold text-slate-700 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-400">
+            <a href="https://wa.me/54315151163" target="_blank" rel="noopener noreferrer" className="font-bold text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400">
               DGS Solutions
             </a>
           </div>
@@ -161,14 +161,14 @@ export default function Footer() {
               type="button"
               aria-label="Cerrar comentario"
               onClick={closeCommentForm}
-              className="absolute inset-0 bg-slate-900/50 transition-opacity"
+              className="absolute inset-0 bg-zinc-900/50 transition-opacity"
             />
-            <div className="relative w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
               <div className="mb-3 flex items-center justify-between text-base font-semibold">
                 <span>Comparte tu comentario</span>
                 <button
                   onClick={closeCommentForm}
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                  className="rounded-md p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
                 >
                   <X className="h-4 w-4" />
                 </button>

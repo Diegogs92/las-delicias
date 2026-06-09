@@ -105,10 +105,10 @@ export function EntregasDiaPanel({
     <div className="rounded-lg border border-primary/20 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-dark-text">
+          <h2 className="text-xl font-bold text-zinc-900 dark:text-dark-text">
             {mostrarTitulo ? `${titulo} - ${tituloFecha}` : tituloFecha}
           </h2>
-          <div className="text-sm text-slate-600 dark:text-dark-text/70">
+          <div className="text-sm text-zinc-600 dark:text-dark-text/70">
             Total: {totalCompletados}
           </div>
         </div>
@@ -116,7 +116,7 @@ export function EntregasDiaPanel({
         <div className="relative mb-3">
           <Search
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-900/40 dark:text-dark-text/40"
+            className="absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-900/40 dark:text-dark-text/40"
           />
           <input
             type="text"
@@ -179,7 +179,7 @@ export function EntregasDiaPanel({
         })}
 
         {pedidosFiltrados.length === 0 && (
-          <div className="py-8 text-center text-slate-500 dark:text-dark-text/50">
+          <div className="py-8 text-center text-zinc-500 dark:text-dark-text/50">
             No hay entregas
           </div>
         )}

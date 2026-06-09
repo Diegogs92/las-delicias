@@ -160,14 +160,14 @@ export function TabCatalogo({ busqueda, onShowToast }: TabCatalogoProps) {
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
               Catálogo
             </p>
             <h2 className="text-xl font-semibold text-primary-dark dark:text-white">
               Comparativa Reventa / Salón
             </h2>
           </div>
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+          <span className="text-xs font-semibold tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
             {totalFiltrados}/{totalGeneral} productos
           </span>
         </div>
@@ -190,7 +190,7 @@ export function TabCatalogo({ busqueda, onShowToast }: TabCatalogoProps) {
           {seccionesFiltradas.map((seccion) => (
             <div key={seccion.categoria} className="card overflow-hidden p-0">
               <div className="border-b border-primary/10 bg-primary/5 px-4 py-3 dark:border-dark-border dark:bg-dark-hover">
-                <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+                <p className="text-xs tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
                   Categoría
                 </p>
                 <h3 className="text-lg font-semibold text-primary-dark dark:text-white">

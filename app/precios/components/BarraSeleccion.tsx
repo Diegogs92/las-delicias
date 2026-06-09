@@ -22,7 +22,7 @@ export function BarraSeleccion({
   if (count === 0) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 transform">
+    <div className="fixed bottom-4 left-1/2 z-40 -tranzinc-x-1/2 transform">
       <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-white px-4 py-3 shadow-xl dark:border-dark-border dark:bg-dark-card">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">

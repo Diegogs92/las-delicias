@@ -98,29 +98,29 @@ export default function FormularioPago({
     // Modo solo pago: Vista simplificada
     return (
       <div className="card space-y-6">
-        <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">
+        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
           Completar pago del pedido
         </h2>
 
         {/* Resumen de pagos */}
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+        <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-primary-dark/70 dark:text-dark-text-secondary">Total del pedido:</span>
-              <span className="text-lg font-bold text-primary-dark dark:text-white">
+              <span className="text-zinc-500 dark:text-zinc-400">Total del pedido:</span>
+              <span className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
                 {formatCurrency(totalRedondeado)}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-blue-200 pt-2 dark:border-blue-800">
-              <span className="text-slate-600 dark:text-slate-400">Total a pagar:</span>
-              <span className="font-semibold text-green-600 dark:text-green-400">
+            <div className="flex items-center justify-between border-t border-zinc-200 pt-2 dark:border-zinc-800">
+              <span className="text-zinc-600 dark:text-zinc-400">Total a pagar:</span>
+              <span className="font-medium tabular-nums text-green-700 dark:text-green-400">
                 - {formatCurrency(montoSena)}
                 {pedido?.medio_pago_sena && <span className="ml-1 text-xs">({pedido.medio_pago_sena})</span>}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t-2 border-blue-300 pt-3 dark:border-blue-700">
-              <span className="font-semibold text-primary-dark dark:text-white">Saldo a pagar:</span>
-              <span className="text-2xl font-bold text-red-600 dark:text-red-400">
+            <div className="flex items-center justify-between border-t border-zinc-300 pt-3 dark:border-zinc-700">
+              <span className="font-semibold text-zinc-900 dark:text-zinc-50">Saldo a pagar:</span>
+              <span className="text-2xl font-semibold tabular-nums text-red-600 dark:text-red-400">
                 {formatCurrency(saldoCalculado)}
               </span>
             </div>
@@ -157,7 +157,7 @@ export default function FormularioPago({
   return (
     <div className="card space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-2xl font-semibold text-slate-900 dark:text-white">Detalle del pago</h3>
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Detalle del pago</h3>
         <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
           <input
             type="checkbox"
@@ -219,9 +219,9 @@ export default function FormularioPago({
         </div>
       )}
 
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-bg">
+      <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h4 className="text-xl font-semibold leading-tight text-primary-dark dark:text-white">
+          <h4 className="text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-50">
             Pago de saldo restante
           </h4>
           <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">

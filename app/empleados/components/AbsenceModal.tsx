@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -182,16 +182,16 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
     return (
         <ModalPortal>
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                     <div className="mb-6 flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                        <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                             {initialData ? 'Editar Falta' : 'Registrar Falta'}
                         </h2>
                         <button
                             onClick={onClose}
-                            className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                         >
-                            <X className="h-5 w-5 text-slate-500" />
+                            <X className="h-5 w-5 text-zinc-500" />
                         </button>
                     </div>
 
@@ -199,7 +199,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                         {absenceType === 'falta_con_cert' || absenceType === 'falta_art' ? (
                             <div className="grid gap-3 md:grid-cols-2">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Desde
                                     </label>
                                     <input
@@ -207,11 +207,11 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                         required
                                         value={fecha}
                                         onChange={(e) => setFecha(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                         Hasta
                                     </label>
                                     <input
@@ -219,13 +219,13 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                         required
                                         value={fechaHasta}
                                         onChange={(e) => setFechaHasta(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                             </div>
                         ) : (
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                                <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                     Fecha
                                 </label>
                                 <input
@@ -233,12 +233,12 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     required
                                     value={fecha}
                                     onChange={(e) => setFecha(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 />
                             </div>
                         )}
                         <div>
-                            <label className="mb-3 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <label className="mb-3 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                                 Tipo de Falta
                             </label>
 
@@ -248,7 +248,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     onClick={() => setAbsenceType('falta_sin_aviso')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_sin_aviso'
                                         ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
-                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
+                                        : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
                                     Sin Certificado
@@ -258,7 +258,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     onClick={() => setAbsenceType('falta_con_cert')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_con_cert'
                                         ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
-                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
+                                        : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
                                     Con Certificado
@@ -268,7 +268,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     onClick={() => setAbsenceType('falta_art')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_art'
                                         ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
-                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 dark:text-slate-300'
+                                        : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
                                     ART
@@ -277,7 +277,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                         </div>
 
                         {absenceType === 'falta_con_cert' && (
-                            <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center dark:border-slate-600 animate-in fade-in zoom-in-95 duration-200">
+                            <div className="rounded-lg border border-dashed border-zinc-300 p-4 text-center dark:border-zinc-600 animate-in fade-in zoom-in-95 duration-200">
                                 <input
                                     type="file"
                                     id="file-upload"
@@ -287,10 +287,10 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                 />
                                 <label
                                     htmlFor="file-upload"
-                                    className="cursor-pointer flex flex-col items-center gap-2 text-sm text-slate-500 hover:text-primary dark:text-slate-400"
+                                    className="cursor-pointer flex flex-col items-center gap-2 text-sm text-zinc-500 hover:text-primary dark:text-zinc-400"
                                 >
-                                    <div className="rounded-full bg-slate-100 p-3 dark:bg-slate-800">
-                                        <Upload className="h-6 w-6 text-slate-500" />
+                                    <div className="rounded-full bg-zinc-100 p-3 dark:bg-zinc-800">
+                                        <Upload className="h-6 w-6 text-zinc-500" />
                                     </div>
                                     <div className="flex flex-col">
                                         <span className="font-semibold text-primary">Clic para subir</span>
@@ -301,11 +301,11 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                             </div>
                         )}
 
-                        <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
+                        <div className="flex justify-end gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-700">
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                                 Cancelar
                             </button>

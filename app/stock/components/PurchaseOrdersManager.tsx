@@ -35,7 +35,7 @@ const statusStyles: Record<string, string> = {
     OPEN: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
     PARTIAL: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
     RECEIVED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
-    CANCELLED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+    CANCELLED: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200'
 };
 
 export default function PurchaseOrdersManager({ materials, onStockUpdated, onError }: PurchaseOrdersManagerProps) {
@@ -243,11 +243,11 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
     return (
         <div className="space-y-4">
             <div className="grid gap-4 xl:grid-cols-3">
-                <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 xl:col-span-2">
+                <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 xl:col-span-2">
                     <div className="mb-3 flex items-center justify-between">
                         <div>
-                            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Órdenes de compra</h2>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">Crea pedidos de reposición y registra recepciones.</p>
+                            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Órdenes de compra</h2>
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400">Crea pedidos de reposición y registra recepciones.</p>
                         </div>
                         <button
                             onClick={() => setOpenCreate(true)}
@@ -259,11 +259,11 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                     </div>
 
                     {loading ? (
-                        <div className="py-8 text-center text-sm text-slate-500">Cargando órdenes...</div>
+                        <div className="py-8 text-center text-sm text-zinc-500">Cargando órdenes...</div>
                     ) : (
-                        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                                <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
                                     <tr>
                                         <th className="px-4 py-3 font-medium">Orden</th>
                                         <th className="px-4 py-3 font-medium">Proveedor</th>
@@ -273,20 +273,20 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                         <th className="px-4 py-3 text-right font-medium">Acciones</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                                     {orders.map((order) => {
                                         const total = order.items.reduce((acc, item) => acc + item.quantity * item.unit_cost, 0);
                                         return (
-                                            <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                                <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">#{order.id.slice(0, 8)}</td>
-                                                <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{order.supplier?.name || '-'}</td>
-                                                <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{new Date(order.created_at).toLocaleDateString('es-AR')}</td>
+                                            <tr key={order.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                                                <td className="px-4 py-3 font-medium text-zinc-900 dark:text-white">#{order.id.slice(0, 8)}</td>
+                                                <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{order.supplier?.name || '-'}</td>
+                                                <td className="px-4 py-3 text-zinc-600 dark:text-zinc-300">{new Date(order.created_at).toLocaleDateString('es-AR')}</td>
                                                 <td className="px-4 py-3">
                                                     <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[order.status] || statusStyles.OPEN}`}>
                                                         {order.status}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3 text-right font-semibold text-slate-700 dark:text-slate-200">{formatCurrency(total)}</td>
+                                                <td className="px-4 py-3 text-right font-semibold text-zinc-700 dark:text-zinc-200">{formatCurrency(total)}</td>
                                                 <td className="px-4 py-3">
                                                     <div className="flex justify-end gap-2">
                                                         {(order.status === 'OPEN' || order.status === 'PARTIAL') && (
@@ -305,7 +305,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                     })}
                                     {orders.length === 0 && (
                                         <tr>
-                                            <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                                            <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                                                 No hay órdenes de compra.
                                             </td>
                                         </tr>
@@ -316,12 +316,12 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                     )}
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                    <div className="mb-3 flex items-center gap-2 text-slate-900 dark:text-white">
+                <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                    <div className="mb-3 flex items-center gap-2 text-zinc-900 dark:text-white">
                         <Truck className="h-5 w-5 text-primary" />
                         <h3 className="text-base font-bold">Sugerencia de reposición</h3>
                     </div>
-                    <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
                         Materiales por debajo del mínimo para planificar compras.
                     </p>
                     <div className="space-y-2">
@@ -332,8 +332,8 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                     key={material.id}
                                     className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-900/50 dark:bg-amber-900/20"
                                 >
-                                    <div className="font-semibold text-slate-800 dark:text-amber-200">{material.name}</div>
-                                    <div className="text-xs text-slate-600 dark:text-amber-300">
+                                    <div className="font-semibold text-zinc-800 dark:text-amber-200">{material.name}</div>
+                                    <div className="text-xs text-zinc-600 dark:text-amber-300">
                                         Faltante sugerido: {shortage.toFixed(2)} {material.unit}
                                     </div>
                                 </div>
@@ -351,26 +351,26 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
             {openCreate && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">Nueva orden de compra</h3>
-                                    <p className="text-sm text-slate-500 dark:text-slate-400">Carga proveedor, materiales y costos.</p>
+                                    <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Nueva orden de compra</h3>
+                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Carga proveedor, materiales y costos.</p>
                                 </div>
-                                <button onClick={() => setOpenCreate(false)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700">
-                                    <X className="h-5 w-5 text-slate-500" />
+                                <button onClick={() => setOpenCreate(false)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700">
+                                    <X className="h-5 w-5 text-zinc-500" />
                                 </button>
                             </div>
 
                             <form onSubmit={handleCreateOrder} className="space-y-4">
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     <div className="sm:col-span-2">
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Proveedor</label>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Proveedor</label>
                                         <select
                                             required
                                             value={supplierId}
                                             onChange={(e) => setSupplierId(e.target.value)}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         >
                                             <option value="">Seleccionar proveedor</option>
                                             {suppliers.filter((s) => s.active).map((supplier) => (
@@ -379,23 +379,23 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Entrega estimada</label>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Entrega estimada</label>
                                         <input
                                             type="date"
                                             value={expectedDate}
                                             onChange={(e) => setExpectedDate(e.target.value)}
-                                            className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                 </div>
 
-                                <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                                <div className="space-y-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
                                     <div className="mb-1 flex items-center justify-between">
-                                        <h4 className="font-semibold text-slate-900 dark:text-white">Materiales</h4>
+                                        <h4 className="font-semibold text-zinc-900 dark:text-white">Materiales</h4>
                                         <button
                                             type="button"
                                             onClick={addItem}
-                                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                         >
                                             <Plus className="h-3.5 w-3.5" />
                                             Agregar fila
@@ -408,7 +408,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                 <select
                                                     value={item.material_id}
                                                     onChange={(e) => updateItem(index, { material_id: e.target.value })}
-                                                    className="w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 >
                                                     <option value="">Seleccionar material</option>
                                                     {materials.map((material) => (
@@ -424,7 +424,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.quantity || ''}
                                                     onChange={(e) => updateItem(index, { quantity: Number(e.target.value) })}
                                                     placeholder="Cantidad"
-                                                    className="w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-2">
@@ -435,7 +435,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.unit_cost || ''}
                                                     onChange={(e) => updateItem(index, { unit_cost: Number(e.target.value) })}
                                                     placeholder="Costo"
-                                                    className="w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-2">
@@ -443,7 +443,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.notes}
                                                     onChange={(e) => updateItem(index, { notes: e.target.value })}
                                                     placeholder="Notas"
-                                                    className="w-full rounded-lg border border-slate-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-1">
@@ -451,7 +451,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     type="button"
                                                     onClick={() => removeItem(index)}
                                                     disabled={items.length === 1}
-                                                    className="w-full rounded-lg border border-slate-200 p-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                                 >
                                                     Quitar
                                                 </button>
@@ -461,12 +461,12 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                 </div>
 
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Notas</label>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Notas</label>
                                     <textarea
                                         rows={3}
                                         value={notes}
                                         onChange={(e) => setNotes(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Condiciones de entrega, observaciones, etc."
                                     />
                                 </div>
@@ -475,7 +475,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                     <button
                                         type="button"
                                         onClick={() => setOpenCreate(false)}
-                                        className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                        className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                     >
                                         Cancelar
                                     </button>
@@ -497,22 +497,22 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
             {receiveOrder && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
+                        <div className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
                             <div className="mb-4 flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">Recibir mercadería</h3>
-                                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                                    <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Recibir mercadería</h3>
+                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
                                         Orden #{receiveOrder.id.slice(0, 8)} - {receiveOrder.supplier?.name || '-'}
                                     </p>
                                 </div>
-                                <button onClick={() => setReceiveOrder(null)} className="rounded-full p-2 hover:bg-slate-100 dark:hover:bg-slate-700">
-                                    <X className="h-5 w-5 text-slate-500" />
+                                <button onClick={() => setReceiveOrder(null)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700">
+                                    <X className="h-5 w-5 text-zinc-500" />
                                 </button>
                             </div>
 
-                            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                            <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
                                 <table className="w-full text-left text-sm">
-                                    <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                                    <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
                                         <tr>
                                             <th className="px-4 py-3 font-medium">Material</th>
                                             <th className="px-4 py-3 font-medium text-right">Pedido</th>
@@ -521,15 +521,15 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                             <th className="px-4 py-3 font-medium text-right">Ingresar ahora</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                                         {receiveOrder.items.map((item) => {
                                             const pending = Math.max(item.quantity - item.received_quantity, 0);
                                             return (
                                                 <tr key={item.id}>
-                                                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{item.material?.name || '-'}</td>
-                                                    <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{item.quantity}</td>
-                                                    <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{item.received_quantity}</td>
-                                                    <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{pending}</td>
+                                                    <td className="px-4 py-3 font-medium text-zinc-900 dark:text-white">{item.material?.name || '-'}</td>
+                                                    <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-300">{item.quantity}</td>
+                                                    <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-300">{item.received_quantity}</td>
+                                                    <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-300">{pending}</td>
                                                     <td className="px-4 py-3 text-right">
                                                         <input
                                                             type="number"
@@ -538,7 +538,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                             max={pending}
                                                             value={receiveMap[item.id] ?? ''}
                                                             onChange={(e) => setReceiveMap((prev) => ({ ...prev, [item.id]: Number(e.target.value) }))}
-                                                            className="w-28 rounded-lg border border-slate-200 p-2 text-right text-sm focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                                            className="w-28 rounded-lg border border-zinc-200 p-2 text-right text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                         />
                                                     </td>
                                                 </tr>
@@ -551,7 +551,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                             <div className="mt-4 flex justify-end gap-3">
                                 <button
                                     onClick={() => setReceiveOrder(null)}
-                                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                 >
                                     Cancelar
                                 </button>

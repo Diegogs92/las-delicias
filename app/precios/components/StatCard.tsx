@@ -35,12 +35,12 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
       className={`rounded-lg border bg-white p-4 shadow-sm transition-colors duration-150 dark:border-dark-border dark:bg-dark-card ${variantStyles[variant]} ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center justify-between">
-        <p className="text-xs uppercase tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+        <p className="text-xs tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
           {label}
         </p>
         {icon && <div className="text-primary">{icon}</div>}
       </div>
-      <p className="mt-1 text-xl font-bold text-slate-900 break-words tabular-nums dark:text-white">
+      <p className="mt-1 text-xl font-bold text-zinc-900 break-words tabular-nums dark:text-white">
         {value}
       </p>
       {(trend || subtitle) && (
