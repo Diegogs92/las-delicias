@@ -65,7 +65,7 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
   };
 
   return (
-    <div className="fixed top-1/2 left-1/2 z-[999999] w-[min(90vw,32rem)] -tranzinc-x-1/2 -tranzinc-y-1/2">
+    <div className="fixed top-1/2 left-1/2 z-[999999] w-[min(90vw,32rem)] -translate-x-1/2 -translate-y-1/2">
       <div
         className={`relative rounded-xl border border-l-[6px] ${getBorderColor()} ${type === 'info' ? 'border-zinc-200 dark:border-zinc-700' : 'border-transparent'} ${getBgColor()} px-6 py-5 shadow-xl transition-all duration-300 ${
           isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'

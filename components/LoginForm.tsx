@@ -92,7 +92,7 @@ export default function LoginForm() {
                 Usuario
               </label>
               <div className="relative">
-                <User className="w-5 h-5 absolute left-3 top-1/2 -tranzinc-y-1/2 text-black/70 dark:text-dark-text/60" />
+                <User className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-black/70 dark:text-dark-text/60" />
                 <input
                   type="text"
                   id="username"
@@ -125,7 +125,7 @@ export default function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -tranzinc-y-1/2 text-zinc-500 transition-colors hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}

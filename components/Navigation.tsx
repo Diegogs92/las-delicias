@@ -110,7 +110,7 @@ export default function Navigation() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
               aria-label={isDark ? 'Modo claro' : 'Modo oscuro'}
               title={isDark ? 'Modo claro' : 'Modo oscuro'}
             >
@@ -121,7 +121,7 @@ export default function Navigation() {
               <Link
                 href="/configuracion"
                 onClick={closeMenus}
-                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
                 aria-label="Configuración"
                 title="Configuración"
               >
@@ -134,7 +134,7 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => setIsOnlineOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:-tranzinc-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition hover:-translate-y-0.5 hover:text-[var(--color-text)] dark:border-dark-border dark:bg-dark-card dark:text-dark-text-secondary dark:hover:text-dark-text"
                   aria-label="Usuarios en línea"
                   title="Usuarios en línea"
                 >
@@ -188,7 +188,7 @@ export default function Navigation() {
               <button
                 type="button"
                 onClick={() => setIsSessionOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-tranzinc-y-0.5 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                className="flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text)] transition hover:-translate-y-0.5 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
               >
                 {displayName}
                 <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-secondary)] dark:text-dark-text-secondary" />

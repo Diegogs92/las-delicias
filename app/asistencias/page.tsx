@@ -416,7 +416,7 @@ export default function AsistenciasPage() {
                     s.geo_habilitado ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'
                   }`}
                 >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'tranzinc-x-6' : 'tranzinc-x-1'}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
               </div>
             ))}
@@ -887,7 +887,7 @@ function HorarioModal({
                 >
                   <span
                     className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
-                      value.trabaja_domingo ? 'tranzinc-x-[18px]' : 'tranzinc-x-[2px]'
+                      value.trabaja_domingo ? 'translate-x-[18px]' : 'translate-x-[2px]'
                     }`}
                   />
                 </button>

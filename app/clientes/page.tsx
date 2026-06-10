@@ -204,7 +204,7 @@ export default function ClientesPage() {
       {/* Buscador */}
       <div className="card">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -tranzinc-y-1/2 text-zinc-500 dark:text-dark-text-secondary w-5 h-5" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-500 dark:text-dark-text-secondary w-5 h-5" />
           <input
             type="text"
             placeholder="Buscar por nombre o teléfono..."

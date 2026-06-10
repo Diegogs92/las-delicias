@@ -156,7 +156,7 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
         className={
           inline
             ? 'relative flex items-center gap-2'
-            : `pointer-events-none fixed top-1/2 z-40 -tranzinc-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`
+            : `pointer-events-none fixed top-1/2 z-40 -translate-y-1/2 flex flex-col items-end gap-2 transition-all ${isPanelOpen ? 'right-[calc(50%+20px)] lg:right-[540px]' : 'right-4'}`
         }
       >
         {crearExpandido ? (

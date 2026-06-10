@@ -624,7 +624,7 @@ export default function GastosPage() {
       <section className="card space-y-4">
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-500 dark:text-zinc-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -851,7 +851,7 @@ export default function GastosPage() {
                 <div className="space-y-1">
                   <label className="label-field">Monto</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-500">$</span>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">$</span>
                     <input
                       type="number"
                       step="0.01"
