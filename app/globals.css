@@ -63,7 +63,7 @@
 }
 
 html {
-  font-size: 15.5px;
+  font-size: 18.5px;
   scroll-behavior: smooth;
   background: var(--color-bg);
   min-height: 100%;
@@ -176,7 +176,7 @@ table,
   }
 
   th {
-    @apply text-xs font-medium text-zinc-500 dark:text-zinc-400;
+    @apply text-sm font-medium text-zinc-500 dark:text-zinc-400;
     letter-spacing: 0;
     text-transform: none;
   }
@@ -629,7 +629,7 @@ table,
   }
 
   .label-field {
-    @apply mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400;
+    @apply mb-1.5 block text-sm font-medium text-zinc-500 dark:text-zinc-400;
   }
 
   .container-custom {
@@ -989,7 +989,7 @@ table,
 
 @media (max-width: 1024px) {
   html {
-    font-size: 16px;
+    font-size: 19px;
   }
 
   .card {
