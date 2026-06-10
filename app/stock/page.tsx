@@ -2031,7 +2031,7 @@ export default function StockPage() {
             </div>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -tranzinc-y-1/2 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={search}
@@ -2430,7 +2430,7 @@ export default function StockPage() {
                             </div>
                             <div>
                               <div className="relative">
-                                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -tranzinc-y-1/2 text-zinc-400" />
+                                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
                                 <input
                                   type="text"
                                   value={movementSearch}

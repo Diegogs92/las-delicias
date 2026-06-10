@@ -1860,7 +1860,7 @@ export default function FanzolotoPage() {
                     <div>
                       <label className="mb-2 block text-xs font-bold text-zinc-400">Monto de la venta</label>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -tranzinc-y-1/2 text-2xl font-bold text-zinc-400">$</span>
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-400">$</span>
                         <input type="number" min="0" step="1" placeholder="0" autoFocus
                           value={wiz.importe}
                           onChange={(e) => setWiz((p) => ({ ...p, importe: e.target.value }))}
@@ -1899,7 +1899,7 @@ export default function FanzolotoPage() {
 
                         {/* Buscador */}
                         <div className="relative shrink-0">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                           <input
                             type="text"
                             value={productoSearch}
@@ -1909,7 +1909,7 @@ export default function FanzolotoPage() {
                           />
                           {productoSearch && (
                             <button type="button" onClick={() => setProductoSearch('')}
-                              className="absolute right-2 top-1/2 -tranzinc-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-600">
+                              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-600">
                               <X className="h-4 w-4" />
                             </button>
                           )}
@@ -2027,7 +2027,7 @@ export default function FanzolotoPage() {
                                           ) : (
                                             <div className="flex flex-1 items-center gap-2">
                                               <div className="relative flex-1">
-                                                <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-bold text-zinc-400">$</span>
+                                                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-400">$</span>
                                                 <input
                                                   type="number" min="0" step="1" placeholder="0" autoFocus
                                                   value={it.subtotal || ''}
@@ -2108,7 +2108,7 @@ export default function FanzolotoPage() {
                     <div>
                       <label className="mb-1.5 text-xs font-bold text-zinc-400">Redondeo (opcional)</label>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-lg font-bold text-zinc-400">$</span>
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-zinc-400">$</span>
                         <input
                           type="number"
                           min="0"
@@ -2165,7 +2165,7 @@ export default function FanzolotoPage() {
                           <div>
                             <p className="mb-1 text-xs font-semibold text-zinc-400">{wiz.medio || 'Medio 1'}</p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 font-bold text-zinc-400">$</span>
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-zinc-400">$</span>
                               <input type="number" min="0" step="1" placeholder="0"
                                 value={wiz.importe_medio1}
                                 onChange={(e) => setWiz((prev) => ({ ...prev, importe_medio1: e.target.value }))}
@@ -2176,7 +2176,7 @@ export default function FanzolotoPage() {
                           <div>
                             <p className="mb-1 text-xs font-semibold text-zinc-400">{wiz.medio2.trim() || 'Medio 2'}</p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 font-bold text-zinc-400">$</span>
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-bold text-zinc-400">$</span>
                               <input type="text" readOnly
                                 value={importeMedio1Num > 0 && importeMedio1Num < totalConDescuento ? formatMoneda(totalConDescuento - importeMedio1Num) : ''}
                                 placeholder="auto"
@@ -2214,7 +2214,7 @@ export default function FanzolotoPage() {
                     <div>
                       <p className="mb-2 text-xs font-bold text-zinc-400">Importe</p>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-4 top-1/2 -tranzinc-y-1/2 text-2xl font-bold text-zinc-400">$</span>
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-400">$</span>
                         <input type="number" min="0.01" step="0.01" placeholder="0"
                           value={wiz.importe}
                           onChange={(e) => setWiz((prev) => ({ ...prev, importe: e.target.value }))}

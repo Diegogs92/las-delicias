@@ -1339,7 +1339,7 @@ export default function EmployeeProfilePanel({
                             <p className="text-[11px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">Registrar descuento</p>
                             <div className="mt-0.5 flex flex-col gap-1 sm:flex-row sm:items-center">
                                 <div className="relative w-full">
-                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
+                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
                                     <input
                                         type="number"
                                         min={0}
@@ -1891,7 +1891,7 @@ export default function EmployeeProfilePanel({
                                 <div>
                                     <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Monto a liquidar</label>
                                     <div className="relative">
-                                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
+                                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">$</span>
                                         <input
                                             type="number"
                                             min={0}

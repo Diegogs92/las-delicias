@@ -1037,7 +1037,7 @@ export default function TiendaVirtualConfigPage() {
         {(tab === 'catalogo' || tab === 'ventas') && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={query}
@@ -1530,7 +1530,7 @@ export default function TiendaVirtualConfigPage() {
                 <div>
                   <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Precio</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-xs font-semibold text-zinc-400">$</span>
+                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-400">$</span>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1623,7 +1623,7 @@ export default function TiendaVirtualConfigPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Delivery:</span>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-2.5 top-1/2 -tranzinc-y-1/2 text-xs font-semibold text-zinc-400">$</span>
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-400">$</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -1959,7 +1959,7 @@ export default function TiendaVirtualConfigPage() {
                 <div>
                   <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Precio</label>
                   <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-sm font-semibold text-zinc-500">$</span>
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">$</span>
                     <input
                       type="text"
                       inputMode="numeric"

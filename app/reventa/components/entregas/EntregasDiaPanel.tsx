@@ -116,7 +116,7 @@ export function EntregasDiaPanel({
         <div className="relative mb-3">
           <Search
             size={18}
-            className="absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-900/40 dark:text-dark-text/40"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-900/40 dark:text-dark-text/40"
           />
           <input
             type="text"

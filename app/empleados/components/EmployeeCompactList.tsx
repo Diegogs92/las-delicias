@@ -31,7 +31,7 @@ export default function EmployeeCompactList({
       {/* Toolbar */}
       <div className="flex flex-col gap-3 border-b border-zinc-100 p-4 dark:border-zinc-800 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
+          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             name="buscar_empleado"

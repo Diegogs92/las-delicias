@@ -1274,7 +1274,7 @@ export default function PedidosPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400 dark:text-dark-text-secondary w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-dark-text-secondary w-4 h-4" />
               <input
                 ref={searchInputRef}
                 type="text"

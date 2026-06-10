@@ -567,7 +567,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     <div className="rounded-md border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
                       <p className="text-xs font-bold text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
                       <div className="relative">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-lg font-bold text-zinc-400">$</span>
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-zinc-400">$</span>
                         <input
                           type="number"
                           min="0"

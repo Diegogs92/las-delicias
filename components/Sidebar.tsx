@@ -297,7 +297,7 @@ export default function Sidebar() {
       {/* Sidebar mobile */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-[260px] transform border-r border-zinc-200 bg-white transition-transform duration-200 lg:hidden dark:border-zinc-700 dark:bg-zinc-900 ${
-          mobileOpen ? 'tranzinc-x-0' : '-tranzinc-x-full'
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <button

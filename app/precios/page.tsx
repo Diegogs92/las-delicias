@@ -2650,7 +2650,7 @@ export default function PreciosPage() {
                               Fiestas
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2672,7 +2672,7 @@ export default function PreciosPage() {
                               Reventa
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2694,7 +2694,7 @@ export default function PreciosPage() {
                               Salón
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2716,7 +2716,7 @@ export default function PreciosPage() {
                               Empleados
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -2738,7 +2738,7 @@ export default function PreciosPage() {
                               Fanzolato
                             </p>
                             <div className="relative">
-                              <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                                 $
                               </span>
                               <input
@@ -3200,7 +3200,7 @@ export default function PreciosPage() {
                         : ''}
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -tranzinc-y-1/2 text-zinc-400">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                         $
                       </span>
                       <input

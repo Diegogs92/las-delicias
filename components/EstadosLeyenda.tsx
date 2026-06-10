@@ -54,7 +54,7 @@ export default function EstadosLeyenda() {
       {/* Botón para abrir leyenda */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 left-1/2 -tranzinc-x-1/2 z-[9998] flex items-center gap-2 bg-zinc-600 dark:bg-zinc-700 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-zinc-700 dark:hover:bg-zinc-600 transition-colors duration-150 text-sm font-medium"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9998] flex items-center gap-2 bg-zinc-600 dark:bg-zinc-700 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-zinc-700 dark:hover:bg-zinc-600 transition-colors duration-150 text-sm font-medium"
         title="Ver leyenda de estados"
       >
         <Info className="w-4 h-4" />
