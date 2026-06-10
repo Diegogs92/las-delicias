@@ -305,7 +305,7 @@ export default function EmployeeProfilePanel({
                 const selectedPeriodStart = normalizeDateOnly(dateFrom);
                 if (!selectedPeriodStart) { setCarryoverPendiente(0); return; }
 
-                // 1. Buscar todos los períodos anteriores al seleccionado.
+                // Buscar todos los períodos anteriores al seleccionado.
                 const { data: periodosAnteriores } = await (supabase as any)
                     .from('empleados_periodos')
                     .select('id, fecha_fin')
@@ -313,54 +313,24 @@ export default function EmployeeProfilePanel({
 
                 if (!periodosAnteriores?.length) { setCarryoverPendiente(0); return; }
 
-                // 2. Buscar la planilla del período más reciente anterior.
-                const periodoIdsPrevios = periodosAnteriores.map((p: any) => p.id);
-                const periodoFinMap: Record<string, string> = {};
-                for (const p of periodosAnteriores) periodoFinMap[p.id] = p.fecha_fin;
-
-                const { data: planillasPrevias } = await (supabase as any)
-                    .from('empleados_planillas')
-                    .select('periodo_id, deuda_final')
-                    .eq('empleado_id', empleado.id)
-                    .in('periodo_id', periodoIdsPrevios);
-
-                if (planillasPrevias?.length) {
-                    // Tomar la planilla del período más reciente.
-                    const masCercana = planillasPrevias.reduce((best: any, curr: any) => {
-                        const bestFin = periodoFinMap[best.periodo_id] || '';
-                        const currFin = periodoFinMap[curr.periodo_id] || '';
-                        return currFin > bestFin ? curr : best;
-                    });
-                    const planillaBaseDate: string = periodoFinMap[masCercana.periodo_id] || '';
-                    const planillaBaseDeuda: number = Math.max(Number(masCercana.deuda_final) || 0, 0);
-
-                    // 3. Sumar ítems de períodos posteriores a esa planilla pero anteriores al seleccionado.
-                    let extra = 0;
-                    for (const item of history) {
-                        const itemRange = resolveItemRange(item);
-                        if (!itemRange) continue;
-                        if (itemRange.end >= selectedPeriodStart) continue;
-                        if (planillaBaseDate && itemRange.end <= planillaBaseDate) continue;
-                        const monto = Number(item?.monto) || 0;
-                        if (item?.type === 'consumo' || item?.type === 'adelanto') extra += monto;
-                        else if (item?.type === 'descuento') extra -= monto;
-                    }
-                    setCarryoverPendiente(Math.max(planillaBaseDeuda + extra, 0));
-                    return;
-                }
-
-                // 4. Sin planillas previas: calcular período por período con clamping.
+                // El "Saldo anterior" es el pendiente real del período previo, recalculado
+                // EN VIVO con la misma fórmula que el cuadro "Pendiente": para cada período
+                // anterior (en orden cronológico) acum = max(acum + generado − descuentos, 0).
+                // No se usa el snapshot `deuda_final` persistido para evitar arrastrar fotos
+                // desactualizadas: una sola fuente de verdad para todo el arrastre.
                 const periodosSorted = [...periodosAnteriores].sort(
                     (a: any, b: any) => String(a.fecha_fin).localeCompare(String(b.fecha_fin))
                 );
                 let acum = 0;
-                for (const periodo of periodosSorted) {
+                for (let i = 0; i < periodosSorted.length; i++) {
+                    const periodo = periodosSorted[i];
+                    const prevFin = periodosSorted[i - 1]?.fecha_fin || '';
                     let neto = 0;
                     for (const item of history) {
                         const itemRange = resolveItemRange(item);
                         if (!itemRange) continue;
                         if (itemRange.end > periodo.fecha_fin) continue;
-                        if (itemRange.end < (periodosSorted[periodosSorted.indexOf(periodo) - 1]?.fecha_fin || '')) continue;
+                        if (prevFin && itemRange.end <= prevFin) continue;
                         const monto = Number(item?.monto) || 0;
                         if (item?.type === 'consumo' || item?.type === 'adelanto') neto += monto;
                         else if (item?.type === 'descuento') neto -= monto;
