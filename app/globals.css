@@ -1291,3 +1291,13 @@ input[type="number"] {
 .dark .react-datepicker__navigation-icon::before {
   border-color: #94a3b8;
 }
+
+/* ============================================
+   IMPRESIÓN — sin encabezado/pie del navegador
+   margin:0 en @page hace que Chrome no renderice
+   la URL/fecha/paginado por defecto. El contenido
+   imprimible aporta su propio padding interno.
+   ============================================ */
+@page {
+  margin: 0;
+}
