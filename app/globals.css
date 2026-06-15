@@ -1301,3 +1301,16 @@ input[type="number"] {
 @page {
   margin: 0;
 }
+
+/* Cierre Z: imprimir SOLO el cuadro (portal a <body>), no la página completa.
+   Sin esto, Chrome imprime toda la app en muchas hojas y, al ser el cuadro
+   position:fixed, lo repite en cada una. */
+@media print {
+  body > *:not(#cierre-z-print) {
+    display: none !important;
+  }
+  #cierre-z-print {
+    display: block !important;
+    position: static !important;
+  }
+}

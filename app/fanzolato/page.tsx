@@ -2530,7 +2530,8 @@ export default function FanzolotoPage() {
 
       {/* ── Impresión Cierre Z ──────────────────────────────────────────────────── */}
       {cierreImpresion && (
-        <div className="hidden print:block fixed inset-0 bg-white p-10 text-black z-[99999]">
+        <ModalPortal>
+        <div id="cierre-z-print" className="hidden print:block bg-white p-10 text-black">
           <div className="max-w-sm mx-auto text-center space-y-4">
             <h1 className="text-2xl font-bold">Cierre Z — Fanzolato</h1>
             <p className="text-sm text-gray-500">{cierreImpresion.fecha}</p>
@@ -2566,6 +2567,7 @@ export default function FanzolotoPage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ── Modal de confirmación Cierre Z ────────────────────────────────────── */}
