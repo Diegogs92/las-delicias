@@ -170,7 +170,7 @@ export function EntregaQuickModal({
   const mostrarPrecios = !esClienteEspecial;
   const esEntregaCadete = entregaModo === 'cadete';
   const esVistaEntrega = vista === 'entrega';
-  const mostrarPago = esVistaEntrega && !esClienteEspecial;
+  const mostrarPago = esVistaEntrega && !esClienteEspecial && !esEntregaCadete;
   const confirmLabel = esVistaEntrega ? 'Confirmar Entrega' : 'Crear pedido del día';
   const submittingLabel = esEntregaCadete ? 'Enviando...' : 'Registrando...';
 

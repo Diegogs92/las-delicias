@@ -160,6 +160,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     montoPagadoActual: number;
   } | null>(null);
   const [pagoMonto, setPagoMonto] = useState('');
+  const [pagoNoPago, setPagoNoPago] = useState(false);
   const [pagoSaving, setPagoSaving] = useState(false);
   const [revertirTarget, setRevertirTarget] = useState<{
     pedidoId: string;
@@ -257,13 +258,17 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
     ? pagoTarget.totalPedido - saldoPrevioPago - pagoTarget.montoPagadoActual
     : 0;
   const pagoPreview = useMemo(() => {
+    if (!pagoTarget) return null;
+    if (pagoNoPago) {
+      return calcularDiferenciaPago(0, totalEsperadoPago);
+    }
     const monto = Number(pagoMonto);
-    if (!pagoTarget || !Number.isFinite(monto) || monto <= 0) {
+    if (!Number.isFinite(monto) || monto <= 0) {
       return null;
     }
 
     return calcularDiferenciaPago(monto, totalEsperadoPago);
-  }, [pagoMonto, pagoTarget, totalEsperadoPago]);
+  }, [pagoMonto, pagoNoPago, pagoTarget, totalEsperadoPago]);
 
   const gastoPreview = useMemo(() => {
     if (!gastoTarget) return null;
@@ -282,7 +287,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
   const cargarEnviosEnCurso = useCallback(async () => {
     setEnviosLoading(true);
     try {
-      const enviosFilters = 'entregado.is.null,entregado.eq.false,monto_pagado.is.null,monto_pagado.eq.0';
+      const enviosFilters = 'entregado.is.null,entregado.eq.false,monto_pagado.is.null';
       let enviosResponse = await (supabase as any)
         .from('reventa_pedidos_dia')
         .select('cadete_id')
@@ -578,13 +583,14 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       montoPagadoActual: Number(pedido.monto_pagado ?? 0),
     });
     setPagoMonto('');
+    setPagoNoPago(false);
     setPagoModalOpen(true);
   };
 
   const handleConfirmarPago = async () => {
     if (!pagoTarget) return;
-    const monto = Number(pagoMonto);
-    if (!Number.isFinite(monto) || monto <= 0) {
+    const monto = pagoNoPago ? 0 : Number(pagoMonto);
+    if (!pagoNoPago && (!Number.isFinite(monto) || monto <= 0)) {
       showToast('Ingresa un monto valido.', 'info');
       return;
     }
@@ -625,9 +631,10 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
       await refetch();
       await cargarEnviosCadetes();
       await cargarEnviosEnCurso();
-      showToast('Pago registrado.', 'success');
+      showToast(pagoNoPago ? 'Registrado: no pagó.' : 'Pago registrado.', 'success');
       setPagoModalOpen(false);
       setPagoTarget(null);
+      setPagoNoPago(false);
     } catch (err) {
       console.error('Error registrando pago:', err);
       showToast('No se pudo registrar el pago.', 'error');
@@ -1145,6 +1152,8 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                   const esEspecial = isSpecialCliente(cliente.nombre);
                                   const saldoPrevio = pedido.saldo_previo ?? (saldosMap[pedido.cliente_id] ?? 0);
                                   const montoPagado = Number(pedido.monto_pagado ?? 0);
+                                  const pagoRegistrado = pedido.monto_pagado !== null && pedido.monto_pagado !== undefined;
+                                  const noPago = !esEspecial && pagoRegistrado && montoPagado === 0;
                                   const totalEsperado = Number(pedido.totalPedido ?? 0) - Number(saldoPrevio ?? 0);
                                   const pagoCompleto = !esEspecial && montoPagado > 0 && Math.abs(montoPagado - totalEsperado) < 0.01;
                                   const pagoLabel = esEspecial ? '--' : formatCurrency(montoPagado);
@@ -1188,6 +1197,10 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                                     </button>
                                                   )}
                                                 </>
+                                              ) : noPago ? (
+                                                <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
+                                                  No pagó
+                                                </span>
                                               ) : (
                                                 <button
                                                   type="button"
@@ -1629,6 +1642,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                 onClick={() => {
                   setPagoModalOpen(false);
                   setPagoTarget(null);
+                  setPagoNoPago(false);
                 }}
                 className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
               >
@@ -1671,10 +1685,26 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                 pattern="[0-9]*"
                 className="input-field w-full"
                 value={formatNumberInput(pagoMonto)}
-                onChange={(e) => setPagoMonto(stripNonDigits(e.target.value))}
+                onChange={(e) => {
+                  setPagoMonto(stripNonDigits(e.target.value));
+                  setPagoNoPago(false);
+                }}
                 placeholder="0"
                 autoFocus
+                disabled={pagoNoPago}
               />
+              <label className="mt-1.5 flex items-center gap-2 text-xs text-zinc-700 dark:text-dark-text/80">
+                <input
+                  type="checkbox"
+                  checked={pagoNoPago}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setPagoNoPago(checked);
+                    setPagoMonto(checked ? '0' : '');
+                  }}
+                />
+                No pagó
+              </label>
             </div>
 
             {pagoPreview && (
@@ -1704,6 +1734,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                 onClick={() => {
                   setPagoModalOpen(false);
                   setPagoTarget(null);
+                  setPagoNoPago(false);
                 }}
                 disabled={pagoSaving}
               >
