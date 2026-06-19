@@ -25,7 +25,7 @@ type FichajeConRel = EmpleadoFichaje & {
   sucursal?: { codigo: string; nombre: string } | null;
 };
 
-type EstadoEmpleado = 'fichado' | 'vacaciones' | 'feriado_libre' | 'ausente';
+type EstadoEmpleado = 'fichado' | 'vacaciones' | 'feriado_libre' | 'ausente' | 'dia_libre';
 
 type FilaEmpleado = {
   emp: EmpleadoBase;
@@ -53,12 +53,27 @@ function iniciales(nombre: string, apellido: string | null) {
   return `${nombre[0] ?? ''}${apellido?.[0] ?? ''}`.toUpperCase();
 }
 
+type DiaTrabajaKey =
+  | 'trabaja_lunes'
+  | 'trabaja_martes'
+  | 'trabaja_miercoles'
+  | 'trabaja_jueves'
+  | 'trabaja_viernes'
+  | 'trabaja_sabado'
+  | 'trabaja_domingo';
+
 type HorarioBase = {
   hora_entrada_manana: string;
   hora_salida_manana: string;
   hora_entrada_tarde: string;
   hora_salida_tarde: string;
   turno_activo: 'manana' | 'tarde';
+  trabaja_lunes: boolean;
+  trabaja_martes: boolean;
+  trabaja_miercoles: boolean;
+  trabaja_jueves: boolean;
+  trabaja_viernes: boolean;
+  trabaja_sabado: boolean;
   trabaja_domingo: boolean;
   hora_entrada_domingo: string;
   hora_salida_domingo: string;
@@ -70,10 +85,44 @@ const HORARIO_DEFAULT: HorarioBase = {
   hora_entrada_tarde: '14:00',
   hora_salida_tarde: '20:00',
   turno_activo: 'manana',
+  trabaja_lunes: true,
+  trabaja_martes: true,
+  trabaja_miercoles: true,
+  trabaja_jueves: true,
+  trabaja_viernes: true,
+  trabaja_sabado: true,
   trabaja_domingo: false,
   hora_entrada_domingo: '08:00',
   hora_salida_domingo: '13:00',
 };
+
+// Índice JS getDay() (0=domingo … 6=sábado) → columna correspondiente.
+const TRABAJA_KEYS: DiaTrabajaKey[] = [
+  'trabaja_domingo',
+  'trabaja_lunes',
+  'trabaja_martes',
+  'trabaja_miercoles',
+  'trabaja_jueves',
+  'trabaja_viernes',
+  'trabaja_sabado',
+];
+
+// Etiquetas de los chips de días en el modal (orden lunes→domingo).
+const DIAS_SEMANA: { key: DiaTrabajaKey; label: string }[] = [
+  { key: 'trabaja_lunes', label: 'Lun' },
+  { key: 'trabaja_martes', label: 'Mar' },
+  { key: 'trabaja_miercoles', label: 'Mié' },
+  { key: 'trabaja_jueves', label: 'Jue' },
+  { key: 'trabaja_viernes', label: 'Vie' },
+  { key: 'trabaja_sabado', label: 'Sáb' },
+  { key: 'trabaja_domingo', label: 'Dom' },
+];
+
+// Día de la semana (0=domingo … 6=sábado) de una fecha 'YYYY-MM-DD' local.
+function diaSemanaIso(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay();
+}
 
 const hhmm = (t: string) => (t ?? '').slice(0, 5);
 
@@ -106,7 +155,7 @@ export default function AsistenciasPage() {
   useEffect(() => {
     if (!autorizado) return;
     (supabase as any).from('empleados_turnos_base')
-      .select('empleado_id, hora_entrada_manana, hora_salida_manana, hora_entrada_tarde, hora_salida_tarde, turno_activo, trabaja_domingo, hora_entrada_domingo, hora_salida_domingo')
+      .select('empleado_id, hora_entrada_manana, hora_salida_manana, hora_entrada_tarde, hora_salida_tarde, turno_activo, trabaja_lunes, trabaja_martes, trabaja_miercoles, trabaja_jueves, trabaja_viernes, trabaja_sabado, trabaja_domingo, hora_entrada_domingo, hora_salida_domingo')
       .then(({ data }: { data: any[] | null }) => {
         if (!data) return;
         const m: Record<string, HorarioBase> = {};
@@ -117,6 +166,12 @@ export default function AsistenciasPage() {
             hora_entrada_tarde: r.hora_entrada_tarde,
             hora_salida_tarde: r.hora_salida_tarde,
             turno_activo: r.turno_activo,
+            trabaja_lunes: r.trabaja_lunes,
+            trabaja_martes: r.trabaja_martes,
+            trabaja_miercoles: r.trabaja_miercoles,
+            trabaja_jueves: r.trabaja_jueves,
+            trabaja_viernes: r.trabaja_viernes,
+            trabaja_sabado: r.trabaja_sabado,
             trabaja_domingo: r.trabaja_domingo,
             hora_entrada_domingo: r.hora_entrada_domingo,
             hora_salida_domingo: r.hora_salida_domingo,
@@ -293,22 +348,36 @@ export default function AsistenciasPage() {
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'ausentes'>('todos');
   const [empleadoModal, setEmpleadoModal] = useState<EmpleadoBase | null>(null);
 
+  // Un ausente que ese día de la semana NO trabaja pasa a "día libre" y no se
+  // computa como ausencia. Se calcula en una capa derivada para reaccionar a la
+  // carga asíncrona de turnosBase sin re-disparar la consulta de fichajes.
+  const diaSemana = useMemo(() => diaSemanaIso(fecha), [fecha]);
+  const filasEfectivas = useMemo(() => {
+    const claveDia = TRABAJA_KEYS[diaSemana];
+    return filas.map((f) => {
+      if (f.status !== 'ausente') return f;
+      const horario = turnosBase[f.emp.id] ?? HORARIO_DEFAULT;
+      return horario[claveDia] ? f : { ...f, status: 'dia_libre' as EstadoEmpleado };
+    });
+  }, [filas, turnosBase, diaSemana]);
+
   const resumen = useMemo(() => {
-    let ficharon = 0, ausentes = 0, vacaciones = 0, feriadoLibre = 0;
-    for (const f of filas) {
+    let ficharon = 0, ausentes = 0, vacaciones = 0, feriadoLibre = 0, diaLibre = 0;
+    for (const f of filasEfectivas) {
       if (f.status === 'fichado') ficharon++;
       else if (f.status === 'ausente') ausentes++;
       else if (f.status === 'vacaciones') vacaciones++;
+      else if (f.status === 'dia_libre') diaLibre++;
       else feriadoLibre++;
     }
-    return { ficharon, ausentes, vacaciones, feriadoLibre };
-  }, [filas]);
+    return { ficharon, ausentes, vacaciones, feriadoLibre, diaLibre };
+  }, [filasEfectivas]);
 
   const filasFiltradas = useMemo(() => {
-    if (filtroEstado === 'presentes') return filas.filter((f) => f.status === 'fichado');
-    if (filtroEstado === 'ausentes') return filas.filter((f) => f.status !== 'fichado');
-    return filas;
-  }, [filas, filtroEstado]);
+    if (filtroEstado === 'presentes') return filasEfectivas.filter((f) => f.status === 'fichado');
+    if (filtroEstado === 'ausentes') return filasEfectivas.filter((f) => f.status === 'ausente');
+    return filasEfectivas;
+  }, [filasEfectivas, filtroEstado]);
 
   if (isLoading) {
     return (
@@ -379,9 +448,10 @@ export default function AsistenciasPage() {
       )}
 
       {/* Resumen */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
         <TarjetaResumen label="Ficharon" valor={resumen.ficharon} color="emerald" icon={<Users className="h-4 w-4" />} />
         <TarjetaResumen label="Ausentes" valor={resumen.ausentes} color="red" />
+        <TarjetaResumen label="Día libre" valor={resumen.diaLibre} color="zinc" />
         <TarjetaResumen label="Vacaciones" valor={resumen.vacaciones} color="sky" />
         <TarjetaResumen label="Feriado libre" valor={resumen.feriadoLibre} color="violet" />
       </div>
@@ -441,7 +511,7 @@ export default function AsistenciasPage() {
                 : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
             }`}
           >
-            {f === 'todos' ? `Todos (${filas.length})` : f === 'presentes' ? `Presentes (${resumen.ficharon})` : `Ausentes (${filas.length - resumen.ficharon})`}
+            {f === 'todos' ? `Todos (${filas.length})` : f === 'presentes' ? `Presentes (${resumen.ficharon})` : `Ausentes (${resumen.ausentes})`}
           </button>
         ))}
       </div>
@@ -483,6 +553,8 @@ export default function AsistenciasPage() {
                     ? 'bg-red-50 dark:bg-red-900/10'
                     : status === 'vacaciones'
                     ? 'bg-sky-50 dark:bg-sky-900/10'
+                    : status === 'dia_libre'
+                    ? 'bg-zinc-50 dark:bg-zinc-800/30'
                     : 'bg-violet-50 dark:bg-violet-900/10';
 
                 const avatarRing =
@@ -494,6 +566,8 @@ export default function AsistenciasPage() {
                     ? 'ring-2 ring-red-400'
                     : status === 'vacaciones'
                     ? 'ring-2 ring-sky-400'
+                    : status === 'dia_libre'
+                    ? 'ring-2 ring-zinc-300 dark:ring-zinc-600'
                     : 'ring-2 ring-violet-400';
 
                 return (
@@ -546,6 +620,7 @@ export default function AsistenciasPage() {
                       )}
                       {status === 'vacaciones' && <span className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Vacaciones</span>}
                       {status === 'feriado_libre' && <span className="inline-flex items-center rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">Feriado libre</span>}
+                      {status === 'dia_libre' && <span className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-700/60 dark:text-zinc-300">Día libre</span>}
                       {status === 'ausente' && <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">Ausente</span>}
                     </td>
 
@@ -670,13 +745,14 @@ export default function AsistenciasPage() {
 function TarjetaResumen({
   label, valor, color, icon,
 }: {
-  label: string; valor: number; color?: 'emerald' | 'red' | 'sky' | 'violet'; icon?: React.ReactNode;
+  label: string; valor: number; color?: 'emerald' | 'red' | 'sky' | 'violet' | 'zinc'; icon?: React.ReactNode;
 }) {
   const accent =
     color === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' :
     color === 'red'     ? 'text-red-600 dark:text-red-400' :
     color === 'sky'     ? 'text-sky-600 dark:text-sky-400' :
     color === 'violet'  ? 'text-violet-600 dark:text-violet-400' :
+    color === 'zinc'    ? 'text-zinc-500 dark:text-zinc-400' :
     'text-zinc-700 dark:text-zinc-200';
   return (
     <div className="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
@@ -864,6 +940,34 @@ function HorarioModal({
           {/* Cuerpo */}
           <div className="space-y-5 px-5 py-5">
             <section className="space-y-2">
+              <p className="text-[10px] font-semibold text-zinc-400">Días que trabaja</p>
+              <div className="flex flex-wrap gap-1.5">
+                {DIAS_SEMANA.map(({ key, label }) => {
+                  const activo = value[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="switch"
+                      aria-checked={activo}
+                      onClick={() => set(key, !activo)}
+                      className={`inline-flex min-w-[2.75rem] items-center justify-center rounded-lg border px-2 py-1.5 text-xs font-bold transition-colors ${
+                        activo
+                          ? 'border-[#c77a1f] bg-[#c77a1f] text-white'
+                          : 'border-zinc-200 text-zinc-400 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-zinc-400">
+                Los días no marcados no se cuentan como ausencia.
+              </p>
+            </section>
+
+            <section className="space-y-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
               <p className="text-[10px] font-semibold text-zinc-400">
                 Lunes a sábado · turno activo
               </p>
