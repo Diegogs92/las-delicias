@@ -234,6 +234,15 @@ export default function FanzolotoPage() {
     facturasAnuladas: [],
   });
 
+  // Cierres Z anteriores (reimpresión)
+  type CierreRegistrado = { id: string; fecha: string; monto: number; detalle: string };
+  const [cierresModal, setCierresModal] = useState<{ open: boolean; loading: boolean; printingFecha: string | null }>({
+    open: false,
+    loading: false,
+    printingFecha: null,
+  });
+  const [cierresAnteriores, setCierresAnteriores] = useState<CierreRegistrado[]>([]);
+
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo | 'anuladas'>('todos');
   const [fechasFiltro, setFechasFiltro] = useState(() => {
@@ -922,6 +931,52 @@ export default function FanzolotoPage() {
     }
   };
 
+  // ── Cierres Z anteriores → reimpresión ─────────────────────────────────────
+
+  const abrirCierresAnteriores = async () => {
+    setCierresModal({ open: true, loading: true, printingFecha: null });
+    try {
+      const { data, error } = await (supabase as any)
+        .from('gastos')
+        .select('id, fecha, monto, detalle')
+        .eq('concepto', 'Cierre Z Yerba Buena')
+        .order('fecha', { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      setCierresAnteriores((data ?? []) as CierreRegistrado[]);
+    } catch {
+      showToast('No se pudieron cargar los cierres anteriores.', 'error');
+      setCierresAnteriores([]);
+    } finally {
+      setCierresModal((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const imprimirCierreAnterior = async (fecha: string) => {
+    setCierresModal((prev) => ({ ...prev, printingFecha: fecha }));
+    try {
+      const res  = await fetch(`/api/fanzolato/cierre-z?fecha=${fecha}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Error desconocido');
+      if (data.primerTicket === null) {
+        showToast('No hay facturas para ese día.', 'error');
+        return;
+      }
+      setCierreImpresion({
+        fecha,
+        primerTicket:     data.primerTicket,
+        ultimoTicket:     data.ultimoTicket,
+        sumaTickets:      data.sumaTickets,
+        montoAlicuota105: data.alicuota105,
+        montoAlicuota21:  data.alicuota21,
+      });
+    } catch {
+      showToast('No se pudo preparar la impresión del cierre.', 'error');
+    } finally {
+      setCierresModal((prev) => ({ ...prev, printingFecha: null }));
+    }
+  };
+
   // ── Totales ────────────────────────────────────────────────────────────────
 
   const totales = useMemo(() => {
@@ -1513,6 +1568,14 @@ export default function FanzolotoPage() {
           >
             <span className="text-base font-bold tracking-wide">Cierre Z</span>
             <span className="text-xs font-normal opacity-75">→ Contabilidad</span>
+          </button>
+          <button
+            type="button"
+            onClick={abrirCierresAnteriores}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-violet-200 bg-white py-2.5 text-sm font-bold text-violet-700 transition hover:bg-violet-50 dark:border-violet-800 dark:bg-zinc-900 dark:text-violet-300 dark:hover:bg-violet-900/20"
+          >
+            <Printer className="h-4 w-4" />
+            Reimprimir cierres anteriores
           </button>
         </div>
         </>
@@ -2522,6 +2585,61 @@ export default function FanzolotoPage() {
                 >
                   {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
                 </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* ── Modal Cierres Z anteriores ──────────────────────────────────────────── */}
+      {cierresModal.open && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+            <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Reimprimir Cierre Z</h2>
+                <button
+                  type="button"
+                  onClick={() => setCierresModal((p) => ({ ...p, open: false }))}
+                  className="rounded-xl p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-5">
+                {cierresModal.loading ? (
+                  <div className="rounded-lg bg-zinc-50 p-4 text-center text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                    Cargando cierres...
+                  </div>
+                ) : cierresAnteriores.length === 0 ? (
+                  <div className="rounded-lg bg-zinc-50 p-4 text-center text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                    No hay cierres Z registrados.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {cierresAnteriores.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-zinc-900 dark:text-white">{c.fecha}</p>
+                          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{c.detalle}</p>
+                          <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">{formatMoneda(c.monto)}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => imprimirCierreAnterior(c.fecha)}
+                          disabled={cierresModal.printingFecha !== null}
+                          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Printer className="h-4 w-4" />
+                          {cierresModal.printingFecha === c.fecha ? 'Preparando...' : 'Imprimir'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
