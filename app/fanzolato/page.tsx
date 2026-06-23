@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Printer,
+  ScanBarcode,
   Search,
   ShoppingCart,
   Tag,
@@ -173,6 +174,7 @@ export default function FanzolotoPage() {
   const [segundoMedio, setSegundoMedio] = useState(false);
   const [wiz, setWiz]                   = useState<WizardState>(wizardVacio('ingreso'));
   const [productoSearch, setProductoSearch] = useState('');
+  const [scanInput, setScanInput] = useState('');
   const [cantidadCart, setCantidadCart] = useState<Record<string, string>>({});
   const [montoCart, setMontoCart]       = useState<Record<string, string>>({});
   const [modoInput, setModoInput]       = useState<Record<string, 'cantidad' | 'monto'>>({});
@@ -420,7 +422,7 @@ export default function FanzolotoPage() {
     const [prodRes, promoRes] = await Promise.all([
       (supabase as any)
         .from('fanzolato_productos')
-        .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq, categoria')
+        .select('id, nombre, precio, activo, permite_kg, permite_gr, permite_un, permite_paq, categoria, codigo_barras')
         .eq('activo', true)
         .order('nombre'),
       (supabase as any)
@@ -502,6 +504,7 @@ export default function FanzolotoPage() {
     if (turnoSesion) initial.turno = turnoSesion;
     setWiz(initial);
     setProductoSearch('');
+    setScanInput('');
     setCantidadCart({});
     setMontoCart({});
     setModoInput({});
@@ -512,6 +515,22 @@ export default function FanzolotoPage() {
   };
 
   const closeWizard = () => setWizardOpen(false);
+
+  // Escaneo con pistola: la lectora "tipea" el código y manda Enter.
+  // Buscamos el producto por codigo_barras y filtramos la lista para que
+  // el cajero elija la cantidad antes de agregarlo al carrito.
+  const handleScan = (code: string) => {
+    const trimmed = code.trim();
+    if (!trimmed) return;
+    const match = productos.find((p) => p.codigo_barras && p.codigo_barras === trimmed);
+    if (match) {
+      setProductoSearch(match.nombre);
+      showToast(`${match.nombre} encontrado — elegí la cantidad.`, 'success');
+    } else {
+      showToast('No se encontró un producto con ese código de barras.', 'error');
+    }
+    setScanInput('');
+  };
 
   // Catálogo unificado: productos salon + promociones reventa, filtrado por búsqueda
   const searchItems = useMemo((): SearchItem[] => {
@@ -1959,6 +1978,31 @@ export default function FanzolotoPage() {
                             <p className="text-xs text-orange-500 dark:text-orange-400">Solo monto, sin detalle de productos</p>
                           </div>
                         </button>
+
+                        {/* Escaneo con pistola */}
+                        <div className="relative shrink-0">
+                          <ScanBarcode className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" />
+                          <input
+                            type="text"
+                            value={scanInput}
+                            onChange={(e) => setScanInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleScan(scanInput);
+                              }
+                            }}
+                            placeholder="Escaneá un código de barras..."
+                            autoFocus
+                            className="h-10 w-full rounded-xl border-2 border-emerald-300 bg-emerald-50/50 py-2 pl-9 pr-8 text-sm text-zinc-700 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-emerald-700/50 dark:bg-emerald-900/10 dark:text-zinc-100"
+                          />
+                          {scanInput && (
+                            <button type="button" onClick={() => setScanInput('')}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-600">
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
 
                         {/* Buscador */}
                         <div className="relative shrink-0">

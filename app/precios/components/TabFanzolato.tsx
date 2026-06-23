@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, stripNonDigits } from '@/lib/format';
 import ModalPortal from '@/components/ModalPortal';
@@ -19,8 +19,73 @@ type FanzolaPrecio = {
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
   permite_paq?: boolean | null;
+  codigo_barras?: string | null;
   activo?: boolean;
   updated_at?: string | null;
+};
+
+// Vista previa del código de barras (mismo patrón que el módulo de Stock)
+function BarcodeDisplay({ code }: { code: string }) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  useEffect(() => {
+    if (!svgRef.current || !code.trim()) return;
+    import('jsbarcode').then(({ default: JsBarcode }) => {
+      try {
+        JsBarcode(svgRef.current, code.trim(), {
+          format: 'CODE128',
+          displayValue: true,
+          fontSize: 14,
+          margin: 10,
+          width: 2,
+          height: 60,
+        });
+      } catch { /* código inválido */ }
+    });
+  }, [code]);
+  return <svg ref={svgRef} className="max-w-full" />;
+}
+
+// Genera un EAN-13 con dígito verificador válido
+const generateEAN13 = (): string => {
+  const digits = Array.from({ length: 12 }, () => Math.floor(Math.random() * 10));
+  const sum = digits.reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 1 : 3), 0);
+  const check = (10 - (sum % 10)) % 10;
+  return [...digits, check].join('');
+};
+
+// Abre una ventana con la etiqueta lista para imprimir
+const printBarcode = (code: string, productName: string) => {
+  import('jsbarcode').then(({ default: JsBarcode }) => {
+    const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    try {
+      JsBarcode(svgEl, code, { format: 'CODE128', displayValue: true, fontSize: 14, margin: 10, width: 2, height: 60 });
+    } catch { return; }
+    const svgContent = svgEl.outerHTML;
+    const win = window.open('', '_blank', 'width=400,height=300');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>Etiqueta: ${productName}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+    .label { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1px solid #ccc; border-radius: 8px; padding: 16px 24px; }
+    .name { font-size: 14px; font-weight: 700; text-align: center; color: #111; }
+    svg { display: block; }
+    @media print { body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="label">
+    <p class="name">${productName}</p>
+    ${svgContent}
+  </div>
+  <script>window.onload = () => { window.print(); }<\/script>
+</body>
+</html>`);
+    win.document.close();
+  });
 };
 
 type ModalState =
@@ -52,13 +117,14 @@ export function TabFanzolato() {
   const [formPermiteKg, setFormPermiteKg] = useState(false);
   const [formPermiteUn, setFormPermiteUn] = useState(true);
   const [formPermitePaq, setFormPermitePaq] = useState(false);
+  const [formCodigoBarras, setFormCodigoBarras] = useState('');
 
   const fetchProductos = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
       const { data, error } = await (supabase as any)
         .from('fanzolato_productos')
-        .select('id, nombre, precio, iva, categoria, permite_gr, permite_kg, permite_un, permite_paq, activo, updated_at')
+        .select('id, nombre, precio, iva, categoria, permite_gr, permite_kg, permite_un, permite_paq, codigo_barras, activo, updated_at')
         .eq('activo', true)
         .order('categoria', { ascending: true })
         .order('nombre', { ascending: true });
@@ -111,6 +177,7 @@ export function TabFanzolato() {
     setFormPermiteKg(false);
     setFormPermiteUn(true);
     setFormPermitePaq(false);
+    setFormCodigoBarras('');
   };
 
   const abrirAgregar = () => {
@@ -135,6 +202,7 @@ export function TabFanzolato() {
     setFormPermiteKg(p.permite_kg ?? false);
     setFormPermiteUn(p.permite_un ?? true);
     setFormPermitePaq(p.permite_paq ?? false);
+    setFormCodigoBarras(p.codigo_barras ?? '');
     setModal({ modo: 'editar', producto: p });
   };
 
@@ -163,6 +231,7 @@ export function TabFanzolato() {
           permite_kg: formPermiteKg,
           permite_un: formPermiteUn,
           permite_paq: formPermitePaq,
+          codigo_barras: formCodigoBarras.trim() || null,
           activo: true,
         });
         if (error) throw error;
@@ -179,6 +248,7 @@ export function TabFanzolato() {
             permite_kg: formPermiteKg,
             permite_un: formPermiteUn,
             permite_paq: formPermitePaq,
+            codigo_barras: formCodigoBarras.trim() || null,
           })
           .eq('id', modal.producto.id);
         if (error) throw error;
@@ -188,7 +258,9 @@ export function TabFanzolato() {
       await fetchProductos(true);
     } catch (err: any) {
       const msg = err?.message ?? '';
-      if (msg.includes('unique') || msg.includes('duplicate')) {
+      if (msg.includes('codigo_barras')) {
+        showToast('Ese código de barras ya está asignado a otro producto.', 'error');
+      } else if (msg.includes('unique') || msg.includes('duplicate')) {
         showToast('Ya existe un producto con ese nombre.', 'error');
       } else {
         showToast('No se pudo guardar el producto.', 'error');
@@ -320,6 +392,17 @@ export function TabFanzolato() {
                           </div>
                         </td>
                         <td className="px-4 py-2 text-right space-x-2">
+                          {p.codigo_barras && (
+                            <button
+                              type="button"
+                              className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
+                              onClick={() => printBarcode(p.codigo_barras!, p.nombre)}
+                              title={`Imprimir etiqueta (${p.codigo_barras})`}
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                              Etiqueta
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
@@ -463,6 +546,39 @@ export function TabFanzolato() {
                       </label>
                     ))}
                   </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-dark-text">Código de barras</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      className="input-field flex-1"
+                      placeholder="Escaneá o generá un código"
+                      value={formCodigoBarras}
+                      onChange={(e) => setFormCodigoBarras(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-outline-primary btn-sm whitespace-nowrap"
+                      onClick={() => setFormCodigoBarras(generateEAN13())}
+                    >
+                      Generar
+                    </button>
+                  </div>
+                  {formCodigoBarras.trim() && (
+                    <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-primary/20 p-3 dark:border-dark-border">
+                      <BarcodeDisplay code={formCodigoBarras.trim()} />
+                      <button
+                        type="button"
+                        className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
+                        onClick={() => printBarcode(formCodigoBarras.trim(), formNombre.trim() || 'Producto')}
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Imprimir etiqueta
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-dark-border">

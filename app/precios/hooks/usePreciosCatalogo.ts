@@ -25,6 +25,7 @@ export type SalonPrecio = {
   permite_kg?: boolean | null;
   permite_un?: boolean | null;
   permite_paq?: boolean | null;
+  codigo_barras?: string | null;
   activo?: boolean;
   updated_at?: string | null;
 };
