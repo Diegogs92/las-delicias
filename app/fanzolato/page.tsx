@@ -517,15 +517,24 @@ export default function FanzolotoPage() {
   const closeWizard = () => setWizardOpen(false);
 
   // Escaneo con pistola: la lectora "tipea" el código y manda Enter.
-  // Buscamos el producto por codigo_barras y filtramos la lista para que
-  // el cajero elija la cantidad antes de agregarlo al carrito.
+  // Buscamos el producto por codigo_barras y lo agregamos al carrito
+  // (panel derecho) con cantidad 1; el cajero ajusta la cantidad ahí.
   const handleScan = (code: string) => {
     const trimmed = code.trim();
     if (!trimmed) return;
     const match = productos.find((p) => p.codigo_barras && p.codigo_barras === trimmed);
     if (match) {
-      setProductoSearch(match.nombre);
-      showToast(`${match.nombre} encontrado — elegí la cantidad.`, 'success');
+      const { label, step: s, esDecimal } = getProductoUnidad(match);
+      addToCart({
+        id: match.id,
+        nombre: match.nombre,
+        precio: match.precio,
+        unidad: label,
+        step: s,
+        esDecimal,
+        tipo_item: 'producto',
+        categoria: match.categoria,
+      });
     } else {
       showToast('No se encontró un producto con ese código de barras.', 'error');
     }
