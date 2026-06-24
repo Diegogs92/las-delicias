@@ -133,6 +133,7 @@ export default function EmployeeProfilePanel({
     const [planillaId, setPlanillaId] = useState<string | null>(null);
     const [descontadoInput, setDescontadoInput] = useState('');
     const [carryoverPendiente, setCarryoverPendiente] = useState(0);
+    const [llegadasTardeQR, setLlegadasTardeQR] = useState(0);
     const [periodoAbiertoRange, setPeriodoAbiertoRange] = useState<{ fecha_inicio: string; fecha_fin: string } | null>(null);
     const [planillaSaving, setPlanillaSaving] = useState(false);
     const [showLiquidarConfirm, setShowLiquidarConfirm] = useState(false);
@@ -344,6 +345,27 @@ export default function EmployeeProfilePanel({
             }
         })();
     }, [empleado.id, dateFrom, history]);
+
+    // Llegadas tarde del período según el QR: fichajes con estado 'tarde'.
+    // Es la fuente de verdad (automática), no la carga manual de planilla.
+    useEffect(() => {
+        void (async () => {
+            try {
+                if (!empleado?.id || !dateFrom || !dateTo) { setLlegadasTardeQR(0); return; }
+                const { count } = await (supabase as any)
+                    .from('empleados_fichajes')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('empleado_id', empleado.id)
+                    .eq('estado', 'tarde')
+                    .gte('fecha', dateFrom)
+                    .lte('fecha', dateTo);
+                setLlegadasTardeQR(count ?? 0);
+            } catch (error) {
+                console.error('Error contando llegadas tarde del QR:', error);
+                setLlegadasTardeQR(0);
+            }
+        })();
+    }, [empleado.id, dateFrom, dateTo]);
 
     const handleDeleteClick = (item: any) => {
         setItemToDelete(item);
@@ -717,10 +739,7 @@ export default function EmployeeProfilePanel({
     const totalFaltasPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'falta').length;
     }, [periodHistory]);
-    const totalLlegadasTardePeriodo = useMemo(() => {
-        return periodHistory.filter((i) => i.type === 'llegada_tarde').length;
-    }, [periodHistory]);
-    const presentismoStatus: 'con' | 'sin' = totalFaltasPeriodo >= 1 || totalLlegadasTardePeriodo >= 3 ? 'sin' : 'con';
+    const presentismoStatus: 'con' | 'sin' = totalFaltasPeriodo >= 1 || llegadasTardeQR >= 3 ? 'sin' : 'con';
     const totalFeriadosPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
@@ -1003,7 +1022,14 @@ export default function EmployeeProfilePanel({
             item.type === 'falta' && (item.tipo === 'falta_sin_cert' || item.tipo === 'falta_sin_aviso')
         ).length;
         const art = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_art').length;
-        const llegadasTarde = periodHistory.filter((item) => item.type === 'llegada_tarde').length;
+        const { count: llegadasTardeQRCount } = await (supabase as any)
+            .from('empleados_fichajes')
+            .select('id', { count: 'exact', head: true })
+            .eq('empleado_id', empleado.id)
+            .eq('estado', 'tarde')
+            .gte('fecha', printPeriodFrom)
+            .lte('fecha', printPeriodTo);
+        const llegadasTarde = llegadasTardeQRCount ?? 0;
         const feriados = periodHistory.filter((item) => item.type === 'feriado').length;
         const vacaciones = periodHistory.filter((item) => item.type === 'vacaciones').length;
         const vacacionesFechas = periodHistory
@@ -1382,6 +1408,25 @@ export default function EmployeeProfilePanel({
                                         </div>
                                     </button>
                                 ))}
+                                {/* Llegadas tarde: de solo lectura, se calculan del fichaje QR */}
+                                <div
+                                    title="Detectadas automáticamente por el fichaje QR"
+                                    className={`rounded-lg border px-1.5 py-1 text-left ${
+                                        llegadasTardeQR >= 3
+                                            ? 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/15'
+                                            : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/60'
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-[10px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">Llegadas tarde</p>
+                                            <p className={`mt-0.5 text-sm font-bold leading-tight ${llegadasTardeQR >= 3 ? 'text-rose-700 dark:text-rose-300' : 'text-zinc-900 dark:text-white'}`}>{llegadasTardeQR}</p>
+                                        </div>
+                                        <span className="rounded-md border border-zinc-200 bg-white px-1 py-0.5 text-zinc-400 dark:border-zinc-600 dark:bg-zinc-800">
+                                            <Clock className="h-3.5 w-3.5" />
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                         </article>
                     </section>

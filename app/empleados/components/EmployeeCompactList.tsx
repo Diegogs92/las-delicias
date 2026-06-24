@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, UserPlus, AlarmClockPlus } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
 import { getInitials, formatNombreCompleto } from '../utils';
 
 interface EmployeeCompactListProps {
@@ -8,7 +8,6 @@ interface EmployeeCompactListProps {
   loading: boolean;
   selectedId: string | null;
   onSelect: (emp: any) => void;
-  onQuickLateArrival: (emp: any) => void;
   onNewEmployee: () => void;
   search: string;
   onSearchChange: (s: string) => void;
@@ -20,7 +19,6 @@ export default function EmployeeCompactList({
   loading,
   selectedId,
   onSelect,
-  onQuickLateArrival,
   onNewEmployee,
   search,
   onSearchChange,
@@ -110,25 +108,9 @@ export default function EmployeeCompactList({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                        <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
-                          {formatNombreCompleto(empleado as any)}
-                        </p>
-                        {!readOnly && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onQuickLateArrival(empleado);
-                            }}
-                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 text-xs font-bold text-white transition-colors hover:bg-white hover:text-primary dark:hover:bg-zinc-900"
-                            aria-label={`Registrar llegada tarde de ${formatNombreCompleto(empleado as any)}`}
-                          >
-                            <AlarmClockPlus aria-hidden="true" className="h-4 w-4" />
-                            <span className="hidden sm:inline">Llegada tarde</span>
-                          </button>
-                        )}
-                      </div>
+                      <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
+                        {formatNombreCompleto(empleado as any)}
+                      </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs sm:hidden">
                         <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                           {empleado.legajo || '-'}

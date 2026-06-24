@@ -10,7 +10,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import EmployeeProfilePanel from './components/EmployeeProfilePanel';
 import EmployeeCompactList from './components/EmployeeCompactList';
 import EmpleadosDashboard from './components/EmpleadosDashboard';
-import LateArrivalModal from './components/LateArrivalModal';
 import ModalPortal from '@/components/ModalPortal';
 import { X } from 'lucide-react';
 
@@ -48,7 +47,6 @@ function EmpleadosPageContent() {
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [dashboardRefresh, setDashboardRefresh] = useState(0);
-  const [quickLateArrivalEmpleadoId, setQuickLateArrivalEmpleadoId] = useState<string | null>(null);
 
   const triggerDashboardRefresh = () => setDashboardRefresh((n) => n + 1);
 
@@ -240,21 +238,10 @@ function EmpleadosPageContent() {
         loading={loading}
         selectedId={selectedEmpleado?.id ?? null}
         onSelect={handleSelectEmpleado}
-        onQuickLateArrival={(emp) => setQuickLateArrivalEmpleadoId(emp.id)}
         onNewEmployee={() => { setFormData({}); setFormOpen(true); }}
         search={search}
         onSearchChange={setSearch}
         readOnly={!canManage}
-      />
-
-      <LateArrivalModal
-        isOpen={Boolean(quickLateArrivalEmpleadoId)}
-        onClose={() => setQuickLateArrivalEmpleadoId(null)}
-        onSuccess={() => {
-          triggerDashboardRefresh();
-          fetchEmpleados();
-        }}
-        empleadoId={quickLateArrivalEmpleadoId || ''}
       />
 
       {selectedEmpleado && (
