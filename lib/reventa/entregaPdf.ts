@@ -67,6 +67,11 @@ const wrapHtml = (bodyContent: string) => `
         margin: 2mm;
       }
 
+      * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
       body {
         background: var(--sheet-bg);
         color: var(--primary-ink);
@@ -104,11 +109,10 @@ const wrapHtml = (bodyContent: string) => `
       }
 
       .pedido-header {
-        border-bottom: 1px solid var(--border);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding-bottom: 6px;
+        padding-bottom: 2px;
       }
 
       .cliente-title {
@@ -141,36 +145,83 @@ const wrapHtml = (bodyContent: string) => `
         color: var(--accent-warm);
       }
 
-      .info-table {
-        border-collapse: collapse;
-        width: 100%;
+      /* Resumen de cuenta */
+      .cuenta {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 6px;
       }
 
-      .info-table td {
-        border-top: 1px solid var(--muted-line);
-        padding: 4px 0;
-        vertical-align: top;
+      .cuenta-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
       }
 
-      .info-table tbody tr:first-child td {
-        border-top: none;
-      }
-
-      .info-table td.label {
-        font-size: 10px;
+      .cuenta-row .label {
         font-weight: 700;
-        letter-spacing: 0.22em;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
-        width: 45%;
         color: var(--accent-warm);
       }
 
-      .info-table td.value {
-        font-size: 13px;
+      .cuenta-row .value {
         font-weight: 800;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+
+      .cuenta-row.muted {
+        font-size: 11px;
+      }
+
+      .cuenta-row.muted .label {
+        font-size: 10px;
+        letter-spacing: 0.18em;
+      }
+
+      /* TOTAL A COBRAR: enmarcado por líneas de puntos, sin recuadro.
+         Resalta por escala tipográfica, no por cajas. */
+      .cobrar {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        border-top: 1.5px dotted var(--border);
+        border-bottom: 1.5px dotted var(--border);
+        padding: 7px 0;
+        margin: 5px 0 1px;
+      }
+
+      .cobrar .label {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
         text-transform: uppercase;
-        color: var(--primary-dark);
-        letter-spacing: 0.08em;
+      }
+
+      .cobrar .value {
+        font-size: 24px;
+        font-weight: 900;
+        white-space: nowrap;
+        line-height: 1;
+      }
+
+      /* Saldo pendiente: destaca por peso y tamaño, sin recuadro */
+      .cuenta-row.saldo {
+        font-size: 13px;
+      }
+
+      .cuenta-row.saldo .label {
+        letter-spacing: 0.14em;
+      }
+
+      .cuenta-row.saldo .value {
+        font-size: 15px;
+        font-weight: 900;
       }
 
       .detalle-title {
@@ -198,9 +249,13 @@ const wrapHtml = (bodyContent: string) => `
 
       .detalle-table th,
       .detalle-table td {
-        border-top: 1px solid var(--border);
-        padding: 4px 0;
+        border-top: 1.5px dotted var(--border);
+        padding: 5px 0;
         font-size: 12px;
+      }
+
+      .detalle-table tbody tr:first-child td {
+        border-top: none;
       }
 
       .detalle-table th {
@@ -250,25 +305,11 @@ const wrapHtml = (bodyContent: string) => `
         justify-content: space-between;
         font-size: 13px;
         font-weight: 800;
-        border-top: 1px solid var(--border);
-        padding-top: 6px;
-      }
-
-      .pagado-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 11px;
-        font-weight: 700;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        letter-spacing: 0.2em;
-        margin-top: 6px;
-      }
-
-      .pagado-dots {
-        flex: 1;
-        border-bottom: 1.5px dotted var(--border);
-        height: 10px;
+        border-top: 1.5px dotted var(--border);
+        padding-top: 6px;
+        margin-top: 2px;
       }
     </style>
   </head>
@@ -325,39 +366,39 @@ const buildEntregaSection = (params: {
     return `${dayLabel} ${dateLabel}`;
   })();
 
+  // saldoAnterior > 0 => crédito a favor (resta); < 0 => deuda previa (suma).
+  const hayMovimientoCuenta = Math.abs(saldoAnterior) > 0.0001;
   const saldoLabel = saldoAnterior > 0 ? 'Saldo a favor' : 'Deuda anterior';
-  const saldoValue = `${saldoAnterior > 0 ? '-' : ''}${formatCurrency(Math.abs(saldoAnterior))}`;
+  const saldoValue =
+    saldoAnterior > 0
+      ? `- ${formatCurrency(saldoAnterior)}`
+      : `+ ${formatCurrency(Math.abs(saldoAnterior))}`;
   const restanteLabel =
     saldoRestante > 0 ? 'Saldo pendiente' : saldoRestante < 0 ? 'Saldo a favor' : 'Saldo';
   const restanteValue = `${saldoRestante < 0 ? '-' : ''}${formatCurrency(Math.abs(saldoRestante))}`;
-  const pagoRows = includePago
-    ? `
-          <tr>
-            <td class="label">Paga:</td>
-            <td class="value">${formatCurrency(montoPagado)}</td>
-          </tr>
-          <tr>
-            <td class="label">${restanteLabel}:</td>
-            <td class="value">${restanteValue}</td>
-          </tr>
-    `
+
+  // Resumen de cuenta (solo entregas): subtotal -> deuda -> TOTAL A COBRAR -> paga -> saldo.
+  const subtotalRow =
+    includeSaldo && hayMovimientoCuenta
+      ? `<div class="cuenta-row muted"><span class="label">Subtotal pedido</span><span class="value">${formatCurrency(totalPedido)}</span></div>`
+      : '';
+  const deudaRow =
+    includeSaldo && hayMovimientoCuenta
+      ? `<div class="cuenta-row muted"><span class="label">${saldoLabel}</span><span class="value">${saldoValue}</span></div>`
+      : '';
+  const cobrarBlock = includeSaldo
+    ? `<div class="cobrar"><span class="label">Total a cobrar</span><span class="value">${formatCurrency(totalCobrar)}</span></div>`
     : '';
+  const pagaRow =
+    includeSaldo && includePago
+      ? `<div class="cuenta-row"><span class="label">Paga</span><span class="value">${formatCurrency(montoPagado)}</span></div>`
+      : '';
+  const saldoRestanteRow =
+    includeSaldo && includePago
+      ? `<div class="cuenta-row${saldoRestante > 0.0001 ? ' saldo' : ''}"><span class="label">${restanteLabel}</span><span class="value">${restanteValue}</span></div>`
+      : '';
   const saldoSection = includeSaldo
-    ? `
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td class="label">${saldoLabel}:</td>
-            <td class="value">${saldoValue}</td>
-          </tr>
-          <tr>
-            <td class="label">Total a cobrar:</td>
-            <td class="value">${formatCurrency(totalCobrar)}</td>
-          </tr>
-          ${pagoRows}
-        </tbody>
-      </table>
-    `
+    ? `<div class="cuenta">${subtotalRow}${deudaRow}${cobrarBlock}${pagaRow}${saldoRestanteRow}</div>`
     : '';
   const observaciones =
     params.observaciones?.trim() ||
@@ -375,14 +416,16 @@ const buildEntregaSection = (params: {
       </div>
     `
     : '';
-  const totalRow = showTotal
-    ? `
+  // Total simple al pie: solo cuando no hay resumen de cuenta (ej. salón / prearmado).
+  const totalRow =
+    !includeSaldo && showTotal
+      ? `
       <div class="total-row">
         <span>Total</span>
         <span>${formatCurrency(totalPedido)}</span>
       </div>
     `
-    : '';
+      : '';
 
   return `
     <section class="pedido">
@@ -393,13 +436,13 @@ const buildEntregaSection = (params: {
           <div class="pedido-meta">${fechaLabel}</div>
         </div>
       </header>
-      ${saldoSection}
       <table class="detalle-table">
         <tbody>
           ${itemsRows}
         </tbody>
       </table>
       ${totalRow}
+      ${saldoSection}
       ${observacionesSection}
     </section>
   `;

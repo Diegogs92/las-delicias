@@ -3845,14 +3845,25 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
     if (!itemsImprimir.length) return;
 
+    // Sin pago registrado (monto_pagado null) interpretamos que el cliente pagó
+    // el total a cobrar, igual que el resto del sistema (ver page.tsx).
+    const saldoAnterior = Number(pedido.saldo_previo ?? 0);
+    const totalCobrar =
+      itemsImprimir.reduce(
+        (acc, item) => acc + Number(item.cantidad) * Number(item.precioUnitario),
+        0
+      ) - saldoAnterior;
+    const pagoSinRegistrar = pedido.monto_pagado === null || pedido.monto_pagado === undefined;
+    const montoPagado = pagoSinRegistrar ? totalCobrar : Number(pedido.monto_pagado);
+
     const html = buildReventaEntregaPdfHtml({
       pedidoId: pedido.id,
       pedidoReventa: pedido.pedido_reventa ?? null,
       fecha: pedido.fecha_entrega,
       clienteNombre,
-      saldoAnterior: Number(pedido.saldo_previo ?? 0),
-      montoPagado: Number(pedido.monto_pagado ?? 0),
-      includePago: pedido.monto_pagado !== null && pedido.monto_pagado !== undefined,
+      saldoAnterior,
+      montoPagado,
+      includePago: true,
       includeSaldo: true,
       showPrices: true,
       showTotal: true,
