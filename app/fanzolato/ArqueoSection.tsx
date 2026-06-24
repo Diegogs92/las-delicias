@@ -319,6 +319,19 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         ? parseFloat(montoEnviadoCC) || null
         : undefined;
 
+      // No se puede enviar a Casa Central más que el efectivo contado en caja.
+      if (turno === 'Tarde' && monto_enviado_cc != null) {
+        const totalCajaTarde = calcularTotalCaja(conteos);
+        if (monto_enviado_cc > totalCajaTarde) {
+          showToast(
+            `No podés enviar más de ${formatCurrency(totalCajaTarde)} (Total en caja) a Casa Central`,
+            'error',
+          );
+          setSaving(null);
+          return false;
+        }
+      }
+
       if (existing) {
         const update: Record<string, unknown> = { conteos, updated_at: new Date().toISOString() };
         if (monto_enviado_cc !== undefined) update.monto_enviado_cc = monto_enviado_cc;
@@ -396,6 +409,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const totalCaja = calcularTotalCaja(cts);
           const fondoInicial = turno === 'Mañana' ? (fondoInicialMañana ?? 0) : 0;
           const diferencia = (totalCaja - fondoInicial) - td.balance;
+          const excedeCajaCC = turno === 'Tarde' && (parseFloat(montoEnviadoCC) || 0) > totalCaja;
           const isDone    = !!td.arqueo;
           const isSaving  = saving === turno;
           const accent    = turno === 'Mañana' ? 'sky' : 'violet';
@@ -563,7 +577,10 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                   )}
 
                   {/* Envío a Casa Central (solo turno Tarde) */}
-                  {turno === 'Tarde' && (
+                  {turno === 'Tarde' && (() => {
+                    const montoCC = parseFloat(montoEnviadoCC) || 0;
+                    const excedeCaja = excedeCajaCC;
+                    return (
                     <div className="rounded-md border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
                       <p className="text-xs font-bold text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
                       <div className="relative">
@@ -571,30 +588,41 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                         <input
                           type="number"
                           min="0"
+                          max={totalCaja}
                           step="1"
                           placeholder="0"
                           value={montoEnviadoCC}
                           onChange={(e) => setMontoEnviadoCC(e.target.value)}
-                          className="h-11 w-full rounded-xl border-2 border-violet-200 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:border-violet-500 focus:outline-none dark:border-violet-700 dark:bg-zinc-900 dark:text-zinc-100"
+                          className={`h-11 w-full rounded-xl border-2 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 ${
+                            excedeCaja
+                              ? 'border-rose-400 focus:border-rose-500 dark:border-rose-600'
+                              : 'border-violet-200 focus:border-violet-500 dark:border-violet-700'
+                          }`}
                         />
                       </div>
-                      {montoEnviadoCC && parseFloat(montoEnviadoCC) > 0 && (
+                      {excedeCaja && (
+                        <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                          No podés enviar más de {formatCurrency(totalCaja)} (Total en caja).
+                        </p>
+                      )}
+                      {montoCC > 0 && !excedeCaja && (
                         <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-zinc-800">
                           <span className="text-sm text-zinc-600 dark:text-zinc-400">Fondo para turno Mañana:</span>
                           <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                            {formatCurrency(Math.max(0, totalCaja - parseFloat(montoEnviadoCC)))}
+                            {formatCurrency(Math.max(0, totalCaja - montoCC))}
                           </span>
                         </div>
                       )}
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Botón guardar */}
                   {isFanzolato ? (
                     <button
                       type="button"
                       onClick={() => setCierreModal(turno)}
-                      disabled={isSaving || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
+                      disabled={isSaving || excedeCajaCC || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
                       className={`flex w-full items-center justify-center gap-2 rounded-md py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
                         turno === 'Mañana'
                           ? 'bg-sky-600 hover:bg-sky-700 active:scale-[0.98]'
@@ -616,8 +644,8 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       <button
                         type="button"
                         onClick={() => guardarArqueo(turno)}
-                        disabled={isSaving}
-                        className={`flex-1 rounded-md py-3 text-sm font-bold text-white transition ${
+                        disabled={isSaving || excedeCajaCC}
+                        className={`flex-1 rounded-md py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
                           turno === 'Mañana'
                             ? 'bg-sky-600 hover:bg-sky-700'
                             : 'bg-violet-600 hover:bg-violet-700'
@@ -630,7 +658,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     <button
                       type="button"
                       onClick={() => setConfirming(turno)}
-                      disabled={isSaving || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
+                      disabled={isSaving || excedeCajaCC || (td.totalIngresos === 0 && td.totalEgresos === 0 && !isDone)}
                       className={`w-full rounded-md py-3 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
                         turno === 'Mañana'
                           ? 'bg-sky-600 hover:bg-sky-700 active:scale-[0.98]'
