@@ -383,12 +383,16 @@ export function EntregaQuickModal({
           )
         ).join(' | ');
 
+    const montoPagadoEntrega = mostrarPago ? (noPagaNada ? 0 : Number(montoPagado) || 0) : 0;
+
     const html = buildReventaEntregaPdfHtml({
       pedidoId,
       pedidoReventa,
       fecha,
       clienteNombre,
       saldoAnterior: esVistaEntrega ? saldoPrevio : 0,
+      montoPagado: montoPagadoEntrega,
+      includePago: esVistaEntrega && mostrarPago,
       includeSaldo: esVistaEntrega,
       showPrices: esVistaEntrega,
       showTotal: esVistaEntrega,

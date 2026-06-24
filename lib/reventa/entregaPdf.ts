@@ -286,6 +286,8 @@ const buildEntregaSection = (params: {
   fecha: string;
   clienteNombre: string;
   saldoAnterior?: number;
+  montoPagado?: number;
+  includePago?: boolean;
   includeSaldo?: boolean;
   showPrices?: boolean;
   showTotal?: boolean;
@@ -295,13 +297,18 @@ const buildEntregaSection = (params: {
   const showPrices = params.showPrices ?? true;
   const showTotal = params.showTotal ?? showPrices;
   const includeSaldo = params.includeSaldo ?? false;
+  const includePago = params.includePago ?? false;
   const saldoAnterior = params.saldoAnterior ?? 0;
+  const montoPagado = params.montoPagado ?? 0;
   const itemsRows = buildItemsRows(params.items, showPrices);
   const totalPedido = params.items.reduce(
     (acc, item) => acc + Number(item.cantidad) * Number(item.precioUnitario),
     0
   );
   const totalCobrar = totalPedido - saldoAnterior;
+  // Saldo que queda luego del pago: positivo => el cliente queda debiendo,
+  // negativo => queda saldo a favor.
+  const saldoRestante = totalCobrar - montoPagado;
   const pedidoLabel = params.pedidoReventa ? `R${params.pedidoReventa}` : '';
   const fechaLabel = (() => {
     if (!params.fecha) return '';
@@ -320,6 +327,21 @@ const buildEntregaSection = (params: {
 
   const saldoLabel = saldoAnterior > 0 ? 'Saldo a favor' : 'Deuda anterior';
   const saldoValue = `${saldoAnterior > 0 ? '-' : ''}${formatCurrency(Math.abs(saldoAnterior))}`;
+  const restanteLabel =
+    saldoRestante > 0 ? 'Saldo pendiente' : saldoRestante < 0 ? 'Saldo a favor' : 'Saldo';
+  const restanteValue = `${saldoRestante < 0 ? '-' : ''}${formatCurrency(Math.abs(saldoRestante))}`;
+  const pagoRows = includePago
+    ? `
+          <tr>
+            <td class="label">Paga:</td>
+            <td class="value">${formatCurrency(montoPagado)}</td>
+          </tr>
+          <tr>
+            <td class="label">${restanteLabel}:</td>
+            <td class="value">${restanteValue}</td>
+          </tr>
+    `
+    : '';
   const saldoSection = includeSaldo
     ? `
       <table class="info-table">
@@ -332,6 +354,7 @@ const buildEntregaSection = (params: {
             <td class="label">Total a cobrar:</td>
             <td class="value">${formatCurrency(totalCobrar)}</td>
           </tr>
+          ${pagoRows}
         </tbody>
       </table>
     `
@@ -388,6 +411,8 @@ export const buildReventaEntregaPdfHtml = (params: {
   fecha: string;
   clienteNombre: string;
   saldoAnterior?: number;
+  montoPagado?: number;
+  includePago?: boolean;
   includeSaldo?: boolean;
   showPrices?: boolean;
   showTotal?: boolean;

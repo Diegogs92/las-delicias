@@ -3791,6 +3791,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     pedido_reventa?: number | null;
     fecha_entrega: string;
     saldo_previo?: number | null;
+    monto_pagado?: number | null;
     items: Array<{ cantidad: number; unidad?: 'gr' | 'kg' | 'un' | 'paq' | null; reventa_productos: { nombre: string; precio: number } }>;
     promos?: Array<{
       cantidad: number;
@@ -3850,6 +3851,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
       fecha: pedido.fecha_entrega,
       clienteNombre,
       saldoAnterior: Number(pedido.saldo_previo ?? 0),
+      montoPagado: Number(pedido.monto_pagado ?? 0),
+      includePago: pedido.monto_pagado !== null && pedido.monto_pagado !== undefined,
       includeSaldo: true,
       showPrices: true,
       showTotal: true,
