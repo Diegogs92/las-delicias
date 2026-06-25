@@ -131,6 +131,25 @@ export async function POST(request: Request) {
   const jsDay = new Date(Date.UTC(diaY, diaM - 1, diaD)).getUTCDay();
   const diaCol = DIAS_SEMANA_COL[jsDay];
 
+  // 4b. ¿Es feriado? Si el empleado está configurado para trabajarlo, su horario
+  // del feriado reemplaza el horario base de ese día de la semana.
+  let feriadoHorario: { entrada: string; salida: string } | null = null;
+  const { data: feriado } = await admin
+    .from('feriados')
+    .select('id')
+    .eq('fecha', fechaIso)
+    .maybeSingle();
+  if (feriado) {
+    const { data: fe } = await admin
+      .from('feriados_empleados' as any)
+      .select('hora_entrada, hora_salida')
+      .eq('feriado_id', feriado.id)
+      .eq('empleado_id', empleado.id)
+      .maybeSingle();
+    const cfg = fe as any;
+    if (cfg) feriadoHorario = { entrada: cfg.hora_entrada, salida: cfg.hora_salida };
+  }
+
   // 5. Buscar fichaje abierto (entrada sin salida) de hoy para este empleado
   const { data: fichajesHoy, error: fichajeError } = await admin
     .from('empleados_fichajes')
@@ -153,18 +172,23 @@ export async function POST(request: Request) {
   // 6a. SALIDA ------------------------------------------------------------
   if (abierto) {
     // Detectar salida anticipada según el horario configurado del empleado para
-    // ESTE día de la semana (cada día tiene su propio horario).
-    const colSalida = `hora_salida_${diaCol}`;
-    const colTrabajaSalida = `trabaja_${diaCol}`;
-    const { data: horarioBaseSalida } = await admin
-      .from('empleados_turnos_base' as any)
-      .select(`${colSalida}, ${colTrabajaSalida}`)
-      .eq('empleado_id', empleado.id)
-      .maybeSingle();
+    // ESTE día de la semana (cada día tiene su propio horario). En un feriado que
+    // el empleado trabaja, el horario del feriado tiene prioridad.
+    let horaSalidaConfigurada: string | undefined;
+    if (feriadoHorario) {
+      horaSalidaConfigurada = feriadoHorario.salida;
+    } else {
+      const colSalida = `hora_salida_${diaCol}`;
+      const colTrabajaSalida = `trabaja_${diaCol}`;
+      const { data: horarioBaseSalida } = await admin
+        .from('empleados_turnos_base' as any)
+        .select(`${colSalida}, ${colTrabajaSalida}`)
+        .eq('empleado_id', empleado.id)
+        .maybeSingle();
 
-    const config = horarioBaseSalida as any;
-    const horaSalidaConfigurada: string | undefined =
-      config && config[colTrabajaSalida] ? config[colSalida] : undefined;
+      const config = horarioBaseSalida as any;
+      horaSalidaConfigurada = config && config[colTrabajaSalida] ? config[colSalida] : undefined;
+    }
     const salidaMin = horaSalidaConfigurada ? horaAMinutos(horaSalidaConfigurada) : null;
     const esSalidaTemprana = salidaMin !== null && totalMinutos < salidaMin;
 
@@ -213,21 +237,26 @@ export async function POST(request: Request) {
 
   // 6b. ENTRADA -----------------------------------------------------------
   // Usar el horario configurado del empleado para ESTE día de la semana.
+  // En un feriado que el empleado trabaja, el horario del feriado tiene prioridad.
   // Fallback a hora actual si ese día no trabaja o no tiene configuración.
-  const colEntrada = `hora_entrada_${diaCol}`;
-  const colTrabajaEntrada = `trabaja_${diaCol}`;
-  const { data: horarioBase } = await admin
-    .from('empleados_turnos_base' as any)
-    .select(`${colEntrada}, ${colTrabajaEntrada}`)
-    .eq('empleado_id', empleado.id)
-    .maybeSingle();
-
   let turno: FichajeTurno;
   let estado: FichajeEstado;
 
-  const cfg = horarioBase as any;
-  const horaEntradaConfig: string | undefined =
-    cfg && cfg[colTrabajaEntrada] ? cfg[colEntrada] : undefined;
+  let horaEntradaConfig: string | undefined;
+  if (feriadoHorario) {
+    horaEntradaConfig = feriadoHorario.entrada;
+  } else {
+    const colEntrada = `hora_entrada_${diaCol}`;
+    const colTrabajaEntrada = `trabaja_${diaCol}`;
+    const { data: horarioBase } = await admin
+      .from('empleados_turnos_base' as any)
+      .select(`${colEntrada}, ${colTrabajaEntrada}`)
+      .eq('empleado_id', empleado.id)
+      .maybeSingle();
+
+    const cfg = horarioBase as any;
+    horaEntradaConfig = cfg && cfg[colTrabajaEntrada] ? cfg[colEntrada] : undefined;
+  }
 
   if (horaEntradaConfig) {
     const entradaMin = horaAMinutos(horaEntradaConfig);

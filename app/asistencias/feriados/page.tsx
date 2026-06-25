@@ -2,13 +2,20 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Calendar, ChevronDown, ChevronUp, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Calendar, ChevronDown, ChevronUp, Clock, Loader2, Plus, Trash2, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Empleado, Feriado } from '@/types/database';
 
-type FeriadoConTrabajadores = Feriado & { trabajadores: Set<string> };
+type Horario = { hora_entrada: string; hora_salida: string };
+type FeriadoConTrabajadores = Feriado & { trabajadores: Map<string, Horario> };
+
+const HORARIO_DEFAULT: Horario = { hora_entrada: '06:00', hora_salida: '14:00' };
+
+// Las columnas TIME de Postgres vuelven como "HH:MM:SS"; los <input type="time">
+// trabajan con "HH:MM".
+const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
 
 function formatFecha(iso: string) {
   return new Date(iso + 'T00:00:00').toLocaleDateString('es-AR', {
@@ -25,6 +32,7 @@ export default function FeriadosPage() {
   const [empleados, setEmpleados] = useState<Pick<Empleado, 'id' | 'nombre' | 'apellido'>[]>([]);
   const [cargando, setCargando] = useState(true);
   const [expandido, setExpandido] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<Horario>(HORARIO_DEFAULT);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState('');
@@ -44,20 +52,20 @@ export default function FeriadosPage() {
     const sb = supabase as any;
     const [{ data: feriadosData }, { data: feriadoEmpData }, { data: empData }] = await Promise.all([
       sb.from('feriados').select('*').order('fecha'),
-      sb.from('feriados_empleados').select('feriado_id, empleado_id'),
+      sb.from('feriados_empleados').select('feriado_id, empleado_id, hora_entrada, hora_salida'),
       supabase.from('empleados').select('id, nombre, apellido')
         .not('rol', 'eq', 'developer').order('nombre'),
     ]);
 
-    const trabajadoresMap = new Map<string, Set<string>>();
+    const trabajadoresMap = new Map<string, Map<string, Horario>>();
     for (const fe of feriadoEmpData || []) {
-      const s = trabajadoresMap.get(fe.feriado_id) || new Set<string>();
-      s.add(fe.empleado_id);
-      trabajadoresMap.set(fe.feriado_id, s);
+      const m = trabajadoresMap.get(fe.feriado_id) || new Map<string, Horario>();
+      m.set(fe.empleado_id, { hora_entrada: hm(fe.hora_entrada), hora_salida: hm(fe.hora_salida) });
+      trabajadoresMap.set(fe.feriado_id, m);
     }
 
     setFeriados(
-      (feriadosData || []).map((f) => ({ ...f, trabajadores: trabajadoresMap.get(f.id) ?? new Set() })),
+      (feriadosData || []).map((f) => ({ ...f, trabajadores: trabajadoresMap.get(f.id) ?? new Map() })),
     );
     setEmpleados(empData || []);
     setCargando(false);
@@ -76,7 +84,7 @@ export default function FeriadosPage() {
       .single();
     setGuardando(false);
     if (error) { alert(error.message); return; }
-    setFeriados((prev) => [...prev, { ...data, trabajadores: new Set() }].sort((a, b) => a.fecha.localeCompare(b.fecha)));
+    setFeriados((prev) => [...prev, { ...data, trabajadores: new Map() }].sort((a, b) => a.fecha.localeCompare(b.fecha)));
     setModalOpen(false);
     setNuevaFecha('');
     setNuevaDesc('');
@@ -99,17 +107,54 @@ export default function FeriadosPage() {
         .delete().eq('feriado_id', feriado.id).eq('empleado_id', empleadoId);
     } else {
       await (supabase as any).from('feriados_empleados')
-        .insert({ feriado_id: feriado.id, empleado_id: empleadoId });
+        .insert({ feriado_id: feriado.id, empleado_id: empleadoId, ...HORARIO_DEFAULT });
     }
     setFeriados((prev) =>
       prev.map((f) => {
         if (f.id !== feriado.id) return f;
-        const next = new Set(f.trabajadores);
-        trabaja ? next.delete(empleadoId) : next.add(empleadoId);
+        const next = new Map(f.trabajadores);
+        if (trabaja) next.delete(empleadoId);
+        else next.set(empleadoId, { ...HORARIO_DEFAULT });
         return { ...f, trabajadores: next };
       }),
     );
     setToggling(null);
+  };
+
+  // Persiste un cambio de horario de un trabajador (optimista en local).
+  const actualizarHorario = async (feriadoId: string, empleadoId: string, patch: Partial<Horario>) => {
+    setFeriados((prev) =>
+      prev.map((f) => {
+        if (f.id !== feriadoId) return f;
+        const next = new Map(f.trabajadores);
+        const cur = next.get(empleadoId);
+        if (!cur) return f;
+        next.set(empleadoId, { ...cur, ...patch });
+        return { ...f, trabajadores: next };
+      }),
+    );
+    await (supabase as any).from('feriados_empleados')
+      .update(patch).eq('feriado_id', feriadoId).eq('empleado_id', empleadoId);
+  };
+
+  // Aplica el horario del encabezado a todos los que trabajan ese feriado.
+  const aplicarATodos = async (feriado: FeriadoConTrabajadores) => {
+    if (feriado.trabajadores.size === 0) return;
+    setFeriados((prev) =>
+      prev.map((f) => {
+        if (f.id !== feriado.id) return f;
+        const next = new Map<string, Horario>();
+        f.trabajadores.forEach((_, empId) => next.set(empId, { ...bulk }));
+        return { ...f, trabajadores: next };
+      }),
+    );
+    await (supabase as any).from('feriados_empleados')
+      .update(bulk).eq('feriado_id', feriado.id);
+  };
+
+  const toggleExpandir = (id: string) => {
+    setExpandido((prev) => (prev === id ? null : id));
+    setBulk(HORARIO_DEFAULT);
   };
 
   if (!autorizado && !isLoading) {
@@ -132,13 +177,14 @@ export default function FeriadosPage() {
             Feriados
           </h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Los empleados tienen el día libre en feriados salvo que se los marque como trabajando.
+            El día libre es lo normal en un feriado. Marcá quién trabaja y con qué horario: ese horario
+            es el que usa el fichaje por QR para controlar llegadas y salidas.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16]"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16]"
         >
           <Plus className="h-4 w-4" />
           Agregar feriado
@@ -154,84 +200,139 @@ export default function FeriadosPage() {
           {feriados.length === 0 && (
             <p className="py-12 text-center text-sm text-zinc-400">No hay feriados cargados.</p>
           )}
-          {feriados.map((feriado) => (
-            <div key={feriado.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-              {/* Fila principal */}
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">{feriado.descripcion}</p>
-                  <p className="mt-0.5 text-xs capitalize text-zinc-500 dark:text-zinc-400">
-                    {formatFecha(feriado.fecha)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {feriado.trabajadores.size > 0 && (
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                      {feriado.trabajadores.size} trabaja{feriado.trabajadores.size > 1 ? 'n' : ''}
-                    </span>
-                  )}
+          {feriados.map((feriado) => {
+            const abierto = expandido === feriado.id;
+            const cuantos = feriado.trabajadores.size;
+            return (
+              <div key={feriado.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                {/* Fila principal */}
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <button
                     type="button"
-                    onClick={() => setExpandido(expandido === feriado.id ? null : feriado.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
-                    title="Gestionar trabajadores"
+                    onClick={() => toggleExpandir(feriado.id)}
+                    className="min-w-0 flex-1 text-left"
                   >
-                    {expandido === feriado.id
-                      ? <ChevronUp className="h-4 w-4" />
-                      : <ChevronDown className="h-4 w-4" />}
+                    <p className="font-semibold text-zinc-900 dark:text-zinc-100">{feriado.descripcion}</p>
+                    <p className="mt-0.5 text-xs capitalize text-zinc-500 dark:text-zinc-400">
+                      {formatFecha(feriado.fecha)}
+                    </p>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => eliminarFeriado(feriado.id)}
-                    disabled={eliminandoId === feriado.id}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-                    title="Eliminar feriado"
-                  >
-                    {eliminandoId === feriado.id
-                      ? <Loader2 className="h-4 w-4 animate-spin" />
-                      : <Trash2 className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Panel de empleados que trabajan */}
-              {expandido === feriado.id && (
-                <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/50">
-                  <p className="mb-2 text-xs font-bold text-zinc-400">
-                    ¿Quiénes trabajan este feriado?
-                  </p>
-                  <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                    {empleados.map((emp) => {
-                      const trabaja = feriado.trabajadores.has(emp.id);
-                      const key = `${feriado.id}-${emp.id}`;
-                      return (
-                        <label
-                          key={emp.id}
-                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
-                            trabaja
-                              ? 'border-amber-300 bg-amber-50 font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                              : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
-                          }`}
-                        >
-                          {toggling === key ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
-                          ) : (
-                            <input
-                              type="checkbox"
-                              checked={trabaja}
-                              onChange={() => toggleTrabajador(feriado, emp.id)}
-                              className="h-3.5 w-3.5 accent-[#c77a1f]"
-                            />
-                          )}
-                          {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
-                        </label>
-                      );
-                    })}
+                  <div className="flex items-center gap-2">
+                    {cuantos > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                        <Users className="h-3 w-3" />
+                        {cuantos}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleExpandir(feriado.id)}
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+                      title="Gestionar quién trabaja"
+                    >
+                      {abierto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => eliminarFeriado(feriado.id)}
+                      disabled={eliminandoId === feriado.id}
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                      title="Eliminar feriado"
+                    >
+                      {eliminandoId === feriado.id
+                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                        : <Trash2 className="h-4 w-4" />}
+                    </button>
                   </div>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {/* Panel: quién trabaja y con qué horario */}
+                {abierto && (
+                  <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/50">
+                    {/* Aplicar horario a todos */}
+                    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                      <Clock className="h-4 w-4 text-zinc-400" />
+                      <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Aplicar a todos:</span>
+                      <input
+                        type="time"
+                        value={bulk.hora_entrada}
+                        onChange={(e) => setBulk((b) => ({ ...b, hora_entrada: e.target.value }))}
+                        className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      />
+                      <span className="text-zinc-400">→</span>
+                      <input
+                        type="time"
+                        value={bulk.hora_salida}
+                        onChange={(e) => setBulk((b) => ({ ...b, hora_salida: e.target.value }))}
+                        className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => aplicarATodos(feriado)}
+                        disabled={cuantos === 0}
+                        className="ml-auto rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+
+                    <p className="mb-2 text-xs font-bold text-zinc-400">¿Quiénes trabajan este feriado?</p>
+                    <div className="space-y-1">
+                      {empleados.map((emp) => {
+                        const horario = feriado.trabajadores.get(emp.id);
+                        const trabaja = !!horario;
+                        const key = `${feriado.id}-${emp.id}`;
+                        const nombre = [emp.nombre, emp.apellido].filter(Boolean).join(' ');
+                        return (
+                          <div
+                            key={emp.id}
+                            className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                              trabaja
+                                ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20'
+                                : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800'
+                            }`}
+                          >
+                            <label className="flex flex-1 cursor-pointer items-center gap-2">
+                              {toggling === key ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
+                              ) : (
+                                <input
+                                  type="checkbox"
+                                  checked={trabaja}
+                                  onChange={() => toggleTrabajador(feriado, emp.id)}
+                                  className="h-3.5 w-3.5 accent-[#c77a1f]"
+                                />
+                              )}
+                              <span className={trabaja ? 'font-semibold text-amber-800 dark:text-amber-300' : 'text-zinc-600 dark:text-zinc-300'}>
+                                {nombre}
+                              </span>
+                            </label>
+                            {trabaja && horario && (
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="time"
+                                  value={horario.hora_entrada}
+                                  onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_entrada: e.target.value })}
+                                  className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                />
+                                <span className="text-zinc-400">→</span>
+                                <input
+                                  type="time"
+                                  value={horario.hora_salida}
+                                  onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_salida: e.target.value })}
+                                  className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 

@@ -216,6 +216,8 @@ export interface FeriadoEmpleado {
   id: string;
   feriado_id: string;
   empleado_id: string;
+  hora_entrada: string;
+  hora_salida: string;
 }
 
 export interface EmpleadoVacaciones {
