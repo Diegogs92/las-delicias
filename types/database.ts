@@ -49,6 +49,7 @@ export interface Empleado {
   lugar_trabajo?: string | null;
   foto_url?: string | null;
   fecha_nacimiento?: string | null;
+  vacaciones_dias_disponibles?: number;
   created_at: string;
   updated_at: string;
 }

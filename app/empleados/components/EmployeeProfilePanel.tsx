@@ -112,6 +112,10 @@ export default function EmployeeProfilePanel({
     const [vacacionesDesde, setVacacionesDesde] = useState('');
     const [vacacionesHasta, setVacacionesHasta] = useState('');
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
+    // Cupo de vacaciones (saldo corrido configurable por empleado).
+    const [diasDisponibles, setDiasDisponibles] = useState<number>(empleado?.vacaciones_dias_disponibles ?? 0);
+    const [diasDisponiblesInput, setDiasDisponiblesInput] = useState('');
+    const [diasDisponiblesSaving, setDiasDisponiblesSaving] = useState(false);
     const [showLiquidarVacacionesModal, setShowLiquidarVacacionesModal] = useState(false);
     const [liquidarVacacionesSeleccionKey, setLiquidarVacacionesSeleccionKey] = useState('');
     const [liquidarVacacionesMonto, setLiquidarVacacionesMonto] = useState('');
@@ -169,6 +173,21 @@ export default function EmployeeProfilePanel({
                 .eq('empleado_id', empleado.id)
                 .order('fecha', { ascending: false });
 
+            // Vacaciones: fuente única empleados_vacaciones (rangos).
+            const { data: vacacionesRows } = await (supabase as any)
+                .from('empleados_vacaciones')
+                .select('id, fecha_inicio, fecha_fin, observaciones, created_at')
+                .eq('empleado_id', empleado.id)
+                .order('fecha_inicio', { ascending: false });
+
+            // Cupo de días disponibles del empleado.
+            const { data: empRow } = await (supabase as any)
+                .from('empleados')
+                .select('vacaciones_dias_disponibles')
+                .eq('id', empleado.id)
+                .maybeSingle();
+            setDiasDisponibles(Number(empRow?.vacaciones_dias_disponibles ?? 0));
+
             const periodoAbierto = await getOrCreateOpenPeriodo();
 
             if (periodoAbierto?.id) {
@@ -194,7 +213,16 @@ export default function EmployeeProfilePanel({
             const faltas = (planillaDias || []).filter((d: any) => d.trabajado === false);
             const llegadasTarde = (planillaDias || []).filter((d: any) => d.tipo === 'llegada_tarde');
             const feriados = (planillaDias || []).filter((d: any) => d.tipo === 'feriado');
-            const vacaciones = (planillaDias || []).filter((d: any) => d.tipo === 'vacaciones');
+            // Mapeo al shape del historial: fecha=inicio, fecha_hasta=fin.
+            const vacaciones = (vacacionesRows || []).map((v: any) => ({
+                id: v.id,
+                fecha: normalizeDateOnly(v.fecha_inicio),
+                fecha_hasta: normalizeDateOnly(v.fecha_fin),
+                observaciones: v.observaciones ?? null,
+                descripcion: v.observaciones ?? null,
+                created_at: v.created_at,
+                tipo: 'vacaciones',
+            }));
 
             const planillaPeriodo = (planillaDias || []).filter((d: any) => {
                 if (periodoAbierto?.id) {
@@ -261,8 +289,9 @@ export default function EmployeeProfilePanel({
                 setVacacionesDesde(today);
                 setVacacionesHasta(today);
             }
+            setDiasDisponiblesInput(String(diasDisponibles));
         }
-    }, [showVacacionesModal, editingItem]);
+    }, [showVacacionesModal, editingItem, diasDisponibles]);
 
     useEffect(() => {
         void (async () => {
@@ -378,7 +407,8 @@ export default function EmployeeProfilePanel({
         let table = '';
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
         else if (itemToDelete.type === 'adelanto' || itemToDelete.type === 'descuento' || itemToDelete.type === 'liquidacion_vacaciones') table = 'empleados_vales';
-        else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado' || itemToDelete.type === 'vacaciones') {
+        else if (itemToDelete.type === 'vacaciones') table = 'empleados_vacaciones';
+        else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado') {
             table = 'empleados_planilla_dias';
         }
 
@@ -470,88 +500,17 @@ export default function EmployeeProfilePanel({
 
         setVacacionesSaving(true);
         try {
-            const periodData = await getOrCreateOpenPeriodo();
-
             let error;
             if (editingItem?.id && editingItem?.type === 'vacaciones') {
                 const { error: updateError } = await (supabase as any)
-                    .from('empleados_planilla_dias')
-                    .update({
-                        fecha: vacacionesDesde,
-                        fecha_hasta: vacacionesHasta,
-                    })
+                    .from('empleados_vacaciones')
+                    .update({ fecha_inicio: vacacionesDesde, fecha_fin: vacacionesHasta })
                     .eq('id', editingItem.id);
                 error = updateError;
             } else {
-                const { data: existingVacaciones, error: existingVacacionesError } = await (supabase as any)
-                    .from('empleados_planilla_dias')
-                    .select('id, fecha, fecha_hasta')
-                    .eq('empleado_id', empleado.id)
-                    .eq('tipo', 'vacaciones')
-                    .lte('fecha', vacacionesHasta);
-
-                if (existingVacacionesError) throw existingVacacionesError;
-
-                const overlaps = (existingVacaciones || []).filter((row: any) => {
-                    const start = normalizeDateOnly(row?.fecha);
-                    const end = normalizeDateOnly(row?.fecha_hasta) || start;
-                    if (!start || !end) return false;
-                    return start <= vacacionesHasta && end >= vacacionesDesde;
-                });
-
-                if (overlaps.length > 0) {
-                    const mergedStart = [vacacionesDesde, ...overlaps.map((row: any) => normalizeDateOnly(row?.fecha))]
-                        .filter(Boolean)
-                        .sort((a, b) => a.localeCompare(b))[0];
-                    const mergedEnd = [vacacionesHasta, ...overlaps.map((row: any) => normalizeDateOnly(row?.fecha_hasta) || normalizeDateOnly(row?.fecha))]
-                        .filter(Boolean)
-                        .sort((a, b) => b.localeCompare(a))[0];
-
-                    const ordered = [...overlaps].sort((a: any, b: any) =>
-                        String(a?.fecha || '').localeCompare(String(b?.fecha || ''))
-                    );
-                    const target = ordered[0];
-                    const restIds = ordered.slice(1).map((row: any) => row.id).filter(Boolean);
-
-                    const { error: mergeError } = await (supabase as any)
-                        .from('empleados_planilla_dias')
-                        .update({
-                            fecha: mergedStart,
-                            fecha_hasta: mergedEnd,
-                            tipo: 'vacaciones',
-                            trabajado: true,
-                            periodo_id: periodData.id,
-                        })
-                        .eq('id', target.id);
-                    if (mergeError) throw mergeError;
-
-                    if (restIds.length > 0) {
-                        const { error: deleteError } = await (supabase as any)
-                            .from('empleados_planilla_dias')
-                            .delete()
-                            .in('id', restIds);
-                        if (deleteError) throw deleteError;
-                    }
-
-                    await handleDataSuccess();
-                    showToast('Vacaciones registradas', 'success');
-                    setShowVacacionesModal(false);
-                    setEditingItem(null);
-                    return;
-                }
-
-                const payload = [{
-                    empleado_id: empleado.id,
-                    fecha: vacacionesDesde,
-                    fecha_hasta: vacacionesHasta,
-                    tipo: 'vacaciones',
-                    trabajado: true,
-                    periodo_id: periodData.id,
-                }];
-
                 const { error: insertError } = await (supabase as any)
-                    .from('empleados_planilla_dias')
-                    .insert(payload);
+                    .from('empleados_vacaciones')
+                    .insert({ empleado_id: empleado.id, fecha_inicio: vacacionesDesde, fecha_fin: vacacionesHasta });
                 error = insertError;
             }
 
@@ -566,6 +525,30 @@ export default function EmployeeProfilePanel({
             showToast(error.message || 'Error al registrar vacaciones', 'error');
         } finally {
             setVacacionesSaving(false);
+        }
+    };
+
+    // Guarda el cupo de días disponibles (saldo corrido) del empleado.
+    const handleGuardarDiasDisponibles = async () => {
+        const valor = Number(diasDisponiblesInput);
+        if (!Number.isFinite(valor) || valor < 0) {
+            showToast('Ingresá un número válido de días.', 'error');
+            return;
+        }
+        setDiasDisponiblesSaving(true);
+        try {
+            const { error } = await (supabase as any)
+                .from('empleados')
+                .update({ vacaciones_dias_disponibles: Math.floor(valor) })
+                .eq('id', empleado.id);
+            if (error) throw error;
+            setDiasDisponibles(Math.floor(valor));
+            showToast('Días disponibles actualizados', 'success');
+        } catch (error: any) {
+            console.error('Error guardando días disponibles:', error);
+            showToast(error.message || 'No se pudo guardar el cupo.', 'error');
+        } finally {
+            setDiasDisponiblesSaving(false);
         }
     };
 
@@ -739,13 +722,30 @@ export default function EmployeeProfilePanel({
     const totalFaltasPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'falta').length;
     }, [periodHistory]);
-    const presentismoStatus: 'con' | 'sin' = totalFaltasPeriodo >= 1 || llegadasTardeQR >= 3 ? 'sin' : 'con';
+    // En vacaciones no se cobra presentismo: cualquier día de vacaciones en el
+    // período lo anula, igual que las faltas y las llegadas tarde.
+    const presentismoStatus: 'con' | 'sin' =
+        totalFaltasPeriodo >= 1 || llegadasTardeQR >= 3 || periodHistory.some((i) => i.type === 'vacaciones')
+            ? 'sin'
+            : 'con';
     const totalFeriadosPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
     const totalVacacionesPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'vacaciones').length;
     }, [periodHistory]);
+    // Saldo de vacaciones: GLOBAL (todo el historial), no acotado al período.
+    const diasVacacionesTomados = useMemo(() => {
+        return history
+            .filter((i) => i.type === 'vacaciones')
+            .reduce((acc, i) => {
+                const desde = normalizeDateOnly(i.fecha);
+                if (!desde) return acc;
+                const hasta = normalizeDateOnly(i.fecha_hasta) || desde;
+                return acc + getInclusiveDays(desde, hasta);
+            }, 0);
+    }, [history]);
+    const diasVacacionesRestantes = diasDisponibles - diasVacacionesTomados;
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
@@ -1040,8 +1040,10 @@ export default function EmployeeProfilePanel({
         const vacacionesDetalle = vacacionesOrdenadas.length
             ? `Desde ${formatDateDisplay(vacacionesOrdenadas[0])} hasta ${formatDateDisplay(vacacionesOrdenadas[vacacionesOrdenadas.length - 1])}`
             : '-';
-        const totalFaltas = faltasConCert + faltasSinCert + art;
-        const presentismo: 'SI' | 'NO' = totalFaltas < 1 && llegadasTarde < 3 ? 'SI' : 'NO';
+        // Presentismo: solo faltas sin certificado y 3+ tardes lo rompen; las
+        // vacaciones en el período también lo anulan. Con cert y ART no afectan.
+        const presentismo: 'SI' | 'NO' =
+            faltasSinCert < 1 && llegadasTarde < 3 && vacaciones === 0 ? 'SI' : 'NO';
 
         const row = {
             empleado: formatNombreCompleto(empleado),
@@ -1151,11 +1153,11 @@ export default function EmployeeProfilePanel({
         },
         {
             key: 'vacaciones',
-            title: 'Vacaciones',
-            value: String(totalVacacionesPeriodo),
-            helper: 'Total del periodo',
+            title: 'Vacaciones (días)',
+            value: String(diasVacacionesRestantes),
+            helper: `${diasDisponibles} disp · ${diasVacacionesTomados} tom`,
             onAdd: () => setShowVacacionesModal(true),
-            ariaLabel: 'Agregar vacaciones',
+            ariaLabel: 'Vacaciones y saldo de días',
         },
     ] as const;
 
@@ -1830,6 +1832,41 @@ export default function EmployeeProfilePanel({
                                         className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
+                            </div>
+
+                            {/* Saldo de vacaciones (global, todo el histórico) */}
+                            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
+                                <div className="flex items-center justify-between text-sm">
+                                    <span className="text-zinc-500 dark:text-zinc-400">Saldo de vacaciones</span>
+                                    <span className="font-bold text-zinc-900 dark:text-white">{diasVacacionesRestantes} restantes</span>
+                                </div>
+                                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                    {diasDisponibles} disponibles · {diasVacacionesTomados} tomados (total histórico)
+                                </p>
+                                {canLiquidarVacaciones && (
+                                    <div className="mt-3 flex items-end gap-2">
+                                        <div className="flex-1">
+                                            <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                                Días disponibles (cupo)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                value={diasDisponiblesInput}
+                                                onChange={(e) => setDiasDisponiblesInput(e.target.value)}
+                                                className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            />
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={handleGuardarDiasDisponibles}
+                                            disabled={diasDisponiblesSaving}
+                                            className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50"
+                                        >
+                                            {diasDisponiblesSaving ? 'Guardando...' : 'Guardar cupo'}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <div className="mt-6 flex justify-end gap-3">
