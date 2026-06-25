@@ -236,6 +236,7 @@ export interface EmpleadoAusencia {
   empleado_id: string;
   fecha: string;
   justificacion: JustificacionAusencia;
+  certificado_url?: string | null;
   observaciones?: string | null;
   created_at: string;
   updated_at: string;

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Contact, Factory, HeartPulse, Home, Loader2, Pencil, Printer, Search, ShieldAlert, Trash2, UserX, Users, X } from 'lucide-react';
+import { Calendar, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -255,10 +255,43 @@ export default function AsistenciasPage() {
           ...f,
           ausencia: f.ausencia
             ? { ...f.ausencia, justificacion: valor }
-            : { id: '', empleado_id: empleadoId, fecha, justificacion: valor, created_at: '', updated_at: '' },
+            : { id: '', empleado_id: empleadoId, fecha, justificacion: valor, certificado_url: null, created_at: '', updated_at: '' },
         },
       ),
     );
+  };
+
+  // Sube el certificado al bucket empleados-documentos y guarda su URL en la
+  // ausencia. Reusa el bucket/carpeta del módulo de empleados (AbsenceModal).
+  const subirCertificado = async (empleadoId: string, file: File) => {
+    setSubiendoCertId(empleadoId);
+    try {
+      const ext = file.name.split('.').pop();
+      const filePath = `certificados/${empleadoId}_${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('empleados-documentos').upload(filePath, file);
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from('empleados-documentos').getPublicUrl(filePath);
+      const url = data.publicUrl;
+
+      await (supabase as any).from('empleados_ausencias').upsert(
+        { empleado_id: empleadoId, fecha, justificacion: 'con_certificado', certificado_url: url },
+        { onConflict: 'empleado_id,fecha' },
+      );
+      setFilas((prev) =>
+        prev.map((f) =>
+          f.emp.id !== empleadoId ? f : {
+            ...f,
+            ausencia: f.ausencia
+              ? { ...f.ausencia, justificacion: 'con_certificado', certificado_url: url }
+              : { id: '', empleado_id: empleadoId, fecha, justificacion: 'con_certificado', certificado_url: url, created_at: '', updated_at: '' },
+          },
+        ),
+      );
+    } catch (e: any) {
+      setError(e?.message || 'No se pudo subir el certificado.');
+    } finally {
+      setSubiendoCertId(null);
+    }
   };
 
   // Marca una ausencia manualmente (crea el registro). Solo admin/developer.
@@ -319,6 +352,7 @@ export default function AsistenciasPage() {
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'sin_marcar' | 'ausentes'>('todos');
   const [busqueda, setBusqueda] = useState('');
   const [marcandoId, setMarcandoId] = useState<string | null>(null);
+  const [subiendoCertId, setSubiendoCertId] = useState<string | null>(null);
   const [empleadoModal, setEmpleadoModal] = useState<EmpleadoBase | null>(null);
 
   // Un empleado sin marcar que ese día de la semana NO trabaja pasa a "día
@@ -642,6 +676,42 @@ export default function AsistenciasPage() {
                             <option value="con_certificado">Con certificado</option>
                             <option value="con_art">Con ART</option>
                           </select>
+                          {ausencia?.justificacion === 'con_certificado' && (
+                            <>
+                              {ausencia.certificado_url && (
+                                <a
+                                  href={ausencia.certificado_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Ver certificado"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                >
+                                  <FileCheck2 className="h-3.5 w-3.5" />
+                                  Ver
+                                </a>
+                              )}
+                              <label
+                                title={ausencia.certificado_url ? 'Reemplazar certificado' : 'Adjuntar certificado'}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-[#c77a1f] hover:text-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                              >
+                                {subiendoCertId === emp.id
+                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  : <Paperclip className="h-3.5 w-3.5" />}
+                                {ausencia.certificado_url ? 'Cambiar' : 'Adjuntar'}
+                                <input
+                                  type="file"
+                                  accept="image/*,.pdf"
+                                  className="hidden"
+                                  disabled={subiendoCertId === emp.id}
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) subirCertificado(emp.id, file);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                            </>
+                          )}
                           <button
                             type="button"
                             onClick={() => deshacerAusencia(emp.id)}
