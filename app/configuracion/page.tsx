@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { Building2, DollarSign, Settings, UserCog, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Building2, DollarSign, MapPin, Settings, UserCog, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabase';
+import type { Sucursal } from '@/types/database';
 
 const SECCIONES_BASE = [
   {
@@ -33,6 +36,31 @@ const SECCIONES_BASE = [
 
 export default function ConfiguracionPage() {
   const { isAdmin, isDeveloper } = useAuth();
+
+  // Restricción de geolocalización por sucursal (solo developer).
+  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDeveloper) return;
+    supabase
+      .from('sucursales')
+      .select('id, codigo, nombre, activo, geo_habilitado, qr_token, radio_metros, latitud, longitud, created_at, updated_at')
+      .eq('activo', true)
+      .order('nombre')
+      .then(({ data }) => { if (data) setSucursales(data as unknown as Sucursal[]); });
+  }, [isDeveloper]);
+
+  const toggleGeo = async (s: Sucursal) => {
+    setTogglingId(s.id);
+    const res = await fetch('/api/fichaje/sucursales', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sucursal_id: s.id, geo_habilitado: !s.geo_habilitado }),
+    });
+    if (res.ok) setSucursales((prev) => prev.map((x) => x.id === s.id ? { ...x, geo_habilitado: !x.geo_habilitado } : x));
+    setTogglingId(null);
+  };
 
   const secciones = isDeveloper
     ? [
@@ -85,6 +113,41 @@ export default function ConfiguracionPage() {
           );
         })}
       </section>
+
+      {/* Restricción geolocalización — solo developer */}
+      {isDeveloper && sucursales.length > 0 && (
+        <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+              <MapPin className="h-4 w-4 text-primary dark:text-dark-accent" />
+              Restricción geolocalización
+            </h2>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500">
+              Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
+            </p>
+          </div>
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {sucursales.map((s) => (
+              <div key={s.id} className="flex items-center justify-between px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{s.nombre}</p>
+                  <p className="text-xs text-zinc-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={togglingId === s.id}
+                  onClick={() => toggleGeo(s)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
+                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'
+                  }`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

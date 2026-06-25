@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
-import { getInitials, formatNombreCompleto, formatDateDisplay } from '../utils';
+import { formatNombreCompleto, formatDateDisplay } from '../utils';
 import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
@@ -1199,13 +1199,6 @@ export default function EmployeeProfilePanel({
                         <article className="rounded-md border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="flex min-w-0 items-start gap-2.5">
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white bg-zinc-100 text-xs font-bold text-zinc-500 shadow-sm">
-                                        {empleado.foto_url ? (
-                                            <img src={empleado.foto_url} alt="Avatar" className="h-full w-full object-cover" />
-                                        ) : (
-                                            getInitials(formatNombreCompleto(empleado))
-                                        )}
-                                    </div>
                                     <div className="min-w-0">
                                         <h2 className="truncate text-[1.5rem] font-bold leading-tight text-zinc-900 dark:text-white">{formatNombreCompleto(empleado)}</h2>
                                         <div className="mt-1 flex flex-wrap items-center gap-1">

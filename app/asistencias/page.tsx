@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Factory, HeartPulse, Home, Loader2, Pencil, Printer, Search, ShieldAlert, Trash2, UserX, Users, X } from 'lucide-react';
+import { Calendar, Clock, Contact, Factory, HeartPulse, Home, Loader2, Pencil, Printer, Search, ShieldAlert, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
+import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
 import ModalPortal from '@/components/ModalPortal';
 import type {
   EmpleadoAusencia,
@@ -15,7 +16,6 @@ import type {
   FichajeEstado,
   FichajeTurno,
   JustificacionAusencia,
-  Sucursal,
 } from '@/types/database';
 
 type EmpleadoBase = { id: string; nombre: string; apellido: string | null; legajo?: string | null; lugar_trabajo?: string | null; foto_url?: string | null };
@@ -47,10 +47,6 @@ function colorEstado(estado: FichajeEstado) {
   if (estado === 'puntual') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
   if (estado === 'tarde') return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300';
   return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
-}
-
-function iniciales(nombre: string, apellido: string | null) {
-  return `${nombre[0] ?? ''}${apellido?.[0] ?? ''}`.toUpperCase();
 }
 
 type DiaKey = 'lunes' | 'martes' | 'miercoles' | 'jueves' | 'viernes' | 'sabado' | 'domingo';
@@ -125,8 +121,6 @@ export default function AsistenciasPage() {
   const [error, setError] = useState<string | null>(null);
   const [feriadoNombre, setFeriadoNombre] = useState<string | null>(null);
 
-  const [sucursales, setSucursales] = useState<Sucursal[]>([]);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
   // Horario habitual por empleado (empleados_turnos_base)
@@ -160,27 +154,6 @@ export default function AsistenciasPage() {
         setTurnosBase(m);
       });
   }, [autorizado]);
-
-  useEffect(() => {
-    if (!isDeveloper) return;
-    supabase
-      .from('sucursales')
-      .select('id, codigo, nombre, activo, geo_habilitado, qr_token, radio_metros, latitud, longitud, created_at, updated_at')
-      .eq('activo', true)
-      .order('nombre')
-      .then(({ data }) => { if (data) setSucursales(data as unknown as Sucursal[]); });
-  }, [isDeveloper]);
-
-  const toggleGeo = async (s: Sucursal) => {
-    setTogglingId(s.id);
-    const res = await fetch('/api/fichaje/sucursales', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sucursal_id: s.id, geo_habilitado: !s.geo_habilitado }),
-    });
-    if (res.ok) setSucursales((prev) => prev.map((x) => x.id === s.id ? { ...x, geo_habilitado: !x.geo_habilitado } : x));
-    setTogglingId(null);
-  };
 
   const cargarDatos = useCallback(async (silent = false) => {
     if (!autorizado) return;
@@ -441,6 +414,12 @@ export default function AsistenciasPage() {
         </div>
       </div>
 
+      {/* Dashboard de empleados: selector de período + KPIs (faltas, consumos, adelantos) */}
+      <EmpleadosDashboard
+        empleadosCount={filas.length}
+        canConfigurePeriods={isAdmin || isDeveloper}
+      />
+
       {/* Banner feriado */}
       {feriadoNombre && (
         <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-800 dark:bg-violet-950/40">
@@ -467,38 +446,6 @@ export default function AsistenciasPage() {
       {error && (
         <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {error}
-        </div>
-      )}
-
-      {/* Panel geo — solo developer */}
-      {isDeveloper && sucursales.length > 0 && (
-        <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-          <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
-            <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">Restricción geolocalización</h2>
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">
-              Cuando está desactivada, cualquier ubicación puede fichar (solo para pruebas).
-            </p>
-          </div>
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {sucursales.map((s) => (
-              <div key={s.id} className="flex items-center justify-between px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{s.nombre}</p>
-                  <p className="text-xs text-zinc-400">Código {s.codigo} · Radio {s.radio_metros}m</p>
-                </div>
-                <button
-                  type="button"
-                  disabled={togglingId === s.id}
-                  onClick={() => toggleGeo(s)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none disabled:opacity-50 ${
-                    s.geo_habilitado ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'
-                  }`}
-                >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${s.geo_habilitado ? 'translate-x-6' : 'translate-x-1'}`} />
-                </button>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
@@ -599,42 +546,24 @@ export default function AsistenciasPage() {
                     ? 'bg-zinc-50 dark:bg-zinc-800/30'
                     : 'bg-violet-50 dark:bg-violet-900/10';
 
-                const avatarRing =
-                  status === 'fichado'
-                    ? fichajePrincipal?.estado === 'tarde'
-                      ? 'ring-2 ring-yellow-400'
-                      : 'ring-2 ring-emerald-400'
-                    : status === 'ausente'
-                    ? 'ring-2 ring-red-400'
-                    : status === 'sin_marcar'
-                    ? 'ring-2 ring-amber-400'
-                    : status === 'vacaciones'
-                    ? 'ring-2 ring-sky-400'
-                    : status === 'dia_libre'
-                    ? 'ring-2 ring-zinc-300 dark:ring-zinc-600'
-                    : 'ring-2 ring-violet-400';
-
                 return (
                   <tr key={emp.id} className={`transition-colors ${rowBg}`}>
                     {/* Empleado */}
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setEmpleadoModal(emp)}
-                        className="flex items-center gap-3 text-left hover:opacity-80 transition-opacity"
-                        title="Ver ficha del empleado"
-                      >
-                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 ${avatarRing}`}>
-                          {emp.foto_url ? (
-                            <img src={emp.foto_url} alt="" className="h-full w-full rounded-full object-cover" />
-                          ) : (
-                            iniciales(emp.nombre, emp.apellido)
-                          )}
-                        </div>
-                        <span className="font-semibold text-zinc-800 hover:text-primary dark:text-zinc-100 dark:hover:text-primary transition-colors">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEmpleadoModal(emp)}
+                          title="Ver ficha del empleado"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 transition-colors hover:border-[#c77a1f] hover:text-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-[#e8a25c] dark:hover:text-[#e8a25c]"
+                        >
+                          <Contact className="h-3.5 w-3.5" />
+                          Ver ficha
+                        </button>
+                        <span className="font-semibold text-zinc-800 dark:text-zinc-100">
                           {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
                         </span>
-                      </button>
+                      </div>
                     </td>
 
                     {/* Puesto */}

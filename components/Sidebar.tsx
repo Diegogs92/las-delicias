@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  Clock,
   DollarSign,
   Home,
   LogOut,
@@ -91,7 +90,6 @@ export default function Sidebar() {
   const esYB = isEmpleado && sucursal === 'YB';
   const esOperativo = !esYB && (isAdmin || isDeveloper || isEmpleado);
   const veContabilidad = isAdmin || isDeveloper || isEstudio;
-  const veEmpleados = isAdmin || isDeveloper || isEstudio;
   const veFanzolato = isAdmin || isDeveloper || isEstudio || (isEmpleado && sucursal !== 'CC');
 
   const navGroups: NavGroup[] = [
@@ -103,8 +101,7 @@ export default function Sidebar() {
         { href: '/fanzolato',           label: 'Fanzolato',       icon: MapPin,     enabled: veFanzolato },
         { href: '/stock',               label: 'Stock',           icon: Package,    enabled: esOperativo },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,     enabled: isAdmin || isDeveloper },
-        { href: '/empleados',           label: 'Empleados',       icon: Users,      enabled: veEmpleados },
-        { href: '/asistencias',         label: 'Asistencias',     icon: Clock,      enabled: isAdmin || isDeveloper, subItem: true },
+        { href: '/asistencias',         label: 'Empleados',       icon: Users,      enabled: isAdmin || isDeveloper },
         { href: '/contabilidad',        label: 'Contabilidad',    icon: DollarSign, enabled: veContabilidad },
       ],
     },
