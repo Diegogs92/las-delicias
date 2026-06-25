@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Pizza, Wallet, X, Printer } from 'lucide-react';
+import { AlertCircle, Pizza, ShieldCheck, Wallet, X, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
@@ -21,6 +21,8 @@ interface DashboardStats {
   consumosCount: number;
   totalAdelantos: number;
   adelantosCount: number;
+  presentismoPierden: number;
+  presentismoMantienen: number;
   periodoLabel: string;
 }
 
@@ -221,6 +223,8 @@ export default function EmpleadosDashboard({
           consumosCount: 0,
           totalAdelantos: 0,
           adelantosCount: 0,
+          presentismoPierden: 0,
+          presentismoMantienen: empleadosCount,
           periodoLabel: `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`,
         });
         setFaltasData([]);
@@ -229,7 +233,7 @@ export default function EmpleadosDashboard({
         return;
       }
 
-      const [faltasRes, consumosRes, valesRes] = await Promise.all([
+      const [faltasRes, consumosRes, valesRes, tardesRes, ausenciasRes] = await Promise.all([
         supabaseAny
           .from('empleados_planilla_dias')
           .select('id, tipo, fecha, observaciones, empleado:empleados(nombre, apellido)')
@@ -249,6 +253,21 @@ export default function EmpleadosDashboard({
           .gte('fecha', dateFrom)
           .lte('fecha', dateTo)
           .order('fecha', { ascending: false }),
+        // Presentismo (sistema de fichajes QR): llegadas tarde reales.
+        supabaseAny
+          .from('empleados_fichajes')
+          .select('empleado_id, estado')
+          .eq('estado', 'tarde')
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo),
+        // Presentismo (sistema de asistencias): ausencias SIN certificado.
+        // Con certificado y ART no rompen el presentismo.
+        supabaseAny
+          .from('empleados_ausencias')
+          .select('empleado_id, justificacion')
+          .eq('justificacion', 'sin_certificado')
+          .gte('fecha', dateFrom)
+          .lte('fecha', dateTo),
       ]);
 
       const faltas = (faltasRes.data || []).map((f: any) => ({
@@ -271,6 +290,27 @@ export default function EmpleadosDashboard({
       setConsumosData(consumos);
       setAdelantosData(vales);
 
+      // Presentismo por empleado: pierde si tiene >= 1 ausencia sin certificado
+      // o >= 3 llegadas tarde en el período. Ambas fuentes son el sistema QR.
+      const presentismoMap = new Map<string, { sinCert: number; tarde: number }>();
+      (tardesRes.data || []).forEach((f: any) => {
+        if (!f.empleado_id) return;
+        const cur = presentismoMap.get(f.empleado_id) || { sinCert: 0, tarde: 0 };
+        cur.tarde += 1;
+        presentismoMap.set(f.empleado_id, cur);
+      });
+      (ausenciasRes.data || []).forEach((a: any) => {
+        if (!a.empleado_id) return;
+        const cur = presentismoMap.get(a.empleado_id) || { sinCert: 0, tarde: 0 };
+        cur.sinCert += 1;
+        presentismoMap.set(a.empleado_id, cur);
+      });
+      let presentismoPierden = 0;
+      presentismoMap.forEach((v) => {
+        if (v.sinCert >= 1 || v.tarde >= 3) presentismoPierden += 1;
+      });
+      const presentismoMantienen = Math.max(0, empleadosCount - presentismoPierden);
+
       setStats({
         totalFaltas: faltas.length,
         faltasSinCert: faltas.filter((f: any) => f.tipo === 'falta_sin_cert' || f.tipo === 'falta_sin_aviso').length,
@@ -280,6 +320,8 @@ export default function EmpleadosDashboard({
         consumosCount: consumos.length,
         totalAdelantos: vales.reduce((sum: number, v: any) => sum + Number(v.monto ?? 0), 0),
         adelantosCount: vales.length,
+        presentismoPierden,
+        presentismoMantienen,
         periodoLabel: `${formatDateDisplay(dateFrom)} - ${formatDateDisplay(dateTo)}`,
       });
     } catch (error) {
@@ -334,9 +376,14 @@ export default function EmpleadosDashboard({
         <p className="mt-1 text-[2rem] font-bold leading-none text-zinc-900 dark:text-white">{formatCurrency(stats.totalAdelantos)}</p>
         <p className="mt-2 text-xs text-zinc-500">{stats.adelantosCount} movimientos</p>
       </button>
+      <div className="min-h-[116px] rounded-xl border border-zinc-200 bg-white px-5 py-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-xs font-semibold tracking-[0.08em] text-zinc-500">Presentismo</p>
+        <p className="mt-1 text-[2rem] font-bold leading-none text-emerald-600 dark:text-emerald-400">{stats.presentismoMantienen}</p>
+        <p className="mt-2 text-xs text-zinc-500">{stats.presentismoPierden} lo pierden</p>
+      </div>
     </div>
   ) : (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <DashboardKpi
         label="Faltas"
         value={String(stats.totalFaltas)}
@@ -360,6 +407,13 @@ export default function EmpleadosDashboard({
         icon={Wallet}
         accent="emerald"
         onClick={() => setActiveModal('adelantos')}
+      />
+      <DashboardKpi
+        label="Presentismo"
+        value={String(stats.presentismoMantienen)}
+        meta={`${stats.presentismoPierden} lo pierden (1 falta sin certificado o 3 tardes)`}
+        icon={ShieldCheck}
+        accent="emerald"
       />
     </div>
   );
@@ -454,8 +508,17 @@ export default function EmpleadosDashboard({
     setReportError('');
     try {
       const employeeIdsFilter = scope === 'selected' ? selectedIds : [];
+      // Acota cualquier query por empleado al alcance seleccionado.
+      const scoped = (q: any) => (scope === 'selected' ? q.in('empleado_id', employeeIdsFilter) : q);
 
-      const [empleadosRes, consumosRes, valesRes, planillaRes] = await Promise.all([
+      // Para feriados cruzados por medianoche: un turno puede entrar la víspera
+      // (fecha = día anterior) y salir en el feriado. Ampliamos el rango de
+      // fichajes un día hacia atrás y decidimos por intersección de timestamps.
+      const fromPrevDate = new Date(`${from}T12:00:00Z`);
+      fromPrevDate.setUTCDate(fromPrevDate.getUTCDate() - 1);
+      const fromPrev = fromPrevDate.toISOString().slice(0, 10);
+
+      const [empleadosRes, consumosRes, valesRes, tardesRes, ausenciasRes, vacacionesRes, feriadosRes, fichajesFeriadoRes] = await Promise.all([
         (scope === 'selected'
           ? supabaseAny
               .from('empleados')
@@ -468,48 +531,28 @@ export default function EmpleadosDashboard({
               .select('id, nombre, apellido')
               .order('apellido', { ascending: true })
               .order('nombre', { ascending: true })),
-        (scope === 'selected'
-          ? supabaseAny
-              .from('empleados_consumos')
-              .select('empleado_id, monto')
-              .gte('fecha', from)
-              .lte('fecha', to)
-              .in('empleado_id', employeeIdsFilter)
-          : supabaseAny
-              .from('empleados_consumos')
-              .select('empleado_id, monto')
-              .gte('fecha', from)
-              .lte('fecha', to)),
-        (scope === 'selected'
-          ? supabaseAny
-              .from('empleados_vales')
-              .select('empleado_id, monto, tipo')
-              .gte('fecha', from)
-              .lte('fecha', to)
-              .in('empleado_id', employeeIdsFilter)
-          : supabaseAny
-              .from('empleados_vales')
-              .select('empleado_id, monto, tipo')
-              .gte('fecha', from)
-              .lte('fecha', to)),
-        (scope === 'selected'
-          ? supabaseAny
-              .from('empleados_planilla_dias')
-              .select('empleado_id, tipo, fecha')
-              .gte('fecha', from)
-              .lte('fecha', to)
-              .in('empleado_id', employeeIdsFilter)
-          : supabaseAny
-              .from('empleados_planilla_dias')
-              .select('empleado_id, tipo, fecha')
-              .gte('fecha', from)
-              .lte('fecha', to)),
+        scoped(supabaseAny.from('empleados_consumos').select('empleado_id, monto').gte('fecha', from).lte('fecha', to)),
+        scoped(supabaseAny.from('empleados_vales').select('empleado_id, monto, tipo').gte('fecha', from).lte('fecha', to)),
+        // Sistema QR: llegadas tarde reales.
+        scoped(supabaseAny.from('empleados_fichajes').select('empleado_id, estado').eq('estado', 'tarde').gte('fecha', from).lte('fecha', to)),
+        // Sistema de asistencias: ausencias por justificación (sin/con cert, ART).
+        scoped(supabaseAny.from('empleados_ausencias').select('empleado_id, justificacion').gte('fecha', from).lte('fecha', to)),
+        // Vacaciones: rangos que se solapan con el período.
+        scoped(supabaseAny.from('empleados_vacaciones').select('empleado_id, fecha_inicio, fecha_fin').lte('fecha_inicio', to).gte('fecha_fin', from)),
+        // Feriados del período (sus fechas) para detectar trabajo real.
+        supabaseAny.from('feriados').select('fecha').gte('fecha', from).lte('fecha', to),
+        // Fichajes con horario real (incluye la víspera) para intersectar feriados.
+        scoped(supabaseAny.from('empleados_fichajes').select('empleado_id, hora_entrada, hora_salida').not('hora_entrada', 'is', null).gte('fecha', fromPrev).lte('fecha', to)),
       ]);
 
       if (empleadosRes.error) throw empleadosRes.error;
       if (consumosRes.error) throw consumosRes.error;
       if (valesRes.error) throw valesRes.error;
-      if (planillaRes.error) throw planillaRes.error;
+      if (tardesRes.error) throw tardesRes.error;
+      if (ausenciasRes.error) throw ausenciasRes.error;
+      if (vacacionesRes.error) throw vacacionesRes.error;
+      if (feriadosRes.error) throw feriadosRes.error;
+      if (fichajesFeriadoRes.error) throw fichajesFeriadoRes.error;
 
       const rowsMap = new Map<string, {
         empleado: string;
@@ -558,24 +601,63 @@ export default function EmpleadosDashboard({
         else row.totalGenerado += monto;
       });
 
-      (planillaRes.data || []).forEach((d: any) => {
-        const row = rowsMap.get(d.empleado_id);
+      (tardesRes.data || []).forEach((f: any) => {
+        const row = rowsMap.get(f.empleado_id);
         if (!row) return;
-        const tipo = String(d.tipo || '');
-        if (tipo === 'falta_con_cert') row.faltasConCert += 1;
-        else if (tipo === 'falta_sin_cert' || tipo === 'falta_sin_aviso') row.faltasSinCert += 1;
-        else if (tipo === 'falta_art') row.art += 1;
-        else if (tipo === 'llegada_tarde') row.llegadasTarde += 1;
-        else if (tipo === 'feriado') row.feriados += 1;
-        else if (tipo === 'vacaciones') {
-          row.vacaciones += 1;
-          if (d.fecha) row.vacacionesFechas.push(String(d.fecha));
+        row.llegadasTarde += 1;
+      });
+
+      (ausenciasRes.data || []).forEach((a: any) => {
+        const row = rowsMap.get(a.empleado_id);
+        if (!row) return;
+        const j = String(a.justificacion || '');
+        if (j === 'con_certificado') row.faltasConCert += 1;
+        else if (j === 'con_art') row.art += 1;
+        else row.faltasSinCert += 1; // sin_certificado (injustificada)
+      });
+
+      // Feriado trabajado = el intervalo [entrada, salida] del fichaje se cruza
+      // con el día calendario del feriado (00:00–24:00, hora Argentina UTC-3).
+      // Resuelve el cruce de medianoche sin depender del campo `fecha`.
+      const feriadoDias = (feriadosRes.data || []).map((f: any) => {
+        const fecha = String(f.fecha).slice(0, 10);
+        const start = Date.parse(`${fecha}T00:00:00-03:00`);
+        return { fecha, start, end: start + 86400000 };
+      });
+      const feriadoPorEmpleado = new Map<string, Set<string>>();
+      (fichajesFeriadoRes.data || []).forEach((fi: any) => {
+        if (!fi.empleado_id || !fi.hora_entrada) return;
+        const entrada = Date.parse(fi.hora_entrada);
+        const salida = fi.hora_salida ? Date.parse(fi.hora_salida) : entrada;
+        for (const fd of feriadoDias) {
+          if (entrada < fd.end && salida > fd.start) {
+            let set = feriadoPorEmpleado.get(fi.empleado_id);
+            if (!set) { set = new Set(); feriadoPorEmpleado.set(fi.empleado_id, set); }
+            set.add(fd.fecha);
+          }
         }
+      });
+      feriadoPorEmpleado.forEach((set, empId) => {
+        const row = rowsMap.get(empId);
+        if (row) row.feriados = set.size;
+      });
+
+      // Vacaciones: cuenta los días del rango que caen dentro del período.
+      const clampFecha = (d: string) => (d < from ? from : d > to ? to : d);
+      (vacacionesRes.data || []).forEach((v: any) => {
+        const row = rowsMap.get(v.empleado_id);
+        if (!row) return;
+        const ini = clampFecha(String(v.fecha_inicio));
+        const fin = clampFecha(String(v.fecha_fin));
+        const dias = Math.floor((Date.parse(fin) - Date.parse(ini)) / 86400000) + 1;
+        if (dias > 0) row.vacaciones += dias;
+        row.vacacionesFechas.push(ini, fin);
       });
 
       const rows = Array.from(rowsMap.values()).map((row) => {
-        const totalFaltas = row.faltasConCert + row.faltasSinCert + row.art;
-        const hasPresentismo = totalFaltas < 1 && row.llegadasTarde < 3;
+        // Solo las faltas SIN certificado (injustificadas) y las llegadas tarde
+        // rompen el presentismo. Con certificado y ART no lo afectan.
+        const hasPresentismo = row.faltasSinCert < 1 && row.llegadasTarde < 3;
         return {
           ...row,
           presentismo: hasPresentismo ? 'SI' : 'NO',
