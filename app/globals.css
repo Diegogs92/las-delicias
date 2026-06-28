@@ -1306,7 +1306,7 @@ input[type="number"] {
    Sin esto, Chrome imprime toda la app en muchas hojas y, al ser el cuadro
    position:fixed, lo repite en cada una. */
 @media print {
-  body > *:not(#cierre-z-print) {
+  body:has(#cierre-z-print) > *:not(#cierre-z-print) {
     display: none !important;
   }
   #cierre-z-print {
