@@ -350,6 +350,7 @@ export default function AsistenciasPage() {
   };
 
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'sin_marcar' | 'ausentes'>('todos');
+  const [filtroPuesto, setFiltroPuesto] = useState<string>('todos');
   const [busqueda, setBusqueda] = useState('');
   const [marcandoId, setMarcandoId] = useState<string | null>(null);
   const [subiendoCertId, setSubiendoCertId] = useState<string | null>(null);
@@ -382,16 +383,27 @@ export default function AsistenciasPage() {
     return { ficharon, ausentes, sinMarcar, vacaciones, feriadoLibre, diaLibre };
   }, [filasEfectivas]);
 
+  const puestos = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of filasEfectivas) {
+      const p = f.emp.lugar_trabajo?.trim();
+      if (p) set.add(p);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+  }, [filasEfectivas]);
+
   const filasFiltradas = useMemo(() => {
     let base = filasEfectivas;
     if (filtroEstado === 'presentes') base = base.filter((f) => f.status === 'fichado');
     else if (filtroEstado === 'sin_marcar') base = base.filter((f) => f.status === 'sin_marcar');
     else if (filtroEstado === 'ausentes') base = base.filter((f) => f.status === 'ausente');
 
+    if (filtroPuesto !== 'todos') base = base.filter((f) => (f.emp.lugar_trabajo?.trim() || '') === filtroPuesto);
+
     const q = normaliza(busqueda.trim());
     if (!q) return base;
     return base.filter((f) => normaliza([f.emp.nombre, f.emp.apellido].filter(Boolean).join(' ')).includes(q));
-  }, [filasEfectivas, filtroEstado, busqueda]);
+  }, [filasEfectivas, filtroEstado, filtroPuesto, busqueda]);
 
   if (isLoading) {
     return (
@@ -514,16 +526,30 @@ export default function AsistenciasPage() {
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar empleado…"
-            className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-9 pr-8 text-sm text-zinc-700 placeholder:text-zinc-400 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-          />
-          {busqueda && (
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <select
+            value={filtroPuesto}
+            onChange={(e) => setFiltroPuesto(e.target.value)}
+            className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-3 pr-8 text-sm text-zinc-700 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:w-48"
+          >
+            <option value="todos">Todos los puestos</option>
+            {puestos.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar empleado…"
+              className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-9 pr-8 text-sm text-zinc-700 placeholder:text-zinc-400 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            />
+            {busqueda && (
             <button
               type="button"
               onClick={() => setBusqueda('')}
@@ -533,6 +559,7 @@ export default function AsistenciasPage() {
               <X className="h-3.5 w-3.5" />
             </button>
           )}
+          </div>
         </div>
       </div>
 
