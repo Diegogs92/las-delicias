@@ -101,7 +101,7 @@ export default function Sidebar() {
         { href: '/fanzolato',           label: 'Fanzolato',       icon: MapPin,     enabled: veFanzolato },
         { href: '/stock',               label: 'Stock',           icon: Package,    enabled: esOperativo },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,     enabled: isAdmin || isDeveloper },
-        { href: '/asistencias',         label: 'Empleados',       icon: Users,      enabled: isAdmin || isDeveloper },
+        { href: '/asistencias',         label: 'Empleados',       icon: Users,      enabled: isAdmin || isDeveloper || isEstudio },
         { href: '/contabilidad',        label: 'Contabilidad',    icon: DollarSign, enabled: veContabilidad },
       ],
     },

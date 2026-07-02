@@ -43,6 +43,12 @@ function formatearHora(iso?: string | null) {
   return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
 
+const JUSTIFICACION_LABELS: Record<JustificacionAusencia, string> = {
+  sin_certificado: 'Sin certificado',
+  con_certificado: 'Con certificado',
+  con_art: 'Con ART',
+};
+
 function colorEstado(estado: FichajeEstado) {
   if (estado === 'puntual') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
   if (estado === 'tarde') return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300';
@@ -112,8 +118,9 @@ const normaliza = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 
 export default function AsistenciasPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isAdmin, isDeveloper } = useAuth();
-  const autorizado = isAdmin || isDeveloper;
+  const { isAuthenticated, isLoading, isAdmin, isDeveloper, isEstudio } = useAuth();
+  const autorizado = isAdmin || isDeveloper || isEstudio;
+  const canManage = isAdmin || isDeveloper;
 
   const [fecha, setFecha] = useState<string>(hoyIsoLocal());
   const [filas, setFilas] = useState<FilaEmpleado[]>([]);
@@ -245,6 +252,7 @@ export default function AsistenciasPage() {
   }, [autorizado, fecha, cargarDatos]);
 
   const handleJustificacion = async (empleadoId: string, valor: JustificacionAusencia) => {
+    if (!canManage) return;
     await (supabase as any).from('empleados_ausencias').upsert(
       { empleado_id: empleadoId, fecha, justificacion: valor },
       { onConflict: 'empleado_id,fecha' },
@@ -264,6 +272,7 @@ export default function AsistenciasPage() {
   // Sube el certificado al bucket empleados-documentos y guarda su URL en la
   // ausencia. Reusa el bucket/carpeta del módulo de empleados (AbsenceModal).
   const subirCertificado = async (empleadoId: string, file: File) => {
+    if (!canManage) return;
     setSubiendoCertId(empleadoId);
     try {
       const ext = file.name.split('.').pop();
@@ -296,6 +305,7 @@ export default function AsistenciasPage() {
 
   // Marca una ausencia manualmente (crea el registro). Solo admin/developer.
   const marcarAusente = async (empleadoId: string) => {
+    if (!canManage) return;
     setMarcandoId(empleadoId);
     await (supabase as any).from('empleados_ausencias').upsert(
       { empleado_id: empleadoId, fecha, justificacion: 'sin_certificado' },
@@ -315,6 +325,7 @@ export default function AsistenciasPage() {
 
   // Deshace una ausencia (borra el registro) → vuelve a "sin marcar".
   const deshacerAusencia = async (empleadoId: string) => {
+    if (!canManage) return;
     setMarcandoId(empleadoId);
     await (supabase as any).from('empleados_ausencias').delete()
       .eq('empleado_id', empleadoId).eq('fecha', fecha);
@@ -327,6 +338,7 @@ export default function AsistenciasPage() {
   };
 
   const eliminarFichaje = async (fichajeId: string) => {
+    if (!isDeveloper) return;
     if (!confirm('¿Eliminar este registro de fichaje?')) return;
     setEliminandoId(fichajeId);
     await supabase.from('empleados_fichajes').delete().eq('id', fichajeId);
@@ -341,6 +353,7 @@ export default function AsistenciasPage() {
   };
 
   const guardarHorario = async (empleadoId: string, horario: HorarioBase) => {
+    if (!canManage) return;
     setGuardandoBaseId(empleadoId);
     await (supabase as any).from('empleados_turnos_base')
       .upsert({ empleado_id: empleadoId, ...horario }, { onConflict: 'empleado_id' });
@@ -638,7 +651,7 @@ export default function AsistenciasPage() {
                     <td className="px-4 py-3">
                       <HorarioCell
                         horario={horario ?? HORARIO_DEFAULT}
-                        autorizado={autorizado}
+                        autorizado={canManage}
                         jsDayActual={diaSemana}
                         onEditar={() => { setHorarioEdit(horario ?? HORARIO_DEFAULT); setEditandoHorarioId(emp.id); }}
                       />
@@ -693,63 +706,81 @@ export default function AsistenciasPage() {
                     {/* Justificación / acción */}
                     <td className="px-4 py-3">
                       {status === 'ausente' ? (
-                        <div className="flex items-center gap-1.5">
-                          <select
-                            value={ausencia?.justificacion ?? 'sin_certificado'}
-                            onChange={(e) => handleJustificacion(emp.id, e.target.value as JustificacionAusencia)}
-                            className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                          >
-                            <option value="sin_certificado">Sin certificado</option>
-                            <option value="con_certificado">Con certificado</option>
-                            <option value="con_art">Con ART</option>
-                          </select>
-                          {ausencia?.justificacion === 'con_certificado' && (
-                            <>
-                              {ausencia.certificado_url && (
-                                <a
-                                  href={ausencia.certificado_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title="Ver certificado"
-                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        canManage ? (
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={ausencia?.justificacion ?? 'sin_certificado'}
+                              onChange={(e) => handleJustificacion(emp.id, e.target.value as JustificacionAusencia)}
+                              className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                            >
+                              <option value="sin_certificado">Sin certificado</option>
+                              <option value="con_certificado">Con certificado</option>
+                              <option value="con_art">Con ART</option>
+                            </select>
+                            {ausencia?.justificacion === 'con_certificado' && (
+                              <>
+                                {ausencia.certificado_url && (
+                                  <a
+                                    href={ausencia.certificado_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Ver certificado"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                  >
+                                    <FileCheck2 className="h-3.5 w-3.5" />
+                                    Ver
+                                  </a>
+                                )}
+                                <label
+                                  title={ausencia.certificado_url ? 'Reemplazar certificado' : 'Adjuntar certificado'}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-[#c77a1f] hover:text-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                                 >
-                                  <FileCheck2 className="h-3.5 w-3.5" />
-                                  Ver
-                                </a>
-                              )}
-                              <label
-                                title={ausencia.certificado_url ? 'Reemplazar certificado' : 'Adjuntar certificado'}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-[#c77a1f] hover:text-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                                  {subiendoCertId === emp.id
+                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    : <Paperclip className="h-3.5 w-3.5" />}
+                                  {ausencia.certificado_url ? 'Cambiar' : 'Adjuntar'}
+                                  <input
+                                    type="file"
+                                    accept="image/*,.pdf"
+                                    className="hidden"
+                                    disabled={subiendoCertId === emp.id}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) subirCertificado(emp.id, file);
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => deshacerAusencia(emp.id)}
+                              disabled={marcandoId === emp.id}
+                              title="Deshacer ausencia"
+                              className="rounded p-1 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                            >
+                              {marcandoId === emp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+                            <span>{JUSTIFICACION_LABELS[ausencia?.justificacion ?? 'sin_certificado']}</span>
+                            {ausencia?.certificado_url && (
+                              <a
+                                href={ausencia.certificado_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Ver certificado"
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
                               >
-                                {subiendoCertId === emp.id
-                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  : <Paperclip className="h-3.5 w-3.5" />}
-                                {ausencia.certificado_url ? 'Cambiar' : 'Adjuntar'}
-                                <input
-                                  type="file"
-                                  accept="image/*,.pdf"
-                                  className="hidden"
-                                  disabled={subiendoCertId === emp.id}
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) subirCertificado(emp.id, file);
-                                    e.target.value = '';
-                                  }}
-                                />
-                              </label>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => deshacerAusencia(emp.id)}
-                            disabled={marcandoId === emp.id}
-                            title="Deshacer ausencia"
-                            className="rounded p-1 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-600 disabled:opacity-40 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
-                          >
-                            {marcandoId === emp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      ) : status === 'sin_marcar' ? (
+                                <FileCheck2 className="h-3.5 w-3.5" />
+                                Ver
+                              </a>
+                            )}
+                          </div>
+                        )
+                      ) : status === 'sin_marcar' && canManage ? (
                         <button
                           type="button"
                           onClick={() => marcarAusente(emp.id)}

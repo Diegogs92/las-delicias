@@ -25,8 +25,9 @@ function formatFecha(iso: string) {
 
 export default function FeriadosPage() {
   const router = useRouter();
-  const { isAdmin, isDeveloper, isLoading, isAuthenticated } = useAuth();
-  const autorizado = isAdmin || isDeveloper;
+  const { isAdmin, isDeveloper, isEstudio, isLoading, isAuthenticated } = useAuth();
+  const autorizado = isAdmin || isDeveloper || isEstudio;
+  const canManage = isAdmin || isDeveloper;
 
   const [feriados, setFeriados] = useState<FeriadoConTrabajadores[]>([]);
   const [empleados, setEmpleados] = useState<Pick<Empleado, 'id' | 'nombre' | 'apellido'>[]>([]);
@@ -75,6 +76,7 @@ export default function FeriadosPage() {
 
   const agregarFeriado = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canManage) return;
     if (!nuevaFecha || !nuevaDesc.trim()) return;
     setGuardando(true);
     const { data, error } = await (supabase as any)
@@ -91,6 +93,7 @@ export default function FeriadosPage() {
   };
 
   const eliminarFeriado = async (id: string) => {
+    if (!canManage) return;
     if (!confirm('¿Eliminar este feriado?')) return;
     setEliminandoId(id);
     await (supabase as any).from('feriados').delete().eq('id', id);
@@ -99,6 +102,7 @@ export default function FeriadosPage() {
   };
 
   const toggleTrabajador = async (feriado: FeriadoConTrabajadores, empleadoId: string) => {
+    if (!canManage) return;
     const key = `${feriado.id}-${empleadoId}`;
     setToggling(key);
     const trabaja = feriado.trabajadores.has(empleadoId);
@@ -123,6 +127,7 @@ export default function FeriadosPage() {
 
   // Persiste un cambio de horario de un trabajador (optimista en local).
   const actualizarHorario = async (feriadoId: string, empleadoId: string, patch: Partial<Horario>) => {
+    if (!canManage) return;
     setFeriados((prev) =>
       prev.map((f) => {
         if (f.id !== feriadoId) return f;
@@ -139,6 +144,7 @@ export default function FeriadosPage() {
 
   // Aplica el horario del encabezado a todos los que trabajan ese feriado.
   const aplicarATodos = async (feriado: FeriadoConTrabajadores) => {
+    if (!canManage) return;
     if (feriado.trabajadores.size === 0) return;
     setFeriados((prev) =>
       prev.map((f) => {
@@ -181,14 +187,16 @@ export default function FeriadosPage() {
             es el que usa el fichaje por QR para controlar llegadas y salidas.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16]"
-        >
-          <Plus className="h-4 w-4" />
-          Agregar feriado
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16]"
+          >
+            <Plus className="h-4 w-4" />
+            Agregar feriado
+          </button>
+        )}
       </div>
 
       {cargando ? (
@@ -232,17 +240,19 @@ export default function FeriadosPage() {
                     >
                       {abierto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => eliminarFeriado(feriado.id)}
-                      disabled={eliminandoId === feriado.id}
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
-                      title="Eliminar feriado"
-                    >
-                      {eliminandoId === feriado.id
-                        ? <Loader2 className="h-4 w-4 animate-spin" />
-                        : <Trash2 className="h-4 w-4" />}
-                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => eliminarFeriado(feriado.id)}
+                        disabled={eliminandoId === feriado.id}
+                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        title="Eliminar feriado"
+                      >
+                        {eliminandoId === feriado.id
+                          ? <Loader2 className="h-4 w-4 animate-spin" />
+                          : <Trash2 className="h-4 w-4" />}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -250,31 +260,33 @@ export default function FeriadosPage() {
                 {abierto && (
                   <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/50">
                     {/* Aplicar horario a todos */}
-                    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
-                      <Clock className="h-4 w-4 text-zinc-400" />
-                      <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Aplicar a todos:</span>
-                      <input
-                        type="time"
-                        value={bulk.hora_entrada}
-                        onChange={(e) => setBulk((b) => ({ ...b, hora_entrada: e.target.value }))}
-                        className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                      />
-                      <span className="text-zinc-400">→</span>
-                      <input
-                        type="time"
-                        value={bulk.hora_salida}
-                        onChange={(e) => setBulk((b) => ({ ...b, hora_salida: e.target.value }))}
-                        className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => aplicarATodos(feriado)}
-                        disabled={cuantos === 0}
-                        className="ml-auto rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white"
-                      >
-                        Aplicar
-                      </button>
-                    </div>
+                    {canManage && (
+                      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                        <Clock className="h-4 w-4 text-zinc-400" />
+                        <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Aplicar a todos:</span>
+                        <input
+                          type="time"
+                          value={bulk.hora_entrada}
+                          onChange={(e) => setBulk((b) => ({ ...b, hora_entrada: e.target.value }))}
+                          className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                        />
+                        <span className="text-zinc-400">→</span>
+                        <input
+                          type="time"
+                          value={bulk.hora_salida}
+                          onChange={(e) => setBulk((b) => ({ ...b, hora_salida: e.target.value }))}
+                          className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => aplicarATodos(feriado)}
+                          disabled={cuantos === 0}
+                          className="ml-auto rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white"
+                        >
+                          Aplicar
+                        </button>
+                      </div>
+                    )}
 
                     <p className="mb-2 text-xs font-bold text-zinc-400">¿Quiénes trabajan este feriado?</p>
                     <div className="space-y-1">
@@ -292,37 +304,47 @@ export default function FeriadosPage() {
                                 : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800'
                             }`}
                           >
-                            <label className="flex flex-1 cursor-pointer items-center gap-2">
-                              {toggling === key ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
-                              ) : (
-                                <input
-                                  type="checkbox"
-                                  checked={trabaja}
-                                  onChange={() => toggleTrabajador(feriado, emp.id)}
-                                  className="h-3.5 w-3.5 accent-[#c77a1f]"
-                                />
-                              )}
+                            <div className="flex flex-1 items-center gap-2">
+                              {canManage ? (
+                                toggling === key ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />
+                                ) : (
+                                  <label className="flex cursor-pointer items-center gap-2">
+                                    <input
+                                      type="checkbox"
+                                      checked={trabaja}
+                                      onChange={() => toggleTrabajador(feriado, emp.id)}
+                                      className="h-3.5 w-3.5 accent-[#c77a1f]"
+                                    />
+                                  </label>
+                                )
+                              ) : null}
                               <span className={trabaja ? 'font-semibold text-amber-800 dark:text-amber-300' : 'text-zinc-600 dark:text-zinc-300'}>
                                 {nombre}
                               </span>
-                            </label>
+                            </div>
                             {trabaja && horario && (
-                              <div className="flex items-center gap-1.5">
-                                <input
-                                  type="time"
-                                  value={horario.hora_entrada}
-                                  onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_entrada: e.target.value })}
-                                  className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
-                                />
-                                <span className="text-zinc-400">→</span>
-                                <input
-                                  type="time"
-                                  value={horario.hora_salida}
-                                  onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_salida: e.target.value })}
-                                  className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
-                                />
-                              </div>
+                              canManage ? (
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="time"
+                                    value={horario.hora_entrada}
+                                    onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_entrada: e.target.value })}
+                                    className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                  />
+                                  <span className="text-zinc-400">→</span>
+                                  <input
+                                    type="time"
+                                    value={horario.hora_salida}
+                                    onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_salida: e.target.value })}
+                                    className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                  />
+                                </div>
+                              ) : (
+                                <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
+                                  {horario.hora_entrada} → {horario.hora_salida}
+                                </span>
+                              )
                             )}
                           </div>
                         );
