@@ -176,7 +176,7 @@ export default function AsistenciasPage() {
       { data: vacData },
       { data: ausenciasData },
     ] = await Promise.all([
-      supabase.from('empleados').select('id, nombre, apellido, legajo, lugar_trabajo, foto_url').order('nombre'),
+      supabase.from('empleados').select('id, nombre, apellido, legajo, lugar_trabajo, foto_url').eq('requiere_fichaje', true).order('nombre'),
       supabase.from('empleados_fichajes')
         .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, motivo_salida_temprana, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
         .eq('fecha', fecha)

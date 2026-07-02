@@ -42,6 +42,7 @@ interface RawEmpleado {
   dni: string | null;
   sucursal: string | null;
   lugar_trabajo: string | null;
+  requiere_fichaje: boolean | null;
 }
 
 interface FormState {
@@ -53,11 +54,12 @@ interface FormState {
   rol: UserRole;
   sucursal: Sucursal | '';
   lugar_trabajo: string;
+  requiere_fichaje: boolean;
 }
 
 const EMPTY: FormState = {
   nombre: '', apellido: '', usuario: '', password: '', dni: '',
-  rol: 'empleado', sucursal: '', lugar_trabajo: '',
+  rol: 'empleado', sucursal: '', lugar_trabajo: '', requiere_fichaje: true,
 };
 
 function initials(nombre: string, apellido: string) {
@@ -94,7 +96,7 @@ export default function UsuariosPage() {
     setLoading(true);
     const { data, error } = await (supabase as any)
       .from('empleados')
-      .select('id, nombre, apellido, usuario, password_hash, password_text, rol, dni, sucursal, lugar_trabajo')
+      .select('id, nombre, apellido, usuario, password_hash, password_text, rol, dni, sucursal, lugar_trabajo, requiere_fichaje')
       .order('apellido')
       .order('nombre');
     if (!error) setEmpleados((data as RawEmpleado[]) ?? []);
@@ -134,6 +136,7 @@ export default function UsuariosPage() {
       rol:           (emp.rol as UserRole) ?? 'empleado',
       sucursal:      (emp.sucursal as Sucursal) ?? '',
       lugar_trabajo: emp.lugar_trabajo ?? '',
+      requiere_fichaje: emp.requiere_fichaje ?? true,
     });
     setShowPass(false);
     setModalOpen(true);
@@ -168,6 +171,7 @@ export default function UsuariosPage() {
           dni: dniGuardar,
           sucursal: sucursalGuardar,
           lugar_trabajo: puestoGuardar,
+          requiere_fichaje: form.requiere_fichaje,
         };
         if (form.password.trim()) {
           payload.password_hash = await hash(form.password.trim(), 10);
@@ -187,6 +191,7 @@ export default function UsuariosPage() {
           dni: dniGuardar,
           sucursal: sucursalGuardar,
           lugar_trabajo: puestoGuardar,
+          requiere_fichaje: form.requiere_fichaje,
         };
         const { error } = await (supabase as any).from('empleados').insert([payload]);
         if (error) throw error;
@@ -307,6 +312,11 @@ export default function UsuariosPage() {
                         ) : (
                           <span className="inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
                             Sin DNI
+                          </span>
+                        )}
+                        {emp.requiere_fichaje === false && (
+                          <span className="inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
+                            No ficha
                           </span>
                         )}
                       </div>
@@ -515,6 +525,20 @@ export default function UsuariosPage() {
                     ))}
                   </select>
                 </div>
+
+                {/* Requiere fichaje */}
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-zinc-200 px-3 py-2.5 dark:border-zinc-700">
+                  <input
+                    type="checkbox"
+                    checked={!form.requiere_fichaje}
+                    onChange={(e) => setForm((p) => ({ ...p, requiere_fichaje: !e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 text-primary focus:ring-primary"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-200">No debe marcar asistencia</span>
+                    <span className="block text-[11px] leading-tight text-zinc-400">No aparece en el panel de Asistencias y no puede fichar entrada/salida.</span>
+                  </span>
+                </label>
 
                 <div className="flex gap-3 pt-1">
                   <button type="button" onClick={closeModal} className="flex-1 rounded-xl border-2 border-zinc-200 py-2.5 text-sm font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">

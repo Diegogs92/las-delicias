@@ -113,7 +113,7 @@ export async function POST(request: Request) {
   // 3. Buscar empleado por DNI
   const { data: empleado, error: empleadoError } = await admin
     .from('empleados')
-    .select('id, nombre, apellido, usuario, dni')
+    .select('id, nombre, apellido, usuario, dni, requiere_fichaje')
     .eq('dni', dni)
     .maybeSingle();
 
@@ -122,6 +122,9 @@ export async function POST(request: Request) {
   }
   if (!empleado) {
     return NextResponse.json({ error: 'DNI no encontrado. Verificá el número o contactá al administrador.' }, { status: 401 });
+  }
+  if (empleado.requiere_fichaje === false) {
+    return NextResponse.json({ error: 'Este usuario no debe marcar asistencia.' }, { status: 403 });
   }
 
   // 4. Resolver turno / fecha / hora en zona local
