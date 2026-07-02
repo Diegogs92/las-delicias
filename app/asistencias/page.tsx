@@ -338,7 +338,7 @@ export default function AsistenciasPage() {
   };
 
   const eliminarFichaje = async (fichajeId: string) => {
-    if (!isDeveloper) return;
+    if (!canManage) return;
     if (!confirm('¿Eliminar este registro de fichaje?')) return;
     setEliminandoId(fichajeId);
     await supabase.from('empleados_fichajes').delete().eq('id', fichajeId);
@@ -596,7 +596,7 @@ export default function AsistenciasPage() {
                 <th className="whitespace-nowrap px-4 py-3 text-left">Estado</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Entrada → Salida</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Ausencia</th>
-                {isDeveloper && <th className="px-4 py-3" />}
+                {canManage && <th className="px-4 py-3" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -793,8 +793,8 @@ export default function AsistenciasPage() {
                       ) : <span className="text-zinc-300 dark:text-zinc-600">—</span>}
                     </td>
 
-                    {/* Acciones developer */}
-                    {isDeveloper && (
+                    {/* Acciones admin/developer */}
+                    {canManage && (
                       <td className="px-4 py-3 text-right">
                         {fichajePrincipal && (
                           <button

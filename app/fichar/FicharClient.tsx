@@ -290,7 +290,11 @@ export default function FicharClient() {
                 Salida anticipada
               </p>
               <p className="mt-0.5 text-sm font-bold text-amber-800">
-                {resultado.motivoSalidaTemprana === 'enfermedad' ? 'Retiro por enfermedad' : 'Razones particulares'}
+                {resultado.motivoSalidaTemprana === 'enfermedad'
+                  ? 'Retiro por enfermedad'
+                  : resultado.motivoSalidaTemprana === 'fin_produccion'
+                  ? 'Fin de producción'
+                  : 'Razones particulares'}
               </p>
             </div>
           )}
