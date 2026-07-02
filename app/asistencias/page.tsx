@@ -10,6 +10,7 @@ import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
 import ModalPortal from '@/components/ModalPortal';
+import ConfirmationModal from '@/components/ConfirmationModal';
 import type {
   EmpleadoAusencia,
   EmpleadoFichaje,
@@ -129,6 +130,7 @@ export default function AsistenciasPage() {
   const [feriadoNombre, setFeriadoNombre] = useState<string | null>(null);
 
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [fichajeAEliminar, setFichajeAEliminar] = useState<string | null>(null);
 
   // Horario habitual por empleado (empleados_turnos_base)
   const [turnosBase, setTurnosBase] = useState<Record<string, HorarioBase>>({});
@@ -339,7 +341,6 @@ export default function AsistenciasPage() {
 
   const eliminarFichaje = async (fichajeId: string) => {
     if (!canManage) return;
-    if (!confirm('¿Eliminar este registro de fichaje?')) return;
     setEliminandoId(fichajeId);
     await supabase.from('empleados_fichajes').delete().eq('id', fichajeId);
     setFilas((prev) =>
@@ -799,7 +800,7 @@ export default function AsistenciasPage() {
                         {fichajePrincipal && (
                           <button
                             type="button"
-                            onClick={() => eliminarFichaje(fichajePrincipal.id)}
+                            onClick={() => setFichajeAEliminar(fichajePrincipal.id)}
                             disabled={eliminandoId === fichajePrincipal.id}
                             className="rounded p-1 text-zinc-300 hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:text-zinc-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                             title="Eliminar fichaje"
@@ -838,6 +839,19 @@ export default function AsistenciasPage() {
         </div>
       </ModalPortal>
     )}
+
+    {/* Confirmación eliminar fichaje */}
+    <ConfirmationModal
+      isOpen={!!fichajeAEliminar}
+      onClose={() => setFichajeAEliminar(null)}
+      onConfirm={() => {
+        if (fichajeAEliminar) eliminarFichaje(fichajeAEliminar);
+      }}
+      title="Eliminar fichaje"
+      message="¿Eliminar este registro de fichaje?"
+      confirmText="Eliminar"
+      isDangerous
+    />
 
     {/* Modal editar horarios */}
     {editandoHorarioId && (
