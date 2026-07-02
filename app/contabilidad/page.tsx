@@ -569,7 +569,7 @@ export default function GastosPage() {
         {(
           [
             { key: 'movimientos', label: 'Movimientos' },
-            ...(canManageMovements
+            ...(canAccess
               ? [
                   { key: 'reventa', label: 'Reventa' },
                   { key: 'sanguchitos', label: 'Sanguchitos' },
@@ -590,7 +590,7 @@ export default function GastosPage() {
         ))}
       </div>
 
-      {subTab !== 'movimientos' && canManageMovements && (
+      {subTab !== 'movimientos' && canAccess && (
         <section className="card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
