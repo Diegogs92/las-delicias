@@ -16,19 +16,45 @@ export async function GET(request: Request) {
 
   const db = getSupabaseAdmin();
 
-  const { data: facturas, error } = await (db as any)
+  // El cierre Z de un día debe arrastrar también las operaciones de días
+  // anteriores que quedaron sin cerrar (p. ej. si un día no se hizo cierre).
+  // Se busca el último Cierre Z registrado en Contabilidad anterior a la
+  // fecha pedida y se incluyen todas las facturas desde el día siguiente a
+  // ese cierre hasta la fecha solicitada, inclusive.
+  const { data: ultimoCierre, error: errorUltimoCierre } = await (db as any)
+    .from('gastos')
+    .select('fecha')
+    .eq('concepto', 'Cierre Z Yerba Buena')
+    .lt('fecha', fecha)
+    .order('fecha', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (errorUltimoCierre) {
+    return NextResponse.json({ error: errorUltimoCierre.message }, { status: 500 });
+  }
+
+  const fechaDesde = ultimoCierre?.fecha ?? null;
+
+  let facturasQuery = (db as any)
     .from('fanzolato_facturas')
     .select('nro_cbte, importe_total, alicuota_iva, alicuotas_detalle, anulada')
-    .eq('fecha_cbte', fecha)
+    .lte('fecha_cbte', fecha)
     .eq('estado', 'emitida')
     .eq('tipo_cbte', 6); // solo Facturas B, excluye Notas de Crédito
+
+  if (fechaDesde) {
+    facturasQuery = facturasQuery.gt('fecha_cbte', fechaDesde);
+  }
+
+  const { data: facturas, error } = await facturasQuery;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
   if (!facturas || facturas.length === 0) {
-    return NextResponse.json({ primerTicket: null, ultimoTicket: null, sumaTickets: 0, alicuota105: 0, alicuota21: 0, facturasAnuladas: [] });
+    return NextResponse.json({ primerTicket: null, ultimoTicket: null, sumaTickets: 0, alicuota105: 0, alicuota21: 0, facturasAnuladas: [], fechaDesde });
   }
 
   const facturasValidas   = (facturas as any[]).filter((f) => !f.anulada);
@@ -37,7 +63,7 @@ export async function GET(request: Request) {
     .map((f) => ({ nro_cbte: f.nro_cbte, importe_total: Number(f.importe_total) }));
 
   if (facturasValidas.length === 0) {
-    return NextResponse.json({ primerTicket: null, ultimoTicket: null, sumaTickets: 0, alicuota105: 0, alicuota21: 0, facturasAnuladas });
+    return NextResponse.json({ primerTicket: null, ultimoTicket: null, sumaTickets: 0, alicuota105: 0, alicuota21: 0, facturasAnuladas, fechaDesde });
   }
 
   const nrosCbte = facturasValidas
@@ -87,5 +113,6 @@ export async function GET(request: Request) {
     alicuota105:      Math.round(alicuota105  * 100) / 100,
     alicuota21:       Math.round(alicuota21   * 100) / 100,
     facturasAnuladas,
+    fechaDesde,
   });
 }

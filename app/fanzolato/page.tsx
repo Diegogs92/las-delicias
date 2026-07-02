@@ -222,6 +222,7 @@ export default function FanzolotoPage() {
     loadingTickets: boolean;
     fechaCierre: string;
     facturasAnuladas: { nro_cbte: number; importe_total: number }[];
+    fechaDesde: string | null;
   }>({
     open: false,
     saving: false,
@@ -234,6 +235,7 @@ export default function FanzolotoPage() {
     loadingTickets: false,
     fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
     facturasAnuladas: [],
+    fechaDesde: null,
   });
 
   // Cierres Z anteriores (reimpresión)
@@ -876,6 +878,7 @@ export default function FanzolotoPage() {
           montoAlicuota21:  0,
           loadingTickets:   false,
           facturasAnuladas: data.facturasAnuladas ?? [],
+          fechaDesde:       data.fechaDesde ?? null,
         }));
         return;
       }
@@ -889,6 +892,7 @@ export default function FanzolotoPage() {
         montoAlicuota21:  data.alicuota21,
         loadingTickets:   false,
         facturasAnuladas: data.facturasAnuladas ?? [],
+        fechaDesde:       data.fechaDesde ?? null,
       }));
     } catch (error) {
       console.error('Error cargando tickets del día:', error);
@@ -952,6 +956,7 @@ export default function FanzolotoPage() {
         loadingTickets: false,
         fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
         facturasAnuladas: [],
+        fechaDesde: null,
       });
     } catch {
       showToast('No se pudo registrar el cierre en Contabilidad.', 'error');
@@ -1589,6 +1594,7 @@ export default function FanzolotoPage() {
                 loadingTickets: true,
                 fechaCierre: hoyAr,
                 facturasAnuladas: [],
+                fechaDesde: null,
               });
               cargarDatosTicketsDia(hoyAr);
             }}
@@ -2542,6 +2548,19 @@ export default function FanzolotoPage() {
                     />
                   </div>
                 )}
+
+                {/* Aviso de arrastre de días sin cierre Z */}
+                {!cierreModal.loadingTickets && cierreModal.fechaDesde && (() => {
+                  const desde = new Date(`${cierreModal.fechaDesde}T00:00:00`);
+                  const diaSiguienteDesde = new Date(desde);
+                  diaSiguienteDesde.setDate(diaSiguienteDesde.getDate() + 1);
+                  const inicioRango = diaSiguienteDesde.toLocaleDateString('sv-SE');
+                  return inicioRango !== cierreModal.fechaCierre ? (
+                    <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+                      Este cierre incluye operaciones desde el <span className="font-bold">{inicioRango}</span> porque no hubo Cierre Z en los días anteriores.
+                    </div>
+                  ) : null;
+                })()}
 
                 {/* Resumen de tickets del día */}
                 {cierreModal.loadingTickets ? (
