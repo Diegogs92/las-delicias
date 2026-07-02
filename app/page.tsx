@@ -275,7 +275,7 @@ export default function Home() {
           {veEquipo && (
             <DomainSection icon={Wallet} title="Equipo y caja" className="md:col-span-2 xl:col-span-2" wide>
               {/* tiles en 4 columnas al ocupar el ancho doble */}
-              <MetricTile href="/empleados" label="Ausentes hoy" value={formatNumber(ausentes)} dot={ausentes > 0 ? 'red' : 'green'} />
+              <MetricTile href="/asistencias" label="Ausentes hoy" value={formatNumber(ausentes)} dot={ausentes > 0 ? 'red' : 'green'} />
               <MetricTile href="/contabilidad" label="Ingresos de hoy" value={formatCurrency(conta.ingresos)} dot="green" />
               <MetricTile href="/contabilidad" label="Egresos de hoy" value={formatCurrency(conta.egresos)} dot={conta.egresos > 0 ? 'red' : 'zinc'} />
               <MetricTile href="/contabilidad" label="Balance de hoy" value={formatCurrency(conta.ingresos - conta.egresos)} dot={conta.ingresos - conta.egresos >= 0 ? 'green' : 'red'} />
