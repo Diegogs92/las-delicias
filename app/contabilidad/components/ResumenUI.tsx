@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { FileDown } from 'lucide-react';
 
 export const MESES = [
   'Enero',
@@ -147,4 +148,21 @@ export function PeriodoSelector({
 
 export function ResumenSectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="text-base font-semibold text-zinc-900 dark:text-white">{children}</h3>;
+}
+
+/** Barra de acciones con el botón de exportar a PDF, alineada a la derecha. */
+export function ExportPdfButton({ onClick, loading }: { onClick: () => void; loading?: boolean }) {
+  return (
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={loading}
+        className="btn-secondary inline-flex items-center gap-2"
+      >
+        <FileDown className="h-4 w-4" />
+        {loading ? 'Generando...' : 'Exportar PDF'}
+      </button>
+    </div>
+  );
 }

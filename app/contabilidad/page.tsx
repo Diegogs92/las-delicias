@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DollarSign, Pencil, Plus, Save, Search, Settings, Trash2, X } from 'lucide-react';
+import { DollarSign, FileDown, Pencil, Plus, Save, Search, Settings, Trash2, X } from 'lucide-react';
+import { descargarResumenPdf } from '@/lib/contabilidad/descargarResumenPdf';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
@@ -160,6 +161,7 @@ export default function GastosPage() {
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState<'todos' | 'ingreso' | 'egreso'>('todos');
+  const [exportingMovimientos, setExportingMovimientos] = useState(false);
   const [form, setForm] = useState<GastoForm>(createInitialForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTipoModalOpen, setIsTipoModalOpen] = useState(false);
@@ -312,6 +314,55 @@ export default function GastosPage() {
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(value);
+
+  const handleExportMovimientos = async () => {
+    setExportingMovimientos(true);
+    try {
+      const tipoLabel = tipoFiltro === 'ingreso' ? 'Ingresos' : tipoFiltro === 'egreso' ? 'Egresos' : 'Todos';
+      const term = query.trim();
+      await descargarResumenPdf({
+        titulo: 'Contabilidad — Movimientos',
+        periodo: `Filtro: ${tipoLabel}${term ? ` · "${term}"` : ''}`,
+        filename: `contabilidad-movimientos-${toDateInputValue(new Date())}`,
+        orientation: 'landscape',
+        kpis: [
+          { label: 'Ingresos filtrados', value: formatCurrency(totalesFiltrados.ingresos), tone: 'positive' },
+          { label: 'Egresos filtrados', value: formatCurrency(totalesFiltrados.egresos), tone: 'negative' },
+        ],
+        secciones: [
+          {
+            titulo: 'Detalle de movimientos',
+            columns: ['Fecha', 'Tipo', 'Concepto', 'Detalle', 'Forma de pago', 'Monto', 'Observaciones'],
+            columnWidths: [1.2, 0.9, 1.6, 1.6, 1.4, 1.1, 1.6],
+            emptyLabel: 'No hay movimientos con el filtro actual.',
+            rows: filteredItems.map((item) => [
+              formatDateDisplay(item.fecha),
+              isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso',
+              item.concepto,
+              item.detalle && item.detalle !== CIERRE_Z_DETALLE ? item.detalle : '-',
+              isIngresoMovimiento(item) ? '-' : item.forma_pago,
+              formatCurrency(Number(item.monto ?? 0)),
+              item.observaciones || '-',
+            ]),
+          },
+          {
+            titulo: 'Resumen mensual',
+            columns: ['Período', 'Saldo'],
+            emptyLabel: 'Sin datos para el resumen mensual.',
+            rows: resumenMensual.map((row) => [
+              `${MESES.find((mes) => mes.value === row.mes)?.label ?? row.mes} ${row.anio}`,
+              formatCurrency(row.saldo),
+            ]),
+          },
+        ],
+      });
+    } catch (error) {
+      console.error('Error exportando PDF de movimientos:', error);
+      showToast('No se pudo generar el PDF.', 'error');
+    } finally {
+      setExportingMovimientos(false);
+    }
+  };
 
   const closeModal = () => {
     if (saving) return;
@@ -648,6 +699,15 @@ export default function GastosPage() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => void handleExportMovimientos()}
+            disabled={exportingMovimientos || filteredItems.length === 0}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <FileDown className="h-4 w-4" />
+            {exportingMovimientos ? 'Generando...' : 'Exportar PDF'}
+          </button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">

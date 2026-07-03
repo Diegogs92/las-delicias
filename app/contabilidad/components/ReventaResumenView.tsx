@@ -7,7 +7,9 @@ import {
   getMonthRange,
   type ReventaResumenResult,
 } from '@/lib/reventa/resumen';
-import { KpiCard, ResumenTable, ResumenSectionTitle } from './ResumenUI';
+import { descargarResumenPdf } from '@/lib/contabilidad/descargarResumenPdf';
+import { useToast } from '@/hooks/useToast';
+import { ExportPdfButton, KpiCard, MESES, ResumenTable, ResumenSectionTitle } from './ResumenUI';
 
 const formatPercent = (ratio: number) =>
   new Intl.NumberFormat('es-AR', {
@@ -20,6 +22,8 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
   const [data, setData] = useState<ReventaResumenResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const { showToast, ToastContainer } = useToast();
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -56,8 +60,69 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
       : 0;
   const resultado = totalVendido - summary.egresosTotales;
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await descargarResumenPdf({
+        titulo: 'Contabilidad — Reventa',
+        periodo: `${MESES[month - 1]} ${year}`,
+        filename: `contabilidad-reventa-${year}-${String(month).padStart(2, '0')}`,
+        kpis: [
+          { label: 'Total vendido', value: formatCurrency(totalVendido), tone: 'positive' },
+          {
+            label: 'Mercadería entregada',
+            value: formatCurrency(summary.mercaderiaEntregadaDinero),
+            hint: `${formatNumber(summary.mercaderiaEntregadaProductos)} productos`,
+          },
+          { label: 'Egresos totales', value: formatCurrency(summary.egresosTotales), tone: 'negative' },
+          {
+            label: 'Resultado (vendido − egresos)',
+            value: formatCurrency(resultado),
+            tone: resultado >= 0 ? 'positive' : 'negative',
+          },
+        ],
+        secciones: [
+          {
+            titulo: 'Reventa',
+            columns: ['Concepto', 'Dinero'],
+            strongRows: [3, 6],
+            rows: [
+              ['Entregado por cadetes', formatCurrency(summary.totalVendidoCadetesDinero)],
+              ['Entregado en local', formatCurrency(summary.totalVendidoLocalDinero)],
+              ['Clientes mensuales', formatCurrency(summary.ventasMenusuales)],
+              ['Total vendido', formatCurrency(totalVendido)],
+              ['Mercadería entregada a Fanzolato', formatCurrency(summary.mercaderiaEntregadaFanzolatoDinero)],
+              ['Mercadería entregada a Cantina', formatCurrency(summary.mercaderiaEntregadaCantinaDinero)],
+              ['Total mercadería entregada', formatCurrency(summary.mercaderiaEntregadaDinero)],
+              [
+                `Mercadería devuelta por Fanzolato (${formatPercent(devueltoSobreEntregadoFanzolato)})`,
+                formatCurrency(summary.mercaderiaDevueltaFanzolatoDinero),
+              ],
+            ],
+          },
+          {
+            titulo: 'Egresos',
+            columns: ['Concepto', 'Total'],
+            emptyLabel: 'Sin egresos en el período.',
+            strongRows: [egresosPorConcepto.length],
+            rows: [
+              ...egresosPorConcepto.map((item) => [item.concepto, formatCurrency(item.total)]),
+              ['Egresos totales', formatCurrency(summary.egresosTotales)],
+            ],
+          },
+        ],
+      });
+    } catch (err) {
+      console.error('Error exportando PDF de reventa:', err);
+      showToast('No se pudo generar el PDF.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <ExportPdfButton onClick={() => void handleExport()} loading={exporting} />
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Total vendido" value={formatCurrency(totalVendido)} tone="positive" />
         <KpiCard
@@ -123,6 +188,7 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
           ]}
         />
       </section>
+      <ToastContainer />
     </div>
   );
 }
