@@ -11,6 +11,7 @@ import { EmployeePanelProvider } from "@/contexts/EmployeePanelContext";
 import ActionButtonNormalizer from "@/components/ActionButtonNormalizer";
 import ModalStyleNormalizer from "@/components/ModalStyleNormalizer";
 import TiendaVirtualOrdersFloating from "@/components/TiendaVirtualOrdersFloating";
+import AgenteChat from "@/components/agente/AgenteChat";
 import SalonUserGuard from "@/components/SalonUserGuard";
 
 const inter = Inter({
@@ -77,6 +78,7 @@ export default function RootLayout({
                   <Footer />
                 </div>
                 <TiendaVirtualOrdersFloating />
+                <AgenteChat />
                 <ActionButtonNormalizer />
                 <ModalStyleNormalizer />
                 <SpeedInsights />
