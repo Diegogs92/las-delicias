@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Trash2, UserX, Users, X } from 'lucide-react';
+import { Calendar, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
+import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
+import Tooltip from '@/components/Tooltip';
 import type {
   EmpleadoAusencia,
   EmpleadoFichaje,
@@ -42,6 +44,18 @@ function hoyIsoLocal(): string {
 function formatearHora(iso?: string | null) {
   if (!iso) return '—';
   return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+}
+
+const MINUTOS_JORNADA = 7 * 60;
+
+function horasExtra(entrada?: string | null, salida?: string | null) {
+  if (!entrada || !salida) return null;
+  const minutosTrabajados = Math.round((new Date(salida).getTime() - new Date(entrada).getTime()) / 60000);
+  const minutosExtra = minutosTrabajados - MINUTOS_JORNADA;
+  if (minutosExtra <= 0) return null;
+  const h = Math.floor(minutosExtra / 60);
+  const m = minutosExtra % 60;
+  return h > 0 ? `+${h}h ${m}m extra` : `+${m}m extra`;
 }
 
 const JUSTIFICACION_LABELS: Record<JustificacionAusencia, string> = {
@@ -114,6 +128,44 @@ function diaSemanaIso(iso: string): number {
 
 const hhmm = (t: string) => (t ?? '').slice(0, 5);
 
+// Suma días (puede ser negativo) a 'YYYY-MM-DD' en UTC y devuelve 'YYYY-MM-DD'.
+function sumarDias(iso: string, dias: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + dias);
+  return dt.toISOString().slice(0, 10);
+}
+
+// Lunes de la semana (Lun–Dom) que contiene a la fecha, en 'YYYY-MM-DD'.
+function lunesDeLaSemana(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const jsDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=dom … 6=sáb
+  return sumarDias(iso, -((jsDay + 6) % 7));
+}
+
+// 'YYYY-MM-DD' → 'DD/MM' para etiquetas cortas.
+const ddmm = (iso: string) => {
+  const [, m, d] = iso.split('-');
+  return `${d}/${m}`;
+};
+
+// Enumera fechas 'YYYY-MM-DD' entre desde y hasta (inclusive), en UTC para
+// evitar corrimientos por DST. Recorta el límite superior a hoy: días futuros
+// no tienen estado real todavía.
+function enumerarFechas(desde: string, hasta: string): string[] {
+  const hoy = hoyIsoLocal();
+  const hastaClamp = hasta > hoy ? hoy : hasta;
+  if (desde > hastaClamp) return [];
+  const fechas: string[] = [];
+  let cur = new Date(`${desde}T00:00:00Z`);
+  const fin = new Date(`${hastaClamp}T00:00:00Z`);
+  while (cur <= fin) {
+    fechas.push(cur.toISOString().slice(0, 10));
+    cur = new Date(cur.getTime() + 86400000);
+  }
+  return fechas;
+}
+
 // Normaliza para búsqueda: sin acentos, minúsculas.
 const normaliza = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -124,10 +176,22 @@ export default function AsistenciasPage() {
   const canManage = isAdmin || isDeveloper;
 
   const [fecha, setFecha] = useState<string>(hoyIsoLocal());
+  const periodoInicial = getPeriodoLiquidacionRange();
+  const [kpiDesde, setKpiDesde] = useState<string>(periodoInicial.fecha_inicio);
+  const [kpiHasta, setKpiHasta] = useState<string>(periodoInicial.fecha_fin);
+  const [kpiEmpleadoId, setKpiEmpleadoId] = useState<string>('todos');
+  const [resumenPeriodo, setResumenPeriodo] = useState({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+  const [cargandoResumenPeriodo, setCargandoResumenPeriodo] = useState(false);
   const [filas, setFilas] = useState<FilaEmpleado[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feriadoNombre, setFeriadoNombre] = useState<string | null>(null);
+  // Feriados de la semana (Lun–Dom) de la fecha seleccionada, para marcar el
+  // cuadrito del día que cae feriado en la tira aunque no sea el día activo.
+  // Clave: jsDay (0=dom … 6=sáb) → { fecha, descripcion }.
+  const [feriadosSemana, setFeriadosSemana] = useState<Map<number, { fecha: string; descripcion: string }>>(new Map());
+  // Horario del feriado por empleado y día de esa semana. Clave: `${empId}|${jsDay}`.
+  const [feriadoHorariosSemana, setFeriadoHorariosSemana] = useState<Map<string, { entrada: string; salida: string }>>(new Map());
 
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [fichajeAEliminar, setFichajeAEliminar] = useState<string | null>(null);
@@ -163,6 +227,47 @@ export default function AsistenciasPage() {
         setTurnosBase(m);
       });
   }, [autorizado]);
+
+  // Feriados de la semana (Lun–Dom) de la fecha seleccionada. Se marca en la
+  // tira el cuadrito del día que cae feriado, para todos (es dato de calendario);
+  // el horario de abajo dice si lo trabaja o queda libre.
+  useEffect(() => {
+    if (!autorizado) return;
+    (async () => {
+      const lunes = lunesDeLaSemana(fecha);
+      const domingo = sumarDias(lunes, 6);
+      const { data: fer } = await (supabase as any)
+        .from('feriados').select('id, fecha, descripcion').gte('fecha', lunes).lte('fecha', domingo);
+      if (!fer || fer.length === 0) {
+        setFeriadosSemana(new Map());
+        setFeriadoHorariosSemana(new Map());
+        return;
+      }
+      const jsDayDe = (iso: string) => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      };
+      const semMap = new Map<number, { fecha: string; descripcion: string }>();
+      const ferJsDay = new Map<string, number>();
+      for (const f of fer) {
+        const jd = jsDayDe(f.fecha);
+        semMap.set(jd, { fecha: f.fecha, descripcion: f.descripcion });
+        ferJsDay.set(f.id, jd);
+      }
+      const { data: fe } = await (supabase as any)
+        .from('feriados_empleados')
+        .select('feriado_id, empleado_id, hora_entrada, hora_salida')
+        .in('feriado_id', fer.map((f: any) => f.id));
+      const horMap = new Map<string, { entrada: string; salida: string }>();
+      for (const row of fe || []) {
+        const jd = ferJsDay.get(row.feriado_id);
+        if (jd === undefined) continue;
+        horMap.set(`${row.empleado_id}|${jd}`, { entrada: hhmm(row.hora_entrada), salida: hhmm(row.hora_salida) });
+      }
+      setFeriadosSemana(semMap);
+      setFeriadoHorariosSemana(horMap);
+    })();
+  }, [autorizado, fecha]);
 
   const cargarDatos = useCallback(async (silent = false) => {
     if (!autorizado) return;
@@ -252,6 +357,106 @@ export default function AsistenciasPage() {
       clearInterval(interval);
     };
   }, [autorizado, fecha, cargarDatos]);
+
+  // Resumen por período: recorre día a día el rango elegido (Desde/Hasta), y
+  // opcionalmente un solo empleado, para tallar los mismos estados que se
+  // calculan por día en cargarDatos. Es independiente de la tabla, que sigue
+  // mostrando el detalle de un único día (selector "fecha" del header).
+  useEffect(() => {
+    if (!autorizado) return;
+    if (!kpiDesde || !kpiHasta || kpiDesde > kpiHasta) {
+      setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+      return;
+    }
+    if (filas.length === 0) return;
+
+    let cancelado = false;
+    (async () => {
+      setCargandoResumenPeriodo(true);
+
+      const empleados = kpiEmpleadoId === 'todos'
+        ? filas.map((f) => f.emp)
+        : filas.filter((f) => f.emp.id === kpiEmpleadoId).map((f) => f.emp);
+
+      const empleadoIds = empleados.map((e) => e.id);
+      if (empleadoIds.length === 0) {
+        if (!cancelado) {
+          setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+          setCargandoResumenPeriodo(false);
+        }
+        return;
+      }
+
+      let fichajesQ = supabase.from('empleados_fichajes').select('empleado_id, fecha, hora_entrada')
+        .gte('fecha', kpiDesde).lte('fecha', kpiHasta);
+      let ausenciasQ = (supabase as any).from('empleados_ausencias').select('empleado_id, fecha')
+        .gte('fecha', kpiDesde).lte('fecha', kpiHasta);
+      let vacacionesQ = (supabase as any).from('empleados_vacaciones').select('empleado_id, fecha_inicio, fecha_fin')
+        .lte('fecha_inicio', kpiHasta).gte('fecha_fin', kpiDesde);
+      if (kpiEmpleadoId !== 'todos') {
+        fichajesQ = fichajesQ.eq('empleado_id', kpiEmpleadoId);
+        ausenciasQ = ausenciasQ.eq('empleado_id', kpiEmpleadoId);
+        vacacionesQ = vacacionesQ.eq('empleado_id', kpiEmpleadoId);
+      }
+
+      const [{ data: fichajesData }, { data: ausenciasData }, { data: vacData }, { data: feriadosData }] = await Promise.all([
+        fichajesQ,
+        ausenciasQ,
+        vacacionesQ,
+        (supabase as any).from('feriados').select('id, fecha').gte('fecha', kpiDesde).lte('fecha', kpiHasta),
+      ]);
+
+      const feriados = (feriadosData || []) as { id: string; fecha: string }[];
+      let feriadoEmpleadosMap = new Map<string, Set<string>>();
+      if (feriados.length > 0) {
+        const { data: feData } = await (supabase as any)
+          .from('feriados_empleados').select('feriado_id, empleado_id').in('feriado_id', feriados.map((f) => f.id));
+        for (const row of feData || []) {
+          const set = feriadoEmpleadosMap.get(row.feriado_id) ?? new Set<string>();
+          set.add(row.empleado_id);
+          feriadoEmpleadosMap.set(row.feriado_id, set);
+        }
+      }
+      const feriadoPorFecha = new Map<string, { id: string }>();
+      for (const f of feriados) feriadoPorFecha.set(f.fecha, f);
+
+      const fichadoSet = new Set<string>();
+      for (const f of (fichajesData || []) as { empleado_id: string; fecha: string; hora_entrada: string | null }[]) {
+        if (f.hora_entrada) fichadoSet.add(`${f.empleado_id}|${f.fecha}`);
+      }
+      const ausenteSet = new Set<string>();
+      for (const a of (ausenciasData || []) as { empleado_id: string; fecha: string }[]) {
+        ausenteSet.add(`${a.empleado_id}|${a.fecha}`);
+      }
+      const vacaciones = (vacData || []) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[];
+
+      const fechas = enumerarFechas(kpiDesde, kpiHasta);
+      let ficharon = 0, ausentes = 0, sinMarcar = 0, vacacionesCount = 0, feriadoLibre = 0, diaLibre = 0;
+
+      for (const fechaDia of fechas) {
+        const claveDia = TRABAJA_KEYS[diaSemanaIso(fechaDia)];
+        const feriadoDia = feriadoPorFecha.get(fechaDia);
+        for (const emp of empleados) {
+          const key = `${emp.id}|${fechaDia}`;
+          if (fichadoSet.has(key)) { ficharon++; continue; }
+          const enVacaciones = vacaciones.some((v) => v.empleado_id === emp.id && v.fecha_inicio <= fechaDia && v.fecha_fin >= fechaDia);
+          if (enVacaciones) { vacacionesCount++; continue; }
+          if (feriadoDia && !(feriadoEmpleadosMap.get(feriadoDia.id)?.has(emp.id))) { feriadoLibre++; continue; }
+          if (ausenteSet.has(key)) { ausentes++; continue; }
+          const horario = turnosBase[emp.id] ?? HORARIO_DEFAULT;
+          if (!horario[claveDia]) { diaLibre++; continue; }
+          sinMarcar++;
+        }
+      }
+
+      if (!cancelado) {
+        setResumenPeriodo({ ficharon, ausentes, sinMarcar, vacaciones: vacacionesCount, feriadoLibre, diaLibre });
+        setCargandoResumenPeriodo(false);
+      }
+    })();
+
+    return () => { cancelado = true; };
+  }, [autorizado, kpiDesde, kpiHasta, kpiEmpleadoId, filas, turnosBase]);
 
   const handleJustificacion = async (empleadoId: string, valor: JustificacionAusencia) => {
     if (!canManage) return;
@@ -419,6 +624,17 @@ export default function AsistenciasPage() {
     return base.filter((f) => normaliza([f.emp.nombre, f.emp.apellido].filter(Boolean).join(' ')).includes(q));
   }, [filasEfectivas, filtroEstado, filtroPuesto, busqueda]);
 
+  // Horario de feriado por día de la semana para un empleado concreto (subset de
+  // feriadoHorariosSemana), para pasárselo al HorarioCell.
+  const horariosFeriadoDe = (empId: string) => {
+    const m = new Map<number, { entrada: string; salida: string }>();
+    feriadosSemana.forEach((_, jsDay) => {
+      const h = feriadoHorariosSemana.get(`${empId}|${jsDay}`);
+      if (h) m.set(jsDay, h);
+    });
+    return m;
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20 text-zinc-500">
@@ -474,10 +690,13 @@ export default function AsistenciasPage() {
         </div>
       </div>
 
-      {/* Dashboard de empleados: selector de período + KPIs (faltas, consumos, adelantos) */}
+      {/* Dashboard de empleados: KPIs (faltas, consumos, adelantos) del período elegido más abajo */}
       <EmpleadosDashboard
         empleadosCount={filas.length}
         canConfigurePeriods={isAdmin || isDeveloper}
+        hideFilter
+        externalDateFrom={kpiDesde}
+        externalDateTo={kpiHasta}
       />
 
       {/* Banner feriado */}
@@ -493,14 +712,56 @@ export default function AsistenciasPage() {
         </div>
       )}
 
-      {/* Resumen */}
+      {/* Filtro de período + empleado para el resumen de abajo */}
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-zinc-500">Desde</label>
+          <input
+            type="date"
+            value={kpiDesde}
+            onChange={(e) => setKpiDesde(e.target.value)}
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-zinc-500">Hasta</label>
+          <input
+            type="date"
+            value={kpiHasta}
+            onChange={(e) => setKpiHasta(e.target.value)}
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-zinc-500">Empleado</label>
+          <select
+            value={kpiEmpleadoId}
+            onChange={(e) => setKpiEmpleadoId(e.target.value)}
+            className="w-full min-w-[180px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+          >
+            <option value="todos">Todos los empleados</option>
+            {filas.map(({ emp }) => (
+              <option key={emp.id} value={emp.id}>
+                {[emp.nombre, emp.apellido].filter(Boolean).join(' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+        {cargandoResumenPeriodo && (
+          <span className="flex items-center gap-1.5 pb-2.5 text-xs text-zinc-400">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Calculando…
+          </span>
+        )}
+      </div>
+
+      {/* Resumen del período/empleado filtrado arriba */}
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-        <TarjetaResumen label="Ficharon" valor={resumen.ficharon} color="emerald" icon={<Users className="h-4 w-4" />} />
-        <TarjetaResumen label="Sin marcar" valor={resumen.sinMarcar} color="amber" />
-        <TarjetaResumen label="Ausentes" valor={resumen.ausentes} color="red" />
-        <TarjetaResumen label="Día libre" valor={resumen.diaLibre} color="zinc" />
-        <TarjetaResumen label="Vacaciones" valor={resumen.vacaciones} color="sky" />
-        <TarjetaResumen label="Feriado libre" valor={resumen.feriadoLibre} color="violet" />
+        <TarjetaResumen label="Ficharon" valor={resumenPeriodo.ficharon} color="emerald" icon={<Users className="h-4 w-4" />} />
+        <TarjetaResumen label="Sin marcar" valor={resumenPeriodo.sinMarcar} color="amber" />
+        <TarjetaResumen label="Ausentes" valor={resumenPeriodo.ausentes} color="red" />
+        <TarjetaResumen label="Día libre" valor={resumenPeriodo.diaLibre} color="zinc" />
+        <TarjetaResumen label="Vacaciones" valor={resumenPeriodo.vacaciones} color="sky" />
+        <TarjetaResumen label="Feriado libre" valor={resumenPeriodo.feriadoLibre} color="violet" />
       </div>
 
       {error && (
@@ -654,6 +915,8 @@ export default function AsistenciasPage() {
                         horario={horario ?? HORARIO_DEFAULT}
                         autorizado={canManage}
                         jsDayActual={diaSemana}
+                        feriadosSemana={feriadosSemana}
+                        horariosFeriado={horariosFeriadoDe(emp.id)}
                         onEditar={() => { setHorarioEdit(horario ?? HORARIO_DEFAULT); setEditandoHorarioId(emp.id); }}
                       />
                     </td>
@@ -678,6 +941,11 @@ export default function AsistenciasPage() {
                         <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                           {formatearHora(fichajePrincipal?.hora_entrada)}
                         </span>
+                        {fichajePrincipal?.hora_entrada && !fichajePrincipal?.hora_salida && (
+                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                            No marcó salida
+                          </span>
+                        )}
                         {fichajePrincipal?.hora_salida && (
                           <>
                             <span className="text-zinc-300 dark:text-zinc-600">→</span>
@@ -697,6 +965,11 @@ export default function AsistenciasPage() {
                             {fichajePrincipal.motivo_salida_temprana === 'fin_produccion' && (
                               <span title="Fin de producción" className="inline-flex cursor-default rounded-full p-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
                                 <Factory className="h-3.5 w-3.5" aria-hidden="true" />
+                              </span>
+                            )}
+                            {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida) && (
+                              <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                                {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida)}
                               </span>
                             )}
                           </>
@@ -897,42 +1170,73 @@ function TarjetaResumen({
 // los libres apagados, y el día de la fecha seleccionada lleva un anillo. Debajo,
 // el horario de ese día concreto. El lápiz abre el editor.
 function HorarioCell({
-  horario, autorizado, jsDayActual, onEditar,
+  horario, autorizado, jsDayActual, feriadosSemana, horariosFeriado, onEditar,
 }: {
   horario: HorarioBase;
   autorizado: boolean;
   jsDayActual: number;
+  feriadosSemana: Map<number, { fecha: string; descripcion: string }>;
+  horariosFeriado: Map<number, { entrada: string; salida: string }>;
   onEditar: () => void;
 }) {
   const diaActual = DIAS.find((d) => d.jsDay === jsDayActual);
-  const trabajaHoy = diaActual ? horario[diaActual.trabajaKey] : false;
-  const horasHoy = diaActual && trabajaHoy
-    ? `${hhmm(horario[diaActual.entradaKey])}–${hhmm(horario[diaActual.salidaKey])}`
-    : null;
+  const feriadoHoy = feriadosSemana.get(jsDayActual);        // ¿el día activo es feriado?
+  const horarioFeriadoHoy = horariosFeriado.get(jsDayActual); // ¿y lo trabaja?
+
+  // Horario del día activo: si es feriado lo manda el feriado (o "libre" si no lo
+  // trabaja); si no, el horario semanal.
+  const horasHoy = feriadoHoy
+    ? (horarioFeriadoHoy ? `${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : null)
+    : (diaActual && horario[diaActual.trabajaKey]
+        ? `${hhmm(horario[diaActual.entradaKey])}–${hhmm(horario[diaActual.salidaKey])}`
+        : null);
 
   return (
     <div className="flex items-center gap-2.5">
       <div>
         <div className="flex gap-1">
           {DIAS.map((d) => {
-            const trabaja = horario[d.trabajaKey];
             const esActual = d.jsDay === jsDayActual;
+            const feriadoDia = feriadosSemana.get(d.jsDay);      // ¿este día de la semana cae feriado?
+            const trabajaFeriado = horariosFeriado.get(d.jsDay);
+            // En un feriado, si trabaja lo define el feriado; si no, el patrón
+            // semanal. El color va gris (libre) / naranja (trabaja) como siempre;
+            // el ✨ es lo que avisa que ese día es feriado.
+            const trabajaEsteDia = feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
+            const tip = feriadoDia
+              ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${trabajaFeriado.entrada}–${trabajaFeriado.salida}` : 'No le toca trabajar (libre)'}`
+              : trabajaEsteDia
+              ? `${d.corto}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}`
+              : `${d.corto}: libre`;
             return (
-              <span
-                key={d.key}
-                title={trabaja ? `${d.corto}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}` : `${d.corto}: libre`}
-                className={`flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold transition-colors ${
-                  trabaja
-                    ? 'bg-[#c77a1f]/15 text-[#c77a1f] dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
-                    : 'bg-zinc-100 text-zinc-300 dark:bg-zinc-800 dark:text-zinc-600'
-                } ${esActual ? 'ring-2 ring-[#c77a1f] dark:ring-[#e8a25c]' : ''}`}
-              >
-                {d.corto[0]}
-              </span>
+              <Tooltip key={d.key} content={tip}>
+                <span
+                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold transition-colors ${
+                    trabajaEsteDia
+                      ? 'bg-[#c77a1f]/15 text-[#c77a1f] dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
+                      : 'bg-zinc-100 text-zinc-300 dark:bg-zinc-800 dark:text-zinc-600'
+                  } ${esActual ? 'ring-2 ring-[#c77a1f] ring-offset-1 ring-offset-white dark:ring-[#e8a25c] dark:ring-offset-zinc-900' : ''}`}
+                >
+                  {d.corto[0]}
+                  {feriadoDia && (
+                    <Sparkles className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-violet-500 text-violet-500 dark:fill-violet-400 dark:text-violet-400" />
+                  )}
+                </span>
+              </Tooltip>
             );
           })}
         </div>
         <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+          {feriadoHoy && (
+            <Tooltip
+              content={`Feriado — ${feriadoHoy.descripcion}\n${horarioFeriadoHoy ? `Trabaja ${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : 'No le toca trabajar (libre)'}`}
+              className="mr-1 align-middle"
+            >
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
+                <Sparkles className="h-2.5 w-2.5" /> Feriado
+              </span>
+            </Tooltip>
+          )}
           {diaActual?.corto}{' '}
           {horasHoy ? (
             <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{horasHoy}</span>

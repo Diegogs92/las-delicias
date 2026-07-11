@@ -112,12 +112,18 @@ export default function EmpleadosDashboard({
   compact = false,
   autoOpenPrintReportToken = null,
   canConfigurePeriods = false,
+  hideFilter = false,
+  externalDateFrom,
+  externalDateTo,
 }: {
   empleadosCount: number;
   refreshTrigger?: number;
   compact?: boolean;
   autoOpenPrintReportToken?: string | null;
   canConfigurePeriods?: boolean;
+  hideFilter?: boolean;
+  externalDateFrom?: string;
+  externalDateTo?: string;
 }) {
   const initialPeriodo = getPeriodoLiquidacionRange();
   const initialPeriodEnd = parseYearMonth(initialPeriodo.fecha_fin);
@@ -189,9 +195,17 @@ export default function EmpleadosDashboard({
   }, [autoOpenPrintReportToken, currentMonth, currentYear]);
 
   useEffect(() => {
+    if (hideFilter) return;
     applyPeriodoSelection(periodMonth + 1, periodYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!hideFilter) return;
+    if (externalDateFrom === undefined || externalDateTo === undefined) return;
+    setDateFrom(externalDateFrom);
+    setDateTo(externalDateTo);
+  }, [hideFilter, externalDateFrom, externalDateTo]);
 
   const yearOptions = (() => {
     const currentYear = new Date().getFullYear();
@@ -793,6 +807,7 @@ export default function EmpleadosDashboard({
 
   return (
     <>
+      {!hideFilter && (
       <div className="mb-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="grid gap-2 lg:grid-cols-[minmax(0,0.85fr)_auto]">
           <div>
@@ -861,6 +876,7 @@ export default function EmpleadosDashboard({
             : 'Mostrando todos los periodos.'}
         </div>
       </div>
+      )}
 
       {activeModal && (
         <ModalPortal>

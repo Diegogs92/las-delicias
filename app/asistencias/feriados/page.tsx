@@ -13,9 +13,33 @@ type FeriadoConTrabajadores = Feriado & { trabajadores: Map<string, Horario> };
 
 const HORARIO_DEFAULT: Horario = { hora_entrada: '06:00', hora_salida: '14:00' };
 
+// Índice JS getUTCDay() (0=domingo … 6=sábado) → sufijo de columna en
+// empleados_turnos_base (hora_entrada_<dia> / hora_salida_<dia> / trabaja_<dia>).
+const DIAS_SEMANA_COL = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'] as const;
+
 // Las columnas TIME de Postgres vuelven como "HH:MM:SS"; los <input type="time">
 // trabajan con "HH:MM".
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
+
+// Día de la semana (sufijo de columna) de una fecha 'YYYY-MM-DD', en UTC para
+// que no lo corra la zona horaria.
+function diaSemanaCol(iso: string): (typeof DIAS_SEMANA_COL)[number] {
+  const [y, m, d] = iso.split('-').map(Number);
+  return DIAS_SEMANA_COL[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
+// Horario base del empleado para el día de la semana en que cae el feriado.
+// Si ese día no trabaja en su patrón semanal (o no tiene config), cae al default.
+function horarioBaseParaFeriado(base: any, fechaFeriado: string): Horario {
+  const dia = diaSemanaCol(fechaFeriado);
+  if (base && base[`trabaja_${dia}`]) {
+    return {
+      hora_entrada: hm(base[`hora_entrada_${dia}`]) || HORARIO_DEFAULT.hora_entrada,
+      hora_salida: hm(base[`hora_salida_${dia}`]) || HORARIO_DEFAULT.hora_salida,
+    };
+  }
+  return { ...HORARIO_DEFAULT };
+}
 
 function formatFecha(iso: string) {
   return new Date(iso + 'T00:00:00').toLocaleDateString('es-AR', {
@@ -31,6 +55,9 @@ export default function FeriadosPage() {
 
   const [feriados, setFeriados] = useState<FeriadoConTrabajadores[]>([]);
   const [empleados, setEmpleados] = useState<Pick<Empleado, 'id' | 'nombre' | 'apellido'>[]>([]);
+  // Horario base semanal por empleado (empleados_turnos_base). Alimenta el
+  // default del horario al marcar que alguien trabaja un feriado.
+  const [turnosBase, setTurnosBase] = useState<Map<string, any>>(new Map());
   const [cargando, setCargando] = useState(true);
   const [expandido, setExpandido] = useState<string | null>(null);
   const [bulk, setBulk] = useState<Horario>(HORARIO_DEFAULT);
@@ -51,12 +78,17 @@ export default function FeriadosPage() {
   const cargar = useCallback(async () => {
     setCargando(true);
     const sb = supabase as any;
-    const [{ data: feriadosData }, { data: feriadoEmpData }, { data: empData }] = await Promise.all([
+    const [{ data: feriadosData }, { data: feriadoEmpData }, { data: empData }, { data: turnosBaseData }] = await Promise.all([
       sb.from('feriados').select('*').order('fecha'),
       sb.from('feriados_empleados').select('feriado_id, empleado_id, hora_entrada, hora_salida'),
       supabase.from('empleados').select('id, nombre, apellido')
         .not('rol', 'eq', 'developer').order('nombre'),
+      sb.from('empleados_turnos_base').select('*'),
     ]);
+
+    const turnosBaseMap = new Map<string, any>();
+    for (const t of turnosBaseData || []) turnosBaseMap.set(t.empleado_id, t);
+    setTurnosBase(turnosBaseMap);
 
     const trabajadoresMap = new Map<string, Map<string, Horario>>();
     for (const fe of feriadoEmpData || []) {
@@ -106,19 +138,22 @@ export default function FeriadosPage() {
     const key = `${feriado.id}-${empleadoId}`;
     setToggling(key);
     const trabaja = feriado.trabajadores.has(empleadoId);
+    // Al marcarlo, hereda el horario base del día de la semana en que cae el
+    // feriado (editable después). Al desmarcarlo, se borra.
+    const horarioInicial = horarioBaseParaFeriado(turnosBase.get(empleadoId), feriado.fecha);
     if (trabaja) {
       await (supabase as any).from('feriados_empleados')
         .delete().eq('feriado_id', feriado.id).eq('empleado_id', empleadoId);
     } else {
       await (supabase as any).from('feriados_empleados')
-        .insert({ feriado_id: feriado.id, empleado_id: empleadoId, ...HORARIO_DEFAULT });
+        .insert({ feriado_id: feriado.id, empleado_id: empleadoId, ...horarioInicial });
     }
     setFeriados((prev) =>
       prev.map((f) => {
         if (f.id !== feriado.id) return f;
         const next = new Map(f.trabajadores);
         if (trabaja) next.delete(empleadoId);
-        else next.set(empleadoId, { ...HORARIO_DEFAULT });
+        else next.set(empleadoId, { ...horarioInicial });
         return { ...f, trabajadores: next };
       }),
     );
