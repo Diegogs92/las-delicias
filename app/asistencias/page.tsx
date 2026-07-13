@@ -1276,6 +1276,16 @@ function HorarioModal({
   const set = <K extends keyof HorarioBase>(k: K, v: HorarioBase[K]) => onChange({ ...value, [k]: v });
   const nombre = [empleado.nombre, empleado.apellido].filter(Boolean).join(' ');
 
+  const [horarioTodos, setHorarioTodos] = useState({ entrada: '06:00', salida: '14:00' });
+  const aplicarATodos = () => {
+    const next = { ...value };
+    for (const d of DIAS) {
+      next[d.entradaKey] = horarioTodos.entrada;
+      next[d.salidaKey] = horarioTodos.salida;
+    }
+    onChange(next);
+  };
+
   const filaDia = (d: (typeof DIAS)[number]) => {
     const trabaja = value[d.trabajaKey];
     return (
@@ -1349,7 +1359,31 @@ function HorarioModal({
 
           {/* Cuerpo */}
           <div className="space-y-2 px-5 py-5">
-            <p className="text-[10px] font-semibold text-zinc-400">Horario por día</p>
+            <p className="text-[10px] font-semibold text-zinc-400">Horario predeterminado</p>
+            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-700">
+              <input
+                type="time"
+                value={horarioTodos.entrada}
+                onChange={(e) => setHorarioTodos((h) => ({ ...h, entrada: e.target.value }))}
+                className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              />
+              <span className="text-xs text-zinc-400">a</span>
+              <input
+                type="time"
+                value={horarioTodos.salida}
+                onChange={(e) => setHorarioTodos((h) => ({ ...h, salida: e.target.value }))}
+                className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              />
+              <button
+                type="button"
+                onClick={aplicarATodos}
+                className="ml-auto rounded-md bg-zinc-100 px-2.5 py-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              >
+                Aplicar a todos
+              </button>
+            </div>
+
+            <p className="pt-1 text-[10px] font-semibold text-zinc-400">Horario por día</p>
             <div className="space-y-1.5">
               {DIAS.map((d) => filaDia(d))}
             </div>
