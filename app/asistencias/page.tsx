@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
@@ -149,6 +149,11 @@ const ddmm = (iso: string) => {
   return `${d}/${m}`;
 };
 
+// Fecha del día jsDay (0=dom … 6=sáb) dentro de la semana que arranca en `lunes`.
+function diaEnSemana(lunes: string, jsDay: number): string {
+  return sumarDias(lunes, (jsDay + 6) % 7);
+}
+
 // Enumera fechas 'YYYY-MM-DD' entre desde y hasta (inclusive), en UTC para
 // evitar corrimientos por DST. Recorta el límite superior a hoy: días futuros
 // no tienen estado real todavía.
@@ -175,7 +180,13 @@ export default function AsistenciasPage() {
   const autorizado = isAdmin || isDeveloper || isEstudio;
   const canManage = isAdmin || isDeveloper;
 
-  const [fecha, setFecha] = useState<string>(hoyIsoLocal());
+  // Semana elegida (Lun–Dom) para la vista de fichajes; por defecto la actual.
+  // La fecha efectiva siempre cae en el mismo día de la semana que hoy, para
+  // que el horario resaltado en la columna "Horario" siga siendo el de hoy
+  // (salvo que ese día tenga feriado/vacaciones/libre cargado para esa semana).
+  const hoyJsDay = useMemo(() => diaSemanaIso(hoyIsoLocal()), []);
+  const [semanaLunes, setSemanaLunes] = useState<string>(() => lunesDeLaSemana(hoyIsoLocal()));
+  const fecha = useMemo(() => diaEnSemana(semanaLunes, hoyJsDay), [semanaLunes, hoyJsDay]);
   const periodoInicial = getPeriodoLiquidacionRange();
   const [kpiDesde, setKpiDesde] = useState<string>(periodoInicial.fecha_inicio);
   const [kpiHasta, setKpiHasta] = useState<string>(periodoInicial.fecha_fin);
@@ -667,12 +678,6 @@ export default function AsistenciasPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          />
           <Link
             href="/asistencias/feriados"
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -854,7 +859,39 @@ export default function AsistenciasPage() {
               <tr className="border-b border-zinc-100 bg-zinc-50 text-[11px] font-semibold text-zinc-400 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-500">
                 <th className="whitespace-nowrap px-4 py-3 text-left">Empleado</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Puesto</th>
-                <th className="whitespace-nowrap px-4 py-3 text-left">Horario</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left">
+                  <div className="flex items-center gap-1">
+                    <span>Horario</span>
+                    <button
+                      type="button"
+                      onClick={() => setSemanaLunes((s) => sumarDias(s, -7))}
+                      className="rounded p-0.5 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                      aria-label="Semana anterior"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="whitespace-nowrap text-[11px] font-normal text-zinc-400">
+                      {ddmm(semanaLunes)}–{ddmm(sumarDias(semanaLunes, 6))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSemanaLunes((s) => sumarDias(s, 7))}
+                      className="rounded p-0.5 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                      aria-label="Semana siguiente"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                    {semanaLunes !== lunesDeLaSemana(hoyIsoLocal()) && (
+                      <button
+                        type="button"
+                        onClick={() => setSemanaLunes(lunesDeLaSemana(hoyIsoLocal()))}
+                        className="rounded border border-zinc-300 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                      >
+                        Hoy
+                      </button>
+                    )}
+                  </div>
+                </th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Estado</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Entrada → Salida</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Ausencia</th>

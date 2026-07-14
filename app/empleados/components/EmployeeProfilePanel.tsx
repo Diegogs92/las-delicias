@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer, CalendarClock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { TZ } from '@/lib/fichaje/turnos';
 import { formatCurrency } from '@/lib/format';
 import { formatNombreCompleto, formatDateDisplay } from '../utils';
 import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
@@ -78,6 +79,98 @@ function overlapsDateRange(item: any, from?: string, to?: string) {
     return true;
 }
 
+// ─── Asistencias (días trabajados) ─────────────────────────────────────────────
+// Jornada base para el cálculo de horas extra: mismo criterio que la página de
+// fichajes (7 h). El excedente sobre esto se muestra como "extra".
+const JORNADA_MIN = 7 * 60;
+
+// Config por día de la semana (0=domingo … 6=sábado) → etiqueta corta y las
+// columnas del turno base (empleados_turnos_base) que indican si ese día trabaja.
+const DIAS_SEMANA_ABBR = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const TRABAJA_KEY_POR_JSDAY: Record<number, string> = {
+    0: 'trabaja_domingo',
+    1: 'trabaja_lunes',
+    2: 'trabaja_martes',
+    3: 'trabaja_miercoles',
+    4: 'trabaja_jueves',
+    5: 'trabaja_viernes',
+    6: 'trabaja_sabado',
+};
+
+type AsistenciaEstado =
+    | 'presente'
+    | 'tarde'
+    | 'falta'
+    | 'sin_marcar'
+    | 'feriado_trabajado'
+    | 'feriado_libre'
+    | 'vacaciones'
+    | 'libre';
+
+interface AsistenciaDia {
+    fecha: string;      // 'YYYY-MM-DD'
+    jsDay: number;      // 0=dom … 6=sáb
+    estado: AsistenciaEstado;
+    entrada: string | null;
+    salida: string | null;
+    trabajadoMin: number;
+    extraMin: number;
+    sinSalida: boolean;
+    detalle: string | null; // descripción del feriado o justificación de falta
+}
+
+// 'YYYY-MM-DD' → 'DD/MM' para etiquetas cortas.
+function ddmm(iso: string) {
+    const [, m, d] = iso.split('-');
+    return `${d}/${m}`;
+}
+
+// Minutos trabajados entre dos timestamps ISO (timestamptz de los fichajes).
+function fichajeMinutos(entrada?: string | null, salida?: string | null) {
+    if (!entrada || !salida) return 0;
+    return Math.max(0, Math.round((new Date(salida).getTime() - new Date(entrada).getTime()) / 60000));
+}
+
+// Hora local (HH:MM) de un timestamp de fichaje, en zona horaria de Argentina.
+function formatHoraFichaje(iso?: string | null) {
+    if (!iso) return '—';
+    return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+}
+
+// Minutos → "7h" / "6h55" / "0h".
+function formatDuracion(min: number) {
+    if (min <= 0) return '0h';
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+}
+
+// Minutos extra → "+1h30" / "+45m" / null si no hay.
+function formatExtra(min: number) {
+    if (min <= 0) return null;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (h > 0) return `+${h}h${m > 0 ? String(m).padStart(2, '0') : ''}`;
+    return `+${m}m`;
+}
+
+const JUSTIFICACION_LABELS: Record<string, string> = {
+    sin_certificado: 'Sin certificado',
+    con_certificado: 'Con certificado',
+    con_art: 'Con ART',
+};
+
+const ASISTENCIA_ESTADO_META: Record<AsistenciaEstado, { label: string; badge: string; dot: string }> = {
+    presente: { label: 'Presente', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', dot: 'bg-emerald-400' },
+    tarde: { label: 'Tarde', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', dot: 'bg-amber-400' },
+    falta: { label: 'Falta', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300', dot: 'bg-red-400' },
+    sin_marcar: { label: 'Sin marcar', badge: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-700/60 dark:text-zinc-300', dot: 'bg-zinc-300' },
+    feriado_trabajado: { label: 'Feriado trabajado', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300', dot: 'bg-violet-400' },
+    feriado_libre: { label: 'Feriado libre', badge: 'bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300', dot: 'bg-violet-200' },
+    vacaciones: { label: 'Vacaciones', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300', dot: 'bg-sky-400' },
+    libre: { label: 'Libre', badge: 'bg-zinc-50 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400', dot: 'bg-zinc-200' },
+};
+
 export default function EmployeeProfilePanel({
     empleado,
     onClose,
@@ -122,6 +215,9 @@ export default function EmployeeProfilePanel({
     const [liquidarVacacionesObs, setLiquidarVacacionesObs] = useState('');
     const [liquidarVacacionesSaving, setLiquidarVacacionesSaving] = useState(false);
     const [showTimelineModal, setShowTimelineModal] = useState(false);
+    const [showAsistenciasModal, setShowAsistenciasModal] = useState(false);
+    const [asistenciasLoading, setAsistenciasLoading] = useState(false);
+    const [asistenciasDias, setAsistenciasDias] = useState<AsistenciaDia[]>([]);
     const [showPrintPeriodModal, setShowPrintPeriodModal] = useState(false);
     const [printPeriodFrom, setPrintPeriodFrom] = useState(initialPeriodo.fecha_inicio);
     const [printPeriodTo, setPrintPeriodTo] = useState(initialPeriodo.fecha_fin);
@@ -263,6 +359,140 @@ export default function EmployeeProfilePanel({
             setLoading(false);
         }
     };
+
+    // Arma la tabla día por día del mes seleccionado, cruzando fichajes (QR),
+    // ausencias cargadas a mano, feriados (y si el empleado los trabaja),
+    // vacaciones y el turno base (para distinguir "día libre" de "sin marcar").
+    const fetchAsistencias = async () => {
+        setAsistenciasLoading(true);
+        try {
+            const { from, to } = getCalendarMonthRange(periodYear, periodMonth);
+            const [fichajesRes, ausenciasRes, feriadosRes, vacacionesRes, turnoRes] = await Promise.all([
+                (supabase as any).from('empleados_fichajes')
+                    .select('fecha, estado, hora_entrada, hora_salida')
+                    .eq('empleado_id', empleado.id).gte('fecha', from).lte('fecha', to),
+                (supabase as any).from('empleados_ausencias')
+                    .select('fecha, justificacion')
+                    .eq('empleado_id', empleado.id).gte('fecha', from).lte('fecha', to),
+                (supabase as any).from('feriados')
+                    .select('id, fecha, descripcion').gte('fecha', from).lte('fecha', to),
+                (supabase as any).from('empleados_vacaciones')
+                    .select('fecha_inicio, fecha_fin').eq('empleado_id', empleado.id),
+                (supabase as any).from('empleados_turnos_base')
+                    .select('*').eq('empleado_id', empleado.id).maybeSingle(),
+            ]);
+
+            const feriados = (feriadosRes.data || []) as { id: string; fecha: string; descripcion: string }[];
+            const feriadoPorFecha = new Map<string, string>();
+            for (const f of feriados) feriadoPorFecha.set(normalizeDateOnly(f.fecha), f.descripcion);
+
+            // Feriados que el empleado trabaja (feriados_empleados) → set de fechas.
+            const feriadoTrabajaFechas = new Set<string>();
+            if (feriados.length) {
+                const { data: fe } = await (supabase as any).from('feriados_empleados')
+                    .select('feriado_id')
+                    .eq('empleado_id', empleado.id)
+                    .in('feriado_id', feriados.map((f) => f.id));
+                const fechaPorId = new Map(feriados.map((f) => [f.id, normalizeDateOnly(f.fecha)]));
+                for (const row of (fe || []) as { feriado_id: string }[]) {
+                    const fch = fechaPorId.get(row.feriado_id);
+                    if (fch) feriadoTrabajaFechas.add(fch);
+                }
+            }
+
+            // Fichajes agregados por fecha (un empleado puede tener más de un turno).
+            const fichajesPorFecha = new Map<string, { entrada: string | null; salida: string | null; trabajadoMin: number; tarde: boolean; sinSalida: boolean }>();
+            for (const f of (fichajesRes.data || []) as any[]) {
+                const key = normalizeDateOnly(f.fecha);
+                const cur = fichajesPorFecha.get(key) || { entrada: null, salida: null, trabajadoMin: 0, tarde: false, sinSalida: false };
+                if (f.hora_entrada && (!cur.entrada || new Date(f.hora_entrada) < new Date(cur.entrada))) cur.entrada = f.hora_entrada;
+                if (f.hora_salida && (!cur.salida || new Date(f.hora_salida) > new Date(cur.salida))) cur.salida = f.hora_salida;
+                cur.trabajadoMin += fichajeMinutos(f.hora_entrada, f.hora_salida);
+                if (f.estado === 'tarde') cur.tarde = true;
+                if (f.hora_entrada && !f.hora_salida) cur.sinSalida = true;
+                fichajesPorFecha.set(key, cur);
+            }
+
+            const ausenciaPorFecha = new Map<string, string>();
+            for (const a of (ausenciasRes.data || []) as { fecha: string; justificacion: string }[]) {
+                ausenciaPorFecha.set(normalizeDateOnly(a.fecha), a.justificacion);
+            }
+
+            const vacRanges = ((vacacionesRes.data || []) as { fecha_inicio: string; fecha_fin: string }[])
+                .map((v) => ({ inicio: normalizeDateOnly(v.fecha_inicio), fin: normalizeDateOnly(v.fecha_fin) }));
+
+            const turno = turnoRes.data as Record<string, any> | null;
+
+            // No mostramos días futuros: no tienen estado real todavía.
+            const now = new Date();
+            const hoyIso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+            const hasta = to > hoyIso ? hoyIso : to;
+
+            const dias: AsistenciaDia[] = [];
+            if (from <= hasta) {
+                const cur = new Date(`${from}T00:00:00`);
+                const fin = new Date(`${hasta}T00:00:00`);
+                while (cur <= fin) {
+                    const iso = toIsoDate(cur.getFullYear(), cur.getMonth(), cur.getDate());
+                    const jsDay = cur.getDay();
+                    const fich = fichajesPorFecha.get(iso);
+                    const feriadoDesc = feriadoPorFecha.get(iso);
+                    const ausJust = ausenciaPorFecha.get(iso);
+                    const enVacaciones = vacRanges.some((r) => iso >= r.inicio && iso <= r.fin);
+                    const trabajaEsteDia = turno ? turno[TRABAJA_KEY_POR_JSDAY[jsDay]] !== false : true;
+
+                    const trabajadoMin = fich?.trabajadoMin ?? 0;
+                    const extraMin = Math.max(0, trabajadoMin - JORNADA_MIN);
+
+                    let estado: AsistenciaEstado;
+                    let detalle: string | null = null;
+
+                    if (enVacaciones) {
+                        estado = 'vacaciones';
+                    } else if (feriadoDesc) {
+                        detalle = feriadoDesc;
+                        if (feriadoTrabajaFechas.has(iso) || fich?.entrada) estado = 'feriado_trabajado';
+                        else estado = 'feriado_libre';
+                    } else if (fich?.entrada) {
+                        estado = fich.tarde ? 'tarde' : 'presente';
+                    } else if (ausJust) {
+                        estado = 'falta';
+                        detalle = JUSTIFICACION_LABELS[ausJust as keyof typeof JUSTIFICACION_LABELS] ?? null;
+                    } else if (!trabajaEsteDia) {
+                        estado = 'libre';
+                    } else {
+                        estado = 'sin_marcar';
+                    }
+
+                    dias.push({
+                        fecha: iso,
+                        jsDay,
+                        estado,
+                        entrada: fich?.entrada ?? null,
+                        salida: fich?.salida ?? null,
+                        trabajadoMin,
+                        extraMin,
+                        sinSalida: fich?.sinSalida ?? false,
+                        detalle,
+                    });
+                    cur.setDate(cur.getDate() + 1);
+                }
+            }
+            // Más reciente arriba.
+            dias.reverse();
+            setAsistenciasDias(dias);
+        } catch (error) {
+            console.error('Error fetching asistencias:', error);
+        } finally {
+            setAsistenciasLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!showAsistenciasModal) return;
+        fetchAsistencias();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showAsistenciasModal, periodMonth, periodYear, empleado?.id]);
 
     useEffect(() => {
         if (empleado) fetchHistory();
@@ -695,6 +925,19 @@ export default function EmployeeProfilePanel({
     const periodHistory = useMemo(() => {
         return history.filter((item) => overlapsDateRange(item, dateFrom, dateTo));
     }, [history, dateFrom, dateTo]);
+
+    const asistenciasResumen = useMemo(() => {
+        const r = { presentes: 0, tardes: 0, faltas: 0, feriadosTrabajados: 0, sinMarcar: 0, extraMin: 0 };
+        for (const d of asistenciasDias) {
+            if (d.estado === 'presente' || d.estado === 'tarde') r.presentes += 1;
+            if (d.estado === 'tarde') r.tardes += 1;
+            if (d.estado === 'falta') r.faltas += 1;
+            if (d.estado === 'feriado_trabajado') r.feriadosTrabajados += 1;
+            if (d.estado === 'sin_marcar') r.sinMarcar += 1;
+            r.extraMin += d.extraMin;
+        }
+        return r;
+    }, [asistenciasDias]);
 
     const totalMercaderia = useMemo(() => {
         return periodHistory.filter(i => i.type === 'consumo').reduce((acc, i) => acc + (Number(i.monto) || 0), 0);
@@ -1294,13 +1537,23 @@ export default function EmployeeProfilePanel({
                                     <h3 className="text-xs font-bold tracking-[0.12em] text-zinc-600 dark:text-zinc-300">Liquidacion</h3>
                                     <p className="mt-0 text-xs text-zinc-500 dark:text-zinc-400">Periodo: {periodoSeleccionadoLabel}</p>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowTimelineModal(true)}
-                                    className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                                >
-                                    Ver historial
-                                </button>
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAsistenciasModal(true)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                    >
+                                        <CalendarClock className="h-3.5 w-3.5" />
+                                        Asistencias
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTimelineModal(true)}
+                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                    >
+                                        Ver historial
+                                    </button>
+                                </div>
                             </div>
 
                             <div className={`mb-1 flex items-start gap-2 rounded-xl border px-1.5 py-1 ${
@@ -1547,6 +1800,140 @@ export default function EmployeeProfilePanel({
                 initialData={editingItem?.type === 'llegada_tarde' ? editingItem : null}
             />
 
+
+            {showAsistenciasModal && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowAsistenciasModal(false)}>
+                        <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-md bg-white shadow-xl dark:bg-zinc-900" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-between border-b border-zinc-100 p-5 dark:border-zinc-800">
+                                <div>
+                                    <h2 className="flex items-center gap-2 text-xl font-bold text-zinc-900 dark:text-white">
+                                        <CalendarClock className="h-5 w-5 text-primary" />
+                                        Asistencias
+                                    </h2>
+                                    <p className="mt-0.5 text-sm text-zinc-500">{periodoSeleccionadoLabel} — {formatNombreCompleto(empleado)}</p>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <select
+                                        value={periodMonth}
+                                        onChange={(e) => setPeriodMonth(Number(e.target.value))}
+                                        className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm font-semibold text-zinc-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                                        aria-label="Mes"
+                                    >
+                                        {MONTH_NAMES.map((name, idx) => (
+                                            <option key={`asis-month-${name}`} value={idx}>{name}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={periodYear}
+                                        onChange={(e) => setPeriodYear(Number(e.target.value))}
+                                        className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm font-semibold text-zinc-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                                        aria-label="Año"
+                                    >
+                                        {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
+                                            <option key={`asis-year-${year}`} value={year}>{year}</option>
+                                        ))}
+                                    </select>
+                                    <button aria-label="Cerrar asistencias" onClick={() => setShowAsistenciasModal(false)} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                                        <X className="h-5 w-5 text-zinc-500" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Resumen del mes */}
+                            <div className="flex flex-wrap gap-2 border-b border-zinc-100 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
+                                {[
+                                    { label: 'Presentes', value: asistenciasResumen.presentes, color: 'text-emerald-600 dark:text-emerald-400' },
+                                    { label: 'Tarde', value: asistenciasResumen.tardes, color: 'text-amber-600 dark:text-amber-400' },
+                                    { label: 'Faltas', value: asistenciasResumen.faltas, color: 'text-red-600 dark:text-red-400' },
+                                    { label: 'Feriados trab.', value: asistenciasResumen.feriadosTrabajados, color: 'text-violet-600 dark:text-violet-400' },
+                                    { label: 'Sin marcar', value: asistenciasResumen.sinMarcar, color: 'text-zinc-500 dark:text-zinc-400' },
+                                    { label: 'Horas extra', value: formatDuracion(asistenciasResumen.extraMin), color: 'text-indigo-600 dark:text-indigo-400' },
+                                ].map((k) => (
+                                    <div key={k.label} className="min-w-[6rem] flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                                        <p className="text-[11px] font-semibold tracking-[0.06em] text-zinc-500 dark:text-zinc-400">{k.label}</p>
+                                        <p className={`text-lg font-bold ${k.color}`}>{k.value}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Tabla día por día */}
+                            <div className="min-h-0 flex-1 overflow-y-auto">
+                                {asistenciasLoading ? (
+                                    <div className="py-12 text-center text-sm text-zinc-500">Cargando asistencias…</div>
+                                ) : asistenciasDias.length === 0 ? (
+                                    <div className="py-12 text-center text-sm text-zinc-500">No hay días para mostrar en este mes.</div>
+                                ) : (
+                                    <table className="w-full text-sm">
+                                        <thead className="sticky top-0 z-10 bg-zinc-50 text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                                            <tr>
+                                                <th className="px-4 py-2.5 text-left font-semibold">Día</th>
+                                                <th className="px-4 py-2.5 text-left font-semibold">Entrada → Salida</th>
+                                                <th className="px-4 py-2.5 text-left font-semibold">Trabajado</th>
+                                                <th className="px-4 py-2.5 text-left font-semibold">Extra</th>
+                                                <th className="px-4 py-2.5 text-left font-semibold">Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                            {asistenciasDias.map((d) => {
+                                                const meta = ASISTENCIA_ESTADO_META[d.estado];
+                                                const conHorario = d.estado === 'presente' || d.estado === 'tarde' || d.estado === 'feriado_trabajado';
+                                                const extra = formatExtra(d.extraMin);
+                                                return (
+                                                    <tr key={d.fecha} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                                                        <td className="whitespace-nowrap px-4 py-2.5">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
+                                                                <span className="font-semibold text-zinc-700 dark:text-zinc-200">{DIAS_SEMANA_ABBR[d.jsDay]}</span>
+                                                                <span className="text-zinc-500 dark:text-zinc-400">{ddmm(d.fecha)}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2.5">
+                                                            {conHorario && d.entrada ? (
+                                                                <span className="flex items-center gap-1.5 font-mono text-zinc-700 dark:text-zinc-200">
+                                                                    {formatHoraFichaje(d.entrada)}
+                                                                    {d.sinSalida ? (
+                                                                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin salida</span>
+                                                                    ) : (
+                                                                        <>
+                                                                            <span className="text-zinc-300 dark:text-zinc-600">→</span>
+                                                                            {formatHoraFichaje(d.salida)}
+                                                                        </>
+                                                                    )}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="text-zinc-400 dark:text-zinc-500">—</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2.5 text-zinc-600 dark:text-zinc-300">
+                                                            {conHorario && d.trabajadoMin > 0 ? formatDuracion(d.trabajadoMin) : '—'}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2.5">
+                                                            {extra ? (
+                                                                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">{extra}</span>
+                                                            ) : (
+                                                                <span className="text-zinc-400 dark:text-zinc-500">—</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="px-4 py-2.5">
+                                                            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badge}`}>
+                                                                {meta.label}
+                                                            </span>
+                                                            {d.detalle && (
+                                                                <span className="ml-1.5 text-xs text-zinc-400 dark:text-zinc-500">{d.detalle}</span>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
 
             {showTimelineModal && (
                 <ModalPortal>
