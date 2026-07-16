@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CalendarDays, CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
@@ -123,6 +123,10 @@ export default function TiendaVirtualConfigPage() {
   const [deletingVentaId, setDeletingVentaId] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
+
+  // Auto-impresion: IDs ya impresos y flag de linea base (evita reimprimir el historial al abrir).
+  const printedVentaIdsRef = useRef<Set<string>>(new Set());
+  const autoPrintReadyRef = useRef(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editando, setEditando] = useState<CatalogItem | null>(null);
@@ -284,10 +288,16 @@ export default function TiendaVirtualConfigPage() {
       ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(venta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</p>`
       : '';
     const notaHtml = venta.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(venta.nota)}</p>` : '';
+    const estadoTicket =
+      venta.estado === 'confirmada'
+        ? 'Venta confirmada'
+        : venta.estado === 'pendiente_comprobante'
+          ? 'PEDIDO NUEVO - Pago a confirmar'
+          : 'Venta';
 
     const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
       venta.id.toUpperCase()
-    )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
+    )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
       venta.id.toUpperCase()
     )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
       venta.clienteNombre || '-'
@@ -295,7 +305,7 @@ export default function TiendaVirtualConfigPage() {
       venta.totalUnidades
     }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
       formatCurrency(totalFinal)
-    )}</p>${notaHtml}<div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
+    )}</p>${notaHtml}<div class="sep"></div><p class="center">${escapeHtml(estadoTicket)}</p></body></html>`;
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -396,10 +406,27 @@ export default function TiendaVirtualConfigPage() {
       }
       const normalized = Array.isArray(json?.orders) ? json.orders.map(normalizeVenta) : [];
       setVentas(normalized);
+
+      // Auto-impresion de pedidos entrantes.
+      const printed = printedVentaIdsRef.current;
+      if (!autoPrintReadyRef.current) {
+        // Primera carga real: marcamos lo existente como ya visto, sin imprimir el historial.
+        normalized.forEach((venta: VentaRegistro) => printed.add(venta.id));
+        autoPrintReadyRef.current = true;
+      } else {
+        const nuevos = normalized.filter(
+          (venta: VentaRegistro) => !printed.has(venta.id) && venta.estado !== 'rechazada'
+        );
+        nuevos.forEach((venta: VentaRegistro, index: number) => {
+          printed.add(venta.id);
+          window.setTimeout(() => printVentaTicket(venta), index * 900);
+        });
+      }
     } catch (error) {
       console.error('Error cargando ventas de tienda virtual:', error);
       setVentas([]);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const clearVentas = async () => {
@@ -518,12 +545,12 @@ export default function TiendaVirtualConfigPage() {
 
 
   useEffect(() => {
-    if (tab !== 'ventas') return;
+    // Polling siempre activo para que la auto-impresion funcione en cualquier pestaña.
     const timer = window.setInterval(() => {
       void loadVentas();
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [tab, loadVentas]);
+  }, [loadVentas]);
 
   useEffect(() => {
     if (!selectedVenta) return;
