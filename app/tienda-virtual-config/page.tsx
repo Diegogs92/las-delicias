@@ -662,7 +662,8 @@ export default function TiendaVirtualConfigPage() {
       const updated = normalizeVenta(json.order);
       setVentas((prev) => prev.map((venta) => (venta.id === updated.id ? updated : venta)));
       setSelectedVenta(updated);
-      printVentaTicket(updated);
+      // El ticket ya se imprimio al entrar el pedido; para reimprimir esta el boton manual.
+      printedVentaIdsRef.current.add(updated.id);
       showToast('Venta confirmada.', 'success');
       await fetchCatalogo();
     } catch (error) {
