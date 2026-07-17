@@ -119,6 +119,10 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   const [montoEnviadoCC, setMontoEnviadoCC] = useState<Record<FanzolotoTurno, string>>({
     Mañana: '', Tarde: '',
   });
+  // Marca si el usuario editó el monto a mano; mientras sea false, se auto-calcula.
+  const [montoCCTouched, setMontoCCTouched] = useState<Record<FanzolotoTurno, boolean>>({
+    Mañana: false, Tarde: false,
+  });
   const [fondoInicialMañana, setFondoInicialMañana] = useState<number | null>(null);
 
   // ── Cargar día ─────────────────────────────────────────────────────────────
@@ -126,6 +130,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   const cargarDia = useCallback(async (f: string) => {
     setTurnos({ Mañana: emptyTurno(true), Tarde: emptyTurno(true) });
     setMontoEnviadoCC({ Mañana: '', Tarde: '' });
+    setMontoCCTouched({ Mañana: false, Tarde: false });
 
     try {
       const { start, end } = getDateRange(f);
@@ -178,13 +183,16 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           .eq('fecha', f);
         if (!arqueosCC.error) {
           const next = { Mañana: '', Tarde: '' } as Record<FanzolotoTurno, string>;
+          const touched = { Mañana: false, Tarde: false } as Record<FanzolotoTurno, boolean>;
           (arqueosCC.data ?? []).forEach((a: any) => {
             const t = a.turno as FanzolotoTurno;
             if (next[t] !== undefined && a.monto_enviado_cc != null) {
               next[t] = String(a.monto_enviado_cc);
+              touched[t] = true; // valor guardado: no auto-sobrescribir
             }
           });
           setMontoEnviadoCC(next);
+          setMontoCCTouched(touched);
         }
       } catch {
         // columna aún no existe, ignorar
@@ -229,6 +237,33 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   }, [showToast]);
 
   useEffect(() => { void cargarDia(fecha); }, [fecha, cargarDia]);
+
+  // Auto-cálculo del monto a apartar para Casa Central: Total en caja − fondo inicial.
+  // Solo para el turno que el usuario no editó a mano.
+  useEffect(() => {
+    setMontoEnviadoCC((prev) => {
+      const next = { ...prev };
+      const totalM = calcularTotalCaja(counts.Mañana);
+      const fondoM = fondoInicialMañana ?? 0;
+
+      if (!montoCCTouched.Mañana) {
+        const sug = Math.max(0, totalM - fondoM);
+        next.Mañana = sug > 0 ? String(sug) : '';
+      }
+
+      // Remanente de la Mañana = fondo inicial de la Tarde (usa el valor vigente de Mañana)
+      const apartadoM = parseFloat(next.Mañana) || 0;
+      const remanenteM = Math.max(0, totalM - apartadoM);
+
+      if (!montoCCTouched.Tarde) {
+        const totalT = calcularTotalCaja(counts.Tarde);
+        const sug = Math.max(0, totalT - remanenteM);
+        next.Tarde = sug > 0 ? String(sug) : '';
+      }
+
+      return next;
+    });
+  }, [counts, fondoInicialMañana, montoCCTouched]);
 
   // ── Historial ──────────────────────────────────────────────────────────────
 
@@ -629,6 +664,8 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     const montoCC = parseFloat(montoEnviadoCC[turno]) || 0;
                     const excedeCaja = excedeCajaCC;
                     const esMañana = turno === 'Mañana';
+                    const sugerido = Math.max(0, totalCaja - fondoInicial);
+                    const isTouched = montoCCTouched[turno];
                     // Colores por turno para mantener la identidad visual de la card
                     const c = esMañana
                       ? {
@@ -659,13 +696,38 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           step="1"
                           placeholder="0"
                           value={montoEnviadoCC[turno]}
-                          onChange={(e) => setMontoEnviadoCC((prev) => ({ ...prev, [turno]: e.target.value }))}
+                          onChange={(e) => {
+                            setMontoEnviadoCC((prev) => ({ ...prev, [turno]: e.target.value }));
+                            setMontoCCTouched((prev) => ({ ...prev, [turno]: true }));
+                          }}
                           className={`h-11 w-full rounded-xl border-2 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 ${
                             excedeCaja
                               ? 'border-rose-400 focus:border-rose-500 dark:border-rose-600'
                               : c.border
                           }`}
                         />
+                      </div>
+                      {/* Sugerencia automática: Total en caja − fondo inicial */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          Sugerido (Total en caja − fondo inicial): <span className="font-semibold text-zinc-700 dark:text-zinc-300">{formatCurrency(sugerido)}</span>
+                        </span>
+                        {isTouched && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMontoEnviadoCC((prev) => ({ ...prev, [turno]: sugerido > 0 ? String(sugerido) : '' }));
+                              setMontoCCTouched((prev) => ({ ...prev, [turno]: false }));
+                            }}
+                            className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                              esMañana
+                                ? 'border-sky-300 text-sky-700 hover:bg-sky-100 dark:border-sky-700 dark:text-sky-300 dark:hover:bg-sky-900/30'
+                                : 'border-violet-300 text-violet-700 hover:bg-violet-100 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-900/30'
+                            }`}
+                          >
+                            Usar sugerido
+                          </button>
+                        )}
                       </div>
                       {excedeCaja && (
                         <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
@@ -680,13 +742,23 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           </span>
                         </div>
                       )}
-                      {/* En la Tarde, mostrar el total del sobre (mañana + tarde) */}
+                      {/* En la Tarde: desglose del sobre (mañana + tarde = total a enviar) */}
                       {!esMañana && (montoCC > 0 || enviadoMañana > 0) && (
-                        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-zinc-800">
-                          <span className="text-sm text-zinc-600 dark:text-zinc-400">Total del sobre a Casa Central (mañana + tarde):</span>
-                          <span className="text-base font-bold text-violet-700 dark:text-violet-300">
-                            {formatCurrency(enviadoMañana + montoCC)}
-                          </span>
+                        <div className="space-y-1.5 rounded-xl bg-white px-4 py-3 dark:bg-zinc-800">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-zinc-600 dark:text-zinc-400">Guardado en el sobre a la mañana:</span>
+                            <span className="font-semibold text-zinc-700 dark:text-zinc-300">{formatCurrency(enviadoMañana)}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-zinc-600 dark:text-zinc-400">Se guarda ahora (tarde):</span>
+                            <span className="font-semibold text-zinc-700 dark:text-zinc-300">{formatCurrency(montoCC)}</span>
+                          </div>
+                          <div className="flex items-center justify-between border-t border-zinc-200 pt-1.5 dark:border-zinc-700">
+                            <span className="text-sm font-bold text-zinc-800 dark:text-zinc-100">Total a enviar a Casa Central:</span>
+                            <span className="text-base font-bold text-violet-700 dark:text-violet-300">
+                              {formatCurrency(enviadoMañana + montoCC)}
+                            </span>
+                          </div>
                         </div>
                       )}
                     </div>
