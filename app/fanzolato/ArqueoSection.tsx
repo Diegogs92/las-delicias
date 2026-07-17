@@ -70,6 +70,8 @@ interface HistorialRow {
   totalCaja: number;
   diferencia: number;
   monto_enviado_cc: number | null;
+  fondoInicial: number;
+  enviadoMañanaMismoDia: number; // aporte de la Mañana al sobre (para el total del día en la Tarde)
 }
 
 interface Props {
@@ -114,13 +116,16 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
   const [filtroFecha, setFiltroFecha] = useState('');
   const [filtroTurno, setFiltroTurno] = useState<'todos' | 'Mañana' | 'Tarde'>('todos');
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set());
-  const [montoEnviadoCC, setMontoEnviadoCC] = useState('');
+  const [montoEnviadoCC, setMontoEnviadoCC] = useState<Record<FanzolotoTurno, string>>({
+    Mañana: '', Tarde: '',
+  });
   const [fondoInicialMañana, setFondoInicialMañana] = useState<number | null>(null);
 
   // ── Cargar día ─────────────────────────────────────────────────────────────
 
   const cargarDia = useCallback(async (f: string) => {
     setTurnos({ Mañana: emptyTurno(true), Tarde: emptyTurno(true) });
+    setMontoEnviadoCC({ Mañana: '', Tarde: '' });
 
     try {
       const { start, end } = getDateRange(f);
@@ -165,15 +170,21 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         setFondoInicialMañana(null);
       }
 
-      // Cargar monto_enviado_cc del arqueo Tarde actual si la columna existe
+      // Cargar monto_enviado_cc de ambos turnos si la columna existe
       try {
         const arqueosCC = await (supabase as any)
           .from('fanzolato_arqueos')
           .select('turno, monto_enviado_cc')
           .eq('fecha', f);
         if (!arqueosCC.error) {
-          const tardCC = (arqueosCC.data ?? []).find((a: any) => a.turno === 'Tarde');
-          if (tardCC?.monto_enviado_cc != null) setMontoEnviadoCC(String(tardCC.monto_enviado_cc));
+          const next = { Mañana: '', Tarde: '' } as Record<FanzolotoTurno, string>;
+          (arqueosCC.data ?? []).forEach((a: any) => {
+            const t = a.turno as FanzolotoTurno;
+            if (next[t] !== undefined && a.monto_enviado_cc != null) {
+              next[t] = String(a.monto_enviado_cc);
+            }
+          });
+          setMontoEnviadoCC(next);
         }
       } catch {
         // columna aún no existe, ignorar
@@ -267,13 +278,22 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         });
       });
 
-      // Mapa fecha → fondo para mañana (calculado desde las filas Tarde)
+      // Mapa fecha → remanente de la Tarde (fondo para la Mañana del día siguiente)
       const fondoMapHist = new Map<string, number>();
+      // Mapa fecha → remanente de la Mañana (fondo con el que arranca la Tarde del mismo día)
+      const remanenteMañanaMap = new Map<string, number>();
+      // Mapa fecha → aporte de la Mañana al sobre (para el total del día en la Tarde)
+      const enviadoMañanaMap = new Map<string, number>();
       (arqueos as any[]).forEach((a: any) => {
         if (a.turno === 'Tarde') {
           const totalCajaTarde = calcularTotalCaja(a.conteos ?? {});
           const enviado = Number(a.monto_enviado_cc ?? 0);
           fondoMapHist.set(a.fecha, totalCajaTarde - enviado);
+        } else if (a.turno === 'Mañana') {
+          const totalCajaMañana = calcularTotalCaja(a.conteos ?? {});
+          const enviado = Number(a.monto_enviado_cc ?? 0);
+          remanenteMañanaMap.set(a.fecha, Math.max(0, totalCajaMañana - enviado));
+          enviadoMañanaMap.set(a.fecha, enviado);
         }
       });
       const getPrevDate = (f: string) => {
@@ -286,13 +306,17 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         const ops = mapa.get(`${a.fecha}|${a.turno}`) ?? { ingresos: 0, egresos: 0, balanceEfectivo: 0 };
         const balance  = ops.balanceEfectivo;
         const totalCaja = calcularTotalCaja(a.conteos ?? {});
-        const fondoInicial = a.turno === 'Mañana' ? (fondoMapHist.get(getPrevDate(a.fecha)) ?? 0) : 0;
+        const fondoInicial = a.turno === 'Mañana'
+          ? (fondoMapHist.get(getPrevDate(a.fecha)) ?? 0)
+          : (remanenteMañanaMap.get(a.fecha) ?? 0);
         return {
           id: a.id, fecha: a.fecha, turno: a.turno,
           conteos: a.conteos ?? {}, totalIngresos: ops.ingresos,
           totalEgresos: ops.egresos, balance,
           totalCaja, diferencia: (totalCaja - fondoInicial) - balance,
           monto_enviado_cc: a.monto_enviado_cc != null ? Number(a.monto_enviado_cc) : null,
+          fondoInicial,
+          enviadoMañanaMismoDia: enviadoMañanaMap.get(a.fecha) ?? 0,
         };
       });
 
@@ -315,16 +339,17 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       const conteos = counts[turno];
       const existing = turnos[turno].arqueo;
 
-      const monto_enviado_cc = turno === 'Tarde' && montoEnviadoCC
-        ? parseFloat(montoEnviadoCC) || null
+      const montoTurno = montoEnviadoCC[turno];
+      const monto_enviado_cc = montoTurno
+        ? parseFloat(montoTurno) || null
         : undefined;
 
-      // No se puede enviar a Casa Central más que el efectivo contado en caja.
-      if (turno === 'Tarde' && monto_enviado_cc != null) {
-        const totalCajaTarde = calcularTotalCaja(conteos);
-        if (monto_enviado_cc > totalCajaTarde) {
+      // No se puede enviar al sobre de Casa Central más que el efectivo contado en caja.
+      if (monto_enviado_cc != null) {
+        const totalCajaTurno = calcularTotalCaja(conteos);
+        if (monto_enviado_cc > totalCajaTurno) {
           showToast(
-            `No podés enviar más de ${formatCurrency(totalCajaTarde)} (Total en caja) a Casa Central`,
+            `No podés enviar más de ${formatCurrency(totalCajaTurno)} (Total en caja) a Casa Central`,
             'error',
           );
           setSaving(null);
@@ -407,9 +432,13 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
           const td       = turnos[turno];
           const cts      = counts[turno];
           const totalCaja = calcularTotalCaja(cts);
-          const fondoInicial = turno === 'Mañana' ? (fondoInicialMañana ?? 0) : 0;
+          // Remanente que la Mañana deja para la Tarde (fondo con el que arranca la Tarde)
+          const totalCajaMañana = calcularTotalCaja(counts.Mañana);
+          const enviadoMañana = parseFloat(montoEnviadoCC.Mañana) || 0;
+          const remanenteMañana = Math.max(0, totalCajaMañana - enviadoMañana);
+          const fondoInicial = turno === 'Mañana' ? (fondoInicialMañana ?? 0) : remanenteMañana;
           const diferencia = (totalCaja - fondoInicial) - td.balance;
-          const excedeCajaCC = turno === 'Tarde' && (parseFloat(montoEnviadoCC) || 0) > totalCaja;
+          const excedeCajaCC = (parseFloat(montoEnviadoCC[turno]) || 0) > totalCaja;
           const isDone    = !!td.arqueo;
           const isSaving  = saving === turno;
           const accent    = turno === 'Mañana' ? 'sky' : 'violet';
@@ -567,22 +596,60 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     </div>
                   </div>
 
-                  {/* Fondo inicial (solo turno Mañana) */}
+                  {/* Aviso: la Tarde necesita el arqueo de la Mañana para su fondo inicial */}
+                  {turno === 'Tarde' && !turnos.Mañana.arqueo && (
+                    <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700/50 dark:bg-amber-900/20">
+                      <p className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                        Falta el arqueo del turno Mañana
+                      </p>
+                      <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-500">
+                        Sin el arqueo de la Mañana, el fondo inicial de la Tarde se toma como $0 y la diferencia puede salir mal. Cargá primero el arqueo de la Mañana.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Fondo inicial del turno */}
                   {turno === 'Mañana' && fondoInicialMañana !== null && fondoInicialMañana > 0 && (
                     <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
-                      <p className="text-xs font-bold text-sky-600 dark:text-sky-400">Fondo inicial del día</p>
+                      <p className="text-xs font-bold text-sky-600 dark:text-sky-400">Fondo inicial del turno</p>
                       <p className="mt-1 text-xl font-bold text-sky-700 dark:text-sky-300">{formatCurrency(fondoInicialMañana)}</p>
                       <p className="mt-0.5 text-xs text-sky-500 dark:text-sky-500">Remanente del turno Tarde del día anterior</p>
                     </div>
                   )}
+                  {turno === 'Tarde' && remanenteMañana > 0 && (
+                    <div className="rounded-md border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-700/40 dark:bg-violet-900/20">
+                      <p className="text-xs font-bold text-violet-600 dark:text-violet-400">Fondo inicial del turno</p>
+                      <p className="mt-1 text-xl font-bold text-violet-700 dark:text-violet-300">{formatCurrency(remanenteMañana)}</p>
+                      <p className="mt-0.5 text-xs text-violet-500 dark:text-violet-500">Remanente del turno Mañana de hoy</p>
+                    </div>
+                  )}
 
-                  {/* Envío a Casa Central (solo turno Tarde) */}
-                  {turno === 'Tarde' && (() => {
-                    const montoCC = parseFloat(montoEnviadoCC) || 0;
+                  {/* Envío al sobre de Casa Central (ambos turnos) */}
+                  {(() => {
+                    const montoCC = parseFloat(montoEnviadoCC[turno]) || 0;
                     const excedeCaja = excedeCajaCC;
+                    const esMañana = turno === 'Mañana';
+                    // Colores por turno para mantener la identidad visual de la card
+                    const c = esMañana
+                      ? {
+                          box: 'border-sky-200 bg-sky-50 dark:border-sky-700/40 dark:bg-sky-900/20',
+                          title: 'text-sky-600 dark:text-sky-400',
+                          border: 'border-sky-200 focus:border-sky-500 dark:border-sky-700',
+                        }
+                      : {
+                          box: 'border-violet-200 bg-violet-50 dark:border-violet-700/40 dark:bg-violet-900/20',
+                          title: 'text-violet-600 dark:text-violet-400',
+                          border: 'border-violet-200 focus:border-violet-500 dark:border-violet-700',
+                        };
+                    const tituloBloque = esMañana
+                      ? 'Apartar para el sobre de Casa Central'
+                      : 'Enviar sobre a Casa Central';
+                    const labelRemanente = esMañana
+                      ? 'Fondo para turno Tarde:'
+                      : 'Fondo para turno Mañana (día siguiente):';
                     return (
-                    <div className="rounded-md border border-violet-200 bg-violet-50 p-4 space-y-3 dark:border-violet-700/40 dark:bg-violet-900/20">
-                      <p className="text-xs font-bold text-violet-600 dark:text-violet-400">Enviar dinero a Casa Central</p>
+                    <div className={`rounded-md border p-4 space-y-3 ${c.box}`}>
+                      <p className={`text-xs font-bold ${c.title}`}>{tituloBloque}</p>
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg font-bold text-zinc-400">$</span>
                         <input
@@ -591,12 +658,12 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           max={totalCaja}
                           step="1"
                           placeholder="0"
-                          value={montoEnviadoCC}
-                          onChange={(e) => setMontoEnviadoCC(e.target.value)}
+                          value={montoEnviadoCC[turno]}
+                          onChange={(e) => setMontoEnviadoCC((prev) => ({ ...prev, [turno]: e.target.value }))}
                           className={`h-11 w-full rounded-xl border-2 bg-white pl-9 pr-4 text-sm font-bold text-zinc-800 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 ${
                             excedeCaja
                               ? 'border-rose-400 focus:border-rose-500 dark:border-rose-600'
-                              : 'border-violet-200 focus:border-violet-500 dark:border-violet-700'
+                              : c.border
                           }`}
                         />
                       </div>
@@ -607,9 +674,18 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       )}
                       {montoCC > 0 && !excedeCaja && (
                         <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-zinc-800">
-                          <span className="text-sm text-zinc-600 dark:text-zinc-400">Fondo para turno Mañana:</span>
+                          <span className="text-sm text-zinc-600 dark:text-zinc-400">{labelRemanente}</span>
                           <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                             {formatCurrency(Math.max(0, totalCaja - montoCC))}
+                          </span>
+                        </div>
+                      )}
+                      {/* En la Tarde, mostrar el total del sobre (mañana + tarde) */}
+                      {!esMañana && (montoCC > 0 || enviadoMañana > 0) && (
+                        <div className="flex items-center justify-between rounded-xl bg-white px-4 py-2.5 dark:bg-zinc-800">
+                          <span className="text-sm text-zinc-600 dark:text-zinc-400">Total del sobre a Casa Central (mañana + tarde):</span>
+                          <span className="text-base font-bold text-violet-700 dark:text-violet-300">
+                            {formatCurrency(enviadoMañana + montoCC)}
                           </span>
                         </div>
                       )}
@@ -947,14 +1023,38 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                           <p className="text-xs text-zinc-400">Sin conteo de billetes</p>
                         )}
                       </div>
+                      {row.fondoInicial > 0 && (
+                        <div className="mt-3 flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-800/50">
+                          <span className="text-zinc-600 dark:text-zinc-400">
+                            Fondo inicial ({row.turno === 'Mañana' ? 'remanente Tarde día anterior' : 'remanente Mañana de hoy'})
+                          </span>
+                          <span className="font-bold text-zinc-700 dark:text-zinc-300">{formatCurrency(row.fondoInicial)}</span>
+                        </div>
+                      )}
+                      {row.turno === 'Mañana' && row.monto_enviado_cc != null && (
+                        <div className="mt-3 space-y-1 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-zinc-600 dark:text-zinc-400">Apartado para el sobre (Casa Central)</span>
+                            <span className="font-bold text-sky-700 dark:text-sky-300">{formatCurrency(row.monto_enviado_cc)}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-zinc-600 dark:text-zinc-400">Remanente para turno Tarde</span>
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(Math.max(0, row.totalCaja - row.monto_enviado_cc))}</span>
+                          </div>
+                        </div>
+                      )}
                       {row.turno === 'Tarde' && row.monto_enviado_cc != null && (
                         <div className="mt-3 space-y-1 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-700/40 dark:bg-violet-900/20">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-zinc-600 dark:text-zinc-400">Enviado a Casa Central</span>
+                            <span className="text-zinc-600 dark:text-zinc-400">Enviado a Casa Central (este turno)</span>
                             <span className="font-bold text-violet-700 dark:text-violet-300">{formatCurrency(row.monto_enviado_cc)}</span>
                           </div>
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-zinc-600 dark:text-zinc-400">Fondo para turno Mañana</span>
+                            <span className="text-zinc-600 dark:text-zinc-400">Total del sobre enviado (mañana + tarde)</span>
+                            <span className="font-bold text-violet-700 dark:text-violet-300">{formatCurrency(row.enviadoMañanaMismoDia + row.monto_enviado_cc)}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-zinc-600 dark:text-zinc-400">Remanente para turno Mañana</span>
                             <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(Math.max(0, row.totalCaja - row.monto_enviado_cc))}</span>
                           </div>
                         </div>
