@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import {
   buildReventaResumen,
+  buildVentasPorProducto,
   getMonthRange,
   type ReventaResumenResult,
+  type ReventaVentaProducto,
 } from '@/lib/reventa/resumen';
 import { descargarResumenPdf } from '@/lib/contabilidad/descargarResumenPdf';
 import { useToast } from '@/hooks/useToast';
@@ -25,6 +27,13 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
   const [exporting, setExporting] = useState(false);
   const { showToast, ToastContainer } = useToast();
 
+  const rangoInicial = getMonthRange(year, month);
+  const [productosDesde, setProductosDesde] = useState(rangoInicial.from);
+  const [productosHasta, setProductosHasta] = useState(rangoInicial.to);
+  const [productos, setProductos] = useState<ReventaVentaProducto[]>([]);
+  const [productosLoading, setProductosLoading] = useState(true);
+  const [productosError, setProductosError] = useState<string | null>(null);
+
   const cargar = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -40,9 +49,28 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
     }
   }, [year, month]);
 
+  const cargarProductos = useCallback(async () => {
+    if (!productosDesde || !productosHasta) return;
+    setProductosLoading(true);
+    setProductosError(null);
+    try {
+      const result = await buildVentasPorProducto(productosDesde, productosHasta);
+      setProductos(result);
+    } catch (err) {
+      console.error('Error cargando ventas por producto:', err);
+      setProductosError('No se pudo cargar las ventas por producto.');
+    } finally {
+      setProductosLoading(false);
+    }
+  }, [productosDesde, productosHasta]);
+
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    void cargarProductos();
+  }, [cargarProductos]);
 
   if (loading) {
     return <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando resumen de reventa...</p>;
@@ -187,6 +215,66 @@ export default function ReventaResumenView({ year, month }: { year: number; mont
             },
           ]}
         />
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ResumenSectionTitle>Ventas por producto</ResumenSectionTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
+              Desde
+            </span>
+            <input
+              type="date"
+              value={productosDesde}
+              onChange={(e) => setProductosDesde(e.target.value)}
+              className="input-field !h-9 !w-auto !py-1 text-sm"
+            />
+            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
+              Hasta
+            </span>
+            <input
+              type="date"
+              value={productosHasta}
+              onChange={(e) => setProductosHasta(e.target.value)}
+              className="input-field !h-9 !w-auto !py-1 text-sm"
+            />
+          </div>
+        </div>
+        {productosLoading ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando ventas por producto...</p>
+        ) : productosError ? (
+          <p className="text-sm text-rose-600 dark:text-rose-400">{productosError}</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+            <table className="min-w-full text-sm">
+              <thead className="bg-zinc-100 dark:bg-zinc-800">
+                <tr>
+                  <th className="px-3 py-2 text-left font-semibold">Producto</th>
+                  <th className="px-3 py-2 text-right font-semibold">Cantidad</th>
+                  <th className="px-3 py-2 text-right font-semibold">Dinero</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productos.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-3 py-3 text-center text-zinc-500 dark:text-zinc-400">
+                      Sin ventas en el rango seleccionado.
+                    </td>
+                  </tr>
+                ) : (
+                  productos.map((item) => (
+                    <tr key={item.producto} className="border-t border-zinc-200 dark:border-zinc-700">
+                      <td className="px-3 py-2">{item.producto}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatNumber(item.cantidad)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(item.dinero)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
       <ToastContainer />
     </div>

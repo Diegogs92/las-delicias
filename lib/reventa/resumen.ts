@@ -32,6 +32,12 @@ export interface ReventaResumenResult {
   egresosPorConcepto: ReventaEgresoConcepto[];
 }
 
+export interface ReventaVentaProducto {
+  producto: string;
+  cantidad: number;
+  dinero: number;
+}
+
 const calcularTotalPedido = (pedido: any): number => {
   const totalItems = (pedido.items ?? []).reduce(
     (acc: number, item: any) =>
@@ -188,4 +194,34 @@ export async function buildReventaResumen(from: string, to: string): Promise<Rev
     },
     egresosPorConcepto,
   };
+}
+
+/** Cantidad y dinero vendido por producto (pedidos entregados) en un rango de fechas libre. */
+export async function buildVentasPorProducto(from: string, to: string): Promise<ReventaVentaProducto[]> {
+  const { data, error } = await (supabase as any)
+    .from('reventa_pedidos_dia')
+    .select(
+      'entregado, fecha_entrega, items:reventa_pedido_items(cantidad, reventa_productos(nombre, precio))',
+    )
+    .eq('entregado', true)
+    .gte('fecha_entrega', from)
+    .lte('fecha_entrega', to);
+  if (error) throw error;
+
+  const acumulado = new Map<string, { cantidad: number; dinero: number }>();
+  ((data ?? []) as any[]).forEach((pedido) => {
+    (pedido.items ?? []).forEach((item: any) => {
+      const nombre = String(item.reventa_productos?.nombre ?? 'Sin producto').trim() || 'Sin producto';
+      const cantidad = Number(item.cantidad ?? 0);
+      const precio = Number(item.reventa_productos?.precio ?? 0);
+      const prev = acumulado.get(nombre) ?? { cantidad: 0, dinero: 0 };
+      prev.cantidad += cantidad;
+      prev.dinero += cantidad * precio;
+      acumulado.set(nombre, prev);
+    });
+  });
+
+  return Array.from(acumulado.entries())
+    .map(([producto, { cantidad, dinero }]) => ({ producto, cantidad, dinero }))
+    .sort((a, b) => b.cantidad - a.cantidad);
 }
