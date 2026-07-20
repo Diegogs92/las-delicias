@@ -16,6 +16,12 @@ export interface FanzolatoResumen {
   diasConVentas: number;
 }
 
+export interface FanzolatoVentaProducto {
+  producto: string;
+  cantidad: number;
+  dinero: number;
+}
+
 export async function buildFanzolatoResumen(desde: string, hasta: string): Promise<FanzolatoResumen> {
   const tz = 'America/Argentina/Buenos_Aires';
 
@@ -64,4 +70,39 @@ export async function buildFanzolatoResumen(desde: string, hasta: string): Promi
     totalVentas,
     diasConVentas,
   };
+}
+
+/** Cantidad y dinero vendido por producto (operaciones de ingreso) en un rango de fechas libre. */
+export async function buildVentasPorProductoFanzolato(
+  desde: string,
+  hasta: string,
+): Promise<FanzolatoVentaProducto[]> {
+  const { data, error } = await (supabase as any)
+    .from('fanzolato_operaciones')
+    .select('tipo, items, created_at')
+    .gte('created_at', new Date(`${desde}T00:00:00-03:00`).toISOString())
+    .lte('created_at', new Date(`${hasta}T23:59:59.999-03:00`).toISOString());
+
+  if (error) throw error;
+
+  const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso');
+
+  const acumulado = new Map<string, { cantidad: number; dinero: number }>();
+  ventas
+    .filter((o) => o.items?.length > 0)
+    .forEach((o) => {
+      (o.items as any[]).forEach((item) => {
+        const nombre = String(item.nombre ?? 'Sin producto').trim() || 'Sin producto';
+        const cantidad = Number(item.cantidad ?? 0);
+        const dinero = Number(item.subtotal ?? cantidad * Number(item.precio_unitario ?? 0));
+        const prev = acumulado.get(nombre) ?? { cantidad: 0, dinero: 0 };
+        prev.cantidad += cantidad;
+        prev.dinero += Number.isFinite(dinero) ? dinero : 0;
+        acumulado.set(nombre, prev);
+      });
+    });
+
+  return Array.from(acumulado.entries())
+    .map(([producto, { cantidad, dinero }]) => ({ producto, cantidad, dinero }))
+    .sort((a, b) => b.cantidad - a.cantidad);
 }

@@ -3,10 +3,106 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { getMonthRange } from '@/lib/reventa/resumen';
-import { buildFanzolatoResumen, type FanzolatoResumen } from '@/lib/fanzolato/resumen';
+import {
+  buildFanzolatoResumen,
+  buildVentasPorProductoFanzolato,
+  type FanzolatoResumen,
+  type FanzolatoVentaProducto,
+} from '@/lib/fanzolato/resumen';
 import { descargarResumenPdf } from '@/lib/contabilidad/descargarResumenPdf';
 import { useToast } from '@/hooks/useToast';
 import { ExportPdfButton, KpiCard, MESES, ResumenTable, ResumenSectionTitle } from './ResumenUI';
+
+function VentasPorProductoFanzolato() {
+  const now = new Date();
+  const rangoInicial = getMonthRange(now.getFullYear(), now.getMonth() + 1);
+  const [desde, setDesde] = useState(rangoInicial.from);
+  const [hasta, setHasta] = useState(rangoInicial.to);
+  const [productos, setProductos] = useState<FanzolatoVentaProducto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    if (!desde || !hasta) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await buildVentasPorProductoFanzolato(desde, hasta);
+      setProductos(result);
+    } catch (err) {
+      console.error('Error cargando ventas por producto de fanzolato:', err);
+      setError('No se pudo cargar las ventas por producto.');
+    } finally {
+      setLoading(false);
+    }
+  }, [desde, hasta]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ResumenSectionTitle>Ventas por producto</ResumenSectionTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
+            Desde
+          </span>
+          <input
+            type="date"
+            value={desde}
+            onChange={(e) => setDesde(e.target.value)}
+            className="input-field !h-9 !w-auto !py-1 text-sm"
+          />
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500">
+            Hasta
+          </span>
+          <input
+            type="date"
+            value={hasta}
+            onChange={(e) => setHasta(e.target.value)}
+            className="input-field !h-9 !w-auto !py-1 text-sm"
+          />
+        </div>
+      </div>
+      {loading ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando ventas por producto...</p>
+      ) : error ? (
+        <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+          <table className="min-w-full text-sm">
+            <thead className="bg-zinc-100 dark:bg-zinc-800">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold">Producto</th>
+                <th className="px-3 py-2 text-right font-semibold">Cantidad</th>
+                <th className="px-3 py-2 text-right font-semibold">Dinero</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productos.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-3 py-3 text-center text-zinc-500 dark:text-zinc-400">
+                    Sin ventas en el rango seleccionado.
+                  </td>
+                </tr>
+              ) : (
+                productos.map((item) => (
+                  <tr key={item.producto} className="border-t border-zinc-200 dark:border-zinc-700">
+                    <td className="px-3 py-2">{item.producto}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(item.cantidad)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(item.dinero)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function FanzolatoResumenView({ year, month }: { year: number; month: number }) {
   const [data, setData] = useState<FanzolatoResumen | null>(null);
@@ -44,9 +140,12 @@ export default function FanzolatoResumenView({ year, month }: { year: number; mo
 
   if (data.diasConVentas === 0) {
     return (
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Sin ventas registradas en el período seleccionado.
-      </p>
+      <div className="space-y-6">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Sin ventas registradas en el período seleccionado.
+        </p>
+        <VentasPorProductoFanzolato />
+      </div>
     );
   }
 
@@ -146,6 +245,7 @@ export default function FanzolatoResumenView({ year, month }: { year: number; mo
           ]}
         />
       </section>
+      <VentasPorProductoFanzolato />
       <ToastContainer />
     </div>
   );
