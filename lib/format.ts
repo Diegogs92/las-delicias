@@ -32,6 +32,22 @@ export function formatNumber(value: number | null | undefined): string {
   });
 }
 
+const UNIDAD_LABELS: Record<string, string> = { un: 'u', u: 'u', kg: 'kg', gr: 'g', paq: 'paq' };
+
+/** Formatea una cantidad con su unidad de medida (u, kg, g, paq), con decimales solo para kg. */
+export function formatCantidadConUnidad(value: number | null | undefined, unidad?: string | null): string {
+  const key = String(unidad ?? 'un').trim().toLowerCase();
+  const label = UNIDAD_LABELS[key] ?? (key || 'u');
+  const numeric = Number(value);
+  const amount = Number.isFinite(numeric) ? numeric : 0;
+  const decimals = key === 'kg' ? 2 : 0;
+  const formatted = amount.toLocaleString('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+  });
+  return `${formatted} ${label}`;
+}
+
 const NON_DIGIT_PATTERN = /[^\d]/g;
 const NON_DECIMAL_PATTERN = /[^\d.,]/g;
 

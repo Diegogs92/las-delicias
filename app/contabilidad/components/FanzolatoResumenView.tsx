@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import { formatCantidadConUnidad, formatCurrency, formatNumber } from '@/lib/format';
 import { getMonthRange } from '@/lib/reventa/resumen';
 import {
   buildFanzolatoResumen,
@@ -89,9 +89,11 @@ function VentasPorProductoFanzolato() {
                 </tr>
               ) : (
                 productos.map((item) => (
-                  <tr key={item.producto} className="border-t border-zinc-200 dark:border-zinc-700">
+                  <tr key={`${item.producto}|${item.unidad}`} className="border-t border-zinc-200 dark:border-zinc-700">
                     <td className="px-3 py-2">{item.producto}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(item.cantidad)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatCantidadConUnidad(item.cantidad, item.unidad)}
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(item.dinero)}</td>
                   </tr>
                 ))

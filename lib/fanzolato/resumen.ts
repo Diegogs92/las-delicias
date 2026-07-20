@@ -18,6 +18,7 @@ export interface FanzolatoResumen {
 
 export interface FanzolatoVentaProducto {
   producto: string;
+  unidad: string;
   cantidad: number;
   dinero: number;
 }
@@ -87,22 +88,22 @@ export async function buildVentasPorProductoFanzolato(
 
   const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso');
 
-  const acumulado = new Map<string, { cantidad: number; dinero: number }>();
+  const acumulado = new Map<string, { producto: string; unidad: string; cantidad: number; dinero: number }>();
   ventas
     .filter((o) => o.items?.length > 0)
     .forEach((o) => {
       (o.items as any[]).forEach((item) => {
         const nombre = String(item.nombre ?? 'Sin producto').trim() || 'Sin producto';
+        const unidad = String(item.unidad ?? 'u').trim().toLowerCase() || 'u';
         const cantidad = Number(item.cantidad ?? 0);
         const dinero = Number(item.subtotal ?? cantidad * Number(item.precio_unitario ?? 0));
-        const prev = acumulado.get(nombre) ?? { cantidad: 0, dinero: 0 };
+        const key = `${nombre}|${unidad}`;
+        const prev = acumulado.get(key) ?? { producto: nombre, unidad, cantidad: 0, dinero: 0 };
         prev.cantidad += cantidad;
         prev.dinero += Number.isFinite(dinero) ? dinero : 0;
-        acumulado.set(nombre, prev);
+        acumulado.set(key, prev);
       });
     });
 
-  return Array.from(acumulado.entries())
-    .map(([producto, { cantidad, dinero }]) => ({ producto, cantidad, dinero }))
-    .sort((a, b) => b.cantidad - a.cantidad);
+  return Array.from(acumulado.values()).sort((a, b) => b.cantidad - a.cantidad);
 }
