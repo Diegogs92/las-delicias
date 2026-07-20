@@ -1277,21 +1277,31 @@ export default function FanzolotoPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/50">
-                    {['Fecha', 'Turno', 'Enviado a CC'].map((h) => (
+                    {['Fecha', 'Mañana', 'Tarde', 'Total'].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-[10px] font-semibold text-zinc-400">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {enviosCC.map((e) => (
-                    <tr key={e.id}>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-200">
-                        {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(e.fecha + 'T12:00:00'))}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-300">{e.turno}</td>
-                      <td className="px-4 py-3 font-mono text-sm font-bold text-primary">{formatMoneda(e.monto_enviado_cc)}</td>
-                    </tr>
-                  ))}
+                  {Object.values(
+                    enviosCC.reduce<Record<string, { fecha: string; manana: number; tarde: number }>>((acc, e) => {
+                      const g = acc[e.fecha] ?? (acc[e.fecha] = { fecha: e.fecha, manana: 0, tarde: 0 });
+                      if (e.turno === 'Mañana') g.manana += e.monto_enviado_cc;
+                      else if (e.turno === 'Tarde') g.tarde += e.monto_enviado_cc;
+                      return acc;
+                    }, {})
+                  )
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+                    .map((g) => (
+                      <tr key={g.fecha}>
+                        <td className="whitespace-nowrap px-4 py-3 text-sm text-zinc-700 dark:text-zinc-200">
+                          {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(g.fecha + 'T12:00:00'))}
+                        </td>
+                        <td className="px-4 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300">{g.manana > 0 ? formatMoneda(g.manana) : '—'}</td>
+                        <td className="px-4 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300">{g.tarde > 0 ? formatMoneda(g.tarde) : '—'}</td>
+                        <td className="px-4 py-3 text-sm font-bold text-primary">{formatMoneda(g.manana + g.tarde)}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -1538,7 +1548,7 @@ export default function FanzolotoPage() {
                           )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <span className={`font-mono text-base font-bold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                          <span className={`text-base font-bold tabular-nums ${esVenta ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                             {formatMoneda(importeEfectivo)}
                           </span>
                         </td>
