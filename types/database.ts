@@ -415,7 +415,7 @@ export type MovementType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
 export type FanzolotoTipo = 'ingreso' | 'egreso';
 
-export type FanzolotoSubtipoIngreso = 'venta';
+export type FanzolotoSubtipoIngreso = 'venta' | 'ingreso_manual';
 export type FanzolotoSubtipoEgreso  = 'compra_insumos' | 'pago_proveedor' | 'devolucion' | 'gastos_varios';
 export type FanzolotoSubtipo        = FanzolotoSubtipoIngreso | FanzolotoSubtipoEgreso;
 

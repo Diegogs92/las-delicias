@@ -28,13 +28,13 @@ export async function buildFanzolatoResumen(desde: string, hasta: string): Promi
 
   const { data, error } = await (supabase as any)
     .from('fanzolato_operaciones')
-    .select('tipo, medio, medio2, importe, importe_redondeado, items, created_at')
+    .select('tipo, subtipo, medio, medio2, importe, importe_redondeado, items, created_at')
     .gte('created_at', new Date(`${desde}T00:00:00-03:00`).toISOString())
     .lte('created_at', new Date(`${hasta}T23:59:59.999-03:00`).toISOString());
 
   if (error) throw error;
 
-  const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso');
+  const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso' && o.subtipo === 'venta');
 
   // Promedio por día
   const ventasPorDia = new Map<string, number>();
@@ -80,13 +80,13 @@ export async function buildVentasPorProductoFanzolato(
 ): Promise<FanzolatoVentaProducto[]> {
   const { data, error } = await (supabase as any)
     .from('fanzolato_operaciones')
-    .select('tipo, items, created_at')
+    .select('tipo, subtipo, items, created_at')
     .gte('created_at', new Date(`${desde}T00:00:00-03:00`).toISOString())
     .lte('created_at', new Date(`${hasta}T23:59:59.999-03:00`).toISOString());
 
   if (error) throw error;
 
-  const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso');
+  const ventas = ((data ?? []) as any[]).filter((o) => o.tipo === 'ingreso' && o.subtipo === 'venta');
 
   const acumulado = new Map<string, { producto: string; unidad: string; cantidad: number; dinero: number }>();
   ventas

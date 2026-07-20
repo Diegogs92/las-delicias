@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   Tag,
   Trash2,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -60,6 +61,7 @@ const TURNOS: FanzolotoTurno[] = ['Mañana', 'Tarde'];
 
 const LABEL_SUBTIPO: Record<string, string> = {
   venta:           'Venta',
+  ingreso_manual:  'Ingreso',
   compra_insumos:  'Compra de insumos',
   pago_proveedor:  'Pago a proveedor',
   devolucion:      'Devolución',
@@ -136,9 +138,9 @@ type WizardState = {
   descuentoCumple:     boolean;
 };
 
-const wizardVacio = (tipo: FanzolotoTipo): WizardState => ({
+const wizardVacio = (tipo: FanzolotoTipo, subtipo?: string): WizardState => ({
   tipo,
-  subtipo:             tipo === 'ingreso' ? 'venta' : '',
+  subtipo:             subtipo ?? (tipo === 'ingreso' ? 'venta' : ''),
   turno:               '',
   usuario:             '',
   esPedidosYa:         false,
@@ -500,8 +502,8 @@ export default function FanzolotoPage() {
 
   // ── Wizard helpers ─────────────────────────────────────────────────────────
 
-  const openWizard = (tipo: FanzolotoTipo) => {
-    const initial = wizardVacio(tipo);
+  const openWizard = (tipo: FanzolotoTipo, subtipo?: string) => {
+    const initial = wizardVacio(tipo, subtipo);
     if (userName) initial.usuario = userName;
     if (turnoSesion) initial.turno = turnoSesion;
     setWiz(initial);
@@ -625,19 +627,23 @@ export default function FanzolotoPage() {
   };
 
   // Validaciones por tipo y step
-  const isVenta = wiz.tipo === 'ingreso';
-  const totalSteps  = 2;
-  const stepLabels  = wiz.esPedidosYa
-    ? ['Monto', 'Pago']
-    : isVenta
-      ? ['Productos', 'Pago']
-      : ['Tipo de egreso', 'Importe'];
+  const isIngresoManual = wiz.subtipo === 'ingreso_manual';
+  const isVenta = wiz.tipo === 'ingreso' && !isIngresoManual;
+  const totalSteps  = isIngresoManual ? 1 : 2;
+  const stepLabels  = isIngresoManual
+    ? ['Monto']
+    : wiz.esPedidosYa
+      ? ['Monto', 'Pago']
+      : isVenta
+        ? ['Productos', 'Pago']
+        : ['Tipo de egreso', 'Importe'];
 
   const medio2Activo = segundoMedio;
   const importeMedio1Num = parseFloat(wiz.importe_medio1);
   const importeEgresoNum = parseFloat(wiz.importe);
 
   const canNext = (): boolean => {
+    if (isIngresoManual) return importeEgresoNum > 0;
     if (isVenta) {
       if (step === 1) {
         if (wiz.esPedidosYa) return parseFloat(wiz.importe) > 0;
@@ -669,11 +675,25 @@ export default function FanzolotoPage() {
     if (!canNext()) return;
     setSaving(true);
     const tipoActual = wiz.tipo;
+    const subtipoActual = wiz.subtipo === 'ingreso_manual' ? 'ingreso_manual' : undefined;
 
     try {
       let payload: Record<string, unknown>;
 
-      if (isVenta && wiz.esPedidosYa) {
+      if (isIngresoManual) {
+        payload = {
+          tipo:           'ingreso',
+          subtipo:        'ingreso_manual',
+          turno:          wiz.turno,
+          usuario:        wiz.usuario,
+          importe:        importeEgresoNum,
+          medio:          'Efectivo',
+          notas:          wiz.notas || null,
+          items:          null,
+          cantidad:       null,
+          produto_nombre: null,
+        };
+      } else if (isVenta && wiz.esPedidosYa) {
         const importe2 = medio2Activo ? Math.round(totalConDescuento - importeMedio1Num) : null;
         const importe_redondeado = wiz.importe_redondeado ? parseFloat(wiz.importe_redondeado) : null;
         payload = {
@@ -736,7 +756,7 @@ export default function FanzolotoPage() {
       const nueva: FanzolotoOperacion = await res.json();
       setOperaciones((prev) => [nueva, ...prev]);
       showToast('Operación registrada.', 'success');
-      openWizard(tipoActual); // C2: reabrir wizard del mismo tipo
+      openWizard(tipoActual, subtipoActual); // C2: reabrir wizard del mismo tipo
 
       // Emitir factura ARCA + imprimir (solo ventas)
       if (nueva.tipo === 'ingreso' && nueva.subtipo === 'venta') {
@@ -1511,7 +1531,7 @@ export default function FanzolotoPage() {
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                   {opsFiltradasPorMedio.map((op) => {
                     const importeEfectivo = op.importe_redondeado ?? op.importe;
-                    const esVenta = op.tipo === 'ingreso';
+                    const esVenta = op.tipo === 'ingreso' && op.subtipo === 'venta';
                     return (
                       <tr key={op.id} className={`transition-colors ${esVenta ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/20' : 'hover:bg-rose-50/80 dark:hover:bg-rose-950/20'}`}>
                         <td className="whitespace-nowrap px-4 py-3 text-sm font-bold tabular-nums text-zinc-800 dark:text-zinc-100">
@@ -1569,21 +1589,29 @@ export default function FanzolotoPage() {
       {/* ── Acciones principales ─────────────────────────────────────────────── */}
       {canWrite && (
         <>
-        <div className="grid grid-cols-2 gap-3 p-6 pb-3">
+        <div className="grid grid-cols-3 gap-3 p-6 pb-3">
           <button
             type="button"
             onClick={() => openWizard('ingreso')}
             className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-emerald-600 py-5 font-semibold text-white shadow-md shadow-emerald-600/30 transition-all hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-emerald-600 dark:shadow-emerald-900/50 dark:hover:bg-emerald-500"
           >
-            <ArrowUpCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <ArrowDownCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
             <span className="text-base font-bold tracking-wide">Venta</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openWizard('ingreso', 'ingreso_manual')}
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-sky-600 py-5 font-semibold text-white shadow-md shadow-sky-600/30 transition-all hover:bg-sky-700 hover:shadow-lg hover:shadow-sky-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-sky-600 dark:shadow-sky-900/50 dark:hover:bg-sky-500"
+          >
+            <Wallet className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <span className="text-base font-bold tracking-wide">Ingreso</span>
           </button>
           <button
             type="button"
             onClick={() => openWizard('egreso')}
             className="group flex flex-col items-center justify-center gap-2 rounded-xl bg-rose-600 py-5 font-semibold text-white shadow-md shadow-rose-600/30 transition-all hover:bg-rose-700 hover:shadow-lg hover:shadow-rose-600/40 hover:-translate-y-0.5 active:translate-y-0 active:shadow-sm dark:bg-rose-600 dark:shadow-rose-900/50 dark:hover:bg-rose-500"
           >
-            <ArrowDownCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
+            <ArrowUpCircle className="h-7 w-7 transition-transform group-hover:scale-110" />
             <span className="text-base font-bold tracking-wide">Egreso</span>
           </button>
         </div>
@@ -1723,7 +1751,7 @@ export default function FanzolotoPage() {
                 {operacionesFiltradas.map((op) => {
                   const importeEfectivo = op.importe_redondeado ?? op.importe;
                   const tieneRedondeo = op.importe_redondeado != null && op.importe_redondeado !== op.importe;
-                  const esVenta = op.tipo === 'ingreso';
+                  const esVenta = op.tipo === 'ingreso' && op.subtipo === 'venta';
                   const facturaOp = facturasMap.get(op.id);
                   return (
                   <tr key={op.id} className={`group transition-colors ${esVenta ? 'hover:bg-emerald-50/80 dark:hover:bg-emerald-950/20' : 'hover:bg-rose-50/80 dark:hover:bg-rose-950/20'}`}>
@@ -1910,18 +1938,28 @@ export default function FanzolotoPage() {
             >
               {/* Header */}
               <div className={`flex items-center justify-between px-6 py-5 ${
-                wiz.tipo === 'ingreso'
-                  ? 'bg-emerald-50 dark:bg-emerald-900/20'
-                  : 'bg-rose-50 dark:bg-rose-900/20'
+                isIngresoManual
+                  ? 'bg-sky-50 dark:bg-sky-900/20'
+                  : wiz.tipo === 'ingreso'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/20'
+                    : 'bg-rose-50 dark:bg-rose-900/20'
               }`}>
                 <div className="flex items-center gap-3">
-                  {wiz.tipo === 'ingreso'
-                    ? <ArrowUpCircle className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
-                    : <ArrowDownCircle className="h-8 w-8 text-rose-700 dark:text-rose-300" />
+                  {isIngresoManual
+                    ? <Wallet className="h-8 w-8 text-sky-700 dark:text-sky-300" />
+                    : wiz.tipo === 'ingreso'
+                      ? <ArrowDownCircle className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
+                      : <ArrowUpCircle className="h-8 w-8 text-rose-700 dark:text-rose-300" />
                   }
                   <div>
-                    <h3 className={`text-2xl font-bold ${wiz.tipo === 'ingreso' ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}`}>
-                      {wiz.tipo === 'ingreso' ? 'VENTA' : 'EGRESO'}
+                    <h3 className={`text-2xl font-bold ${
+                      isIngresoManual
+                        ? 'text-sky-800 dark:text-sky-200'
+                        : wiz.tipo === 'ingreso'
+                          ? 'text-emerald-800 dark:text-emerald-200'
+                          : 'text-rose-800 dark:text-rose-200'
+                    }`}>
+                      {isIngresoManual ? 'INGRESO' : wiz.tipo === 'ingreso' ? 'VENTA' : 'EGRESO'}
                     </h3>
                     <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                       Paso {step} de {totalSteps} — {stepLabels[step - 1]}
@@ -1940,7 +1978,7 @@ export default function FanzolotoPage() {
                     key={i}
                     className={`h-1.5 flex-1 rounded-full transition-all ${
                       i < step
-                        ? wiz.tipo === 'ingreso' ? 'bg-emerald-500' : 'bg-rose-500'
+                        ? isIngresoManual ? 'bg-sky-500' : wiz.tipo === 'ingreso' ? 'bg-emerald-500' : 'bg-rose-500'
                         : 'bg-zinc-200 dark:bg-zinc-700'
                     }`}
                   />
@@ -2322,8 +2360,34 @@ export default function FanzolotoPage() {
                   </div>
                 )}
 
+                {/* ══ INGRESO manual: Monto + comentario ═════════════════ */}
+                {isIngresoManual && step === 1 && (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="mb-2 text-xs font-bold text-zinc-400">Monto en efectivo</p>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-400">$</span>
+                        <input type="number" min="0.01" step="0.01" placeholder="0"
+                          value={wiz.importe}
+                          onChange={(e) => setWiz((prev) => ({ ...prev, importe: e.target.value }))}
+                          autoFocus
+                          className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white pl-12 pr-4 text-center text-3xl font-bold text-zinc-800 focus:border-sky-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <p className="mb-2 text-xs font-bold text-zinc-400">Comentario</p>
+                      <input type="text" value={wiz.notas}
+                        onChange={(e) => setWiz((prev) => ({ ...prev, notas: e.target.value }))}
+                        placeholder="¿De dónde viene este ingreso?"
+                        className="h-12 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-sky-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {/* ══ EGRESO: Paso 1 — Subtipo ════════════════════════════ */}
-                {!isVenta && step === 1 && (
+                {!isVenta && !isIngresoManual && step === 1 && (
                   <div className="space-y-3">
                     <p className="text-xs font-bold text-zinc-400">¿Qué tipo de egreso?</p>
                     {SUBTIPOS_EGRESO.map((s) => (
@@ -2341,7 +2405,7 @@ export default function FanzolotoPage() {
                 )}
 
                 {/* ══ EGRESO: Paso 2 — Importe + Notas ═══════════════════ */}
-                {!isVenta && step === 2 && (
+                {!isVenta && !isIngresoManual && step === 2 && (
                   <div className="space-y-4">
                     <div>
                       <p className="mb-2 text-xs font-bold text-zinc-400">Importe</p>
@@ -2400,9 +2464,11 @@ export default function FanzolotoPage() {
                     disabled={!canNext() || saving}
                     className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-md text-base font-bold transition ${
                       canNext() && !saving
-                        ? wiz.tipo === 'ingreso'
-                          ? 'bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]'
-                          : 'bg-rose-600 text-white hover:bg-rose-700 active:scale-[0.98]'
+                        ? isIngresoManual
+                          ? 'bg-sky-600 text-white hover:bg-sky-700 active:scale-[0.98]'
+                          : wiz.tipo === 'ingreso'
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]'
+                            : 'bg-rose-600 text-white hover:bg-rose-700 active:scale-[0.98]'
                         : 'cursor-not-allowed bg-zinc-200 text-zinc-400 dark:bg-zinc-700 dark:text-zinc-500'
                     }`}
                   >
