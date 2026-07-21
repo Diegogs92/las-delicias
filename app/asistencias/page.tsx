@@ -860,32 +860,32 @@ export default function AsistenciasPage() {
                 <th className="whitespace-nowrap px-4 py-3 text-left">Empleado</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">Puesto</th>
                 <th className="whitespace-nowrap px-4 py-3 text-left">
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <span>Horario</span>
                     <button
                       type="button"
                       onClick={() => setSemanaLunes((s) => sumarDias(s, -7))}
-                      className="rounded p-0.5 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                      className="rounded-md p-1 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
                       aria-label="Semana anterior"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="whitespace-nowrap text-[11px] font-normal text-zinc-400">
+                    <span className="whitespace-nowrap text-sm font-normal tabular-nums text-zinc-400">
                       {ddmm(semanaLunes)}–{ddmm(sumarDias(semanaLunes, 6))}
                     </span>
                     <button
                       type="button"
                       onClick={() => setSemanaLunes((s) => sumarDias(s, 7))}
-                      className="rounded p-0.5 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                      className="rounded-md p-1 font-normal text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
                       aria-label="Semana siguiente"
                     >
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      <ChevronRight className="h-4 w-4" />
                     </button>
                     {semanaLunes !== lunesDeLaSemana(hoyIsoLocal()) && (
                       <button
                         type="button"
                         onClick={() => setSemanaLunes(lunesDeLaSemana(hoyIsoLocal()))}
-                        className="rounded border border-zinc-300 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                        className="rounded-md border border-zinc-300 px-2 py-1 text-xs font-semibold text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
                       >
                         Hoy
                       </button>
@@ -952,6 +952,7 @@ export default function AsistenciasPage() {
                         horario={horario ?? HORARIO_DEFAULT}
                         autorizado={canManage}
                         jsDayActual={diaSemana}
+                        semanaLunes={semanaLunes}
                         feriadosSemana={feriadosSemana}
                         horariosFeriado={horariosFeriadoDe(emp.id)}
                         onEditar={() => { setHorarioEdit(horario ?? HORARIO_DEFAULT); setEditandoHorarioId(emp.id); }}
@@ -1172,6 +1173,8 @@ export default function AsistenciasPage() {
         guardando={guardandoBaseId === editandoHorarioId}
         onSave={() => guardarHorario(editandoHorarioId, horarioEdit)}
         onClose={() => setEditandoHorarioId(null)}
+        semanaLunes={semanaLunes}
+        onCambiarSemana={setSemanaLunes}
       />
     )}
     </>
@@ -1207,16 +1210,18 @@ function TarjetaResumen({
 // los libres apagados, y el día de la fecha seleccionada lleva un anillo. Debajo,
 // el horario de ese día concreto. El lápiz abre el editor.
 function HorarioCell({
-  horario, autorizado, jsDayActual, feriadosSemana, horariosFeriado, onEditar,
+  horario, autorizado, jsDayActual, semanaLunes, feriadosSemana, horariosFeriado, onEditar,
 }: {
   horario: HorarioBase;
   autorizado: boolean;
   jsDayActual: number;
+  semanaLunes: string;
   feriadosSemana: Map<number, { fecha: string; descripcion: string }>;
   horariosFeriado: Map<number, { entrada: string; salida: string }>;
   onEditar: () => void;
 }) {
   const diaActual = DIAS.find((d) => d.jsDay === jsDayActual);
+  const numeroDiaActual = Number(diaEnSemana(semanaLunes, jsDayActual).split('-')[2]);
   const feriadoHoy = feriadosSemana.get(jsDayActual);        // ¿el día activo es feriado?
   const horarioFeriadoHoy = horariosFeriado.get(jsDayActual); // ¿y lo trabaja?
 
@@ -1240,21 +1245,23 @@ function HorarioCell({
             // semanal. El color va gris (libre) / naranja (trabaja) como siempre;
             // el ✨ es lo que avisa que ese día es feriado.
             const trabajaEsteDia = feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
+            const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
             const tip = feriadoDia
               ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${trabajaFeriado.entrada}–${trabajaFeriado.salida}` : 'No le toca trabajar (libre)'}`
               : trabajaEsteDia
-              ? `${d.corto}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}`
-              : `${d.corto}: libre`;
+              ? `${d.corto} ${ddmm(fechaDia)}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}`
+              : `${d.corto} ${ddmm(fechaDia)}: libre`;
             return (
               <Tooltip key={d.key} content={tip}>
                 <span
-                  className={`relative flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold transition-colors ${
+                  className={`relative flex h-8 w-6 flex-col items-center justify-center rounded-md leading-none transition-colors ${
                     trabajaEsteDia
                       ? 'bg-[#c77a1f]/15 text-[#c77a1f] dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
                       : 'bg-zinc-100 text-zinc-300 dark:bg-zinc-800 dark:text-zinc-600'
                   } ${esActual ? 'ring-2 ring-[#c77a1f] ring-offset-1 ring-offset-white dark:ring-[#e8a25c] dark:ring-offset-zinc-900' : ''}`}
                 >
-                  {d.corto[0]}
+                  <span className="text-[9px] font-bold">{d.corto[0]}</span>
+                  <span className="text-[9px] font-normal tabular-nums opacity-80">{Number(fechaDia.split('-')[2])}</span>
                   {feriadoDia && (
                     <Sparkles className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-violet-500 text-violet-500 dark:fill-violet-400 dark:text-violet-400" />
                   )}
@@ -1274,7 +1281,7 @@ function HorarioCell({
               </span>
             </Tooltip>
           )}
-          {diaActual?.corto}{' '}
+          {diaActual?.corto} <span className="font-normal tabular-nums">{numeroDiaActual}</span>{' '}
           {horasHoy ? (
             <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-200">{horasHoy}</span>
           ) : (
@@ -1300,7 +1307,7 @@ function HorarioCell({
 
 // ─── Modal de edición de horarios ────────────────────────────────────────────
 function HorarioModal({
-  empleado, value, onChange, guardando, onSave, onClose,
+  empleado, value, onChange, guardando, onSave, onClose, semanaLunes, onCambiarSemana,
 }: {
   empleado: { nombre: string; apellido: string | null } | null;
   value: HorarioBase;
@@ -1308,6 +1315,8 @@ function HorarioModal({
   guardando: boolean;
   onSave: () => void;
   onClose: () => void;
+  semanaLunes: string;
+  onCambiarSemana: (next: string) => void;
 }) {
   if (!empleado) return null;
   const set = <K extends keyof HorarioBase>(k: K, v: HorarioBase[K]) => onChange({ ...value, [k]: v });
@@ -1325,6 +1334,7 @@ function HorarioModal({
 
   const filaDia = (d: (typeof DIAS)[number]) => {
     const trabaja = value[d.trabajaKey];
+    const numeroDia = Number(diaEnSemana(semanaLunes, d.jsDay).split('-')[2]);
     return (
       <div
         key={d.key}
@@ -1343,8 +1353,8 @@ function HorarioModal({
         >
           <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${trabaja ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
         </button>
-        <span className={`w-10 shrink-0 text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
-          {d.corto}
+        <span className={`w-14 shrink-0 text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
+          {d.corto} <span className="font-normal tabular-nums text-zinc-400 dark:text-zinc-500">{numeroDia}</span>
         </span>
         <div className={`flex items-center gap-2 ${trabaja ? '' : 'opacity-50'}`}>
           <input
@@ -1383,6 +1393,36 @@ function HorarioModal({
             <div>
               <p className="text-[10px] font-semibold text-zinc-400">Horarios</p>
               <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{nombre}</h2>
+              <div className="mt-2 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onCambiarSemana(sumarDias(semanaLunes, -7))}
+                  className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                  aria-label="Semana anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="whitespace-nowrap text-sm font-normal tabular-nums text-zinc-400 dark:text-zinc-500">
+                  {ddmm(semanaLunes)}–{ddmm(sumarDias(semanaLunes, 6))}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onCambiarSemana(sumarDias(semanaLunes, 7))}
+                  className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                  aria-label="Semana siguiente"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                {semanaLunes !== lunesDeLaSemana(hoyIsoLocal()) && (
+                  <button
+                    type="button"
+                    onClick={() => onCambiarSemana(lunesDeLaSemana(hoyIsoLocal()))}
+                    className="rounded-md border border-zinc-300 px-2 py-1 text-xs font-semibold text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  >
+                    Hoy
+                  </button>
+                )}
+              </div>
             </div>
             <button
               type="button"
