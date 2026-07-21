@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Calendar, ChevronLeft, ChevronRight, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
-import { etiquetaEstado, etiquetaTurno, TZ } from '@/lib/fichaje/turnos';
+import { etiquetaEstado, etiquetaTurno, horaAMinutos, TZ } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
@@ -46,12 +46,13 @@ function formatearHora(iso?: string | null) {
   return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
 
-const MINUTOS_JORNADA = 7 * 60;
-
-function horasExtra(entrada?: string | null, salida?: string | null) {
-  if (!entrada || !salida) return null;
+// Calcula minutos extra comparando lo trabajado contra la jornada configurada
+// del empleado para ESE día (o el horario de feriado, si corresponde), no un
+// valor fijo — cada empleado puede tener una jornada de distinta duración.
+function horasExtra(entrada?: string | null, salida?: string | null, minutosJornada?: number | null) {
+  if (!entrada || !salida || !minutosJornada || minutosJornada <= 0) return null;
   const minutosTrabajados = Math.round((new Date(salida).getTime() - new Date(entrada).getTime()) / 60000);
-  const minutosExtra = minutosTrabajados - MINUTOS_JORNADA;
+  const minutosExtra = minutosTrabajados - minutosJornada;
   if (minutosExtra <= 0) return null;
   const h = Math.floor(minutosExtra / 60);
   const m = minutosExtra % 60;
@@ -82,6 +83,10 @@ type HorarioBase =
   & { [K in TrabajaKey]: boolean }
   & { [K in EntradaKey]: string }
   & { [K in SalidaKey]: string };
+
+// Horario de UN día concreto (usado tanto para excepciones puntuales por
+// fecha como para el horario de feriado y el estado de edición del modal).
+type HorarioDia = { trabaja: boolean; entrada: string; salida: string };
 
 // Config de cada día: etiqueta corta, claves en HorarioBase y el índice JS
 // getDay() (0=domingo … 6=sábado). Orden lunes→domingo (orden de visualización
@@ -203,15 +208,22 @@ export default function AsistenciasPage() {
   const [feriadosSemana, setFeriadosSemana] = useState<Map<number, { fecha: string; descripcion: string }>>(new Map());
   // Horario del feriado por empleado y día de esa semana. Clave: `${empId}|${jsDay}`.
   const [feriadoHorariosSemana, setFeriadoHorariosSemana] = useState<Map<string, { entrada: string; salida: string }>>(new Map());
+  // Excepciones puntuales de horario por fecha exacta (empleados_horario_excepciones),
+  // con prioridad sobre feriado y horario base. Clave: `${empId}|${fecha}`.
+  const [excepcionesSemana, setExcepcionesSemana] = useState<Map<string, HorarioDia>>(new Map());
 
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [fichajeAEliminar, setFichajeAEliminar] = useState<string | null>(null);
 
   // Horario habitual por empleado (empleados_turnos_base)
   const [turnosBase, setTurnosBase] = useState<Record<string, HorarioBase>>({});
-  const [guardandoBaseId, setGuardandoBaseId] = useState<string | null>(null);
+  const [guardandoHorarioId, setGuardandoHorarioId] = useState<string | null>(null);
   const [editandoHorarioId, setEditandoHorarioId] = useState<string | null>(null);
-  const [horarioEdit, setHorarioEdit] = useState<HorarioBase>(HORARIO_DEFAULT);
+  const [horarioEdit, setHorarioEdit] = useState<Record<DiaKey, HorarioDia>>(() => {
+    const out = {} as Record<DiaKey, HorarioDia>;
+    for (const d of DIAS) out[d.key] = { trabaja: HORARIO_DEFAULT[d.trabajaKey], entrada: HORARIO_DEFAULT[d.entradaKey], salida: HORARIO_DEFAULT[d.salidaKey] };
+    return out;
+  });
 
   useEffect(() => {
     if (isLoading) return;
@@ -247,8 +259,23 @@ export default function AsistenciasPage() {
     (async () => {
       const lunes = lunesDeLaSemana(fecha);
       const domingo = sumarDias(lunes, 6);
-      const { data: fer } = await (supabase as any)
-        .from('feriados').select('id, fecha, descripcion').gte('fecha', lunes).lte('fecha', domingo);
+      const [{ data: fer }, { data: exc }] = await Promise.all([
+        (supabase as any).from('feriados').select('id, fecha, descripcion').gte('fecha', lunes).lte('fecha', domingo),
+        (supabase as any).from('empleados_horario_excepciones')
+          .select('empleado_id, fecha, trabaja, hora_entrada, hora_salida')
+          .gte('fecha', lunes).lte('fecha', domingo),
+      ]);
+
+      const excMap = new Map<string, HorarioDia>();
+      for (const row of exc || []) {
+        excMap.set(`${row.empleado_id}|${row.fecha}`, {
+          trabaja: row.trabaja,
+          entrada: hhmm(row.hora_entrada ?? ''),
+          salida: hhmm(row.hora_salida ?? ''),
+        });
+      }
+      setExcepcionesSemana(excMap);
+
       if (!fer || fer.length === 0) {
         setFeriadosSemana(new Map());
         setFeriadoHorariosSemana(new Map());
@@ -569,14 +596,114 @@ export default function AsistenciasPage() {
     setEliminandoId(null);
   };
 
-  const guardarHorario = async (empleadoId: string, horario: HorarioBase) => {
+  // Horario efectivo de un día concreto para un empleado: excepción puntual de
+  // fecha > feriado > horario base semanal. Es la misma prioridad que usa el
+  // fichaje por QR (app/api/fichaje/route.ts), para que la UI y el fichaje real
+  // siempre coincidan.
+  const efectivoDelDia = useCallback((empId: string, jsDay: number, fechaDia: string): HorarioDia => {
+    const exc = excepcionesSemana.get(`${empId}|${fechaDia}`);
+    if (exc) return exc;
+    if (feriadosSemana.has(jsDay)) {
+      const fer = feriadoHorariosSemana.get(`${empId}|${jsDay}`);
+      return fer ? { trabaja: true, entrada: fer.entrada, salida: fer.salida } : { trabaja: false, entrada: '', salida: '' };
+    }
+    const base = turnosBase[empId] ?? HORARIO_DEFAULT;
+    const d = DIAS.find((x) => x.jsDay === jsDay)!;
+    return { trabaja: base[d.trabajaKey], entrada: hhmm(base[d.entradaKey]), salida: hhmm(base[d.salidaKey]) };
+  }, [excepcionesSemana, feriadosSemana, feriadoHorariosSemana, turnosBase]);
+
+  // Excepciones puntuales del empleado dentro de la semana visible (subset de
+  // excepcionesSemana), para pasárselas al HorarioCell. Clave: jsDay.
+  const excepcionesDe = (empId: string) => {
+    const m = new Map<number, HorarioDia>();
+    for (const d of DIAS) {
+      const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
+      const exc = excepcionesSemana.get(`${empId}|${fechaDia}`);
+      if (exc) m.set(d.jsDay, exc);
+    }
+    return m;
+  };
+
+  // Arma el estado inicial del modal: el horario efectivo de cada uno de los 7
+  // días de la semana visible (ya resuelto con la prioridad de arriba).
+  const construirHorarioEdit = useCallback((empId: string): Record<DiaKey, HorarioDia> => {
+    const out = {} as Record<DiaKey, HorarioDia>;
+    for (const d of DIAS) {
+      const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
+      out[d.key] = efectivoDelDia(empId, d.jsDay, fechaDia);
+    }
+    return out;
+  }, [semanaLunes, efectivoDelDia]);
+
+  // El modal permite navegar de semana (onCambiarSemana → setSemanaLunes) sin
+  // cerrarse. Si se cambia de semana con el modal abierto, hay que reconstruir
+  // los 7 días editados para la semana nueva.
+  useEffect(() => {
+    if (!editandoHorarioId) return;
+    setHorarioEdit(construirHorarioEdit(editandoHorarioId));
+  }, [editandoHorarioId, semanaLunes, construirHorarioEdit]);
+
+  // Guarda el horario editado como excepciones puntuales por fecha — SOLO
+  // afecta los 7 días de la semana que se está viendo, nunca la plantilla base
+  // recurrente (empleados_turnos_base), que sigue intacta para el resto de las
+  // semanas.
+  const guardarHorario = async (empleadoId: string, horario: Record<DiaKey, HorarioDia>) => {
     if (!canManage) return;
-    setGuardandoBaseId(empleadoId);
-    await (supabase as any).from('empleados_turnos_base')
-      .upsert({ empleado_id: empleadoId, ...horario }, { onConflict: 'empleado_id' });
-    setTurnosBase((prev) => ({ ...prev, [empleadoId]: horario }));
+    setGuardandoHorarioId(empleadoId);
+
+    const nuevasExcepciones = new Map(excepcionesSemana);
+    const operaciones: Promise<any>[] = [];
+
+    for (const d of DIAS) {
+      const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
+      const editado = horario[d.key];
+      const claveExc = `${empleadoId}|${fechaDia}`;
+      const teniaExcepcion = excepcionesSemana.has(claveExc);
+
+      // Lo que tendría ese día SIN una excepción propia (feriado o base).
+      let sinExcepcion: HorarioDia;
+      if (feriadosSemana.has(d.jsDay)) {
+        const fer = feriadoHorariosSemana.get(`${empleadoId}|${d.jsDay}`);
+        sinExcepcion = fer ? { trabaja: true, entrada: fer.entrada, salida: fer.salida } : { trabaja: false, entrada: '', salida: '' };
+      } else {
+        const base = turnosBase[empleadoId] ?? HORARIO_DEFAULT;
+        sinExcepcion = { trabaja: base[d.trabajaKey], entrada: hhmm(base[d.entradaKey]), salida: hhmm(base[d.salidaKey]) };
+      }
+
+      const igualAlFallback =
+        editado.trabaja === sinExcepcion.trabaja &&
+        (!editado.trabaja || (editado.entrada === sinExcepcion.entrada && editado.salida === sinExcepcion.salida));
+
+      if (igualAlFallback) {
+        if (teniaExcepcion) {
+          operaciones.push(
+            (supabase as any).from('empleados_horario_excepciones')
+              .delete().eq('empleado_id', empleadoId).eq('fecha', fechaDia),
+          );
+          nuevasExcepciones.delete(claveExc);
+        }
+        continue;
+      }
+
+      operaciones.push(
+        (supabase as any).from('empleados_horario_excepciones').upsert(
+          {
+            empleado_id: empleadoId,
+            fecha: fechaDia,
+            trabaja: editado.trabaja,
+            hora_entrada: editado.trabaja ? editado.entrada : null,
+            hora_salida: editado.trabaja ? editado.salida : null,
+          },
+          { onConflict: 'empleado_id,fecha' },
+        ),
+      );
+      nuevasExcepciones.set(claveExc, editado);
+    }
+
+    await Promise.all(operaciones);
+    setExcepcionesSemana(nuevasExcepciones);
     setEditandoHorarioId(null);
-    setGuardandoBaseId(null);
+    setGuardandoHorarioId(null);
   };
 
   const [filtroEstado, setFiltroEstado] = useState<'todos' | 'presentes' | 'sin_marcar' | 'ausentes'>('todos');
@@ -592,13 +719,11 @@ export default function AsistenciasPage() {
   // fichajes. Una ausencia marcada a mano se respeta aunque no trabaje ese día.
   const diaSemana = useMemo(() => diaSemanaIso(fecha), [fecha]);
   const filasEfectivas = useMemo(() => {
-    const claveDia = TRABAJA_KEYS[diaSemana];
     return filas.map((f) => {
       if (f.status !== 'sin_marcar') return f;
-      const horario = turnosBase[f.emp.id] ?? HORARIO_DEFAULT;
-      return horario[claveDia] ? f : { ...f, status: 'dia_libre' as EstadoEmpleado };
+      return efectivoDelDia(f.emp.id, diaSemana, fecha).trabaja ? f : { ...f, status: 'dia_libre' as EstadoEmpleado };
     });
-  }, [filas, turnosBase, diaSemana]);
+  }, [filas, diaSemana, fecha, efectivoDelDia]);
 
   const resumen = useMemo(() => {
     let ficharon = 0, ausentes = 0, sinMarcar = 0, vacaciones = 0, feriadoLibre = 0, diaLibre = 0;
@@ -903,6 +1028,13 @@ export default function AsistenciasPage() {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
 
+                // Jornada esperada del día (para calcular horas extra): excepción
+                // puntual de fecha > feriado > horario base de ese día de la semana.
+                const horarioEfectivoHoy = efectivoDelDia(emp.id, diaSemana, fecha);
+                const minutosJornada = horarioEfectivoHoy.trabaja
+                  ? horaAMinutos(horarioEfectivoHoy.salida) - horaAMinutos(horarioEfectivoHoy.entrada)
+                  : null;
+
                 // Fondo y acento por estado
                 const rowBg =
                   status === 'fichado'
@@ -955,7 +1087,8 @@ export default function AsistenciasPage() {
                         semanaLunes={semanaLunes}
                         feriadosSemana={feriadosSemana}
                         horariosFeriado={horariosFeriadoDe(emp.id)}
-                        onEditar={() => { setHorarioEdit(horario ?? HORARIO_DEFAULT); setEditandoHorarioId(emp.id); }}
+                        excepciones={excepcionesDe(emp.id)}
+                        onEditar={() => { setHorarioEdit(construirHorarioEdit(emp.id)); setEditandoHorarioId(emp.id); }}
                       />
                     </td>
 
@@ -1005,9 +1138,9 @@ export default function AsistenciasPage() {
                                 <Factory className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                             )}
-                            {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida) && (
+                            {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida, minutosJornada) && (
                               <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                                {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida)}
+                                {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida, minutosJornada)}
                               </span>
                             )}
                           </>
@@ -1170,7 +1303,7 @@ export default function AsistenciasPage() {
         empleado={filas.find((f) => f.emp.id === editandoHorarioId)?.emp ?? null}
         value={horarioEdit}
         onChange={setHorarioEdit}
-        guardando={guardandoBaseId === editandoHorarioId}
+        guardando={guardandoHorarioId === editandoHorarioId}
         onSave={() => guardarHorario(editandoHorarioId, horarioEdit)}
         onClose={() => setEditandoHorarioId(null)}
         semanaLunes={semanaLunes}
@@ -1210,7 +1343,7 @@ function TarjetaResumen({
 // los libres apagados, y el día de la fecha seleccionada lleva un anillo. Debajo,
 // el horario de ese día concreto. El lápiz abre el editor.
 function HorarioCell({
-  horario, autorizado, jsDayActual, semanaLunes, feriadosSemana, horariosFeriado, onEditar,
+  horario, autorizado, jsDayActual, semanaLunes, feriadosSemana, horariosFeriado, excepciones, onEditar,
 }: {
   horario: HorarioBase;
   autorizado: boolean;
@@ -1218,16 +1351,19 @@ function HorarioCell({
   semanaLunes: string;
   feriadosSemana: Map<number, { fecha: string; descripcion: string }>;
   horariosFeriado: Map<number, { entrada: string; salida: string }>;
+  excepciones: Map<number, HorarioDia>;
   onEditar: () => void;
 }) {
   const diaActual = DIAS.find((d) => d.jsDay === jsDayActual);
   const numeroDiaActual = Number(diaEnSemana(semanaLunes, jsDayActual).split('-')[2]);
   const feriadoHoy = feriadosSemana.get(jsDayActual);        // ¿el día activo es feriado?
   const horarioFeriadoHoy = horariosFeriado.get(jsDayActual); // ¿y lo trabaja?
+  const excepcionHoy = excepciones.get(jsDayActual);          // ¿tiene una excepción puntual esta fecha?
 
-  // Horario del día activo: si es feriado lo manda el feriado (o "libre" si no lo
-  // trabaja); si no, el horario semanal.
-  const horasHoy = feriadoHoy
+  // Horario del día activo: excepción puntual > feriado > horario semanal.
+  const horasHoy = excepcionHoy
+    ? (excepcionHoy.trabaja ? `${excepcionHoy.entrada}–${excepcionHoy.salida}` : null)
+    : feriadoHoy
     ? (horarioFeriadoHoy ? `${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : null)
     : (diaActual && horario[diaActual.trabajaKey]
         ? `${hhmm(horario[diaActual.entradaKey])}–${hhmm(horario[diaActual.salidaKey])}`
@@ -1241,12 +1377,15 @@ function HorarioCell({
             const esActual = d.jsDay === jsDayActual;
             const feriadoDia = feriadosSemana.get(d.jsDay);      // ¿este día de la semana cae feriado?
             const trabajaFeriado = horariosFeriado.get(d.jsDay);
-            // En un feriado, si trabaja lo define el feriado; si no, el patrón
-            // semanal. El color va gris (libre) / naranja (trabaja) como siempre;
-            // el ✨ es lo que avisa que ese día es feriado.
-            const trabajaEsteDia = feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
+            const excepcionDia = excepciones.get(d.jsDay);        // ¿este día tiene excepción puntual?
+            // Prioridad: excepción puntual > feriado > patrón semanal. El color va
+            // gris (libre) / naranja (trabaja) como siempre; el ✨ avisa feriado y
+            // el punto avisa excepción puntual de esa fecha.
+            const trabajaEsteDia = excepcionDia ? excepcionDia.trabaja : feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
             const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
-            const tip = feriadoDia
+            const tip = excepcionDia
+              ? `Excepción ${ddmm(fechaDia)}\n${excepcionDia.trabaja ? `Trabaja ${excepcionDia.entrada}–${excepcionDia.salida}` : 'Libre (excepción de esta fecha)'}`
+              : feriadoDia
               ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${trabajaFeriado.entrada}–${trabajaFeriado.salida}` : 'No le toca trabajar (libre)'}`
               : trabajaEsteDia
               ? `${d.corto} ${ddmm(fechaDia)}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}`
@@ -1265,12 +1404,20 @@ function HorarioCell({
                   {feriadoDia && (
                     <Sparkles className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-violet-500 text-violet-500 dark:fill-violet-400 dark:text-violet-400" />
                   )}
+                  {excepcionDia && !feriadoDia && (
+                    <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
+                  )}
                 </span>
               </Tooltip>
             );
           })}
         </div>
         <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+          {excepcionHoy && !feriadoHoy && (
+            <span className="mr-1 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
+              Excepción
+            </span>
+          )}
           {feriadoHoy && (
             <Tooltip
               content={`Feriado — ${feriadoHoy.descripcion}\n${horarioFeriadoHoy ? `Trabaja ${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : 'No le toca trabajar (libre)'}`}
@@ -1310,8 +1457,8 @@ function HorarioModal({
   empleado, value, onChange, guardando, onSave, onClose, semanaLunes, onCambiarSemana,
 }: {
   empleado: { nombre: string; apellido: string | null } | null;
-  value: HorarioBase;
-  onChange: (next: HorarioBase) => void;
+  value: Record<DiaKey, HorarioDia>;
+  onChange: (next: Record<DiaKey, HorarioDia>) => void;
   guardando: boolean;
   onSave: () => void;
   onClose: () => void;
@@ -1319,21 +1466,21 @@ function HorarioModal({
   onCambiarSemana: (next: string) => void;
 }) {
   if (!empleado) return null;
-  const set = <K extends keyof HorarioBase>(k: K, v: HorarioBase[K]) => onChange({ ...value, [k]: v });
+  const set = (dia: DiaKey, patch: Partial<HorarioDia>) => onChange({ ...value, [dia]: { ...value[dia], ...patch } });
   const nombre = [empleado.nombre, empleado.apellido].filter(Boolean).join(' ');
 
   const [horarioTodos, setHorarioTodos] = useState({ entrada: '06:00', salida: '14:00' });
   const aplicarATodos = () => {
     const next = { ...value };
     for (const d of DIAS) {
-      next[d.entradaKey] = horarioTodos.entrada;
-      next[d.salidaKey] = horarioTodos.salida;
+      next[d.key] = { ...next[d.key], entrada: horarioTodos.entrada, salida: horarioTodos.salida };
     }
     onChange(next);
   };
 
   const filaDia = (d: (typeof DIAS)[number]) => {
-    const trabaja = value[d.trabajaKey];
+    const dia = value[d.key];
+    const trabaja = dia.trabaja;
     const numeroDia = Number(diaEnSemana(semanaLunes, d.jsDay).split('-')[2]);
     return (
       <div
@@ -1346,7 +1493,7 @@ function HorarioModal({
           type="button"
           role="switch"
           aria-checked={trabaja}
-          onClick={() => set(d.trabajaKey, !trabaja)}
+          onClick={() => set(d.key, { trabaja: !trabaja })}
           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
             trabaja ? 'bg-[#c77a1f]' : 'bg-zinc-200 dark:bg-zinc-700'
           }`}
@@ -1359,16 +1506,16 @@ function HorarioModal({
         <div className={`flex items-center gap-2 ${trabaja ? '' : 'opacity-50'}`}>
           <input
             type="time"
-            value={hhmm(value[d.entradaKey])}
-            onChange={(e) => set(d.entradaKey, e.target.value)}
+            value={hhmm(dia.entrada)}
+            onChange={(e) => set(d.key, { entrada: e.target.value })}
             disabled={!trabaja}
             className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
           />
           <span className="text-xs text-zinc-400">a</span>
           <input
             type="time"
-            value={hhmm(value[d.salidaKey])}
-            onChange={(e) => set(d.salidaKey, e.target.value)}
+            value={hhmm(dia.salida)}
+            onChange={(e) => set(d.key, { salida: e.target.value })}
             disabled={!trabaja}
             className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
           />
@@ -1436,7 +1583,10 @@ function HorarioModal({
 
           {/* Cuerpo */}
           <div className="space-y-2 px-5 py-5">
-            <p className="text-[10px] font-semibold text-zinc-400">Horario predeterminado</p>
+            <p className="text-[10px] text-zinc-400">
+              Los cambios de esta pantalla aplican solo a la semana {ddmm(semanaLunes)}–{ddmm(sumarDias(semanaLunes, 6))}, no a otras semanas.
+            </p>
+            <p className="pt-1 text-[10px] font-semibold text-zinc-400">Horario predeterminado</p>
             <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-700">
               <input
                 type="time"
