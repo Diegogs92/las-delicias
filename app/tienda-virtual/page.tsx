@@ -208,6 +208,8 @@ export default function TiendaVirtualClientesPage() {
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
+  const [storeEnabled, setStoreEnabled] = useState(true);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState(DEFAULT_WHATSAPP_PHONE);
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
@@ -362,8 +364,11 @@ export default function TiendaVirtualClientesPage() {
         setDeliveryCost(Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0))));
         if (json?.settings?.whatsappPhone) setWhatsappPhone(String(json.settings.whatsappPhone));
         if (json?.settings?.transferAlias) setTransferAlias(String(json.settings.transferAlias));
+        setStoreEnabled(json?.settings?.enabled !== false);
       } catch {
         setDeliveryCost(0);
+      } finally {
+        setSettingsLoaded(true);
       }
     })();
   }, []);
@@ -851,6 +856,21 @@ export default function TiendaVirtualClientesPage() {
     setShowMobileCart(false);
     setShowConfirmModal(true);
   };
+
+  if (settingsLoaded && !storeEnabled) {
+    return (
+      <div className="app-module mx-auto flex min-h-[80vh] w-full max-w-2xl items-center px-4">
+        <ToastContainer />
+        <section className="module-hero w-full p-8 text-center">
+          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-40 w-40 object-contain" />
+          <h1 className="mt-4 text-2xl font-extrabold text-primary dark:text-dark-accent">Tienda cerrada</h1>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+            En este momento no estamos recibiendo pedidos por la tienda virtual. Volvé a intentarlo más tarde.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   if (!selectedBranch) {
     return (

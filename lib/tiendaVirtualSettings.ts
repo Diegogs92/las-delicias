@@ -6,6 +6,7 @@ const DEFAULT_SETTINGS = {
   deliveryCost: 0,
   whatsappPhone: '+543812011518',
   transferAlias: 'DELICIAS.TIENDA',
+  enabled: true,
 };
 
 export type TiendaVirtualSettings = typeof DEFAULT_SETTINGS;
@@ -17,7 +18,8 @@ const parseSettings = (raw: string): TiendaVirtualSettings | null => {
     const deliveryCost = Math.max(0, Math.round(Number(payload?.deliveryCost || 0)));
     const whatsappPhone = String(payload?.whatsappPhone || DEFAULT_SETTINGS.whatsappPhone).trim();
     const transferAlias = String(payload?.transferAlias || DEFAULT_SETTINGS.transferAlias).trim();
-    return { deliveryCost, whatsappPhone, transferAlias };
+    const enabled = payload?.enabled === undefined ? DEFAULT_SETTINGS.enabled : Boolean(payload.enabled);
+    return { deliveryCost, whatsappPhone, transferAlias, enabled };
   } catch {
     return null;
   }
@@ -56,6 +58,7 @@ export const setTiendaVirtualSettings = async (updates: Partial<TiendaVirtualSet
     transferAlias: updates.transferAlias !== undefined
       ? String(updates.transferAlias).trim() || current.transferAlias
       : current.transferAlias,
+    enabled: updates.enabled !== undefined ? Boolean(updates.enabled) : current.enabled,
   };
   const payload = {
     mensaje: encodeSettings(next),

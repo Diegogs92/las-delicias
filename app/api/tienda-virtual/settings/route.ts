@@ -21,6 +21,7 @@ export async function POST(request: Request) {
     if (body?.deliveryCost !== undefined) updates.deliveryCost = body.deliveryCost;
     if (body?.whatsappPhone !== undefined) updates.whatsappPhone = body.whatsappPhone;
     if (body?.transferAlias !== undefined) updates.transferAlias = body.transferAlias;
+    if (body?.enabled !== undefined) updates.enabled = Boolean(body.enabled);
     const settings = await setTiendaVirtualSettings(updates);
     return NextResponse.json({ ok: true, settings });
   } catch (error) {

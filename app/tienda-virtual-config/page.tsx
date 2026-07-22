@@ -149,6 +149,8 @@ export default function TiendaVirtualConfigPage() {
   const [whatsappPhoneInput, setWhatsappPhoneInput] = useState('');
   const [transferAliasInput, setTransferAliasInput] = useState('');
   const [savingContact, setSavingContact] = useState(false);
+  const [storeEnabled, setStoreEnabled] = useState(true);
+  const [savingStoreEnabled, setSavingStoreEnabled] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [selectedCategoria, setSelectedCategoria] = useState<string | null>(null);
@@ -219,6 +221,7 @@ export default function TiendaVirtualConfigPage() {
       setDeliveryCostInput(String(cost));
       setWhatsappPhoneInput(String(json?.settings?.whatsappPhone || ''));
       setTransferAliasInput(String(json?.settings?.transferAlias || ''));
+      setStoreEnabled(json?.settings?.enabled !== false);
     } catch (error) {
       console.error('Error cargando configuracion de tienda:', error);
     }
@@ -286,6 +289,29 @@ export default function TiendaVirtualConfigPage() {
       showToast('No se pudo guardar los datos de contacto.', 'error');
     } finally {
       setSavingContact(false);
+    }
+  };
+
+  const toggleStoreEnabled = async () => {
+    const next = !storeEnabled;
+    setSavingStoreEnabled(true);
+    try {
+      const response = await fetch('/api/tienda-virtual/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.ok) {
+        throw new Error(String(json?.error || 'No se pudo actualizar el estado de la tienda.'));
+      }
+      setStoreEnabled(next);
+      showToast(next ? 'Tienda virtual encendida.' : 'Tienda virtual apagada.', 'success');
+    } catch (error) {
+      console.error('Error actualizando estado de tienda virtual:', error);
+      showToast('No se pudo actualizar el estado de la tienda.', 'error');
+    } finally {
+      setSavingStoreEnabled(false);
     }
   };
 
@@ -1686,6 +1712,31 @@ export default function TiendaVirtualConfigPage() {
 
         {tab === 'configuracion' && canAccess && (
           <div className="mt-4 space-y-6">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+              <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-200">Estado de la tienda</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={storeEnabled}
+                  onClick={() => void toggleStoreEnabled()}
+                  disabled={savingStoreEnabled}
+                  className={`relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full transition disabled:opacity-60 ${
+                    storeEnabled ? 'bg-primary' : 'bg-zinc-300 dark:bg-zinc-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                      storeEnabled ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+                <span className={`text-sm font-semibold ${storeEnabled ? 'text-green-600 dark:text-green-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                  {storeEnabled ? 'Encendida — los clientes pueden comprar' : 'Apagada — la tienda muestra "cerrada" a los clientes'}
+                </span>
+              </div>
+            </div>
+
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
               <h3 className="mb-4 text-sm font-bold text-zinc-700 dark:text-zinc-200">Costo de envío</h3>
               <div className="flex flex-wrap items-center gap-3">
