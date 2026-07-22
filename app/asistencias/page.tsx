@@ -1384,7 +1384,7 @@ function HorarioCell({
             const trabajaEsteDia = excepcionDia ? excepcionDia.trabaja : feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
             const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
             const tip = excepcionDia
-              ? `Excepción ${ddmm(fechaDia)}\n${excepcionDia.trabaja ? `Trabaja ${excepcionDia.entrada}–${excepcionDia.salida}` : 'Libre (excepción de esta fecha)'}`
+              ? `${d.corto} ${ddmm(fechaDia)}\n${excepcionDia.trabaja ? `Trabaja ${excepcionDia.entrada}–${excepcionDia.salida}` : 'Libre'}`
               : feriadoDia
               ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${trabajaFeriado.entrada}–${trabajaFeriado.salida}` : 'No le toca trabajar (libre)'}`
               : trabajaEsteDia
@@ -1404,20 +1404,12 @@ function HorarioCell({
                   {feriadoDia && (
                     <Sparkles className="absolute -right-1.5 -top-1.5 h-3 w-3 fill-violet-500 text-violet-500 dark:fill-violet-400 dark:text-violet-400" />
                   )}
-                  {excepcionDia && !feriadoDia && (
-                    <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
-                  )}
                 </span>
               </Tooltip>
             );
           })}
         </div>
         <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-          {excepcionHoy && !feriadoHoy && (
-            <span className="mr-1 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
-              Excepción
-            </span>
-          )}
           {feriadoHoy && (
             <Tooltip
               content={`Feriado — ${feriadoHoy.descripcion}\n${horarioFeriadoHoy ? `Trabaja ${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : 'No le toca trabajar (libre)'}`}
