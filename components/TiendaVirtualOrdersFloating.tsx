@@ -11,22 +11,10 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
+import { printTicket } from '@/lib/tiendaVirtual/ticket';
 
 const ORDER_PREFIX = 'TV_ORDER:';
 const ORDER_AUTHOR = 'tienda_virtual_order';
-
-const SUCURSAL_LABELS: Record<'fanzolato' | 'don_bosco', string> = {
-  fanzolato: 'Yerba Buena',
-  don_bosco: 'Don Bosco',
-};
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 
 type PedidoPendiente = {
   rowId: string;
@@ -228,81 +216,6 @@ export default function TiendaVirtualOrdersFloating() {
     }
   }, []);
 
-  const printTicket = useCallback((pedido: PedidoPendiente) => {
-    const detalleItems = pedido.items
-      .map((item) => {
-        const nombreCompleto = item.unidadDeVenta ? `${item.nombre} (${item.unidadDeVenta})` : item.nombre;
-        return `<tr><td>${escapeHtml(nombreCompleto)}</td><td class="qty">x${item.cantidad}</td><td class="amt">${escapeHtml(
-          formatCurrency(item.subtotal)
-        )}</td></tr>`;
-      })
-      .join('');
-
-    const fecha = new Date(pedido.createdAt || Date.now()).toLocaleString('es-AR');
-    const sucursalLabel = pedido.sucursal ? SUCURSAL_LABELS[pedido.sucursal] : '-';
-    const modalidadTexto =
-      pedido.modalidadEntrega === 'delivery' ? 'Delivery' : `Retiro en ${sucursalLabel}`;
-    const medioPagoTexto = pedido.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia';
-    const costoEnvio = pedido.modalidadEntrega === 'delivery' ? Math.max(0, Number(pedido.costoEnvio || 0)) : 0;
-    const totalFinal = Number(pedido.total || 0) + costoEnvio;
-    const deliveryExtra =
-      pedido.modalidadEntrega === 'delivery'
-        ? `<p><strong>Direccion:</strong> ${escapeHtml(pedido.direccionEntrega || '-')}</p><p><strong>Pin:</strong> ${escapeHtml(
-            pedido.ubicacionPin || '-'
-          )}</p>`
-        : '';
-
-    const fechaPedidoHtml = pedido.fechaPedido
-      ? `<p><strong>Fecha retiro/envio:</strong> ${escapeHtml(new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }))}</p>`
-      : '';
-    const notaHtml = pedido.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(pedido.nota)}</p>` : '';
-
-    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${escapeHtml(
-      pedido.id.toUpperCase()
-    )}</title><style>@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#111827;margin:0}.center{text-align:center}.muted{color:#6b7280}.sep{border-top:1px dashed #9ca3af;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">Ticket de venta confirmada</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${escapeHtml(
-      pedido.id.toUpperCase()
-    )}</p><p><strong>Fecha:</strong> ${escapeHtml(fecha)}</p><p><strong>Cliente:</strong> ${escapeHtml(
-      pedido.clienteNombre || '-'
-    )}</p>${fechaPedidoHtml}<p><strong>Modalidad:</strong> ${escapeHtml(modalidadTexto)}</p><p><strong>Medio de pago:</strong> ${escapeHtml(medioPagoTexto)}</p>${deliveryExtra}<div class="sep"></div><table>${detalleItems}</table><div class="sep"></div><p><strong>Total productos:</strong> ${
-      pedido.totalUnidades
-    }</p>${costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : ''}<p class="total"><strong>Total:</strong> ${escapeHtml(
-      formatCurrency(totalFinal)
-    )}</p>${notaHtml}<div class="sep"></div><p class="center">Venta confirmada</p></body></html>`;
-
-    // Impresion via iframe oculto (no window.open): evita el bloqueo de popups
-    // al ejecutarse despues de los await del confirmar, y iframe.onload si dispara
-    // de forma confiable tras escribir el documento.
-    if (typeof window === 'undefined') return;
-
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
-    const cleanup = () => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); };
-
-    iframe.onload = () => {
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } finally {
-          setTimeout(cleanup, 700);
-        }
-      }, 120);
-    };
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) { cleanup(); return; }
-    doc.open();
-    doc.write(html);
-    doc.close();
-  }, []);
-
   const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
     try {
@@ -315,12 +228,12 @@ export default function TiendaVirtualOrdersFloating() {
       // Imprimir PRIMERO, mientras el componente sigue montado. Si lo hicieramos
       // tras el await, al confirmar el ultimo pedido pendingCount baja a 0, el
       // componente se desmonta y la impresion se pierde en la carrera.
-      printTicket(pedido);
+      printTicket(pedido, { subtitulo: 'Ticket de venta confirmada', leyenda: 'Venta confirmada' });
       showToast('PEDIDO CONFIRMADO', 'success');
       setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
       await fetchPendingCount();
     } catch { showToast('No se pudo confirmar el pedido.', 'error'); } finally { setProcessingId(null); }
-  }, [fetchPendingCount, showToast, printTicket]);
+  }, [fetchPendingCount, showToast]);
 
   const handleRechazar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
