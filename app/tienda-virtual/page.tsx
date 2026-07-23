@@ -114,6 +114,7 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   },
 };
 const DEFAULT_WHATSAPP_PHONE = '+543812011518';
+const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
 // Retorna la fecha mínima seleccionable para el pedido.
@@ -217,6 +218,7 @@ export default function TiendaVirtualClientesPage() {
   const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
   const [showZonaModal, setShowZonaModal] = useState(false);
+  const [showHorarioModal, setShowHorarioModal] = useState(false);
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
@@ -226,7 +228,15 @@ export default function TiendaVirtualClientesPage() {
   const [carritoBundle, setCarritoBundle] = useState<Record<string, BundleSabor[]>>({});
   const [notaCliente, setNotaCliente] = useState('');
 
-  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || !!confirmedOrder);
+  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder);
+
+  // Aviso de horario de corte: se muestra una vez por sesión al entrar a la tienda
+  useEffect(() => {
+    if (!selectedBranch || !settingsLoaded || !storeEnabled) return;
+    if (sessionStorage.getItem(HORARIO_AVISO_KEY) === '1') return;
+    sessionStorage.setItem(HORARIO_AVISO_KEY, '1');
+    setShowHorarioModal(true);
+  }, [selectedBranch, settingsLoaded, storeEnabled]);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -827,6 +837,8 @@ export default function TiendaVirtualClientesPage() {
         '\u{1F6D2} Detalle del pedido:',
         ...detalleItems,
         ...(notaCliente.trim() ? ['', `\u{1F4DD} Nota: ${notaCliente.trim()}`] : []),
+        '',
+        '\u{23F0} Los pedidos tomados después de las 13 hs se preparan para el día siguiente.',
       ].join('\n');
 
       const pagoActual = medioPago;
@@ -1482,6 +1494,45 @@ export default function TiendaVirtualClientesPage() {
           </ModalPortal>
         );
       })()}
+
+      {showHorarioModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
+            onClick={() => setShowHorarioModal(false)}
+          >
+            <div
+              className="tv-confirm-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col items-center px-6 pt-6 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                  <Clock className="h-7 w-7" />
+                </div>
+                <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
+                  Horario de pedidos
+                </h2>
+                <p className="mt-2 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
+                  Los pedidos tomados después de las <strong>13 hs</strong> se preparan para el{' '}
+                  <strong>día siguiente</strong>.
+                </p>
+                <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  Horario de entrega: 9 a 13 hs.
+                </p>
+              </div>
+              <div className="px-6 pb-6 pt-5">
+                <button
+                  type="button"
+                  onClick={() => setShowHorarioModal(false)}
+                  className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary/90"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Banner Instagram fijo - debajo del marquee */}
       <a
