@@ -117,6 +117,22 @@ const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
+// Zona de envíos: Av. Salta, España, General Paz y Av. América.
+// Caja ampliada (con margen) para priorizar sugerencias de Nominatim y avisar
+// sin bloquear cuando una dirección elegida cae fuera del área habitual.
+const DELIVERY_ZONE_BOUNDS = { minLat: -26.842, maxLat: -26.78, minLon: -65.263, maxLon: -65.195 };
+const isDentroDeZonaEnvio = (lat: string, lon: string) => {
+  const latNum = Number(lat);
+  const lonNum = Number(lon);
+  if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return true; // sin coordenadas, no advertir
+  return (
+    latNum >= DELIVERY_ZONE_BOUNDS.minLat &&
+    latNum <= DELIVERY_ZONE_BOUNDS.maxLat &&
+    lonNum >= DELIVERY_ZONE_BOUNDS.minLon &&
+    lonNum <= DELIVERY_ZONE_BOUNDS.maxLon
+  );
+};
+
 // Retorna la fecha mínima seleccionable para el pedido.
 // Si la hora actual (GMT-3) es >= 13:00, no se puede pedir para hoy → mínimo mañana.
 function getFechaMinPedido(): string {
@@ -206,6 +222,7 @@ export default function TiendaVirtualClientesPage() {
   const [medioPago, setMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
+  const [direccionFueraDeZona, setDireccionFueraDeZona] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
@@ -701,6 +718,8 @@ export default function TiendaVirtualClientesPage() {
           addressdetails: '1',
           countrycodes: 'ar',
           limit: '5',
+          // Prioriza (sin bloquear) resultados dentro de la zona de envíos ampliada.
+          viewbox: `${DELIVERY_ZONE_BOUNDS.minLon},${DELIVERY_ZONE_BOUNDS.maxLat},${DELIVERY_ZONE_BOUNDS.maxLon},${DELIVERY_ZONE_BOUNDS.minLat}`,
         });
         const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
           signal: controller.signal,
@@ -849,6 +868,7 @@ export default function TiendaVirtualClientesPage() {
       setModalidadEntrega(null);
       setMedioPago(null);
       setDireccionEntrega('');
+      setDireccionFueraDeZona(false);
       setNotaCliente('');
       setFechaPedido('');
       setConfirmedOrder(pedido);
@@ -941,18 +961,11 @@ export default function TiendaVirtualClientesPage() {
       {showZonaModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setShowZonaModal(false)}>
           <div className="relative w-full max-w-lg rounded-md bg-white shadow-xl dark:bg-zinc-900 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 pt-5 pb-3">
+            <div className="px-5 pt-5 pb-5">
               <h2 className="text-base font-bold text-zinc-800 dark:text-zinc-100">Zona de envíos</h2>
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Realizamos envíos a domicilio dentro del área delimitada por Av. Sarmiento, Av. Mate de Luna, Av. Avellaneda y Av. Camino del Perú.
+                Realizamos envíos a domicilio dentro del área delimitada por Av. Salta, España, General Paz y Av. América.
               </p>
-            </div>
-
-            {/* Mapa con blur en zona exterior al rectángulo rojo */}
-            <div className="relative mx-5 mb-4 overflow-hidden rounded-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mapa-las-delicias.jpeg" alt="Zona de envíos" className="w-full object-cover" draggable={false} />
-
             </div>
 
             <div className="flex gap-2 px-5 pb-5">
@@ -1848,17 +1861,23 @@ export default function TiendaVirtualClientesPage() {
                         onChange={(e) => {
                           setDireccionEntrega(e.target.value);
                           setShowAddressSuggestions(true);
+                          setDireccionFueraDeZona(false);
                         }}
                         placeholder="Calle, numero, referencia"
                         className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                       />
                       <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                         Solo realizamos envíos dentro del área delimitada por{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Sarmiento</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Mate de Luna</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Avellaneda</span> y{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Camino del Perú</span>.
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Salta</span>,{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">España</span>,{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">General Paz</span> y{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. América</span>.
                       </p>
+                      {direccionFueraDeZona && (
+                        <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                          Esta dirección parece estar fuera de nuestra zona habitual de envíos. Podés continuar, pero es posible que no lleguemos a cubrirla.
+                        </p>
+                      )}
                       {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
                         <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                           {addressLoading ? (
@@ -1871,6 +1890,7 @@ export default function TiendaVirtualClientesPage() {
                                 onClick={() => {
                                   setDireccionEntrega(suggestion.displayName);
                                   setShowAddressSuggestions(false);
+                                  setDireccionFueraDeZona(!isDentroDeZonaEnvio(suggestion.lat, suggestion.lon));
                                 }}
                                 className="block w-full border-b border-zinc-100 px-3 py-2 text-left text-xs text-zinc-700 transition hover:bg-zinc-50 last:border-b-0 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
                               >
