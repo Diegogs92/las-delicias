@@ -117,20 +117,45 @@ const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
-// Zona de envíos: Av. Salta, España, General Paz y Av. América.
-// Caja ampliada (con margen) para priorizar sugerencias de Nominatim y avisar
-// sin bloquear cuando una dirección elegida cae fuera del área habitual.
-const DELIVERY_ZONE_BOUNDS = { minLat: -26.842, maxLat: -26.78, minLon: -65.263, maxLon: -65.195 };
+// Zona de envíos: polígono real delimitado por Av. Salta, España, General Paz
+// y Av. América. Vértices en [lon, lat], recorriendo el perímetro en orden.
+const DELIVERY_ZONE_POLYGON: Array<[number, number]> = [
+  [-65.24799554855868, -26.807985454964314], // NO
+  [-65.2072858491751, -26.816125572966513], // NE
+  [-65.2121387435621, -26.83497377023085], // SE
+  [-65.25265968615113, -26.826499944921938], // SO
+];
+
+// Bounding box del polígono, para orientar (viewbox) las sugerencias de Nominatim.
+const DELIVERY_ZONE_BOUNDS = DELIVERY_ZONE_POLYGON.reduce(
+  (acc, [lon, lat]) => ({
+    minLat: Math.min(acc.minLat, lat),
+    maxLat: Math.max(acc.maxLat, lat),
+    minLon: Math.min(acc.minLon, lon),
+    maxLon: Math.max(acc.maxLon, lon),
+  }),
+  { minLat: Infinity, maxLat: -Infinity, minLon: Infinity, maxLon: -Infinity }
+);
+
+// Ray casting: ¿el punto (lat, lon) cae dentro del polígono de la zona de envíos?
+const puntoEnPoligono = (lat: number, lon: number, poly: Array<[number, number]>) => {
+  let dentro = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [lonI, latI] = poly[i];
+    const [lonJ, latJ] = poly[j];
+    const cruza = latI > lat !== latJ > lat && lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI;
+    if (cruza) dentro = !dentro;
+  }
+  return dentro;
+};
+
+// Devuelve true solo si hay coordenadas válidas Y caen dentro del polígono.
+// Sin coordenadas válidas => false (bloqueo duro: no se puede confirmar el envío).
 const isDentroDeZonaEnvio = (lat: string, lon: string) => {
   const latNum = Number(lat);
   const lonNum = Number(lon);
-  if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return true; // sin coordenadas, no advertir
-  return (
-    latNum >= DELIVERY_ZONE_BOUNDS.minLat &&
-    latNum <= DELIVERY_ZONE_BOUNDS.maxLat &&
-    lonNum >= DELIVERY_ZONE_BOUNDS.minLon &&
-    lonNum <= DELIVERY_ZONE_BOUNDS.maxLon
-  );
+  if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return false;
+  return puntoEnPoligono(latNum, lonNum, DELIVERY_ZONE_POLYGON);
 };
 
 // Retorna la fecha mínima seleccionable para el pedido.
@@ -223,6 +248,8 @@ export default function TiendaVirtualClientesPage() {
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const [direccionFueraDeZona, setDireccionFueraDeZona] = useState(false);
+  // Coordenadas de la dirección elegida de las sugerencias. null => no validada aún.
+  const [coordsDireccion, setCoordsDireccion] = useState<{ lat: string; lon: string } | null>(null);
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [deliveryCost, setDeliveryCost] = useState(0);
@@ -785,6 +812,14 @@ export default function TiendaVirtualClientesPage() {
       showToast('Para delivery, agrega una direccion.', 'error');
       return;
     }
+    if (modalidadEntrega === 'delivery' && !coordsDireccion) {
+      showToast('Elegí tu dirección de la lista de sugerencias para validar la zona de envío.', 'error');
+      return;
+    }
+    if (modalidadEntrega === 'delivery' && !isDentroDeZonaEnvio(coordsDireccion.lat, coordsDireccion.lon)) {
+      showToast('Esa dirección está fuera de nuestra zona de envío. Podés elegir retiro por el local.', 'error');
+      return;
+    }
     if (!medioPago) {
       showToast('Selecciona un medio de pago para continuar.', 'error');
       return;
@@ -869,6 +904,7 @@ export default function TiendaVirtualClientesPage() {
       setMedioPago(null);
       setDireccionEntrega('');
       setDireccionFueraDeZona(false);
+      setCoordsDireccion(null);
       setNotaCliente('');
       setFechaPedido('');
       setConfirmedOrder(pedido);
@@ -1862,6 +1898,8 @@ export default function TiendaVirtualClientesPage() {
                           setDireccionEntrega(e.target.value);
                           setShowAddressSuggestions(true);
                           setDireccionFueraDeZona(false);
+                          // Al editar a mano se pierde la validación: hay que reelegir de la lista.
+                          setCoordsDireccion(null);
                         }}
                         placeholder="Calle, numero, referencia"
                         className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
@@ -1874,8 +1912,8 @@ export default function TiendaVirtualClientesPage() {
                         <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. América</span>.
                       </p>
                       {direccionFueraDeZona && (
-                        <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-                          Esta dirección parece estar fuera de nuestra zona habitual de envíos. Podés continuar, pero es posible que no lleguemos a cubrirla.
+                        <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                          Esta dirección está fuera de nuestra zona de envíos. No podemos entregar ahí; podés elegir retiro por el local.
                         </p>
                       )}
                       {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
@@ -1890,6 +1928,7 @@ export default function TiendaVirtualClientesPage() {
                                 onClick={() => {
                                   setDireccionEntrega(suggestion.displayName);
                                   setShowAddressSuggestions(false);
+                                  setCoordsDireccion({ lat: suggestion.lat, lon: suggestion.lon });
                                   setDireccionFueraDeZona(!isDentroDeZonaEnvio(suggestion.lat, suggestion.lon));
                                 }}
                                 className="block w-full border-b border-zinc-100 px-3 py-2 text-left text-xs text-zinc-700 transition hover:bg-zinc-50 last:border-b-0 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
