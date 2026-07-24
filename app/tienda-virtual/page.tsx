@@ -1968,9 +1968,9 @@ export default function TiendaVirtualClientesPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={confirming}
+                  disabled={confirming || (modalidadEntrega === 'delivery' && (!coordsDireccion || direccionFueraDeZona))}
                   onClick={() => void confirmarCompra()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {!confirming && <MessageCircle className="h-4 w-4" />}
                   {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
