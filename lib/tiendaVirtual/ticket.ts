@@ -86,7 +86,10 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
 
   const notaHtml = pedido.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(pedido.nota)}</p>` : '';
   const costoEnvioHtml = costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : '';
-  const idTicket = escapeHtml(pedido.id.toUpperCase());
+  // El id es un UUID: en 58mm no entra y se parte ilegible. Mostramos solo los
+  // ultimos 6 caracteres, que ya son unicos en la practica para este volumen.
+  const idCorto = pedido.id.replace(/-/g, '').slice(-6).toUpperCase();
+  const idTicket = escapeHtml(`#${idCorto}`);
 
   return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${idTicket}</title><style>${TICKET_CSS}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">${escapeHtml(
     textos.subtitulo
