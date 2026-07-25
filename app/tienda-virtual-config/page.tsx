@@ -392,10 +392,13 @@ export default function TiendaVirtualConfigPage() {
       const normalized = Array.isArray(json?.orders) ? json.orders.map(normalizeVenta) : [];
       setVentas(normalized);
 
-      // Auto-impresion de pedidos entrantes.
+      // Deteccion de pedidos entrantes (solo alerta sonora). La IMPRESION al
+      // llegar la hace el widget flotante (TiendaVirtualOrdersFloating), que
+      // esta montado en toda la app; asi imprime aunque esta pantalla este
+      // cerrada y evitamos el ticket duplicado.
       const printed = printedVentaIdsRef.current;
       if (!autoPrintReadyRef.current) {
-        // Primera carga real: marcamos lo existente como ya visto, sin imprimir el historial.
+        // Primera carga real: marcamos lo existente como ya visto.
         normalized.forEach((venta: VentaRegistro) => printed.add(venta.id));
         autoPrintReadyRef.current = true;
       } else {
@@ -403,10 +406,7 @@ export default function TiendaVirtualConfigPage() {
           (venta: VentaRegistro) => !printed.has(venta.id) && venta.estado !== 'rechazada'
         );
         if (nuevos.length > 0) playRingtone();
-        nuevos.forEach((venta: VentaRegistro, index: number) => {
-          printed.add(venta.id);
-          window.setTimeout(() => printVentaTicket(venta), index * 900);
-        });
+        nuevos.forEach((venta: VentaRegistro) => printed.add(venta.id));
       }
     } catch (error) {
       console.error('Error cargando ventas de tienda virtual:', error);

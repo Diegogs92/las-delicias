@@ -143,6 +143,12 @@ export default function TiendaVirtualOrdersFloating() {
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initialLoadDone = useRef(false);
   const alertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Auto-impresion al llegar: IDs ya impresos + baseline para no reimprimir el historial.
+  const printedIdsRef = useRef<Set<string>>(new Set());
+  const printBaselineRef = useRef(false);
+  // Solo imprime la misma audiencia que ve el widget (admin/oficina), no empleados
+  // ni rutas publicas. Ref para no re-suscribir el realtime en cada navegacion.
+  const canPrintRef = useRef(false);
 
   const triggerAlert = useCallback(() => {
     playOrderSound();
@@ -165,6 +171,22 @@ export default function TiendaVirtualOrdersFloating() {
     if (notify && initialLoadDone.current) {
       for (const row of pending) {
         if (!knownIdsRef.current.has(row.id)) { triggerAlert(); break; }
+      }
+    }
+    // Auto-impresion al ENTRAR el pedido, una sola vez por pedido (dedup por
+    // printedIdsRef). Corre en cualquier via de refresco (poll o realtime); el
+    // dedup garantiza un unico ticket. En la primera carga sembramos el
+    // historial como ya impreso para no reimprimirlo.
+    if (!printBaselineRef.current) {
+      for (const row of pending) printedIdsRef.current.add(row.id);
+      printBaselineRef.current = true;
+    } else {
+      for (const row of pending) {
+        if (printedIdsRef.current.has(row.id)) continue;
+        printedIdsRef.current.add(row.id);
+        if (!canPrintRef.current) continue; // marca como visto, pero no imprime en esta sesion/ruta
+        const pedido = decodeOrder(row.id, String(row.mensaje || ''));
+        if (pedido) printTicket(pedido, { subtitulo: 'Ticket de venta', leyenda: 'PEDIDO NUEVO - Pago a confirmar' });
       }
     }
     knownIdsRef.current = new Set(pending.map((r) => r.id));
@@ -225,10 +247,9 @@ export default function TiendaVirtualOrdersFloating() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok) throw new Error();
-      // Imprimir PRIMERO, mientras el componente sigue montado. Si lo hicieramos
-      // tras el await, al confirmar el ultimo pedido pendingCount baja a 0, el
-      // componente se desmonta y la impresion se pierde en la carrera.
-      printTicket(pedido, { subtitulo: 'Ticket de venta confirmada', leyenda: 'Venta confirmada' });
+      // NO imprimir aca: el ticket ya se imprime al ENTRAR el pedido
+      // (auto-impresion en tienda-virtual-config). Imprimir tambien al confirmar
+      // generaba un ticket duplicado. Para reimprimir esta el boton manual.
       showToast('PEDIDO CONFIRMADO', 'success');
       setPedidos((prev) => prev.filter((p) => p.id !== pedido.id));
       await fetchPendingCount();
@@ -352,6 +373,11 @@ export default function TiendaVirtualOrdersFloating() {
     pathname === '/tienda-virtual' ||
     pathname === '/tienda' ||
     pathname === '/fichar';
+
+  useEffect(() => {
+    canPrintRef.current = isAuthenticated && !isEmpleado && !isPublicRoute;
+  }, [isAuthenticated, isEmpleado, isPublicRoute]);
+
   if (isPublicRoute || !isAuthenticated || isEmpleado || pendingCount === 0) return null;
 
   return (
