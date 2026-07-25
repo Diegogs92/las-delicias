@@ -26,6 +26,7 @@ import {
   DollarSign,
   ChefHat,
   Sandwich,
+  Store,
   PackageCheck,
   CheckCheck,
   XCircle,
@@ -261,7 +262,7 @@ export default function PedidosPage() {
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const [showNewPedidoModal, setShowNewPedidoModal] = useState(false);
   const { showToast, ToastContainer } = useToast();
-  const { isAdmin, isDeveloper, employeeId, userName } = useAuth();
+  const { isAdmin, isDeveloper, isTiendaVirtual, employeeId, userName } = useAuth();
   const readOnlyPedidos = false;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pedidosSeleccionados = useMemo(
@@ -1267,6 +1268,15 @@ export default function PedidosPage() {
       <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
         <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
+            {isTiendaVirtual && (
+              <Link
+                href="/tienda-virtual-config"
+                className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                <Store className="h-3.5 w-3.5" />
+                Volver a Tienda virtual
+              </Link>
+            )}
             <div className="flex items-center gap-2">
               <Sandwich className="h-5 w-5 text-primary dark:text-dark-accent" />
               <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Sanguchitos</h1>

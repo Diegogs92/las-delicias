@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CalendarDays, CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, Package, Pencil, Printer, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, LogOut, Package, Pencil, Printer, Sandwich, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -93,7 +93,7 @@ const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
 };
 
 export default function TiendaVirtualConfigPage() {
-  const { isDeveloper, isAdmin, isTiendaVirtual } = useAuth();
+  const { isDeveloper, isAdmin, isTiendaVirtual, logout } = useAuth();
   const canAccess = isDeveloper || isAdmin || isTiendaVirtual;
   const { showToast, ToastContainer } = useToast();
   const supabaseAny = supabase as any;
@@ -992,6 +992,15 @@ export default function TiendaVirtualConfigPage() {
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Catálogo de productos y ventas online.</p>
         </div>
         <div className="flex items-center gap-2">
+          {isTiendaVirtual && (
+            <Link
+              href="/pedidos"
+              className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Sandwich className="h-4 w-4" />
+              Sanguchitos
+            </Link>
+          )}
           {canAccess && (
             <button
               type="button"
@@ -1010,6 +1019,16 @@ export default function TiendaVirtualConfigPage() {
             <Eye className="h-4 w-4" />
             Ver tienda
           </Link>
+          {isTiendaVirtual && (
+            <button
+              type="button"
+              onClick={logout}
+              className="flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/30"
+            >
+              <LogOut className="h-4 w-4" />
+              Salir
+            </button>
+          )}
         </div>
       </header>
 

@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
  * Redirige automáticamente a usuarios con acceso restringido si intentan navegar
  * a rutas no autorizadas para su rol.
  *
- * - tienda_virtual: solo /tienda-virtual-config
+ * - tienda_virtual: /tienda-virtual-config, /pedidos (Sanguchitos) y /tienda-virtual (tienda pública)
  * - estudio: solo /asistencias, /empleados, /contabilidad
  * - empleado: todo salvo /asistencias, /contabilidad,
  *             /tienda-virtual-config, /sandbox, /usuarios, /configuracion
@@ -22,7 +22,10 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     if (isLoading) return;
 
     if (isTiendaVirtual) {
-      const allowed = pathname === '/tienda-virtual-config' || pathname.startsWith('/tienda-virtual-config/');
+      const TIENDA_ALLOWED = ['/tienda-virtual-config', '/pedidos', '/tienda-virtual'];
+      const allowed = TIENDA_ALLOWED.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+      );
       if (!allowed) router.replace('/tienda-virtual-config');
       return;
     }
