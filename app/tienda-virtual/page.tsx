@@ -117,12 +117,12 @@ const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
-// Zona de envíos: polígono real delimitado por Av. Salta, España, General Paz
-// y Av. América. Vértices en [lon, lat], recorriendo el perímetro en orden.
+// Zona de envíos: polígono real delimitado por Av. Avellaneda, General Paz,
+// Av. América y España. Vértices en [lon, lat], recorriendo el perímetro en orden.
 const DELIVERY_ZONE_POLYGON: Array<[number, number]> = [
   [-65.24799554855868, -26.807985454964314], // NO
-  [-65.2072858491751, -26.816125572966513], // NE
-  [-65.2121387435621, -26.83497377023085], // SE
+  [-65.19387972385401, -26.81864012645304], // NE
+  [-65.19850178502627, -26.838304614974888], // SE
   [-65.25265968615113, -26.826499944921938], // SO
 ];
 
@@ -1000,7 +1000,7 @@ export default function TiendaVirtualClientesPage() {
             <div className="px-5 pt-5 pb-5">
               <h2 className="text-base font-bold text-zinc-800 dark:text-zinc-100">Zona de envíos</h2>
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Realizamos envíos a domicilio dentro del área delimitada por Av. Salta, España, General Paz y Av. América.
+                Realizamos envíos a domicilio dentro del área delimitada por Av. Avellaneda, General Paz, Av. América y España.
               </p>
             </div>
 
@@ -1906,10 +1906,10 @@ export default function TiendaVirtualClientesPage() {
                       />
                       <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                         Solo realizamos envíos dentro del área delimitada por{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Salta</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">España</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">General Paz</span> y{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. América</span>.
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Avellaneda</span>,{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">General Paz</span>,{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. América</span> y{' '}
+                        <span className="font-medium text-zinc-600 dark:text-zinc-300">España</span>.
                       </p>
                       {direccionFueraDeZona && (
                         <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
