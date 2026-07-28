@@ -87,6 +87,91 @@ export function horaAMinutos(hora: string): number {
   return (h ?? 0) * 60 + (m ?? 0);
 }
 
+// ─── Bloques de trabajo del día (doble turno) ────────────────────────────────
+// Un día puede tener uno o dos bloques. Con dos bloques el empleado hace doble
+// turno (p. ej. 08:00–12:00 y 16:00–20:00) y ficha entrada/salida dos veces.
+
+export type BloqueHorario = {
+  turno: FichajeTurno;
+  entrada: string; // 'HH:MM'
+  salida: string;  // 'HH:MM'
+};
+
+export type HorarioConfigurado = {
+  entrada?: string | null;
+  salida?: string | null;
+  entrada2?: string | null;
+  salida2?: string | null;
+};
+
+const hhmm = (t: string) => t.slice(0, 5);
+
+// Convierte el horario configurado de un día en la lista de bloques a fichar.
+//
+// Regla de asignación de turno (la columna empleados_fichajes.turno solo admite
+// 'manana' | 'tarde'):
+//   · Un bloque  → se deduce de la hora de entrada (<13:00 = mañana).
+//   · Dos bloques → el más temprano es 'manana' y el otro 'tarde', sin importar
+//     la hora del reloj. Así un doble turno 14:00–17:00 / 18:00–22:00 sigue
+//     produciendo dos fichajes distinguibles en vez de chocar entre sí.
+export function bloquesDelDia(config: HorarioConfigurado | null | undefined): BloqueHorario[] {
+  if (!config?.entrada || !config?.salida) return [];
+
+  const primero = { entrada: hhmm(config.entrada), salida: hhmm(config.salida) };
+
+  if (!config.entrada2 || !config.salida2) {
+    return [
+      {
+        turno: horaAMinutos(primero.entrada) < 13 * 60 ? 'manana' : 'tarde',
+        ...primero,
+      },
+    ];
+  }
+
+  const segundo = { entrada: hhmm(config.entrada2), salida: hhmm(config.salida2) };
+  const [temprano, tardio] =
+    horaAMinutos(primero.entrada) <= horaAMinutos(segundo.entrada)
+      ? [primero, segundo]
+      : [segundo, primero];
+
+  return [
+    { turno: 'manana', ...temprano },
+    { turno: 'tarde', ...tardio },
+  ];
+}
+
+// Elige a qué bloque corresponde la entrada que se está fichando ahora: el
+// bloque pendiente (aún no fichado hoy) cuya hora de entrada esté más cerca del
+// momento actual. Devuelve null si ya se ficharon todos los bloques del día.
+//
+// Buscar el más cercano —y no el primero pendiente— es lo que permite que
+// alguien que se salteó el bloque de la mañana fiche igual el de la tarde en su
+// turno correcto, en lugar de que se le impute la llegada tarde de la mañana.
+export function resolverBloqueEntrada(
+  bloques: BloqueHorario[],
+  turnosYaFichados: FichajeTurno[],
+  totalMinutos: number,
+): BloqueHorario | null {
+  const pendientes = bloques.filter((b) => !turnosYaFichados.includes(b.turno));
+  if (pendientes.length === 0) return null;
+
+  return pendientes.reduce((mejor, b) =>
+    Math.abs(totalMinutos - horaAMinutos(b.entrada)) <
+    Math.abs(totalMinutos - horaAMinutos(mejor.entrada))
+      ? b
+      : mejor,
+  );
+}
+
+// Minutos de jornada esperada del día, sumando todos los bloques. Es la base
+// para calcular horas extra: con doble turno, la jornada NO es salida − entrada.
+export function minutosJornada(bloques: BloqueHorario[]): number {
+  return bloques.reduce(
+    (total, b) => total + Math.max(0, horaAMinutos(b.salida) - horaAMinutos(b.entrada)),
+    0,
+  );
+}
+
 export function horarioTurno(turno: FichajeTurno): { inicio: string; fin: string } {
   const { inicio, fin } = TURNO_HORAS[turno];
   const fmt = (h: number) => `${String(h).padStart(2, '0')}:00`;

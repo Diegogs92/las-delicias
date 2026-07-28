@@ -8,10 +8,39 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Empleado, Feriado } from '@/types/database';
 
-type Horario = { hora_entrada: string; hora_salida: string };
+// El segundo par (hora_entrada_2 / hora_salida_2) es el doble turno del día.
+// En memoria se representa con '' cuando no hay segundo bloque; en la BD, NULL.
+type Horario = {
+  hora_entrada: string;
+  hora_salida: string;
+  hora_entrada_2: string;
+  hora_salida_2: string;
+};
 type FeriadoConTrabajadores = Feriado & { trabajadores: Map<string, Horario> };
 
-const HORARIO_DEFAULT: Horario = { hora_entrada: '06:00', hora_salida: '14:00' };
+const HORARIO_DEFAULT: Horario = {
+  hora_entrada: '06:00',
+  hora_salida: '14:00',
+  hora_entrada_2: '',
+  hora_salida_2: '',
+};
+
+const tieneDobleTurno = (h: Horario) => Boolean(h.hora_entrada_2 && h.hora_salida_2);
+
+// Traduce el horario a lo que espera la BD: el segundo bloque solo se guarda si
+// está completo. Media carga (entrada sin salida) equivale a jornada simple, y
+// además la violaría el CHECK de feriados_empleados.
+function aBd(h: Partial<Horario>): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  if (h.hora_entrada !== undefined) out.hora_entrada = h.hora_entrada;
+  if (h.hora_salida !== undefined) out.hora_salida = h.hora_salida;
+  if (h.hora_entrada_2 !== undefined || h.hora_salida_2 !== undefined) {
+    const completo = Boolean(h.hora_entrada_2 && h.hora_salida_2);
+    out.hora_entrada_2 = completo ? h.hora_entrada_2! : null;
+    out.hora_salida_2 = completo ? h.hora_salida_2! : null;
+  }
+  return out;
+}
 
 // Índice JS getUTCDay() (0=domingo … 6=sábado) → sufijo de columna en
 // empleados_turnos_base (hora_entrada_<dia> / hora_salida_<dia> / trabaja_<dia>).
@@ -33,9 +62,13 @@ function diaSemanaCol(iso: string): (typeof DIAS_SEMANA_COL)[number] {
 function horarioBaseParaFeriado(base: any, fechaFeriado: string): Horario {
   const dia = diaSemanaCol(fechaFeriado);
   if (base && base[`trabaja_${dia}`]) {
+    // Si ese día de la semana el empleado hace doble turno, el feriado hereda
+    // los dos bloques.
     return {
       hora_entrada: hm(base[`hora_entrada_${dia}`]) || HORARIO_DEFAULT.hora_entrada,
       hora_salida: hm(base[`hora_salida_${dia}`]) || HORARIO_DEFAULT.hora_salida,
+      hora_entrada_2: hm(base[`hora_entrada_2_${dia}`]),
+      hora_salida_2: hm(base[`hora_salida_2_${dia}`]),
     };
   }
   return { ...HORARIO_DEFAULT };
@@ -80,7 +113,7 @@ export default function FeriadosPage() {
     const sb = supabase as any;
     const [{ data: feriadosData }, { data: feriadoEmpData }, { data: empData }, { data: turnosBaseData }] = await Promise.all([
       sb.from('feriados').select('*').order('fecha'),
-      sb.from('feriados_empleados').select('feriado_id, empleado_id, hora_entrada, hora_salida'),
+      sb.from('feriados_empleados').select('feriado_id, empleado_id, hora_entrada, hora_salida, hora_entrada_2, hora_salida_2'),
       supabase.from('empleados').select('id, nombre, apellido')
         .not('rol', 'eq', 'developer').order('nombre'),
       sb.from('empleados_turnos_base').select('*'),
@@ -93,7 +126,12 @@ export default function FeriadosPage() {
     const trabajadoresMap = new Map<string, Map<string, Horario>>();
     for (const fe of feriadoEmpData || []) {
       const m = trabajadoresMap.get(fe.feriado_id) || new Map<string, Horario>();
-      m.set(fe.empleado_id, { hora_entrada: hm(fe.hora_entrada), hora_salida: hm(fe.hora_salida) });
+      m.set(fe.empleado_id, {
+        hora_entrada: hm(fe.hora_entrada),
+        hora_salida: hm(fe.hora_salida),
+        hora_entrada_2: hm(fe.hora_entrada_2),
+        hora_salida_2: hm(fe.hora_salida_2),
+      });
       trabajadoresMap.set(fe.feriado_id, m);
     }
 
@@ -146,7 +184,7 @@ export default function FeriadosPage() {
         .delete().eq('feriado_id', feriado.id).eq('empleado_id', empleadoId);
     } else {
       await (supabase as any).from('feriados_empleados')
-        .insert({ feriado_id: feriado.id, empleado_id: empleadoId, ...horarioInicial });
+        .insert({ feriado_id: feriado.id, empleado_id: empleadoId, ...aBd(horarioInicial) });
     }
     setFeriados((prev) =>
       prev.map((f) => {
@@ -161,20 +199,25 @@ export default function FeriadosPage() {
   };
 
   // Persiste un cambio de horario de un trabajador (optimista en local).
+  // Se manda el horario COMPLETO ya mergeado, no el patch suelto: editar solo
+  // `hora_entrada_2` no alcanza para decidir si el segundo bloque está completo.
   const actualizarHorario = async (feriadoId: string, empleadoId: string, patch: Partial<Horario>) => {
     if (!canManage) return;
+    const actual = feriados.find((f) => f.id === feriadoId)?.trabajadores.get(empleadoId);
+    if (!actual) return;
+    const merged = { ...actual, ...patch };
+
     setFeriados((prev) =>
       prev.map((f) => {
         if (f.id !== feriadoId) return f;
         const next = new Map(f.trabajadores);
-        const cur = next.get(empleadoId);
-        if (!cur) return f;
-        next.set(empleadoId, { ...cur, ...patch });
+        if (!next.has(empleadoId)) return f;
+        next.set(empleadoId, merged);
         return { ...f, trabajadores: next };
       }),
     );
     await (supabase as any).from('feriados_empleados')
-      .update(patch).eq('feriado_id', feriadoId).eq('empleado_id', empleadoId);
+      .update(aBd(merged)).eq('feriado_id', feriadoId).eq('empleado_id', empleadoId);
   };
 
   // Aplica el horario del encabezado a todos los que trabajan ese feriado.
@@ -190,7 +233,7 @@ export default function FeriadosPage() {
       }),
     );
     await (supabase as any).from('feriados_empleados')
-      .update(bulk).eq('feriado_id', feriado.id);
+      .update(aBd(bulk)).eq('feriado_id', feriado.id);
   };
 
   const toggleExpandir = (id: string) => {
@@ -296,30 +339,70 @@ export default function FeriadosPage() {
                   <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/50">
                     {/* Aplicar horario a todos */}
                     {canManage && (
-                      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
-                        <Clock className="h-4 w-4 text-zinc-400" />
-                        <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Aplicar a todos:</span>
-                        <input
-                          type="time"
-                          value={bulk.hora_entrada}
-                          onChange={(e) => setBulk((b) => ({ ...b, hora_entrada: e.target.value }))}
-                          className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                        />
-                        <span className="text-zinc-400">→</span>
-                        <input
-                          type="time"
-                          value={bulk.hora_salida}
-                          onChange={(e) => setBulk((b) => ({ ...b, hora_salida: e.target.value }))}
-                          className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => aplicarATodos(feriado)}
-                          disabled={cuantos === 0}
-                          className="ml-auto rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white"
-                        >
-                          Aplicar
-                        </button>
+                      <div className="mb-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Clock className="h-4 w-4 text-zinc-400" />
+                          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Aplicar a todos:</span>
+                          <input
+                            type="time"
+                            value={bulk.hora_entrada}
+                            onChange={(e) => setBulk((b) => ({ ...b, hora_entrada: e.target.value }))}
+                            className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                          />
+                          <span className="text-zinc-400">→</span>
+                          <input
+                            type="time"
+                            value={bulk.hora_salida}
+                            onChange={(e) => setBulk((b) => ({ ...b, hora_salida: e.target.value }))}
+                            className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBulk((b) =>
+                                tieneDobleTurno(b)
+                                  ? { ...b, hora_entrada_2: '', hora_salida_2: '' }
+                                  : { ...b, hora_entrada_2: '16:00', hora_salida_2: '20:00' },
+                              )
+                            }
+                            className={`rounded-lg px-2 py-1.5 text-[10px] font-bold transition ${
+                              tieneDobleTurno(bulk)
+                                ? 'bg-[#c77a1f]/15 text-[#c77a1f] hover:bg-[#c77a1f]/25 dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
+                                : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400'
+                            }`}
+                          >
+                            {tieneDobleTurno(bulk) ? '− 2° turno' : '+ 2° turno'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => aplicarATodos(feriado)}
+                            disabled={cuantos === 0}
+                            className="ml-auto rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white"
+                          >
+                            Aplicar
+                          </button>
+                        </div>
+                        {tieneDobleTurno(bulk) && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-6">
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">2°</span>
+                            <input
+                              type="time"
+                              value={bulk.hora_entrada_2}
+                              onChange={(e) => setBulk((b) => ({ ...b, hora_entrada_2: e.target.value }))}
+                              className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                            />
+                            <span className="text-zinc-400">→</span>
+                            <input
+                              type="time"
+                              value={bulk.hora_salida_2}
+                              onChange={(e) => setBulk((b) => ({ ...b, hora_salida_2: e.target.value }))}
+                              className="h-8 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                            />
+                          </div>
+                        )}
+                        <p className="mt-1.5 text-[10px] text-zinc-400">
+                          “Aplicar” pisa el horario de todos los que trabajan este feriado, incluido el 2° turno.
+                        </p>
                       </div>
                     )}
 
@@ -360,7 +443,7 @@ export default function FeriadosPage() {
                             </div>
                             {trabaja && horario && (
                               canManage ? (
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
                                   <input
                                     type="time"
                                     value={horario.hora_entrada}
@@ -374,10 +457,49 @@ export default function FeriadosPage() {
                                     onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_salida: e.target.value })}
                                     className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
                                   />
+                                  {tieneDobleTurno(horario) && (
+                                    <>
+                                      <span className="pl-1 text-[10px] font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">2°</span>
+                                      <input
+                                        type="time"
+                                        value={horario.hora_entrada_2}
+                                        onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_entrada_2: e.target.value })}
+                                        className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                      />
+                                      <span className="text-zinc-400">→</span>
+                                      <input
+                                        type="time"
+                                        value={horario.hora_salida_2}
+                                        onChange={(e) => actualizarHorario(feriado.id, emp.id, { hora_salida_2: e.target.value })}
+                                        className="h-8 rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none dark:border-amber-800 dark:bg-zinc-800 dark:text-zinc-100"
+                                      />
+                                    </>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      actualizarHorario(
+                                        feriado.id,
+                                        emp.id,
+                                        tieneDobleTurno(horario)
+                                          ? { hora_entrada_2: '', hora_salida_2: '' }
+                                          : { hora_entrada_2: '16:00', hora_salida_2: '20:00' },
+                                      )
+                                    }
+                                    title={tieneDobleTurno(horario) ? 'Quitar el segundo turno' : 'Agregar un segundo turno'}
+                                    className={`rounded-lg px-2 py-1.5 text-[10px] font-bold transition ${
+                                      tieneDobleTurno(horario)
+                                        ? 'bg-[#c77a1f]/15 text-[#c77a1f] hover:bg-[#c77a1f]/25 dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
+                                        : 'bg-white/70 text-amber-700 hover:bg-white dark:bg-zinc-800 dark:text-amber-300'
+                                    }`}
+                                  >
+                                    {tieneDobleTurno(horario) ? '− 2°' : '+ 2° turno'}
+                                  </button>
                                 </div>
                               ) : (
                                 <span className="font-mono text-xs text-amber-700 dark:text-amber-300">
                                   {horario.hora_entrada} → {horario.hora_salida}
+                                  {tieneDobleTurno(horario) && ` · ${horario.hora_entrada_2} → ${horario.hora_salida_2}`}
                                 </span>
                               )
                             )}

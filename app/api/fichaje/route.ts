@@ -2,14 +2,17 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { distanciaMetros } from '@/lib/fichaje/geo';
 import {
+  bloquesDelDia,
   estadoPorEntrada,
   estadoPorHorarioConfigurado,
   etiquetaEstado,
   etiquetaTurno,
   horaAMinutos,
   partesFechaLocal,
+  resolverBloqueEntrada,
   resolverTurnoPorHora,
 } from '@/lib/fichaje/turnos';
+import type { HorarioConfigurado } from '@/lib/fichaje/turnos';
 import type { FichajeEstado, FichajeTurno } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -140,50 +143,66 @@ export async function POST(request: Request) {
   // la semana (que afectaría todas las semanas).
   const colEntrada = `hora_entrada_${diaCol}`;
   const colSalida = `hora_salida_${diaCol}`;
+  const colEntrada2 = `hora_entrada_2_${diaCol}`;
+  const colSalida2 = `hora_salida_2_${diaCol}`;
   const colTrabaja = `trabaja_${diaCol}`;
 
   const [{ data: excepcion }, { data: feriado }, { data: horarioBase }] = await Promise.all([
     admin
       .from('empleados_horario_excepciones' as any)
-      .select('trabaja, hora_entrada, hora_salida')
+      .select('trabaja, hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
       .eq('empleado_id', empleado.id)
       .eq('fecha', fechaIso)
       .maybeSingle(),
     admin.from('feriados').select('id').eq('fecha', fechaIso).maybeSingle(),
     admin
       .from('empleados_turnos_base' as any)
-      .select(`${colEntrada}, ${colSalida}, ${colTrabaja}`)
+      .select(`${colEntrada}, ${colSalida}, ${colEntrada2}, ${colSalida2}, ${colTrabaja}`)
       .eq('empleado_id', empleado.id)
       .maybeSingle(),
   ]);
 
-  let feriadoHorario: { entrada: string; salida: string } | null = null;
+  let feriadoHorario: HorarioConfigurado | null = null;
   if (feriado) {
     const { data: fe } = await admin
       .from('feriados_empleados' as any)
-      .select('hora_entrada, hora_salida')
+      .select('hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
       .eq('feriado_id', feriado.id)
       .eq('empleado_id', empleado.id)
       .maybeSingle();
     const cfg = fe as any;
-    if (cfg) feriadoHorario = { entrada: cfg.hora_entrada, salida: cfg.hora_salida };
+    if (cfg) {
+      feriadoHorario = {
+        entrada: cfg.hora_entrada,
+        salida: cfg.hora_salida,
+        entrada2: cfg.hora_entrada_2,
+        salida2: cfg.hora_salida_2,
+      };
+    }
   }
 
   const exc = excepcion as any;
   const base = horarioBase as any;
 
-  let horaEntradaConfig: string | undefined;
-  let horaSalidaConfig: string | undefined;
+  // Horario efectivo del día como lista de bloques. Con doble turno son dos
+  // (mañana + tarde); con jornada simple, uno; vacía si ese día no trabaja.
+  let horarioConfig: HorarioConfigurado | null = null;
   if (exc) {
-    horaEntradaConfig = exc.trabaja ? exc.hora_entrada : undefined;
-    horaSalidaConfig = exc.trabaja ? exc.hora_salida : undefined;
+    horarioConfig = exc.trabaja
+      ? { entrada: exc.hora_entrada, salida: exc.hora_salida, entrada2: exc.hora_entrada_2, salida2: exc.hora_salida_2 }
+      : null;
   } else if (feriadoHorario) {
-    horaEntradaConfig = feriadoHorario.entrada;
-    horaSalidaConfig = feriadoHorario.salida;
-  } else {
-    horaEntradaConfig = base && base[colTrabaja] ? base[colEntrada] : undefined;
-    horaSalidaConfig = base && base[colTrabaja] ? base[colSalida] : undefined;
+    horarioConfig = feriadoHorario;
+  } else if (base && base[colTrabaja]) {
+    horarioConfig = {
+      entrada: base[colEntrada],
+      salida: base[colSalida],
+      entrada2: base[colEntrada2],
+      salida2: base[colSalida2],
+    };
   }
+
+  const bloques = bloquesDelDia(horarioConfig);
 
   // 5. Buscar fichaje abierto (entrada sin salida) de hoy para este empleado
   const { data: fichajesHoy, error: fichajeError } = await admin
@@ -206,9 +225,12 @@ export async function POST(request: Request) {
 
   // 6a. SALIDA ------------------------------------------------------------
   if (abierto) {
-    // Detectar salida anticipada según el horario efectivo del día (excepción >
-    // feriado > base semanal), resuelto arriba en horaSalidaConfig.
-    const horaSalidaConfigurada = horaSalidaConfig;
+    // Detectar salida anticipada contra la salida DEL BLOQUE que se está
+    // cerrando, no contra la del día. Con doble turno, cerrar el bloque de la
+    // mañana a las 12:00 no es una salida temprana solo porque el segundo
+    // bloque termine a las 20:00.
+    const bloqueAbierto = bloques.find((b) => b.turno === abierto.turno);
+    const horaSalidaConfigurada = bloqueAbierto?.salida;
     const salidaMin = horaSalidaConfigurada != null ? horaAMinutos(horaSalidaConfigurada) : null;
     const esSalidaTemprana = salidaMin !== null && totalMinutos < salidaMin;
 
@@ -256,29 +278,40 @@ export async function POST(request: Request) {
   }
 
   // 6b. ENTRADA -----------------------------------------------------------
-  // Usar el horario efectivo del día (excepción > feriado > base semanal),
-  // resuelto arriba en horaEntradaConfig. Fallback a hora actual si ese día
-  // no trabaja o no tiene configuración.
+  // Se ficha el bloque pendiente más cercano a la hora actual. Con doble turno
+  // hay dos bloques, así que la segunda entrada del día cae en el turno tarde
+  // en vez de chocar con el fichaje de la mañana.
   let turno: FichajeTurno;
   let estado: FichajeEstado;
 
-  if (horaEntradaConfig) {
-    const entradaMin = horaAMinutos(horaEntradaConfig);
-    turno = entradaMin < 13 * 60 ? 'manana' : 'tarde';
-    estado = estadoPorHorarioConfigurado(entradaMin, totalMinutos);
+  const turnosFichados = (fichajesHoy ?? []).map((f) => f.turno as FichajeTurno);
+
+  if (bloques.length > 0) {
+    const bloque = resolverBloqueEntrada(bloques, turnosFichados, totalMinutos);
+    if (!bloque) {
+      return NextResponse.json(
+        {
+          error:
+            bloques.length > 1
+              ? 'Ya fichaste los dos turnos de hoy.'
+              : `Ya fichaste el turno ${etiquetaTurno(bloques[0].turno).toLowerCase()} de hoy.`,
+        },
+        { status: 409 },
+      );
+    }
+    turno = bloque.turno;
+    estado = estadoPorHorarioConfigurado(horaAMinutos(bloque.entrada), totalMinutos);
   } else {
+    // Sin horario configurado para hoy: se resuelve por hora del reloj.
     turno = resolverTurnoPorHora(totalMinutos);
     estado = estadoPorEntrada(turno, totalMinutos);
-  }
 
-  const yaRegistrado = (fichajesHoy ?? []).find((f) => f.turno === turno);
-  if (yaRegistrado) {
-    return NextResponse.json(
-      {
-        error: `Ya fichaste el turno ${etiquetaTurno(turno).toLowerCase()} de hoy.`,
-      },
-      { status: 409 },
-    );
+    if (turnosFichados.includes(turno)) {
+      return NextResponse.json(
+        { error: `Ya fichaste el turno ${etiquetaTurno(turno).toLowerCase()} de hoy.` },
+        { status: 409 },
+      );
+    }
   }
 
   const { error: insertError } = await admin.from('empleados_fichajes').insert([

@@ -6,7 +6,14 @@ import { useRouter } from 'next/navigation';
 import { Calendar, ChevronLeft, ChevronRight, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
-import { etiquetaEstado, etiquetaTurno, horaAMinutos, TZ } from '@/lib/fichaje/turnos';
+import {
+  bloquesDelDia,
+  etiquetaEstado,
+  etiquetaTurno,
+  horaAMinutos,
+  minutosJornada as minutosDeBloques,
+  TZ,
+} from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
@@ -76,17 +83,41 @@ type DiaKey = 'lunes' | 'martes' | 'miercoles' | 'jueves' | 'viernes' | 'sabado'
 type TrabajaKey = `trabaja_${DiaKey}`;
 type EntradaKey = `hora_entrada_${DiaKey}`;
 type SalidaKey = `hora_salida_${DiaKey}`;
+type Entrada2Key = `hora_entrada_2_${DiaKey}`;
+type Salida2Key = `hora_salida_2_${DiaKey}`;
 
 // Horario por día: cada día tiene su propio par entrada/salida y un flag de si
 // se trabaja. Permite, por ejemplo, que el sábado tenga otro horario que L–V.
+// El segundo par (hora_entrada_2_*) es el doble turno: NULL = jornada simple.
 type HorarioBase =
   & { [K in TrabajaKey]: boolean }
   & { [K in EntradaKey]: string }
-  & { [K in SalidaKey]: string };
+  & { [K in SalidaKey]: string }
+  & { [K in Entrada2Key]: string | null }
+  & { [K in Salida2Key]: string | null };
 
 // Horario de UN día concreto (usado tanto para excepciones puntuales por
 // fecha como para el horario de feriado y el estado de edición del modal).
-type HorarioDia = { trabaja: boolean; entrada: string; salida: string };
+// entrada2/salida2 vacíos ('') = ese día no tiene segundo turno.
+type HorarioDia = {
+  trabaja: boolean;
+  entrada: string;
+  salida: string;
+  entrada2: string;
+  salida2: string;
+};
+
+// Horario que un empleado hace en un feriado concreto (si le toca trabajarlo).
+type HorarioFeriado = { entrada: string; salida: string; entrada2: string; salida2: string };
+
+// ¿El día tiene doble turno cargado?
+const tieneDobleTurno = (d: HorarioDia) => Boolean(d.entrada2 && d.salida2);
+
+// Texto compacto del horario de un día: "08:00–12:00 · 16:00–20:00".
+const textoHorario = (d: HorarioDia) =>
+  tieneDobleTurno(d)
+    ? `${d.entrada}–${d.salida} · ${d.entrada2}–${d.salida2}`
+    : `${d.entrada}–${d.salida}`;
 
 // Config de cada día: etiqueta corta, claves en HorarioBase y el índice JS
 // getDay() (0=domingo … 6=sábado). Orden lunes→domingo (orden de visualización
@@ -97,25 +128,27 @@ const DIAS: {
   trabajaKey: TrabajaKey;
   entradaKey: EntradaKey;
   salidaKey: SalidaKey;
+  entrada2Key: Entrada2Key;
+  salida2Key: Salida2Key;
   jsDay: number;
 }[] = [
-  { key: 'lunes',     corto: 'Lun', trabajaKey: 'trabaja_lunes',     entradaKey: 'hora_entrada_lunes',     salidaKey: 'hora_salida_lunes',     jsDay: 1 },
-  { key: 'martes',    corto: 'Mar', trabajaKey: 'trabaja_martes',    entradaKey: 'hora_entrada_martes',    salidaKey: 'hora_salida_martes',    jsDay: 2 },
-  { key: 'miercoles', corto: 'Mié', trabajaKey: 'trabaja_miercoles', entradaKey: 'hora_entrada_miercoles', salidaKey: 'hora_salida_miercoles', jsDay: 3 },
-  { key: 'jueves',    corto: 'Jue', trabajaKey: 'trabaja_jueves',    entradaKey: 'hora_entrada_jueves',    salidaKey: 'hora_salida_jueves',    jsDay: 4 },
-  { key: 'viernes',   corto: 'Vie', trabajaKey: 'trabaja_viernes',   entradaKey: 'hora_entrada_viernes',   salidaKey: 'hora_salida_viernes',   jsDay: 5 },
-  { key: 'sabado',    corto: 'Sáb', trabajaKey: 'trabaja_sabado',    entradaKey: 'hora_entrada_sabado',    salidaKey: 'hora_salida_sabado',    jsDay: 6 },
-  { key: 'domingo',   corto: 'Dom', trabajaKey: 'trabaja_domingo',   entradaKey: 'hora_entrada_domingo',   salidaKey: 'hora_salida_domingo',   jsDay: 0 },
+  { key: 'lunes',     corto: 'Lun', trabajaKey: 'trabaja_lunes',     entradaKey: 'hora_entrada_lunes',     salidaKey: 'hora_salida_lunes',     entrada2Key: 'hora_entrada_2_lunes',     salida2Key: 'hora_salida_2_lunes',     jsDay: 1 },
+  { key: 'martes',    corto: 'Mar', trabajaKey: 'trabaja_martes',    entradaKey: 'hora_entrada_martes',    salidaKey: 'hora_salida_martes',    entrada2Key: 'hora_entrada_2_martes',    salida2Key: 'hora_salida_2_martes',    jsDay: 2 },
+  { key: 'miercoles', corto: 'Mié', trabajaKey: 'trabaja_miercoles', entradaKey: 'hora_entrada_miercoles', salidaKey: 'hora_salida_miercoles', entrada2Key: 'hora_entrada_2_miercoles', salida2Key: 'hora_salida_2_miercoles', jsDay: 3 },
+  { key: 'jueves',    corto: 'Jue', trabajaKey: 'trabaja_jueves',    entradaKey: 'hora_entrada_jueves',    salidaKey: 'hora_salida_jueves',    entrada2Key: 'hora_entrada_2_jueves',    salida2Key: 'hora_salida_2_jueves',    jsDay: 4 },
+  { key: 'viernes',   corto: 'Vie', trabajaKey: 'trabaja_viernes',   entradaKey: 'hora_entrada_viernes',   salidaKey: 'hora_salida_viernes',   entrada2Key: 'hora_entrada_2_viernes',   salida2Key: 'hora_salida_2_viernes',   jsDay: 5 },
+  { key: 'sabado',    corto: 'Sáb', trabajaKey: 'trabaja_sabado',    entradaKey: 'hora_entrada_sabado',    salidaKey: 'hora_salida_sabado',    entrada2Key: 'hora_entrada_2_sabado',    salida2Key: 'hora_salida_2_sabado',    jsDay: 6 },
+  { key: 'domingo',   corto: 'Dom', trabajaKey: 'trabaja_domingo',   entradaKey: 'hora_entrada_domingo',   salidaKey: 'hora_salida_domingo',   entrada2Key: 'hora_entrada_2_domingo',   salida2Key: 'hora_salida_2_domingo',   jsDay: 0 },
 ];
 
 const HORARIO_DEFAULT: HorarioBase = {
-  trabaja_lunes: true,     hora_entrada_lunes: '06:00',     hora_salida_lunes: '14:00',
-  trabaja_martes: true,    hora_entrada_martes: '06:00',    hora_salida_martes: '14:00',
-  trabaja_miercoles: true, hora_entrada_miercoles: '06:00', hora_salida_miercoles: '14:00',
-  trabaja_jueves: true,    hora_entrada_jueves: '06:00',    hora_salida_jueves: '14:00',
-  trabaja_viernes: true,   hora_entrada_viernes: '06:00',   hora_salida_viernes: '14:00',
-  trabaja_sabado: true,    hora_entrada_sabado: '06:00',    hora_salida_sabado: '14:00',
-  trabaja_domingo: false,  hora_entrada_domingo: '08:00',   hora_salida_domingo: '13:00',
+  trabaja_lunes: true,     hora_entrada_lunes: '06:00',     hora_salida_lunes: '14:00',     hora_entrada_2_lunes: null,     hora_salida_2_lunes: null,
+  trabaja_martes: true,    hora_entrada_martes: '06:00',    hora_salida_martes: '14:00',    hora_entrada_2_martes: null,    hora_salida_2_martes: null,
+  trabaja_miercoles: true, hora_entrada_miercoles: '06:00', hora_salida_miercoles: '14:00', hora_entrada_2_miercoles: null, hora_salida_2_miercoles: null,
+  trabaja_jueves: true,    hora_entrada_jueves: '06:00',    hora_salida_jueves: '14:00',    hora_entrada_2_jueves: null,    hora_salida_2_jueves: null,
+  trabaja_viernes: true,   hora_entrada_viernes: '06:00',   hora_salida_viernes: '14:00',   hora_entrada_2_viernes: null,   hora_salida_2_viernes: null,
+  trabaja_sabado: true,    hora_entrada_sabado: '06:00',    hora_salida_sabado: '14:00',    hora_entrada_2_sabado: null,    hora_salida_2_sabado: null,
+  trabaja_domingo: false,  hora_entrada_domingo: '08:00',   hora_salida_domingo: '13:00',   hora_entrada_2_domingo: null,   hora_salida_2_domingo: null,
 };
 
 // Índice JS getDay() (0=domingo … 6=sábado) → clave trabaja_* correspondiente.
@@ -207,7 +240,7 @@ export default function AsistenciasPage() {
   // Clave: jsDay (0=dom … 6=sáb) → { fecha, descripcion }.
   const [feriadosSemana, setFeriadosSemana] = useState<Map<number, { fecha: string; descripcion: string }>>(new Map());
   // Horario del feriado por empleado y día de esa semana. Clave: `${empId}|${jsDay}`.
-  const [feriadoHorariosSemana, setFeriadoHorariosSemana] = useState<Map<string, { entrada: string; salida: string }>>(new Map());
+  const [feriadoHorariosSemana, setFeriadoHorariosSemana] = useState<Map<string, HorarioFeriado>>(new Map());
   // Excepciones puntuales de horario por fecha exacta (empleados_horario_excepciones),
   // con prioridad sobre feriado y horario base. Clave: `${empId}|${fecha}`.
   const [excepcionesSemana, setExcepcionesSemana] = useState<Map<string, HorarioDia>>(new Map());
@@ -221,7 +254,7 @@ export default function AsistenciasPage() {
   const [editandoHorarioId, setEditandoHorarioId] = useState<string | null>(null);
   const [horarioEdit, setHorarioEdit] = useState<Record<DiaKey, HorarioDia>>(() => {
     const out = {} as Record<DiaKey, HorarioDia>;
-    for (const d of DIAS) out[d.key] = { trabaja: HORARIO_DEFAULT[d.trabajaKey], entrada: HORARIO_DEFAULT[d.entradaKey], salida: HORARIO_DEFAULT[d.salidaKey] };
+    for (const d of DIAS) out[d.key] = { trabaja: HORARIO_DEFAULT[d.trabajaKey], entrada: HORARIO_DEFAULT[d.entradaKey], salida: HORARIO_DEFAULT[d.salidaKey], entrada2: '', salida2: '' };
     return out;
   });
 
@@ -262,7 +295,7 @@ export default function AsistenciasPage() {
       const [{ data: fer }, { data: exc }] = await Promise.all([
         (supabase as any).from('feriados').select('id, fecha, descripcion').gte('fecha', lunes).lte('fecha', domingo),
         (supabase as any).from('empleados_horario_excepciones')
-          .select('empleado_id, fecha, trabaja, hora_entrada, hora_salida')
+          .select('empleado_id, fecha, trabaja, hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
           .gte('fecha', lunes).lte('fecha', domingo),
       ]);
 
@@ -272,6 +305,8 @@ export default function AsistenciasPage() {
           trabaja: row.trabaja,
           entrada: hhmm(row.hora_entrada ?? ''),
           salida: hhmm(row.hora_salida ?? ''),
+          entrada2: hhmm(row.hora_entrada_2 ?? ''),
+          salida2: hhmm(row.hora_salida_2 ?? ''),
         });
       }
       setExcepcionesSemana(excMap);
@@ -294,13 +329,18 @@ export default function AsistenciasPage() {
       }
       const { data: fe } = await (supabase as any)
         .from('feriados_empleados')
-        .select('feriado_id, empleado_id, hora_entrada, hora_salida')
+        .select('feriado_id, empleado_id, hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
         .in('feriado_id', fer.map((f: any) => f.id));
-      const horMap = new Map<string, { entrada: string; salida: string }>();
+      const horMap = new Map<string, HorarioFeriado>();
       for (const row of fe || []) {
         const jd = ferJsDay.get(row.feriado_id);
         if (jd === undefined) continue;
-        horMap.set(`${row.empleado_id}|${jd}`, { entrada: hhmm(row.hora_entrada), salida: hhmm(row.hora_salida) });
+        horMap.set(`${row.empleado_id}|${jd}`, {
+          entrada: hhmm(row.hora_entrada),
+          salida: hhmm(row.hora_salida),
+          entrada2: hhmm(row.hora_entrada_2 ?? ''),
+          salida2: hhmm(row.hora_salida_2 ?? ''),
+        });
       }
       setFeriadosSemana(semMap);
       setFeriadoHorariosSemana(horMap);
@@ -605,11 +645,19 @@ export default function AsistenciasPage() {
     if (exc) return exc;
     if (feriadosSemana.has(jsDay)) {
       const fer = feriadoHorariosSemana.get(`${empId}|${jsDay}`);
-      return fer ? { trabaja: true, entrada: fer.entrada, salida: fer.salida } : { trabaja: false, entrada: '', salida: '' };
+      return fer
+        ? { trabaja: true, entrada: fer.entrada, salida: fer.salida, entrada2: fer.entrada2, salida2: fer.salida2 }
+        : { trabaja: false, entrada: '', salida: '', entrada2: '', salida2: '' };
     }
     const base = turnosBase[empId] ?? HORARIO_DEFAULT;
     const d = DIAS.find((x) => x.jsDay === jsDay)!;
-    return { trabaja: base[d.trabajaKey], entrada: hhmm(base[d.entradaKey]), salida: hhmm(base[d.salidaKey]) };
+    return {
+      trabaja: base[d.trabajaKey],
+      entrada: hhmm(base[d.entradaKey]),
+      salida: hhmm(base[d.salidaKey]),
+      entrada2: hhmm(base[d.entrada2Key] ?? ''),
+      salida2: hhmm(base[d.salida2Key] ?? ''),
+    };
   }, [excepcionesSemana, feriadosSemana, feriadoHorariosSemana, turnosBase]);
 
   // Excepciones puntuales del empleado dentro de la semana visible (subset de
@@ -664,15 +712,27 @@ export default function AsistenciasPage() {
       let sinExcepcion: HorarioDia;
       if (feriadosSemana.has(d.jsDay)) {
         const fer = feriadoHorariosSemana.get(`${empleadoId}|${d.jsDay}`);
-        sinExcepcion = fer ? { trabaja: true, entrada: fer.entrada, salida: fer.salida } : { trabaja: false, entrada: '', salida: '' };
+        sinExcepcion = fer
+          ? { trabaja: true, entrada: fer.entrada, salida: fer.salida, entrada2: fer.entrada2, salida2: fer.salida2 }
+          : { trabaja: false, entrada: '', salida: '', entrada2: '', salida2: '' };
       } else {
         const base = turnosBase[empleadoId] ?? HORARIO_DEFAULT;
-        sinExcepcion = { trabaja: base[d.trabajaKey], entrada: hhmm(base[d.entradaKey]), salida: hhmm(base[d.salidaKey]) };
+        sinExcepcion = {
+          trabaja: base[d.trabajaKey],
+          entrada: hhmm(base[d.entradaKey]),
+          salida: hhmm(base[d.salidaKey]),
+          entrada2: hhmm(base[d.entrada2Key] ?? ''),
+          salida2: hhmm(base[d.salida2Key] ?? ''),
+        };
       }
 
       const igualAlFallback =
         editado.trabaja === sinExcepcion.trabaja &&
-        (!editado.trabaja || (editado.entrada === sinExcepcion.entrada && editado.salida === sinExcepcion.salida));
+        (!editado.trabaja ||
+          (editado.entrada === sinExcepcion.entrada &&
+            editado.salida === sinExcepcion.salida &&
+            editado.entrada2 === sinExcepcion.entrada2 &&
+            editado.salida2 === sinExcepcion.salida2));
 
       if (igualAlFallback) {
         if (teniaExcepcion) {
@@ -693,6 +753,10 @@ export default function AsistenciasPage() {
             trabaja: editado.trabaja,
             hora_entrada: editado.trabaja ? editado.entrada : null,
             hora_salida: editado.trabaja ? editado.salida : null,
+            // El segundo bloque solo se guarda si está completo; media carga
+            // (entrada sin salida) equivale a no tener doble turno.
+            hora_entrada_2: editado.trabaja && tieneDobleTurno(editado) ? editado.entrada2 : null,
+            hora_salida_2: editado.trabaja && tieneDobleTurno(editado) ? editado.salida2 : null,
           },
           { onConflict: 'empleado_id,fecha' },
         ),
@@ -763,7 +827,7 @@ export default function AsistenciasPage() {
   // Horario de feriado por día de la semana para un empleado concreto (subset de
   // feriadoHorariosSemana), para pasárselo al HorarioCell.
   const horariosFeriadoDe = (empId: string) => {
-    const m = new Map<number, { entrada: string; salida: string }>();
+    const m = new Map<number, HorarioFeriado>();
     feriadosSemana.forEach((_, jsDay) => {
       const h = feriadoHorariosSemana.get(`${empId}|${jsDay}`);
       if (h) m.set(jsDay, h);
@@ -1028,12 +1092,31 @@ export default function AsistenciasPage() {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
 
-                // Jornada esperada del día (para calcular horas extra): excepción
-                // puntual de fecha > feriado > horario base de ese día de la semana.
+                // Bloques esperados del día: excepción puntual de fecha >
+                // feriado > horario base de ese día de la semana. Con doble
+                // turno son dos, y las horas extra se calculan contra el bloque
+                // de cada fichaje, no contra la jornada entera.
                 const horarioEfectivoHoy = efectivoDelDia(emp.id, diaSemana, fecha);
-                const minutosJornada = horarioEfectivoHoy.trabaja
-                  ? horaAMinutos(horarioEfectivoHoy.salida) - horaAMinutos(horarioEfectivoHoy.entrada)
-                  : null;
+                const bloquesHoy = horarioEfectivoHoy.trabaja
+                  ? bloquesDelDia({
+                      entrada: horarioEfectivoHoy.entrada,
+                      salida: horarioEfectivoHoy.salida,
+                      entrada2: horarioEfectivoHoy.entrada2,
+                      salida2: horarioEfectivoHoy.salida2,
+                    })
+                  : [];
+                // Fichajes a mostrar, en orden cronológico de turno.
+                const fichajesVisibles = fichajes
+                  .filter((f) => f.hora_entrada)
+                  .sort((a, b) => (a.turno === b.turno ? 0 : a.turno === 'manana' ? -1 : 1));
+                const hayDobleTurno = bloquesHoy.length > 1;
+                // Minutos esperados del bloque de un fichaje concreto. Si el día
+                // no está configurado por bloques, se cae a la jornada total.
+                const minutosDelFichaje = (turno: string) => {
+                  const bloque = bloquesHoy.find((b) => b.turno === turno);
+                  if (bloque) return horaAMinutos(bloque.salida) - horaAMinutos(bloque.entrada);
+                  return bloquesHoy.length > 0 ? minutosDeBloques(bloquesHoy) : null;
+                };
 
                 // Fondo y acento por estado
                 const rowBg =
@@ -1106,46 +1189,69 @@ export default function AsistenciasPage() {
                       {status === 'ausente' && <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">Ausente</span>}
                     </td>
 
-                    {/* Entrada → Salida unificadas */}
+                    {/* Entrada → Salida — una línea por bloque fichado. Con doble
+                        turno hay dos fichajes en el mismo día y ambos importan. */}
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-                          {formatearHora(fichajePrincipal?.hora_entrada)}
-                        </span>
-                        {fichajePrincipal?.hora_entrada && !fichajePrincipal?.hora_salida && (
-                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                            No marcó salida
-                          </span>
-                        )}
-                        {fichajePrincipal?.hora_salida && (
-                          <>
-                            <span className="text-zinc-300 dark:text-zinc-600">→</span>
-                            <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-                              {formatearHora(fichajePrincipal.hora_salida)}
-                            </span>
-                            {fichajePrincipal.motivo_salida_temprana === 'enfermedad' && (
-                              <span title="Retiro por enfermedad" className="inline-flex cursor-default rounded-full p-1 bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
-                                <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
-                              </span>
-                            )}
-                            {fichajePrincipal.motivo_salida_temprana === 'particular' && (
-                              <span title="Retiro por razones particulares" className="inline-flex cursor-default rounded-full p-1 bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
-                                <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                              </span>
-                            )}
-                            {fichajePrincipal.motivo_salida_temprana === 'fin_produccion' && (
-                              <span title="Fin de producción" className="inline-flex cursor-default rounded-full p-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                <Factory className="h-3.5 w-3.5" aria-hidden="true" />
-                              </span>
-                            )}
-                            {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida, minutosJornada) && (
-                              <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
-                                {horasExtra(fichajePrincipal.hora_entrada, fichajePrincipal.hora_salida, minutosJornada)}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </div>
+                      {fichajesVisibles.length === 0 ? (
+                        <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">—</span>
+                      ) : (
+                        <div className="space-y-1">
+                          {fichajesVisibles.map((f) => {
+                            const extra = horasExtra(f.hora_entrada, f.hora_salida, minutosDelFichaje(f.turno));
+                            return (
+                              <div key={f.id} className="flex items-center gap-1.5">
+                                {hayDobleTurno && (
+                                  <span className="w-10 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                                    {etiquetaTurno(f.turno as FichajeTurno)}
+                                  </span>
+                                )}
+                                <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+                                  {formatearHora(f.hora_entrada)}
+                                </span>
+                                {!f.hora_salida && (
+                                  <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                                    No marcó salida
+                                  </span>
+                                )}
+                                {f.hora_salida && (
+                                  <>
+                                    <span className="text-zinc-300 dark:text-zinc-600">→</span>
+                                    <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+                                      {formatearHora(f.hora_salida)}
+                                    </span>
+                                    {f.motivo_salida_temprana === 'enfermedad' && (
+                                      <span title="Retiro por enfermedad" className="inline-flex cursor-default rounded-full p-1 bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                                        <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                    )}
+                                    {f.motivo_salida_temprana === 'particular' && (
+                                      <span title="Retiro por razones particulares" className="inline-flex cursor-default rounded-full p-1 bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-300">
+                                        <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                    )}
+                                    {f.motivo_salida_temprana === 'fin_produccion' && (
+                                      <span title="Fin de producción" className="inline-flex cursor-default rounded-full p-1 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                        <Factory className="h-3.5 w-3.5" aria-hidden="true" />
+                                      </span>
+                                    )}
+                                    {extra && (
+                                      <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                                        {extra}
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {hayDobleTurno && fichajesVisibles.length === 1 && (
+                            <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                              Falta fichar el turno{' '}
+                              {fichajesVisibles[0].turno === 'manana' ? 'tarde' : 'mañana'}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </td>
 
                     {/* Justificación / acción */}
@@ -1350,10 +1456,22 @@ function HorarioCell({
   jsDayActual: number;
   semanaLunes: string;
   feriadosSemana: Map<number, { fecha: string; descripcion: string }>;
-  horariosFeriado: Map<number, { entrada: string; salida: string }>;
+  horariosFeriado: Map<number, HorarioFeriado>;
   excepciones: Map<number, HorarioDia>;
   onEditar: () => void;
 }) {
+  // Texto del horario de un día resuelto desde HorarioBase, incluyendo el
+  // segundo bloque si ese día es doble turno.
+  const textoBase = (d: (typeof DIAS)[number]) =>
+    textoHorario({
+      trabaja: true,
+      entrada: hhmm(horario[d.entradaKey]),
+      salida: hhmm(horario[d.salidaKey]),
+      entrada2: hhmm(horario[d.entrada2Key] ?? ''),
+      salida2: hhmm(horario[d.salida2Key] ?? ''),
+    });
+  const textoFeriado = (f: HorarioFeriado) => textoHorario({ trabaja: true, ...f });
+
   const diaActual = DIAS.find((d) => d.jsDay === jsDayActual);
   const numeroDiaActual = Number(diaEnSemana(semanaLunes, jsDayActual).split('-')[2]);
   const feriadoHoy = feriadosSemana.get(jsDayActual);        // ¿el día activo es feriado?
@@ -1362,12 +1480,10 @@ function HorarioCell({
 
   // Horario del día activo: excepción puntual > feriado > horario semanal.
   const horasHoy = excepcionHoy
-    ? (excepcionHoy.trabaja ? `${excepcionHoy.entrada}–${excepcionHoy.salida}` : null)
+    ? (excepcionHoy.trabaja ? textoHorario(excepcionHoy) : null)
     : feriadoHoy
-    ? (horarioFeriadoHoy ? `${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : null)
-    : (diaActual && horario[diaActual.trabajaKey]
-        ? `${hhmm(horario[diaActual.entradaKey])}–${hhmm(horario[diaActual.salidaKey])}`
-        : null);
+    ? (horarioFeriadoHoy ? textoFeriado(horarioFeriadoHoy) : null)
+    : (diaActual && horario[diaActual.trabajaKey] ? textoBase(diaActual) : null);
 
   return (
     <div className="flex items-center gap-2.5">
@@ -1384,11 +1500,11 @@ function HorarioCell({
             const trabajaEsteDia = excepcionDia ? excepcionDia.trabaja : feriadoDia ? !!trabajaFeriado : horario[d.trabajaKey];
             const fechaDia = diaEnSemana(semanaLunes, d.jsDay);
             const tip = excepcionDia
-              ? `${d.corto} ${ddmm(fechaDia)}\n${excepcionDia.trabaja ? `Trabaja ${excepcionDia.entrada}–${excepcionDia.salida}` : 'Libre'}`
+              ? `${d.corto} ${ddmm(fechaDia)}\n${excepcionDia.trabaja ? `Trabaja ${textoHorario(excepcionDia)}` : 'Libre'}`
               : feriadoDia
-              ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${trabajaFeriado.entrada}–${trabajaFeriado.salida}` : 'No le toca trabajar (libre)'}`
+              ? `Feriado — ${feriadoDia.descripcion} (${ddmm(feriadoDia.fecha)})\n${trabajaFeriado ? `Trabaja ${textoFeriado(trabajaFeriado)}` : 'No le toca trabajar (libre)'}`
               : trabajaEsteDia
-              ? `${d.corto} ${ddmm(fechaDia)}: ${hhmm(horario[d.entradaKey])}–${hhmm(horario[d.salidaKey])}`
+              ? `${d.corto} ${ddmm(fechaDia)}: ${textoBase(d)}`
               : `${d.corto} ${ddmm(fechaDia)}: libre`;
             return (
               <Tooltip key={d.key} content={tip}>
@@ -1412,7 +1528,7 @@ function HorarioCell({
         <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
           {feriadoHoy && (
             <Tooltip
-              content={`Feriado — ${feriadoHoy.descripcion}\n${horarioFeriadoHoy ? `Trabaja ${horarioFeriadoHoy.entrada}–${horarioFeriadoHoy.salida}` : 'No le toca trabajar (libre)'}`}
+              content={`Feriado — ${feriadoHoy.descripcion}\n${horarioFeriadoHoy ? `Trabaja ${textoFeriado(horarioFeriadoHoy)}` : 'No le toca trabajar (libre)'}`}
               className="mr-1 align-middle"
             >
               <span className="inline-flex items-center gap-0.5 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
@@ -1470,49 +1586,94 @@ function HorarioModal({
     onChange(next);
   };
 
+  const inputHora = 'w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900';
+
+  // Alta/baja del segundo bloque de un día. Al activarlo se propone un horario
+  // de tarde por defecto para que el encargado no arranque de cero.
+  const toggleDoble = (dia: DiaKey) => {
+    const actual = value[dia];
+    set(dia, tieneDobleTurno(actual)
+      ? { entrada2: '', salida2: '' }
+      : { entrada2: '16:00', salida2: '20:00' });
+  };
+
   const filaDia = (d: (typeof DIAS)[number]) => {
     const dia = value[d.key];
     const trabaja = dia.trabaja;
+    const doble = tieneDobleTurno(dia);
     const numeroDia = Number(diaEnSemana(semanaLunes, d.jsDay).split('-')[2]);
     return (
       <div
         key={d.key}
-        className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+        className={`rounded-lg border px-3 py-2 transition-colors ${
           trabaja ? 'border-zinc-200 dark:border-zinc-700' : 'border-zinc-100 dark:border-zinc-800'
         }`}
       >
-        <button
-          type="button"
-          role="switch"
-          aria-checked={trabaja}
-          onClick={() => set(d.key, { trabaja: !trabaja })}
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            trabaja ? 'bg-[#c77a1f]' : 'bg-zinc-200 dark:bg-zinc-700'
-          }`}
-        >
-          <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${trabaja ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
-        </button>
-        <span className={`w-14 shrink-0 text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
-          {d.corto} <span className="font-normal tabular-nums text-zinc-400 dark:text-zinc-500">{numeroDia}</span>
-        </span>
-        <div className={`flex items-center gap-2 ${trabaja ? '' : 'opacity-50'}`}>
-          <input
-            type="time"
-            value={hhmm(dia.entrada)}
-            onChange={(e) => set(d.key, { entrada: e.target.value })}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={trabaja}
+            onClick={() => set(d.key, { trabaja: !trabaja })}
+            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              trabaja ? 'bg-[#c77a1f]' : 'bg-zinc-200 dark:bg-zinc-700'
+            }`}
+          >
+            <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${trabaja ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
+          </button>
+          <span className={`w-14 shrink-0 text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
+            {d.corto} <span className="font-normal tabular-nums text-zinc-400 dark:text-zinc-500">{numeroDia}</span>
+          </span>
+          <div className={`flex items-center gap-2 ${trabaja ? '' : 'opacity-50'}`}>
+            <input
+              type="time"
+              value={hhmm(dia.entrada)}
+              onChange={(e) => set(d.key, { entrada: e.target.value })}
+              disabled={!trabaja}
+              className={inputHora}
+            />
+            <span className="text-xs text-zinc-400">a</span>
+            <input
+              type="time"
+              value={hhmm(dia.salida)}
+              onChange={(e) => set(d.key, { salida: e.target.value })}
+              disabled={!trabaja}
+              className={inputHora}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleDoble(d.key)}
             disabled={!trabaja}
-            className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
-          />
-          <span className="text-xs text-zinc-400">a</span>
-          <input
-            type="time"
-            value={hhmm(dia.salida)}
-            onChange={(e) => set(d.key, { salida: e.target.value })}
-            disabled={!trabaja}
-            className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900"
-          />
+            title={doble ? 'Quitar el segundo turno' : 'Agregar un segundo turno ese día'}
+            className={`ml-auto rounded-md px-2 py-1 text-[10px] font-semibold transition-colors disabled:opacity-40 ${
+              doble
+                ? 'bg-[#c77a1f]/15 text-[#c77a1f] hover:bg-[#c77a1f]/25 dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
+                : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+            }`}
+          >
+            {doble ? '− 2° turno' : '+ 2° turno'}
+          </button>
         </div>
-        <span className="ml-auto text-[10px] text-zinc-400">{trabaja ? 'Trabaja' : 'Libre'}</span>
+
+        {trabaja && doble && (
+          <div className="mt-1.5 flex items-center gap-2 pl-[68px]">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">2°</span>
+            <input
+              type="time"
+              value={hhmm(dia.entrada2)}
+              onChange={(e) => set(d.key, { entrada2: e.target.value })}
+              className={inputHora}
+            />
+            <span className="text-xs text-zinc-400">a</span>
+            <input
+              type="time"
+              value={hhmm(dia.salida2)}
+              onChange={(e) => set(d.key, { salida2: e.target.value })}
+              className={inputHora}
+            />
+          </div>
+        )}
       </div>
     );
   };
