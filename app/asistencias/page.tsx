@@ -18,6 +18,7 @@ import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePane
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
+import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import Tooltip from '@/components/Tooltip';
 import type {
@@ -1573,11 +1574,17 @@ function HorarioModal({
   semanaLunes: string;
   onCambiarSemana: (next: string) => void;
 }) {
+  // Los hooks van ANTES del early return: si no, el orden de hooks cambia entre
+  // renders con y sin empleado (react-hooks/rules-of-hooks).
+  const [horarioTodos, setHorarioTodos] = useState({ entrada: '06:00', salida: '14:00' });
+  // Con el modal abierto el scroll tiene que quedarse adentro del modal, no
+  // mover la tabla de fondo.
+  useLockBodyScroll(Boolean(empleado));
+
   if (!empleado) return null;
   const set = (dia: DiaKey, patch: Partial<HorarioDia>) => onChange({ ...value, [dia]: { ...value[dia], ...patch } });
   const nombre = [empleado.nombre, empleado.apellido].filter(Boolean).join(' ');
 
-  const [horarioTodos, setHorarioTodos] = useState({ entrada: '06:00', salida: '14:00' });
   const aplicarATodos = () => {
     const next = { ...value };
     for (const d of DIAS) {
@@ -1609,7 +1616,9 @@ function HorarioModal({
           trabaja ? 'border-zinc-200 dark:border-zinc-700' : 'border-zinc-100 dark:border-zinc-800'
         }`}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          {/* Prefijo de ancho fijo (36 + gap 8 + 56 = 100px): el bloque del 2°
+              turno usa el mismo ancho para que los inputs queden alineados. */}
           <button
             type="button"
             role="switch"
@@ -1646,19 +1655,22 @@ function HorarioModal({
             onClick={() => toggleDoble(d.key)}
             disabled={!trabaja}
             title={doble ? 'Quitar el segundo turno' : 'Agregar un segundo turno ese día'}
-            className={`ml-auto rounded-md px-2 py-1 text-[10px] font-semibold transition-colors disabled:opacity-40 ${
+            aria-label={doble ? 'Quitar el segundo turno' : 'Agregar un segundo turno'}
+            className={`ml-auto shrink-0 whitespace-nowrap rounded-md px-2 py-1.5 text-[11px] font-semibold leading-none transition-colors disabled:opacity-40 ${
               doble
                 ? 'bg-[#c77a1f]/15 text-[#c77a1f] hover:bg-[#c77a1f]/25 dark:bg-[#c77a1f]/25 dark:text-[#e8a25c]'
                 : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
             }`}
           >
-            {doble ? '− 2° turno' : '+ 2° turno'}
+            {doble ? '− 2°' : '+ 2°'}
           </button>
         </div>
 
         {trabaja && doble && (
-          <div className="mt-1.5 flex items-center gap-2 pl-[68px]">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">2°</span>
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="w-[100px] shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+              2° turno
+            </span>
             <input
               type="time"
               value={hhmm(dia.entrada2)}
@@ -1684,12 +1696,15 @@ function HorarioModal({
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-6"
         onClick={onClose}
       >
+        {/* max-h + flex-col: el cuerpo scrollea solo y el header/footer quedan
+            fijos. Sin esto, con 7 días (más los que tengan 2° turno) el modal
+            excedía el viewport y se recortaba. */}
         <div
-          className="w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+          className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 sm:max-h-[calc(100dvh-3rem)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-start justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+          <div className="flex shrink-0 items-start justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
             <div>
               <p className="text-[10px] font-semibold text-zinc-400">Horarios</p>
               <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{nombre}</h2>
@@ -1734,8 +1749,8 @@ function HorarioModal({
             </button>
           </div>
 
-          {/* Cuerpo */}
-          <div className="space-y-2 px-5 py-5">
+          {/* Cuerpo — única zona scrolleable del modal */}
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5 py-5">
             <p className="text-[10px] text-zinc-400">
               Los cambios de esta pantalla aplican solo a la semana {ddmm(semanaLunes)}–{ddmm(sumarDias(semanaLunes, 6))}, no a otras semanas.
             </p>
@@ -1773,7 +1788,7 @@ function HorarioModal({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50/50 px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-zinc-100 bg-zinc-50/50 px-5 py-3 dark:border-zinc-800 dark:bg-zinc-900/40">
             <button
               type="button"
               onClick={onClose}
