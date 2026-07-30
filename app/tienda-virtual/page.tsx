@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
+import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -1679,22 +1679,36 @@ export default function TiendaVirtualClientesPage() {
               className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-2 flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.14em] text-zinc-500">
-                    <ShoppingCart className="h-4 w-4" />
-                    Tu carrito
-                  </h2>
-                  <p className="text-sm text-zinc-500">Revisa tu pedido antes de enviarlo.</p>
-                </div>
+              {/* Header sticky completo (handle + titulo + cerrar). Tiene que ser
+                  un solo bloque opaco: si solo el handle es sticky, el titulo se
+                  esconde a medias debajo y queda cortado al scrollear. */}
+              <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 rounded-t-2xl bg-white px-4 pt-2 dark:bg-zinc-900">
                 <button
                   type="button"
                   onClick={() => setShowMobileCart(false)}
-                  className="rounded-full border border-zinc-200 p-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-                  aria-label="Cerrar carrito"
+                  aria-label="Volver a la tienda"
+                  className="-mx-4 flex w-[calc(100%+2rem)] justify-center pb-1 text-zinc-300 transition hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400"
                 >
-                  <X className="h-4 w-4" />
+                  <ChevronDown className="h-6 w-10" strokeWidth={2.5} />
                 </button>
+
+                <div className="flex items-start justify-between gap-3 pb-2">
+                  <div>
+                    <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.14em] text-zinc-500">
+                      <ShoppingCart className="h-4 w-4" />
+                      Tu carrito
+                    </h2>
+                    <p className="text-sm text-zinc-500">Revisa tu pedido antes de enviarlo.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileCart(false)}
+                    className="shrink-0 rounded-full border border-zinc-200 p-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+                    aria-label="Cerrar carrito"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               {cartItems.length === 0 ? (
