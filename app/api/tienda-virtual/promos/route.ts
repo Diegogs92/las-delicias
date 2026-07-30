@@ -26,12 +26,13 @@ export async function POST(request: Request) {
     const nombre = String(body?.nombre || '').trim();
     const descripcion = String(body?.descripcion || '').trim();
     const precio = Number(body?.precio ?? 0);
+    const fotoUrl = String(body?.fotoUrl || '').trim() || null;
     if (!nombre) return NextResponse.json({ ok: false, error: 'Nombre requerido.' }, { status: 400 });
 
     const supabase = getSupabaseAdmin();
     const { data, error } = await (supabase as any)
       .from('tienda_virtual_promos')
-      .insert([{ nombre, descripcion, precio, activo: true, orden: Number(body?.orden ?? 0) }])
+      .insert([{ nombre, descripcion, precio, foto_url: fotoUrl, activo: true, orden: Number(body?.orden ?? 0) }])
       .select()
       .single();
     if (error) throw new Error(error.message);
@@ -52,6 +53,7 @@ export async function PUT(request: Request) {
     if (body?.nombre !== undefined) updates.nombre = String(body.nombre).trim();
     if (body?.descripcion !== undefined) updates.descripcion = String(body.descripcion).trim();
     if (body?.precio !== undefined) updates.precio = Number(body.precio);
+    if (body?.fotoUrl !== undefined) updates.foto_url = String(body.fotoUrl || '').trim() || null;
     if (body?.activo !== undefined) updates.activo = Boolean(body.activo);
     if (body?.orden !== undefined) updates.orden = Number(body.orden);
 

@@ -20,6 +20,7 @@ type Promo = {
   precio: number;
   activo: boolean;
   orden: number;
+  foto_url: string | null;
 };
 
 type CatalogItem = {
@@ -110,7 +111,8 @@ export default function TiendaVirtualConfigPage() {
   const [loadingPromos, setLoadingPromos] = useState(false);
   const [savingPromo, setSavingPromo] = useState(false);
   const [editandoPromo, setEditandoPromo] = useState<Promo | null>(null);
-  const [promoForm, setPromoForm] = useState({ nombre: '', descripcion: '', precio: '' });
+  const [promoForm, setPromoForm] = useState({ nombre: '', descripcion: '', precio: '', fotoUrl: '' });
+  const [uploadingPromoPhoto, setUploadingPromoPhoto] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
@@ -456,13 +458,30 @@ export default function TiendaVirtualConfigPage() {
       const json = await res.json().catch(() => ({}));
       if (!json?.ok) throw new Error(json?.error || 'Error guardando promo.');
       showToast(editandoPromo ? 'Promo actualizada.' : 'Promo creada.', 'success');
-      setPromoForm({ nombre: '', descripcion: '', precio: '' });
+      setPromoForm({ nombre: '', descripcion: '', precio: '', fotoUrl: '' });
       setEditandoPromo(null);
       void loadPromos();
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Error guardando promo.', 'error');
     } finally {
       setSavingPromo(false);
+    }
+  };
+
+  // Reusa el mismo bucket/endpoint que las fotos de productos.
+  const uploadPromoPhoto = async (file: File) => {
+    setUploadingPromoPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/tienda-virtual/fotos/upload', { method: 'POST', body: formData });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) throw new Error(String(json?.error || 'No se pudo subir la imagen.'));
+      setPromoForm((p) => ({ ...p, fotoUrl: String(json.url) }));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Error al subir imagen.', 'error');
+    } finally {
+      setUploadingPromoPhoto(false);
     }
   };
 
@@ -1560,6 +1579,41 @@ export default function TiendaVirtualConfigPage() {
                     className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Imagen</label>
+                  <div className="flex items-center gap-3">
+                    <div className={`h-20 w-20 shrink-0 overflow-hidden rounded-lg ${promoForm.fotoUrl ? 'border border-zinc-200 dark:border-zinc-700' : 'border-2 border-dashed border-zinc-200 dark:border-zinc-700'} bg-white dark:bg-zinc-900`}>
+                      {promoForm.fotoUrl ? (
+                        <img src={promoForm.fotoUrl} alt="Imagen de la promo" className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+                          <Tag className="h-7 w-7" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-start gap-1.5">
+                      <label className={`inline-flex cursor-pointer items-center justify-center rounded-lg border px-4 py-2 text-sm font-semibold transition ${uploadingPromoPhoto ? 'cursor-not-allowed border-zinc-300 bg-zinc-100 text-zinc-400 opacity-60' : 'border-primary bg-primary text-white hover:bg-primary/90'}`}>
+                        {uploadingPromoPhoto ? 'Subiendo...' : promoForm.fotoUrl ? 'Cambiar imagen' : '+ Subir imagen'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          disabled={uploadingPromoPhoto}
+                          onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPromoPhoto(file); e.target.value = ''; }}
+                        />
+                      </label>
+                      {promoForm.fotoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setPromoForm((p) => ({ ...p, fotoUrl: '' }))}
+                          className="text-xs font-semibold text-zinc-500 hover:text-rose-600 dark:text-zinc-400"
+                        >
+                          Quitar imagen
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Precio</label>
                   <div className="relative">
@@ -1586,7 +1640,7 @@ export default function TiendaVirtualConfigPage() {
                   {editandoPromo && (
                     <button
                       type="button"
-                      onClick={() => { setEditandoPromo(null); setPromoForm({ nombre: '', descripcion: '', precio: '' }); }}
+                      onClick={() => { setEditandoPromo(null); setPromoForm({ nombre: '', descripcion: '', precio: '', fotoUrl: '' }); }}
                       className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 px-3 text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300"
                     >
                       Cancelar
@@ -1609,7 +1663,16 @@ export default function TiendaVirtualConfigPage() {
                     className={`rounded-xl border-2 p-4 transition ${promo.activo ? 'border-primary/30 bg-amber-50/60 dark:bg-amber-900/10' : 'border-zinc-200 bg-zinc-50 opacity-60 dark:border-zinc-700 dark:bg-zinc-800/30'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <div className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg ${promo.foto_url ? 'border border-zinc-200 dark:border-zinc-700' : 'border-2 border-dashed border-zinc-200 dark:border-zinc-700'} bg-white dark:bg-zinc-900`}>
+                        {promo.foto_url ? (
+                          <img src={promo.foto_url} alt={promo.nombre} className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+                            <Tag className="h-6 w-6" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-bold text-zinc-900 dark:text-white">{promo.nombre}</p>
                         {promo.descripcion && (
                           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{promo.descripcion}</p>
@@ -1628,7 +1691,7 @@ export default function TiendaVirtualConfigPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => { setEditandoPromo(promo); setPromoForm({ nombre: promo.nombre, descripcion: promo.descripcion, precio: String(promo.precio) }); }}
+                          onClick={() => { setEditandoPromo(promo); setPromoForm({ nombre: promo.nombre, descripcion: promo.descripcion, precio: String(promo.precio), fotoUrl: promo.foto_url || '' }); }}
                           className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                         >
                           <Pencil className="h-4 w-4" />

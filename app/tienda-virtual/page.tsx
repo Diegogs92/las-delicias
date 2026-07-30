@@ -71,6 +71,7 @@ type Promo = {
   precio: number;
   activo: boolean;
   orden: number;
+  foto_url: string | null;
 };
 
 type AddressSuggestion = {
@@ -99,6 +100,8 @@ type NominatimSuggestion = {
 };
 
 const STOCK_UNLIMITED = 9999; // cuando stock es NULL = sin control
+const PROMOS_SECCION = 'Promos';
+const PROMOS_CATEGORIA = '🔥 PROMOS DEL DIA';
 const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   fanzolato: {
     key: 'fanzolato',
@@ -427,21 +430,47 @@ export default function TiendaVirtualClientesPage() {
     })();
   }, []);
 
+  // Las promos se muestran tambien dentro de la lista de productos, como una
+  // seccion mas. Se mapean a CatalogItem para reusar el render del catalogo,
+  // pero el carrito sigue siendo el separado (carritoPromos).
+  const promoCatalogItems = useMemo<CatalogItem[]>(
+    () =>
+      promos.map((promo) => ({
+        id: promo.id,
+        nombre: promo.nombre,
+        precio: promo.precio,
+        seccion: PROMOS_SECCION,
+        categoria: PROMOS_CATEGORIA,
+        unidadDeVenta: promo.descripcion?.trim() || null,
+        imagenUrl: promo.foto_url || null,
+        stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
+        etiqueta: 'Promo del dia',
+      })),
+    [promos]
+  );
+
+  const promoIds = useMemo(() => new Set(promos.map((p) => p.id)), [promos]);
+
+  const catalogoConPromos = useMemo(
+    () => [...promoCatalogItems, ...catalogo],
+    [promoCatalogItems, catalogo]
+  );
+
   const secciones = useMemo(() => {
     const seen = new Set<string>();
     const result: string[] = [];
-    for (const p of catalogo) {
+    for (const p of catalogoConPromos) {
       if (p.seccion && !seen.has(p.seccion)) {
         seen.add(p.seccion);
         result.push(p.seccion);
       }
     }
     return result;
-  }, [catalogo]);
+  }, [catalogoConPromos]);
 
   const filteredCatalogo = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let items = catalogo;
+    let items = catalogoConPromos;
     if (q) {
       items = items.filter((p) =>
         p.nombre.toLowerCase().includes(q) ||
@@ -452,7 +481,7 @@ export default function TiendaVirtualClientesPage() {
       items = items.filter((p) => p.seccion === selectedSeccion);
     }
     return items;
-  }, [catalogo, query, selectedSeccion]);
+  }, [catalogoConPromos, query, selectedSeccion]);
 
   const groupedCatalogo = useMemo(() => {
     const q = query.trim();
@@ -498,7 +527,7 @@ export default function TiendaVirtualClientesPage() {
           seccion: 'Promos',
           categoria: 'Promos',
           unidadDeVenta: null,
-          imagenUrl: null,
+          imagenUrl: promo.foto_url || null,
           stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
           etiqueta: '🏷️ Promo',
         };
@@ -1133,14 +1162,18 @@ export default function TiendaVirtualClientesPage() {
             <p className="py-10 text-center text-sm text-zinc-500">No encontramos productos con esa busqueda.</p>
           ) : (() => {
             const renderItem = (item: CatalogItem) => {
-              const requiereSeleccion = requiereSeleccionDeSabor(item);
-              const inCart = requiereSeleccion
+              const esPromo = promoIds.has(item.id);
+              const promo = esPromo ? promos.find((p) => p.id === item.id) : undefined;
+              const requiereSeleccion = !esPromo && requiereSeleccionDeSabor(item);
+              const inCart = esPromo
+                ? (carritoPromos[item.id] || 0)
+                : requiereSeleccion
                 ? Object.entries(carrito)
                     .filter(([k]) => k.startsWith(`${item.id}__`))
                     .reduce((sum, [, q]) => sum + q, 0)
                 : (carrito[item.id] || 0);
               const stockActivo = item.stockByBranch[currentBranch] ?? 0;
-              const agotado = stockActivo <= 0;
+              const agotado = !esPromo && stockActivo <= 0;
               return (
                 <article
                   key={item.id}
@@ -1150,15 +1183,15 @@ export default function TiendaVirtualClientesPage() {
                   <div className="flex min-w-0 flex-1 flex-col justify-center">
                     {item.etiqueta && (
                       <p className="mb-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                        ⭐ · {item.etiqueta}
+                        {esPromo ? '🔥' : '⭐'} · {item.etiqueta}
                       </p>
                     )}
                     <p className="font-bold text-zinc-900 dark:text-white leading-snug">{item.nombre}</p>
                     {item.unidadDeVenta && (
                       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.unidadDeVenta}</p>
                     )}
-                    <p className="mt-1.5 text-base font-bold text-zinc-900 dark:text-white">
-                      {formatCurrency(item.precio)}
+                    <p className={`mt-1.5 text-base font-bold ${esPromo ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-white'}`}>
+                      {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
                     </p>
                     {agotado && (
                       <p className="mt-0.5 text-xs font-semibold text-rose-500">Producto no disponible</p>
@@ -1169,12 +1202,28 @@ export default function TiendaVirtualClientesPage() {
                     {item.imagenUrl ? (
                       <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
-                        <Store className="h-10 w-10" />
+                      <div className={`flex h-full items-center justify-center ${esPromo ? 'bg-amber-50 text-amber-400 dark:bg-amber-900/20 dark:text-amber-500' : 'text-zinc-300 dark:text-zinc-600'}`}>
+                        {esPromo ? <Tag className="h-10 w-10" /> : <Store className="h-10 w-10" />}
                       </div>
                     )}
                     {!agotado && (
-                      requiereSeleccion ? (
+                      esPromo ? (
+                        inCart > 0 ? (
+                          <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full border border-zinc-200 bg-white px-1 shadow-md dark:border-zinc-700 dark:bg-zinc-900">
+                            <button type="button" onClick={() => removePromoFromCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-amber-600 hover:bg-amber-600/10">−</button>
+                            <span className="min-w-[18px] text-center text-sm font-bold text-zinc-900 dark:text-white">{inCart}</span>
+                            <button type="button" onClick={() => promo && addPromoToCart(promo)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-amber-600 hover:bg-amber-600/10">+</button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => promo && addPromoToCart(promo)}
+                            className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-600 text-xl font-bold text-white shadow-md transition hover:bg-amber-500 active:scale-90"
+                          >
+                            +
+                          </button>
+                        )
+                      ) : requiereSeleccion ? (
                         <button
                           type="button"
                           onClick={() => setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item.nombre), selected: [] })}
@@ -2034,6 +2083,13 @@ export default function TiendaVirtualClientesPage() {
                         </span>
                       )}
 
+                      {promo.foto_url && (
+                        <img
+                          src={promo.foto_url}
+                          alt={promo.nombre}
+                          className="mb-3 h-36 w-full rounded-lg object-cover"
+                        />
+                      )}
                       <p className="pr-24 text-base font-bold leading-tight tracking-wide text-zinc-900 dark:text-white">
                         {promo.nombre}
                       </p>
