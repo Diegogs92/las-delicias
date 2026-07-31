@@ -29,6 +29,7 @@ type CatalogItem = {
   categoria: string;
   nombre: string;
   unidad_de_venta: string | null;
+  descripcion: string | null;
   precio: number | null;
   imagenUrl: string | null;
   stockDonBosco: number | null;
@@ -140,6 +141,7 @@ export default function TiendaVirtualConfigPage() {
   const [newSeccion, setNewSeccion] = useState('');
   const [newCategoria, setNewCategoria] = useState('');
   const [newUnidadDeVenta, setNewUnidadDeVenta] = useState('');
+  const [newDescripcion, setNewDescripcion] = useState('');
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
   const [photoOptions, setPhotoOptions] = useState<ProductPhotoOption[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
@@ -514,7 +516,7 @@ export default function TiendaVirtualConfigPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from('tienda_virtual_productos')
-        .select('id, seccion, categoria, nombre, unidad_de_venta, precio, foto_url, stock_don_bosco, stock_fanzolato, activo')
+        .select('id, seccion, categoria, nombre, unidad_de_venta, descripcion, precio, foto_url, stock_don_bosco, stock_fanzolato, activo')
         .eq('activo', true)
         .order('orden', { ascending: true });
 
@@ -526,6 +528,7 @@ export default function TiendaVirtualConfigPage() {
         categoria: String(row.categoria || ''),
         nombre: String(row.nombre || ''),
         unidad_de_venta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
+        descripcion: row.descripcion ? String(row.descripcion) : null,
         precio: row.precio != null ? Number(row.precio) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
         stockDonBosco: row.stock_don_bosco != null ? Number(row.stock_don_bosco) : null,
@@ -732,6 +735,7 @@ export default function TiendaVirtualConfigPage() {
     setNewSeccion(item.seccion);
     setNewCategoria(item.categoria);
     setNewUnidadDeVenta(item.unidad_de_venta ?? '');
+    setNewDescripcion(item.descripcion ?? '');
     setSelectedPhotoUrl(item.imagenUrl || '');
     setImagenPreview(item.imagenUrl);
     setFormOpen(true);
@@ -744,6 +748,7 @@ export default function TiendaVirtualConfigPage() {
     setNewSeccion(secciones[0] ?? '');
     setNewCategoria('');
     setNewUnidadDeVenta('');
+    setNewDescripcion('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
     setFormOpen(true);
@@ -758,6 +763,7 @@ export default function TiendaVirtualConfigPage() {
     setNewSeccion('');
     setNewCategoria('');
     setNewUnidadDeVenta('');
+    setNewDescripcion('');
     setSelectedPhotoUrl('');
     setImagenPreview(null);
   };
@@ -844,6 +850,7 @@ export default function TiendaVirtualConfigPage() {
             seccion: seccionClean,
             categoria: categoriaClean,
             unidad_de_venta: newUnidadDeVenta.trim() || null,
+            descripcion: newDescripcion.trim() || null,
           })
           .eq('id', editando.id);
         if (error) throw error;
@@ -857,6 +864,7 @@ export default function TiendaVirtualConfigPage() {
             seccion: seccionClean,
             categoria: categoriaClean,
             unidad_de_venta: newUnidadDeVenta.trim() || null,
+            descripcion: newDescripcion.trim() || null,
             precio: precioNum,
             foto_url: selectedPhotoUrl || null,
             activo: true,
@@ -2075,6 +2083,16 @@ export default function TiendaVirtualConfigPage() {
                     onChange={(e) => setNewUnidadDeVenta(e.target.value)}
                     placeholder="Ej: Unidad, Medio kilo, Docena..."
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Descripción</label>
+                  <textarea
+                    value={newDescripcion}
+                    onChange={(e) => setNewDescripcion(e.target.value)}
+                    rows={3}
+                    placeholder="Se muestra al tocar el producto en la tienda. Ej: pan de miga fresco, ideal para sandwiches de triple."
+                    className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>

@@ -17,6 +17,7 @@ type CatalogItem = {
   seccion: string;
   categoria: string;
   unidadDeVenta: string | null;
+  descripcion: string | null;
   imagenUrl: string | null;
   stockByBranch: Record<SucursalTienda, number>;
   etiqueta: string | null;
@@ -271,11 +272,12 @@ export default function TiendaVirtualClientesPage() {
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
+  const [detalleItem, setDetalleItem] = useState<CatalogItem | null>(null);
   const [carritoPromos, setCarritoPromos] = useState<Record<string, number>>({});
   const [carritoBundle, setCarritoBundle] = useState<Record<string, BundleSabor[]>>({});
   const [notaCliente, setNotaCliente] = useState('');
 
-  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder);
+  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder || !!detalleItem);
 
   // Aviso de horario de corte: se muestra una vez por sesión al entrar a la tienda
   useEffect(() => {
@@ -348,16 +350,18 @@ export default function TiendaVirtualClientesPage() {
     try {
       setLoading(true);
       let rawData: any[] | null = null;
-      let hasEtiqueta = true;
+      // etiqueta y descripcion son columnas agregadas despues; si la base todavia
+      // no tiene la migracion aplicada, se reintenta sin ellas en vez de romper.
+      let hasExtras = true;
 
       const result = await supabase
         .from('tienda_virtual_productos')
-        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo, etiqueta')
+        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, descripcion, foto_url, stock_don_bosco, stock_fanzolato, activo, etiqueta')
         .eq('activo', true)
         .order('orden', { ascending: true });
 
       if (result.error) {
-        hasEtiqueta = false;
+        hasExtras = false;
         const retry = await supabase
           .from('tienda_virtual_productos')
           .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo')
@@ -376,12 +380,13 @@ export default function TiendaVirtualClientesPage() {
         seccion: String(row.seccion || ''),
         categoria: String(row.categoria || row.seccion || ''),
         unidadDeVenta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
+        descripcion: hasExtras && row.descripcion ? String(row.descripcion) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
         stockByBranch: {
           fanzolato: row.stock_fanzolato == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_fanzolato)),
           don_bosco: row.stock_don_bosco == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_don_bosco)),
         },
-        etiqueta: hasEtiqueta && row.etiqueta ? String(row.etiqueta) : null,
+        etiqueta: hasExtras && row.etiqueta ? String(row.etiqueta) : null,
       }));
 
       setCatalogo(mapped);
@@ -441,7 +446,8 @@ export default function TiendaVirtualClientesPage() {
         precio: promo.precio,
         seccion: PROMOS_SECCION,
         categoria: PROMOS_CATEGORIA,
-        unidadDeVenta: promo.descripcion?.trim() || null,
+        unidadDeVenta: null,
+        descripcion: promo.descripcion?.trim() || null,
         imagenUrl: promo.foto_url || null,
         stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
         etiqueta: 'Promo del dia',
@@ -527,6 +533,7 @@ export default function TiendaVirtualClientesPage() {
           seccion: 'Promos',
           categoria: 'Promos',
           unidadDeVenta: null,
+          descripcion: promo.descripcion?.trim() || null,
           imagenUrl: promo.foto_url || null,
           stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
           etiqueta: '🏷️ Promo',
@@ -1177,7 +1184,12 @@ export default function TiendaVirtualClientesPage() {
               return (
                 <article
                   key={item.id}
-                  className={`flex gap-3 py-3 transition-colors${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
+                  onClick={() => setDetalleItem(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetalleItem(item); } }}
+                  aria-label={`Ver detalle de ${item.nombre}`}
+                  className={`flex cursor-pointer gap-3 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
                 >
                   {/* Texto */}
                   <div className="flex min-w-0 flex-1 flex-col justify-center">
@@ -1187,8 +1199,10 @@ export default function TiendaVirtualClientesPage() {
                       </p>
                     )}
                     <p className="font-bold text-zinc-900 dark:text-white leading-snug">{item.nombre}</p>
-                    {item.unidadDeVenta && (
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.unidadDeVenta}</p>
+                    {(item.unidadDeVenta || item.descripcion) && (
+                      <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        {item.unidadDeVenta || item.descripcion}
+                      </p>
                     )}
                     <p className={`mt-1.5 text-base font-bold ${esPromo ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-white'}`}>
                       {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
@@ -1206,8 +1220,10 @@ export default function TiendaVirtualClientesPage() {
                         {esPromo ? <Tag className="h-10 w-10" /> : <Store className="h-10 w-10" />}
                       </div>
                     )}
+                    {/* Los controles no deben abrir el detalle */}
                     {!agotado && (
-                      esPromo ? (
+                      <div onClick={(e) => e.stopPropagation()}>
+                      {esPromo ? (
                         inCart > 0 ? (
                           <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full border border-zinc-200 bg-white px-1 shadow-md dark:border-zinc-700 dark:bg-zinc-900">
                             <button type="button" onClick={() => removePromoFromCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-amber-600 hover:bg-amber-600/10">−</button>
@@ -1245,7 +1261,8 @@ export default function TiendaVirtualClientesPage() {
                         >
                           +
                         </button>
-                      )
+                      )}
+                      </div>
                     )}
                   </div>
                 </article>
@@ -2044,6 +2061,145 @@ export default function TiendaVirtualClientesPage() {
         </ModalPortal>
       )}
 
+
+      {/* Modal de detalle del producto */}
+      {detalleItem && (() => {
+        const esPromo = promoIds.has(detalleItem.id);
+        const promo = esPromo ? promos.find((p) => p.id === detalleItem.id) : undefined;
+        const requiereSeleccion = !esPromo && requiereSeleccionDeSabor(detalleItem);
+        const agotado = !esPromo && (detalleItem.stockByBranch[currentBranch] ?? 0) <= 0;
+        const inCart = esPromo
+          ? (carritoPromos[detalleItem.id] || 0)
+          : requiereSeleccion
+          ? Object.entries(carrito)
+              .filter(([k]) => k.startsWith(`${detalleItem.id}__`))
+              .reduce((sum, [, q]) => sum + q, 0)
+          : (carrito[detalleItem.id] || 0);
+
+        return (
+          <ModalPortal>
+            <div
+              className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+              onClick={() => setDetalleItem(null)}
+            >
+              <div
+                className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl dark:bg-zinc-900 sm:rounded-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex-1 overflow-y-auto">
+                  {/* Foto grande */}
+                  <div className="relative aspect-[4/3] w-full bg-zinc-100 dark:bg-zinc-800">
+                    {detalleItem.imagenUrl ? (
+                      <img src={detalleItem.imagenUrl} alt={detalleItem.nombre} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className={`flex h-full w-full items-center justify-center ${esPromo ? 'bg-amber-50 text-amber-300 dark:bg-amber-900/20 dark:text-amber-600' : 'text-zinc-300 dark:text-zinc-600'}`}>
+                        {esPromo ? <Tag className="h-16 w-16" /> : <Store className="h-16 w-16" />}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDetalleItem(null)}
+                      aria-label="Cerrar"
+                      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70"
+                    >
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <div className="p-5">
+                    {detalleItem.etiqueta && (
+                      <p className="mb-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                        {esPromo ? '🔥' : '⭐'} · {detalleItem.etiqueta}
+                      </p>
+                    )}
+                    <p className="text-[11px] font-bold tracking-[0.12em] text-zinc-400">{detalleItem.categoria}</p>
+                    <h3 className="mt-0.5 text-2xl font-bold leading-tight text-zinc-900 dark:text-white">
+                      {detalleItem.nombre}
+                    </h3>
+
+                    {detalleItem.unidadDeVenta && (
+                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{detalleItem.unidadDeVenta}</p>
+                    )}
+
+                    {detalleItem.descripcion ? (
+                      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                        {detalleItem.descripcion}
+                      </p>
+                    ) : (
+                      <p className="mt-3 text-sm italic text-zinc-400 dark:text-zinc-500">
+                        Este producto todavía no tiene descripción.
+                      </p>
+                    )}
+
+                    <p className={`mt-4 text-3xl font-bold ${esPromo ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-white'}`}>
+                      {esPromo && detalleItem.precio <= 0 ? 'Consultar' : formatCurrency(detalleItem.precio)}
+                    </p>
+                    {agotado && (
+                      <p className="mt-1 text-sm font-semibold text-rose-500">Producto no disponible</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Acciones */}
+                <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
+                  {agotado ? (
+                    <button
+                      type="button"
+                      onClick={() => setDetalleItem(null)}
+                      className="w-full rounded-xl border border-zinc-200 py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    >
+                      Volver a la tienda
+                    </button>
+                  ) : esPromo ? (
+                    <div className="flex items-center gap-3">
+                      {inCart > 0 && (
+                        <div className="flex items-center gap-0.5 rounded-xl border border-zinc-200 px-1 dark:border-zinc-700">
+                          <button type="button" onClick={() => removePromoFromCart(detalleItem.id)} className="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-bold text-amber-600 hover:bg-amber-600/10">−</button>
+                          <span className="min-w-[24px] text-center text-base font-bold text-zinc-900 dark:text-white">{inCart}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => promo && addPromoToCart(promo)}
+                        className="flex-1 rounded-xl bg-amber-600 py-3 text-sm font-bold text-white transition hover:bg-amber-500 active:scale-[0.98]"
+                      >
+                        {inCart > 0 ? 'Agregar otra' : 'Agregar al carrito'}
+                      </button>
+                    </div>
+                  ) : requiereSeleccion ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSaborModal({ productId: detalleItem.id, maxSabores: getSaboresCount(detalleItem.nombre), totalUnidades: getTotalUnidades(detalleItem), panMode: getPanMode(detalleItem.nombre), selected: [] });
+                        setDetalleItem(null);
+                      }}
+                      className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary/90 active:scale-[0.98]"
+                    >
+                      Elegir sabores
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      {inCart > 0 && (
+                        <div className="flex items-center gap-0.5 rounded-xl border border-zinc-200 px-1 dark:border-zinc-700">
+                          <button type="button" onClick={() => removeFromCart(detalleItem.id)} className="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-bold text-primary hover:bg-primary/10">−</button>
+                          <span className="min-w-[24px] text-center text-base font-bold text-zinc-900 dark:text-white">{inCart}</span>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => addToCart(detalleItem.id)}
+                        className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary/90 active:scale-[0.98]"
+                      >
+                        {inCart > 0 ? 'Agregar otro' : 'Agregar al carrito'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </ModalPortal>
+        );
+      })()}
 
       {/* Modal de promos */}
       {showPromosModal && (
