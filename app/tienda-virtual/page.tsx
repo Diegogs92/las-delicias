@@ -162,13 +162,19 @@ const isDentroDeZonaEnvio = (lat: string, lon: string) => {
   return puntoEnPoligono(latNum, lonNum, DELIVERY_ZONE_POLYGON);
 };
 
+// ¿Ya pasaron las 13 hs en Argentina (GMT-3)?
+function pasoElCierreDeEnvios(): boolean {
+  const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  return gmt3.getUTCHours() >= 13;
+}
+
 // Retorna la fecha mínima seleccionable para el pedido.
-// Si la hora actual (GMT-3) es >= 13:00, no se puede pedir para hoy → mínimo mañana.
-function getFechaMinPedido(): string {
-  const now = new Date();
-  // Desplazar el timestamp a GMT-3 para obtener la fecha/hora local correcta
-  const gmt3 = new Date(now.getTime() - 3 * 60 * 60 * 1000);
-  if (gmt3.getUTCHours() >= 13) {
+// El corte de las 13 hs aplica SOLO a los envíos: pasada esa hora el delivery
+// se reprograma para el día siguiente. Para retirar en el local no hay corte,
+// siempre se puede pedir para hoy.
+function getFechaMinPedido(modalidad: 'takeaway' | 'delivery' | null): string {
+  const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  if (modalidad === 'delivery' && pasoElCierreDeEnvios()) {
     gmt3.setUTCDate(gmt3.getUTCDate() + 1);
   }
   return gmt3.toISOString().slice(0, 10);
@@ -349,29 +355,19 @@ export default function TiendaVirtualClientesPage() {
   const fetchCatalogo = useCallback(async () => {
     try {
       setLoading(true);
-      let rawData: any[] | null = null;
-      // etiqueta y descripcion son columnas agregadas despues; si la base todavia
-      // no tiene la migracion aplicada, se reintenta sin ellas en vez de romper.
-      let hasExtras = true;
-
-      const result = await supabase
+      // Se traen todas las columnas a proposito. Antes se listaban una por una
+      // con un reintento si el select fallaba, pero eso ataba entre si a columnas
+      // opcionales (etiqueta, descripcion): si UNA no existia en la base, el
+      // select fallaba entero y el reintento descartaba TODAS. Con select('*')
+      // las columnas que no existen simplemente llegan undefined.
+      const { data, error } = await supabase
         .from('tienda_virtual_productos')
-        .select('id, nombre, precio, seccion, categoria, unidad_de_venta, descripcion, foto_url, stock_don_bosco, stock_fanzolato, activo, etiqueta')
+        .select('*')
         .eq('activo', true)
         .order('orden', { ascending: true });
 
-      if (result.error) {
-        hasExtras = false;
-        const retry = await supabase
-          .from('tienda_virtual_productos')
-          .select('id, nombre, precio, seccion, categoria, unidad_de_venta, foto_url, stock_don_bosco, stock_fanzolato, activo')
-          .eq('activo', true)
-          .order('orden', { ascending: true });
-        if (retry.error) throw retry.error;
-        rawData = retry.data;
-      } else {
-        rawData = result.data;
-      }
+      if (error) throw error;
+      const rawData = data;
 
       const mapped: CatalogItem[] = (rawData || []).map((row: any) => ({
         id: String(row.id),
@@ -380,13 +376,13 @@ export default function TiendaVirtualClientesPage() {
         seccion: String(row.seccion || ''),
         categoria: String(row.categoria || row.seccion || ''),
         unidadDeVenta: row.unidad_de_venta ? String(row.unidad_de_venta) : null,
-        descripcion: hasExtras && row.descripcion ? String(row.descripcion) : null,
+        descripcion: row.descripcion ? String(row.descripcion) : null,
         imagenUrl: row.foto_url ? String(row.foto_url) : null,
         stockByBranch: {
           fanzolato: row.stock_fanzolato == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_fanzolato)),
           don_bosco: row.stock_don_bosco == null ? STOCK_UNLIMITED : Math.max(0, Number(row.stock_don_bosco)),
         },
-        etiqueta: hasExtras && row.etiqueta ? String(row.etiqueta) : null,
+        etiqueta: row.etiqueta ? String(row.etiqueta) : null,
       }));
 
       setCatalogo(mapped);
@@ -434,6 +430,14 @@ export default function TiendaVirtualClientesPage() {
       }
     })();
   }, []);
+
+  // La fecha mínima depende de la modalidad: si el cliente eligió hoy para retiro
+  // y después pasa a envío estando pasadas las 13 hs, esa fecha ya no es válida.
+  useEffect(() => {
+    if (!fechaPedido) return;
+    const min = getFechaMinPedido(modalidadEntrega);
+    if (fechaPedido < min) setFechaPedido(min);
+  }, [modalidadEntrega, fechaPedido]);
 
   // Las promos se muestran tambien dentro de la lista de productos, como una
   // seccion mas. Se mapean a CatalogItem para reusar el render del catalogo,
@@ -928,7 +932,10 @@ export default function TiendaVirtualClientesPage() {
         ...detalleItems,
         ...(notaCliente.trim() ? ['', `\u{1F4DD} Nota: ${notaCliente.trim()}`] : []),
         '',
-        '\u{23F0} Los pedidos tomados después de las 13 hs se preparan para el día siguiente.',
+        // El aviso del corte de las 13 hs solo tiene sentido en los envíos.
+        ...(esDelivery
+          ? ['\u{23F0} Los pedidos con envío tomados después de las 13 hs serán reprogramados para el día hábil siguiente.']
+          : []),
       ].join('\n');
 
       const pagoActual = medioPago;
@@ -1628,8 +1635,8 @@ export default function TiendaVirtualClientesPage() {
                   Horario de pedidos
                 </h2>
                 <p className="mt-2 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
-                  Los pedidos tomados después de las <strong>13 hs</strong> se preparan para el{' '}
-                  <strong>día siguiente</strong>.
+                  Los pedidos con envío tomados después de las <strong>13 hs</strong> serán
+                  reprogramados para el <strong>día hábil siguiente</strong>.
                 </p>
                 <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                   Horario de entrega: 9 a 13 hs.
@@ -1850,15 +1857,15 @@ export default function TiendaVirtualClientesPage() {
                     type="date"
                     value={fechaPedido}
                     onChange={(e) => setFechaPedido(e.target.value)}
-                    min={getFechaMinPedido()}
+                    min={getFechaMinPedido(modalidadEntrega)}
                     disabled={!clienteNombre.trim()}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                   {(() => {
-                    const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
-                    return gmt3.getUTCHours() >= 13 ? (
+                    // El corte de las 13 hs solo afecta a los envíos.
+                    return modalidadEntrega === 'delivery' && pasoElCierreDeEnvios() ? (
                       <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                        Los pedidos recibidos después de las 13 hs se programan para el día siguiente.
+                        Los pedidos con envío tomados después de las 13 hs serán reprogramados para el día hábil siguiente.
                       </p>
                     ) : fechaPedido ? (
                       <p className="mt-1 text-xs text-zinc-500">
