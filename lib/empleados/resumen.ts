@@ -1,10 +1,16 @@
 import { supabase } from '@/lib/supabase';
 import { formatDateDisplay } from '@/app/empleados/utils';
+import { buildAsistenciasDias, resumirAsistencias } from '@/lib/empleados/asistencias';
 
 /**
  * Fuente única del resumen general de personal (mismo cálculo que el reporte PDF de empleados).
  * Antes vivía sólo dentro de app/empleados/components/EmpleadosDashboard.tsx.
  * Lo usa la subsección Empleados de Contabilidad (y queda disponible para deduplicar el PDF).
+ *
+ * Los datos de asistencia (faltas, llegadas tarde, feriados trabajados y vacaciones)
+ * NO se calculan acá: salen de lib/empleados/asistencias.ts, la misma fuente que
+ * alimenta el modal de Asistencias de la ficha del empleado. No reimplementar el
+ * cruce de tablas acá — si los números no coinciden, se arregla en ese módulo.
  */
 
 export interface EmpleadoResumenRow {
@@ -49,7 +55,7 @@ const formatVacacionesRange = (dates: string[]) => {
 export async function buildEmpleadosResumen(from: string, to: string): Promise<EmpleadosResumenResult> {
   const supabaseAny = supabase as any;
 
-  const [empleadosRes, consumosRes, valesRes, planillaRes] = await Promise.all([
+  const [empleadosRes, consumosRes, valesRes] = await Promise.all([
     supabaseAny
       .from('empleados')
       .select('id, nombre, apellido')
@@ -57,91 +63,62 @@ export async function buildEmpleadosResumen(from: string, to: string): Promise<E
       .order('nombre', { ascending: true }),
     supabaseAny.from('empleados_consumos').select('empleado_id, monto').gte('fecha', from).lte('fecha', to),
     supabaseAny.from('empleados_vales').select('empleado_id, monto, tipo').gte('fecha', from).lte('fecha', to),
-    supabaseAny
-      .from('empleados_planilla_dias')
-      .select('empleado_id, tipo, fecha')
-      .gte('fecha', from)
-      .lte('fecha', to),
   ]);
 
   if (empleadosRes.error) throw empleadosRes.error;
   if (consumosRes.error) throw consumosRes.error;
   if (valesRes.error) throw valesRes.error;
-  if (planillaRes.error) throw planillaRes.error;
 
-  const rowsMap = new Map<
-    string,
-    {
-      empleado: string;
-      totalGenerado: number;
-      totalDescontado: number;
-      faltasConCert: number;
-      faltasSinCert: number;
-      art: number;
-      presentismo: 'SI' | 'NO';
-      llegadasTarde: number;
-      feriados: number;
-      vacaciones: number;
-      vacacionesDetalle: string;
-      vacacionesFechas: string[];
-    }
-  >();
+  const empleados = (empleadosRes.data || []) as Array<{ id: string; nombre: string; apellido: string | null }>;
 
-  (empleadosRes.data || []).forEach((emp: any) => {
-    rowsMap.set(emp.id, {
-      empleado: formatEmpleadoName(emp.nombre || '', emp.apellido || null),
-      totalGenerado: 0,
-      totalDescontado: 0,
-      faltasConCert: 0,
-      faltasSinCert: 0,
-      art: 0,
-      presentismo: 'SI',
-      llegadasTarde: 0,
-      feriados: 0,
-      vacaciones: 0,
-      vacacionesDetalle: '-',
-      vacacionesFechas: [],
-    });
-  });
+  // Asistencia: misma fuente que el modal de Asistencias de la ficha.
+  const asistenciasPorEmpleado = await buildAsistenciasDias(
+    empleados.map((e) => e.id),
+    from,
+    to,
+  );
+
+  const montosMap = new Map<string, { totalGenerado: number; totalDescontado: number }>();
+  const getMontos = (empleadoId: string) => {
+    const cur = montosMap.get(empleadoId) || { totalGenerado: 0, totalDescontado: 0 };
+    montosMap.set(empleadoId, cur);
+    return cur;
+  };
 
   (consumosRes.data || []).forEach((c: any) => {
-    const row = rowsMap.get(c.empleado_id);
-    if (!row) return;
-    row.totalGenerado += Number(c.monto || 0);
+    getMontos(c.empleado_id).totalGenerado += Number(c.monto || 0);
   });
 
   (valesRes.data || []).forEach((v: any) => {
-    const row = rowsMap.get(v.empleado_id);
-    if (!row) return;
+    const montos = getMontos(v.empleado_id);
     const monto = Number(v.monto || 0);
     const tipo = String(v.tipo || '').toLowerCase();
-    if (tipo.includes('descuento')) row.totalDescontado += monto;
-    else row.totalGenerado += monto;
+    if (tipo.includes('descuento')) montos.totalDescontado += monto;
+    else montos.totalGenerado += monto;
   });
 
-  (planillaRes.data || []).forEach((d: any) => {
-    const row = rowsMap.get(d.empleado_id);
-    if (!row) return;
-    const tipo = String(d.tipo || '');
-    if (tipo === 'falta_con_cert') row.faltasConCert += 1;
-    else if (tipo === 'falta_sin_cert' || tipo === 'falta_sin_aviso') row.faltasSinCert += 1;
-    else if (tipo === 'falta_art') row.art += 1;
-    else if (tipo === 'llegada_tarde') row.llegadasTarde += 1;
-    else if (tipo === 'feriado') row.feriados += 1;
-    else if (tipo === 'vacaciones') {
-      row.vacaciones += 1;
-      if (d.fecha) row.vacacionesFechas.push(String(d.fecha));
-    }
-  });
+  const rows: EmpleadoResumenRow[] = empleados.map((emp) => {
+    const montos = montosMap.get(emp.id) || { totalGenerado: 0, totalDescontado: 0 };
+    const asistencia = resumirAsistencias(asistenciasPorEmpleado.get(emp.id) || []);
 
-  const rows: EmpleadoResumenRow[] = Array.from(rowsMap.values()).map((row) => {
-    const totalFaltas = row.faltasConCert + row.faltasSinCert + row.art;
-    const hasPresentismo = totalFaltas < 1 && row.llegadasTarde < 3;
-    const { vacacionesFechas, ...rest } = row;
+    // Presentismo (mismo criterio que la ficha del empleado): sólo lo anulan las
+    // faltas sin certificado, 3+ llegadas tarde o tener vacaciones en el período.
+    // Las faltas con certificado y ART no lo afectan.
+    const hasPresentismo =
+      asistencia.faltasSinCert < 1 && asistencia.tardes < 3 && asistencia.vacaciones === 0;
+
     return {
-      ...rest,
+      empleado: formatEmpleadoName(emp.nombre || '', emp.apellido || null),
+      totalGenerado: montos.totalGenerado,
+      totalDescontado: montos.totalDescontado,
+      faltasConCert: asistencia.faltasConCert,
+      faltasSinCert: asistencia.faltasSinCert,
+      art: asistencia.faltasArt,
       presentismo: hasPresentismo ? 'SI' : 'NO',
-      vacacionesDetalle: formatVacacionesRange(vacacionesFechas),
+      llegadasTarde: asistencia.tardes,
+      feriados: asistencia.feriadosTrabajados,
+      vacaciones: asistencia.vacaciones,
+      vacacionesDetalle: formatVacacionesRange(asistencia.vacacionesFechas),
     };
   });
 

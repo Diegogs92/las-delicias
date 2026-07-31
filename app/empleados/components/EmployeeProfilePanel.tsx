@@ -5,6 +5,12 @@ import { TZ } from '@/lib/fichaje/turnos';
 import { formatCurrency } from '@/lib/format';
 import { formatNombreCompleto, formatDateDisplay } from '../utils';
 import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
+import {
+    buildAsistenciasDias,
+    getCalendarMonthRange,
+    type AsistenciaDia,
+    type AsistenciaEstado,
+} from '@/lib/empleados/asistencias';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
 import AbsenceModal from './AbsenceModal';
@@ -39,18 +45,6 @@ function parseYearMonth(isoDate: string) {
     return { year, month };
 }
 
-function toIsoDate(year: number, monthZeroBased: number, day: number) {
-    return `${year}-${String(monthZeroBased + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-}
-
-function getCalendarMonthRange(year: number, monthZeroBased: number) {
-    const lastDay = new Date(year, monthZeroBased + 1, 0).getDate();
-    return {
-        from: toIsoDate(year, monthZeroBased, 1),
-        to: toIsoDate(year, monthZeroBased, lastDay),
-    };
-}
-
 function normalizeDateOnly(value: string | null | undefined) {
     if (!value) return '';
     return String(value).split('T')[0];
@@ -80,55 +74,14 @@ function overlapsDateRange(item: any, from?: string, to?: string) {
 }
 
 // ─── Asistencias (días trabajados) ─────────────────────────────────────────────
-// Jornada base para el cálculo de horas extra: mismo criterio que la página de
-// fichajes (7 h). El excedente sobre esto se muestra como "extra".
-const JORNADA_MIN = 7 * 60;
-
-// Config por día de la semana (0=domingo … 6=sábado) → etiqueta corta y las
-// columnas del turno base (empleados_turnos_base) que indican si ese día trabaja.
+// El cruce de tablas y el cálculo de estado por día viven en
+// lib/empleados/asistencias.ts — misma fuente que usa Contabilidad.
 const DIAS_SEMANA_ABBR = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-const TRABAJA_KEY_POR_JSDAY: Record<number, string> = {
-    0: 'trabaja_domingo',
-    1: 'trabaja_lunes',
-    2: 'trabaja_martes',
-    3: 'trabaja_miercoles',
-    4: 'trabaja_jueves',
-    5: 'trabaja_viernes',
-    6: 'trabaja_sabado',
-};
-
-type AsistenciaEstado =
-    | 'presente'
-    | 'tarde'
-    | 'falta'
-    | 'sin_marcar'
-    | 'feriado_trabajado'
-    | 'feriado_libre'
-    | 'vacaciones'
-    | 'libre';
-
-interface AsistenciaDia {
-    fecha: string;      // 'YYYY-MM-DD'
-    jsDay: number;      // 0=dom … 6=sáb
-    estado: AsistenciaEstado;
-    entrada: string | null;
-    salida: string | null;
-    trabajadoMin: number;
-    extraMin: number;
-    sinSalida: boolean;
-    detalle: string | null; // descripción del feriado o justificación de falta
-}
 
 // 'YYYY-MM-DD' → 'DD/MM' para etiquetas cortas.
 function ddmm(iso: string) {
     const [, m, d] = iso.split('-');
     return `${d}/${m}`;
-}
-
-// Minutos trabajados entre dos timestamps ISO (timestamptz de los fichajes).
-function fichajeMinutos(entrada?: string | null, salida?: string | null) {
-    if (!entrada || !salida) return 0;
-    return Math.max(0, Math.round((new Date(salida).getTime() - new Date(entrada).getTime()) / 60000));
 }
 
 // Hora local (HH:MM) de un timestamp de fichaje, en zona horaria de Argentina.
@@ -153,12 +106,6 @@ function formatExtra(min: number) {
     if (h > 0) return `+${h}h${m > 0 ? String(m).padStart(2, '0') : ''}`;
     return `+${m}m`;
 }
-
-const JUSTIFICACION_LABELS: Record<string, string> = {
-    sin_certificado: 'Sin certificado',
-    con_certificado: 'Con certificado',
-    con_art: 'Con ART',
-};
 
 const ASISTENCIA_ESTADO_META: Record<AsistenciaEstado, { label: string; badge: string; dot: string }> = {
     presente: { label: 'Presente', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', dot: 'bg-emerald-400' },
@@ -367,119 +314,9 @@ export default function EmployeeProfilePanel({
         setAsistenciasLoading(true);
         try {
             const { from, to } = getCalendarMonthRange(periodYear, periodMonth);
-            const [fichajesRes, ausenciasRes, feriadosRes, vacacionesRes, turnoRes] = await Promise.all([
-                (supabase as any).from('empleados_fichajes')
-                    .select('fecha, estado, hora_entrada, hora_salida')
-                    .eq('empleado_id', empleado.id).gte('fecha', from).lte('fecha', to),
-                (supabase as any).from('empleados_ausencias')
-                    .select('fecha, justificacion')
-                    .eq('empleado_id', empleado.id).gte('fecha', from).lte('fecha', to),
-                (supabase as any).from('feriados')
-                    .select('id, fecha, descripcion').gte('fecha', from).lte('fecha', to),
-                (supabase as any).from('empleados_vacaciones')
-                    .select('fecha_inicio, fecha_fin').eq('empleado_id', empleado.id),
-                (supabase as any).from('empleados_turnos_base')
-                    .select('*').eq('empleado_id', empleado.id).maybeSingle(),
-            ]);
-
-            const feriados = (feriadosRes.data || []) as { id: string; fecha: string; descripcion: string }[];
-            const feriadoPorFecha = new Map<string, string>();
-            for (const f of feriados) feriadoPorFecha.set(normalizeDateOnly(f.fecha), f.descripcion);
-
-            // Feriados que el empleado trabaja (feriados_empleados) → set de fechas.
-            const feriadoTrabajaFechas = new Set<string>();
-            if (feriados.length) {
-                const { data: fe } = await (supabase as any).from('feriados_empleados')
-                    .select('feriado_id')
-                    .eq('empleado_id', empleado.id)
-                    .in('feriado_id', feriados.map((f) => f.id));
-                const fechaPorId = new Map(feriados.map((f) => [f.id, normalizeDateOnly(f.fecha)]));
-                for (const row of (fe || []) as { feriado_id: string }[]) {
-                    const fch = fechaPorId.get(row.feriado_id);
-                    if (fch) feriadoTrabajaFechas.add(fch);
-                }
-            }
-
-            // Fichajes agregados por fecha (un empleado puede tener más de un turno).
-            const fichajesPorFecha = new Map<string, { entrada: string | null; salida: string | null; trabajadoMin: number; tarde: boolean; sinSalida: boolean }>();
-            for (const f of (fichajesRes.data || []) as any[]) {
-                const key = normalizeDateOnly(f.fecha);
-                const cur = fichajesPorFecha.get(key) || { entrada: null, salida: null, trabajadoMin: 0, tarde: false, sinSalida: false };
-                if (f.hora_entrada && (!cur.entrada || new Date(f.hora_entrada) < new Date(cur.entrada))) cur.entrada = f.hora_entrada;
-                if (f.hora_salida && (!cur.salida || new Date(f.hora_salida) > new Date(cur.salida))) cur.salida = f.hora_salida;
-                cur.trabajadoMin += fichajeMinutos(f.hora_entrada, f.hora_salida);
-                if (f.estado === 'tarde') cur.tarde = true;
-                if (f.hora_entrada && !f.hora_salida) cur.sinSalida = true;
-                fichajesPorFecha.set(key, cur);
-            }
-
-            const ausenciaPorFecha = new Map<string, string>();
-            for (const a of (ausenciasRes.data || []) as { fecha: string; justificacion: string }[]) {
-                ausenciaPorFecha.set(normalizeDateOnly(a.fecha), a.justificacion);
-            }
-
-            const vacRanges = ((vacacionesRes.data || []) as { fecha_inicio: string; fecha_fin: string }[])
-                .map((v) => ({ inicio: normalizeDateOnly(v.fecha_inicio), fin: normalizeDateOnly(v.fecha_fin) }));
-
-            const turno = turnoRes.data as Record<string, any> | null;
-
-            // No mostramos días futuros: no tienen estado real todavía.
-            const now = new Date();
-            const hoyIso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
-            const hasta = to > hoyIso ? hoyIso : to;
-
-            const dias: AsistenciaDia[] = [];
-            if (from <= hasta) {
-                const cur = new Date(`${from}T00:00:00`);
-                const fin = new Date(`${hasta}T00:00:00`);
-                while (cur <= fin) {
-                    const iso = toIsoDate(cur.getFullYear(), cur.getMonth(), cur.getDate());
-                    const jsDay = cur.getDay();
-                    const fich = fichajesPorFecha.get(iso);
-                    const feriadoDesc = feriadoPorFecha.get(iso);
-                    const ausJust = ausenciaPorFecha.get(iso);
-                    const enVacaciones = vacRanges.some((r) => iso >= r.inicio && iso <= r.fin);
-                    const trabajaEsteDia = turno ? turno[TRABAJA_KEY_POR_JSDAY[jsDay]] !== false : true;
-
-                    const trabajadoMin = fich?.trabajadoMin ?? 0;
-                    const extraMin = Math.max(0, trabajadoMin - JORNADA_MIN);
-
-                    let estado: AsistenciaEstado;
-                    let detalle: string | null = null;
-
-                    if (enVacaciones) {
-                        estado = 'vacaciones';
-                    } else if (feriadoDesc) {
-                        detalle = feriadoDesc;
-                        if (feriadoTrabajaFechas.has(iso) || fich?.entrada) estado = 'feriado_trabajado';
-                        else estado = 'feriado_libre';
-                    } else if (fich?.entrada) {
-                        estado = fich.tarde ? 'tarde' : 'presente';
-                    } else if (ausJust) {
-                        estado = 'falta';
-                        detalle = JUSTIFICACION_LABELS[ausJust as keyof typeof JUSTIFICACION_LABELS] ?? null;
-                    } else if (!trabajaEsteDia) {
-                        estado = 'libre';
-                    } else {
-                        estado = 'sin_marcar';
-                    }
-
-                    dias.push({
-                        fecha: iso,
-                        jsDay,
-                        estado,
-                        entrada: fich?.entrada ?? null,
-                        salida: fich?.salida ?? null,
-                        trabajadoMin,
-                        extraMin,
-                        sinSalida: fich?.sinSalida ?? false,
-                        detalle,
-                    });
-                    cur.setDate(cur.getDate() + 1);
-                }
-            }
+            const porEmpleado = await buildAsistenciasDias([empleado.id], from, to);
             // Más reciente arriba.
-            dias.reverse();
+            const dias = [...(porEmpleado.get(empleado.id) || [])].reverse();
             setAsistenciasDias(dias);
         } catch (error) {
             console.error('Error fetching asistencias:', error);
