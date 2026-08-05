@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { formatCurrency } from '@/lib/format';
 import { EmpleadoExtra, PlanillaDia, SueldoEmpleado, MovimientoEmpleado, PLANILLA_TIPOS } from '../types';
 import { formatNombreCompleto, formatDateDisplay, getInitials } from '../utils';
+import { formatearInstanteAR } from '@/lib/fechas';
 
 export default function EmpleadoDetailPage() {
     const router = useRouter();
@@ -119,7 +120,7 @@ export default function EmpleadoDetailPage() {
 
     const handlePrintPdf = () => {
         const nombre = formatNombreCompleto(empleado);
-        const generado = new Date().toLocaleString('es-AR');
+        const generado = formatearInstanteAR(new Date());
 
         if (activeTab === 'attendance') {
             if (!history.attendance.length) return;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { TZ } from '@/lib/fechas';
 import {
   generarContenido,
   GeminiError,
@@ -15,13 +16,13 @@ const MAX_HISTORIAL = 10;
 const fechaHoy = () => {
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: TZ,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(ahora);
   const diaSemana = new Intl.DateTimeFormat('es-AR', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: TZ,
     weekday: 'long',
   }).format(ahora);
   return { fecha, diaSemana };

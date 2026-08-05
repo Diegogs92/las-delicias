@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { hoyIsoLocal } from '@/lib/fechas';
 import {
   generateReventaPdf,
   type ReventaEgresoConcepto,
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     const egresosPorConcepto = sanitizeConceptos(Array.isArray(body?.egresosPorConcepto) ? body.egresosPorConcepto : []);
 
     const pdfBuffer = await generateReventaPdf({ period, generatedAt, summary, egresosPorConcepto });
-    const filename = `reporte-reventa-${new Date().toISOString().slice(0, 10)}.pdf`;
+    const filename = `reporte-reventa-${hoyIsoLocal()}.pdf`;
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
       status: 200,

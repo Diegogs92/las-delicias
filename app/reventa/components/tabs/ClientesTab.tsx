@@ -14,6 +14,7 @@ import { ProductCombobox } from '@/components/inputs/ProductCombobox';
 import type { ReventaCliente, ReventaCadete, ReventaProducto } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { createPortal } from 'react-dom';
+import { formatearInstanteAR } from '@/lib/fechas';
 
 const SPECIAL_CLIENTE_NAMES = ['FANZOLATO', 'CANTINA'];
 const normalizeClienteNombre = (value: string) => value.trim().toLowerCase();
@@ -3686,7 +3687,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
 
       const periodoLabel = formatMonthLabel(monthKey);
       const totalMonto = rows.reduce((acc, row) => acc + Number(row.montoTotal || 0), 0);
-      const generado = new Date().toLocaleString('es-AR');
+      const generado = formatearInstanteAR(new Date());
 
       const bodyRows = rows
         .map(

@@ -11,6 +11,7 @@ import {
   getPeriodoLiquidacionRange,
   getPeriodoRangeForMonth,
 } from '@/lib/empleadosPeriodos';
+import { formatearInstanteAR } from '@/lib/fechas';
 
 interface DashboardStats {
   totalFaltas: number;
@@ -477,7 +478,7 @@ export default function EmpleadosDashboard({
 
   const handlePrintModal = () => {
     if (!stats || !activeModal) return;
-    const generado = new Date().toLocaleString('es-AR');
+    const generado = formatearInstanteAR(new Date());
     const periodo = stats.periodoLabel;
 
     if (activeModal === 'faltas') {
@@ -712,7 +713,7 @@ export default function EmpleadosDashboard({
         vacaciones: 0,
       });
 
-      const generatedAt = new Date().toLocaleString('es-AR');
+      const generatedAt = formatearInstanteAR(new Date());
       const period = `${formatDateDisplay(from)} - ${formatDateDisplay(to)}`;
       const response = await fetch('/api/reportes/empleados/pdf', {
         method: 'POST',

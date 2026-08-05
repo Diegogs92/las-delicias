@@ -17,6 +17,7 @@ import AbsenceModal from './AbsenceModal';
 import LateArrivalModal from './LateArrivalModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import ModalPortal from '@/components/ModalPortal';
+import { formatearFechaAR, formatearInstanteAR, hoyIsoLocal } from '@/lib/fechas';
 
 interface EmployeeProfilePanelProps {
     empleado: any;
@@ -694,7 +695,7 @@ export default function EmployeeProfilePanel({
                     fecha: selectedPeriodIsOpenPeriod ? new Date().toISOString().split('T')[0] : dateTo,
                     monto: montoDescuento,
                     tipo: 'Descuento',
-                    descripcion: `Descuento aplicado ${new Date().toLocaleDateString('es-AR')}`,
+                    descripcion: `Descuento aplicado ${formatearFechaAR(hoyIsoLocal())}`,
                 }])
                 .select('*')
                 .single();
@@ -1155,7 +1156,7 @@ export default function EmployeeProfilePanel({
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     period: `${formatDateDisplay(printPeriodFrom)} - ${formatDateDisplay(printPeriodTo)}`,
-                    generatedAt: new Date().toLocaleString('es-AR'),
+                    generatedAt: formatearInstanteAR(new Date()),
                     rows: [row],
                     totals: {
                         totalGenerado: row.totalGenerado,

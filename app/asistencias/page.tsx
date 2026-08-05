@@ -16,7 +16,7 @@ import {
 } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
-import { hoyIsoLocal } from '@/lib/fechas';
+import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -163,14 +163,6 @@ function diaSemanaIso(iso: string): number {
 }
 
 const hhmm = (t: string) => (t ?? '').slice(0, 5);
-
-// Suma días (puede ser negativo) a 'YYYY-MM-DD' en UTC y devuelve 'YYYY-MM-DD'.
-function sumarDias(iso: string, dias: number): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + dias);
-  return dt.toISOString().slice(0, 10);
-}
 
 // Lunes de la semana (Lun–Dom) que contiene a la fecha, en 'YYYY-MM-DD'.
 function lunesDeLaSemana(iso: string): string {
@@ -390,7 +382,10 @@ export default function AsistenciasPage() {
     const ausenciasMap = new Map<string, EmpleadoAusencia>();
     for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
 
-    const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
+    // El cast es necesario porque el .select() pide columnas (lugar_trabajo,
+    // foto_url) que los tipos generados en types/database.ts no reflejan, y
+    // Supabase resuelve eso a `never`. Mismo patron que `fichajesData` arriba.
+    const nuevasFilas: FilaEmpleado[] = ((empData as EmpleadoBase[] | null) || []).map((emp) => {
       const empFichajes = fichajesMap.get(emp.id) || [];
       const fichado = empFichajes.some((f) => f.hora_entrada);
       const esFeriado = feriadoData !== null;

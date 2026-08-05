@@ -9,6 +9,7 @@ import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import { TIPOS_PAN } from '@/lib/pedidos/form-constants';
+import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
 
 type CatalogItem = {
   id: string;
@@ -173,11 +174,10 @@ function pasoElCierreDeEnvios(): boolean {
 // se reprograma para el día siguiente. Para retirar en el local no hay corte,
 // siempre se puede pedir para hoy.
 function getFechaMinPedido(modalidad: 'takeaway' | 'delivery' | null): string {
-  const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  if (modalidad === 'delivery' && pasoElCierreDeEnvios()) {
-    gmt3.setUTCDate(gmt3.getUTCDate() + 1);
-  }
-  return gmt3.toISOString().slice(0, 10);
+  // Antes esto restaba 3 horas a mano para simular GMT-3. Funcionaba, pero era
+  // una zona horaria hardcodeada en un archivo suelto. Ahora sale del helper.
+  const hoy = hoyIsoLocal();
+  return modalidad === 'delivery' && pasoElCierreDeEnvios() ? sumarDias(hoy, 1) : hoy;
 }
 
 

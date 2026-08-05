@@ -4,6 +4,7 @@ import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
 import { calcularDesgloseAlicuotas } from '@/lib/arca/calcularAlicuotas';
+import { hoyIsoLocal } from '@/lib/fechas';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,10 @@ export async function POST(request: Request) {
   }
 
   const importeTotal = Number(body.importe_total);
-  const fechaCbte    = new Date().toISOString().slice(0, 10);
+  // Fecha del comprobante para ARCA. DEBE ser el dia argentino: derivada de
+  // UTC, toda factura emitida despues de las 21 hs salia fechada al dia
+  // siguiente, en un documento fiscal.
+  const fechaCbte    = hoyIsoLocal();
 
   const db          = getSupabaseAdmin();
 

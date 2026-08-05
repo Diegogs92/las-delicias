@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { hoyIsoLocal } from '@/lib/fechas';
 import {
   generateEmpleadosPdf,
   type EmpleadoReportRow,
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
     const records = recordsInput.map(sanitizeRecord);
 
     const pdfBuffer = await generateEmpleadosPdf({ period, generatedAt, rows, totals, records });
-    const filename = `reporte-personal-${new Date().toISOString().slice(0, 10)}.pdf`;
+    const filename = `reporte-personal-${hoyIsoLocal()}.pdf`;
 
     return new NextResponse(pdfBuffer as unknown as BodyInit, {
       status: 200,

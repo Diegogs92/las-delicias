@@ -1,7 +1,9 @@
 import type { FichajeEstado, FichajeTurno } from '@/types/database';
 
-// Zona horaria fija — las sucursales estan en Argentina.
-export const TZ = 'America/Argentina/Buenos_Aires';
+// La zona horaria vive en lib/fechas.ts, que es mas fundamental que los
+// turnos. Se reexporta para no romper los imports que ya la traian de aca.
+import { TZ } from '@/lib/fechas';
+export { TZ };
 
 // Horarios oficiales de cada turno.
 const TURNO_HORAS = {

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 import ModalPortal from '@/components/ModalPortal';
 import type { FanzolotoTurno } from '@/types/database';
+import { hoyIsoLocal, TZ } from '@/lib/fechas';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ const formatFechaDisplay = (iso: string) =>
     .format(new Date(`${iso}T12:00:00`));
 
 const todayLocal = () =>
-  new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+  hoyIsoLocal();
 
 const getDateRange = (fechaStr: string) => ({
   start: new Date(`${fechaStr}T00:00:00-03:00`).toISOString(),
@@ -137,7 +138,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
 
       // Busca el último arqueo Tarde antes de la fecha actual para el fondo inicial
       const fechaAnterior = new Date(new Date(`${f}T12:00:00-03:00`).getTime() - 86400000)
-        .toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+        .toLocaleDateString('sv-SE', { timeZone: TZ });
 
       const [opsRes, arqueosRes] = await Promise.all([
         (supabase as any)
@@ -297,7 +298,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       const getPrevDate = (f: string) => {
         const d = new Date(`${f}T12:00:00-03:00`);
         d.setDate(d.getDate() - 1);
-        return d.toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+        return d.toLocaleDateString('sv-SE', { timeZone: TZ });
       };
 
       const rows: HistorialRow[] = (arqueos as any[]).map((a: any) => {

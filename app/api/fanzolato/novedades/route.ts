@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { hoyIsoLocal } from '@/lib/fechas';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const fecha = searchParams.get('fecha') ?? new Date().toISOString().slice(0, 10);
+  const fecha = searchParams.get('fecha') ?? hoyIsoLocal();
 
   const { data, error } = await (supabaseAdmin as any)
     .from('fanzolato_novedades')
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
 
   const { data, error } = await (supabaseAdmin as any)
     .from('fanzolato_novedades')
-    .insert([{ turno, usuario, texto: texto.trim(), fecha: fecha ?? new Date().toISOString().slice(0, 10) }])
+    .insert([{ turno, usuario, texto: texto.trim(), fecha: fecha ?? hoyIsoLocal() }])
     .select()
     .single();
 

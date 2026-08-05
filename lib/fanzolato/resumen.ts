@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { TZ } from '@/lib/fechas';
 
 /**
  * Fuente única de las estadísticas de Fanzolato.
@@ -24,7 +25,7 @@ export interface FanzolatoVentaProducto {
 }
 
 export async function buildFanzolatoResumen(desde: string, hasta: string): Promise<FanzolatoResumen> {
-  const tz = 'America/Argentina/Buenos_Aires';
+  const tz = TZ;
 
   const { data, error } = await (supabase as any)
     .from('fanzolato_operaciones')

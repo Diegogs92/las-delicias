@@ -23,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/lib/supabase';
 import { buildFanzolatoResumen } from '@/lib/fanzolato/resumen';
+import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { ArqueoSection } from './ArqueoSection';
@@ -235,7 +236,7 @@ export default function FanzolotoPage() {
     montoAlicuota105: 0,
     montoAlicuota21: 0,
     loadingTickets: false,
-    fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
+    fechaCierre: hoyIsoLocal(),
     facturasAnuladas: [],
     fechaDesde: null,
   });
@@ -252,7 +253,7 @@ export default function FanzolotoPage() {
   // Filtro
   const [filtroTipo, setFiltroTipo]     = useState<'todos' | FanzolotoTipo | 'anuladas'>('todos');
   const [fechasFiltro, setFechasFiltro] = useState(() => {
-    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+    const hoy = hoyIsoLocal();
     return { desde: hoy, hasta: hoy };
   });
 
@@ -263,7 +264,7 @@ export default function FanzolotoPage() {
   type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
   const [enviosCC, setEnviosCC]               = useState<EnvioCC[]>([]);
   const [loadingEnvios, setLoadingEnvios]     = useState(false);
-  const [envioDates, setEnvioDates]           = useState({ desde: new Date().toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+  const [envioDates, setEnvioDates]           = useState({ desde: hoyIsoLocal(), hasta: hoyIsoLocal() });
 
   // Estadísticas
   type EstadisticasData = {
@@ -275,12 +276,12 @@ export default function FanzolotoPage() {
     totalVentas: number;
     diasConVentas: number;
   };
-  const [estadisticasDates, setEstadisticasDates] = useState({ desde: new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10) });
+  const [estadisticasDates, setEstadisticasDates] = useState({ desde: sumarDias(hoyIsoLocal(), -29), hasta: hoyIsoLocal() });
   const [estadisticasData, setEstadisticasData]   = useState<EstadisticasData | null>(null);
   const [loadingEstadisticas, setLoadingEstadisticas] = useState(false);
 
   // Por medio
-  const [fechaPorMedio, setFechaPorMedio]     = useState(() => new Date().toISOString().slice(0, 10));
+  const [fechaPorMedio, setFechaPorMedio]     = useState(() => hoyIsoLocal());
   const [medioPorMedio, setMedioPorMedio]     = useState('Todos');
   const [turnoPorMedio, setTurnoPorMedio]     = useState<'Todos' | 'Mañana' | 'Tarde'>('Todos');
   const [opsPorMedio, setOpsPorMedio]         = useState<FanzolotoOperacion[]>([]);
@@ -305,7 +306,7 @@ export default function FanzolotoPage() {
   const [novedadTexto, setNovedadTexto] = useState('');
   const [savingNovedad, setSavingNovedad] = useState(false);
   const [loadingNovedades, setLoadingNovedades] = useState(false);
-  const [fechaNovedades, setFechaNovedades] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fechaNovedades, setFechaNovedades] = useState(() => hoyIsoLocal());
 
   // Facturas ARCA: set de operacion_id que tienen factura emitida
   type FacturaInfo = { id: string; operacion_id: string | null; nro_cbte: number | null; cae: string | null; estado: string; importe_total: number; anulada: boolean };
@@ -313,7 +314,7 @@ export default function FanzolotoPage() {
   const [anulandoId, setAnulandoId] = useState<string | null>(null);
   const [confirmAnularId, setConfirmAnularId] = useState<string | null>(null);
 
-  const fechaHoy = new Date().toISOString().slice(0, 10);
+  const fechaHoy = hoyIsoLocal();
 
   const fetchEstadisticas = useCallback(async (desde: string, hasta: string) => {
     setLoadingEstadisticas(true);
@@ -357,7 +358,7 @@ export default function FanzolotoPage() {
   const fetchNovedades = useCallback(async (fecha?: string) => {
     setLoadingNovedades(true);
     try {
-      const f = fecha ?? new Date().toISOString().slice(0, 10);
+      const f = fecha ?? hoyIsoLocal();
       const res = await fetch(`/api/fanzolato/novedades?fecha=${f}`);
       if (!res.ok) throw new Error();
       setNovedades(await res.json());
@@ -882,7 +883,7 @@ export default function FanzolotoPage() {
   const cargarDatosTicketsDia = async (fecha?: string) => {
     setCierreModal((prev) => ({ ...prev, loadingTickets: true }));
     try {
-      const fechaBuscar = fecha ?? new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+      const fechaBuscar = fecha ?? hoyIsoLocal();
       const res  = await fetch(`/api/fanzolato/cierre-z?fecha=${fechaBuscar}`);
       const data = await res.json();
 
@@ -974,7 +975,7 @@ export default function FanzolotoPage() {
         montoAlicuota105: 0,
         montoAlicuota21: 0,
         loadingTickets: false,
-        fechaCierre: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' }),
+        fechaCierre: hoyIsoLocal(),
         facturasAnuladas: [],
         fechaDesde: null,
       });
@@ -1151,7 +1152,7 @@ export default function FanzolotoPage() {
           isFanzolato={isEmpleado}
           isDeveloper={isDeveloper}
           onCierreTurno={(turno) => {
-            const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+            const today = hoyIsoLocal();
             try {
               localStorage.setItem('fanzolato_cierre', JSON.stringify({ username, fecha: today, turno }));
             } catch { /* ignore */ }
@@ -1619,7 +1620,7 @@ export default function FanzolotoPage() {
           <button
             type="button"
             onClick={() => {
-              const hoyAr = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+              const hoyAr = hoyIsoLocal();
               setCierreModal({
                 open: true,
                 saving: false,

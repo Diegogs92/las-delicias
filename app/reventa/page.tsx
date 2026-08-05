@@ -25,6 +25,7 @@ import { CadetesTab } from './components/tabs/CadetesTab';
 import { EgresosTab } from './components/tabs/EgresosTab';
 import { RendicionesTab } from './components/tabs/RendicionesTab';
 import { ArqueosTab } from './components/tabs/ArqueosTab';
+import { formatearInstanteAR } from '@/lib/fechas';
 
 type ActiveTab =
   | 'resumen'
@@ -564,7 +565,7 @@ export default function ReventaPage() {
       const period = mode === 'mensual'
         ? `${MONTH_NAMES[printMonth]} ${printYear}`
         : `${semanaInicioDisplay} - ${semanaFinDisplay}`;
-      const generatedAt = new Date().toLocaleString('es-AR');
+      const generatedAt = formatearInstanteAR(new Date());
 
       const response = await fetch('/api/reportes/reventa/pdf', {
         method: 'POST',

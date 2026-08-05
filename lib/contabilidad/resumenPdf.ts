@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit/js/pdfkit.standalone.js';
 import type { ResumenPdfKpi, ResumenPdfModel, ResumenPdfSection } from './resumenPdfModel';
+import { formatearInstanteAR } from '@/lib/fechas';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
@@ -193,7 +194,7 @@ export const generateResumenPdf = (model: ResumenPdfModel) =>
       .font('Helvetica')
       .fontSize(8)
       .fillColor(colors.muted)
-      .text(`Generado: ${new Date().toLocaleString('es-AR')}`);
+      .text(`Generado: ${formatearInstanteAR(new Date())}`);
     doc.moveDown(1);
 
     if (model.kpis && model.kpis.length > 0) {

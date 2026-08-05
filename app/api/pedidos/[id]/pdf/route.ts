@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Pedido, Sandwich } from '@/types/database';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatearFechaAR, hoyIsoLocal } from '@/lib/fechas';
 import { getSeasonalLogo } from '@/lib/seasonalAssets';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -106,7 +107,9 @@ const generatePedidoPdf = (pedido: Pedido) =>
     doc.fillColor('#4b5563').text(`${totalSandwiches} sandwiches`);
 
     doc.fillColor('#6b4423').text('Emitido: ', { continued: true });
-    doc.fillColor('#4b5563').text(new Date().toLocaleDateString('es-AR'));
+    // Este PDF se genera en el servidor, que corre en UTC: sin fijar la zona,
+    // los pedidos impresos despues de las 21 hs salian fechados al dia siguiente.
+    doc.fillColor('#4b5563').text(formatearFechaAR(hoyIsoLocal()));
 
     doc.moveDown(1.2);
     doc.font('Report-Bold').fontSize(13).fillColor('#ea580c').text('Detalle de sandwiches');

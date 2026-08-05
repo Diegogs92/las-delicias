@@ -12,6 +12,7 @@ import { subscribeListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { formatNumber } from '@/lib/format';
 import PedidosSubnav from '@/app/pedidos/components/PedidosSubnav';
+import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
 
 const STATUS_COLORS = [
   { max: 10, label: '0-10 min', className: 'bg-emerald-500', text: 'text-emerald-100' },
@@ -202,12 +203,7 @@ export default function PedidosEnEsperaPage() {
               <div className="flex items-center gap-2 text-right">
                 <p className="text-lg font-bold">{nowString}</p>
                 <p className="hidden text-sm text-zinc-500 dark:text-dark-text-secondary lg:block">
-                  {new Date().toLocaleDateString('es-AR', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
+                  {etiquetaDiaLarga(hoyIsoLocal())}
                 </p>
               </div>
               {!esVistaTv && (

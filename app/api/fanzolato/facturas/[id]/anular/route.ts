@@ -4,6 +4,7 @@ import { solicitarCAE } from '@/lib/arca/wsfe';
 import { buildQrUrl } from '@/lib/arca/qr';
 import { CBTE_TIPO, type ArcaAmbiente } from '@/lib/arca/tipos';
 import { calcularDesgloseAlicuotas, desgloseDesdeDetalle } from '@/lib/arca/calcularAlicuotas';
+import { hoyIsoLocal } from '@/lib/fechas';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,8 @@ export async function POST(
     }
 
     const ambiente  = original.ambiente as ArcaAmbiente;
-    const fechaHoy  = new Date().toISOString().slice(0, 10);
+    // Fecha del comprobante de anulacion para ARCA: dia argentino, no UTC.
+    const fechaHoy  = hoyIsoLocal();
 
     // Para que ARCA acepte la Nota de Crédito, el desglose por alícuota tiene
     // que coincidir con el de la factura original.

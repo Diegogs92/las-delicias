@@ -17,6 +17,7 @@ import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useSaldos } from '@/app/reventa/hooks/useSaldos';
 import { useClientes } from '@/app/reventa/hooks/useClientes';
 import { TileAnimationStyles, TileIcon, getTileStyle } from '@/components/TileAnimations';
+import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
 
 // Detección de ingreso vs egreso — espejo de la lógica de Contabilidad (gastos.concepto / forma_pago).
 const INGRESO_CONCEPTOS = new Set(
@@ -95,12 +96,7 @@ export default function Home() {
     [reventaClientes, saldosMap]
   );
 
-  const hoyFormateado = new Date().toLocaleDateString('es-AR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const hoyFormateado = etiquetaDiaLarga(hoyIsoLocal());
 
   useEffect(() => {
     let cancelado = false;
