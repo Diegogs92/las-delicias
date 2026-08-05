@@ -48,7 +48,31 @@ const escapeHtml = (value: string) =>
 
 // Impresora termica: sin escala de grises. Todo en negro puro, si no el
 // dithering deja los textos lavados y las lineas punteadas entrecortadas.
-const TICKET_CSS = `@page{size:58mm auto;margin:3mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.center{text-align:center}.muted{color:#000;font-size:11px}.sep{border-top:1px dashed #000;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}.qty{text-align:center;width:34px}.amt{text-align:right;white-space:nowrap;width:72px}.total{font-weight:700;font-size:13px}.id{word-break:break-all}`;
+//
+// `break-inside: avoid` es lo que evita que una linea salga cortada al medio.
+// Aunque `@page` pida `size: auto`, varios drivers termicos igual paginan; si
+// una linea cae justo sobre el corte, se imprime solo su franja superior y
+// queda ilegible. Sin esta regla nada lo impide.
+//
+// Los `p` llevan margen y line-height explicitos a proposito: antes dependian
+// del default del navegador (`margin: 1em`), que cambia entre motores de
+// impresion y hace que la altura de cada linea sea impredecible — justo lo
+// que no queres cuando el papel se corta por altura.
+const TICKET_CSS = [
+  '@page{size:58mm auto;margin:3mm}',
+  'body{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.35;color:#000;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+  'p{margin:0 0 4px;overflow-wrap:anywhere}',
+  'p,tr,table,.sep{break-inside:avoid;page-break-inside:avoid}',
+  'p{orphans:2;widows:2}',
+  '.center{text-align:center}',
+  '.muted{font-size:11px}',
+  '.sep{border-top:1px dashed #000;margin:6px 0;height:0}',
+  'table{width:100%;border-collapse:collapse}',
+  'td{padding:2px 0;vertical-align:top}',
+  '.qty{text-align:center;width:34px}',
+  '.amt{text-align:right;white-space:nowrap;width:72px}',
+  '.total{font-weight:700;font-size:13px}',
+].join('');
 
 export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): string {
   const detalleItems = pedido.items
@@ -93,7 +117,7 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
 
   return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${idTicket}</title><style>${TICKET_CSS}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">${escapeHtml(
     textos.subtitulo
-  )}</div></div><div class="sep"></div><p class="id"><strong>Pedido:</strong> ${idTicket}</p><p><strong>Fecha:</strong> ${escapeHtml(
+  )}</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${idTicket}</p><p><strong>Fecha:</strong> ${escapeHtml(
     fecha
   )}</p><p><strong>Cliente:</strong> ${escapeHtml(
     pedido.clienteNombre || '-'
