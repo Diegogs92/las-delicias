@@ -4,6 +4,7 @@ import type { Pedido } from "@/types/database";
 import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send, Clock, ChefHat, Bell, XCircle, Package } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { buildPedidoWhatsAppMessage, normalizeEstado } from "@/lib/pedidos/utils";
+import { WhatsappButton } from "@/components/WhatsappButton";
 import { formatHoraRetiroDisplay } from "@/lib/pedidos/turnos";
 
 interface PedidoListProps {
@@ -53,8 +54,8 @@ export default function PedidoList({
   if (pedidos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-        <div className="rounded-full bg-primary/5 dark:bg-primary/10 p-8 mb-6 animate-fade-in">
-          <Package className="w-24 h-24 text-primary/30 dark:text-primary/40" />
+        <div className="rounded-full bg-brand/5 dark:bg-brand/10 p-8 mb-6 animate-fade-in">
+          <Package className="w-24 h-24 text-brand/30 dark:text-brand/40" />
         </div>
         <h3 className="text-2xl font-semibold text-zinc-900 dark:text-dark-text mb-3">
           No hay pedidos aquí
@@ -167,14 +168,14 @@ export default function PedidoList({
         const sandwiches = Array.isArray(pedido.sandwiches) ? pedido.sandwiches : [];
 
         return (
-          <div key={pedido.id} className="card group transition-all duration-200 hover:shadow-md hover:border-primary/20">
+          <div key={pedido.id} className="card group transition-all duration-200 hover:shadow-md hover:border-brand/20">
             <div className="flex justify-between items-start mb-6 gap-3">
               <div className="flex items-start gap-4">
                 {puedeSeleccionar && (
                   <div className="pt-1">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 text-primary border-zinc-300 rounded focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      className="h-5 w-5 text-brand border-zinc-300 rounded focus:ring-brand disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       checked={isSelected}
                       disabled={seleccionDeshabilitada}
                       onChange={(event) => onToggleSelect?.(pedido.id, event.target.checked)}
@@ -242,21 +243,11 @@ export default function PedidoList({
                     <span className="hidden sm:inline">Llamar</span>
                   </a>
                 )}
-                {telefonoWa && (
-                  <button
-                    onClick={() => {
-                      const baseUrl = `https://wa.me/${telefonoWa}`;
-                      const url = mensajeWhatsApp
-                        ? `${baseUrl}?text=${encodeURIComponent(mensajeWhatsApp)}`
-                        : baseUrl;
-                      window.open(url, "_blank");
-                    }}
-                    className="flex items-center gap-2 px-3 py-2 text-xs font-semibold bg-white border border-green-200 text-green-700 rounded-lg hover:bg-green-50 hover:text-green-800 hover:border-green-300 transition-all shadow-sm"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">WhatsApp</span>
-                  </button>
-                )}
+                <WhatsappButton
+                  telefono={telefonoWa}
+                  mensaje={mensajeWhatsApp}
+                  labelHiddenOnMobile
+                />
               </div>
             </div>
 
@@ -350,7 +341,7 @@ export default function PedidoList({
               <div className="flex gap-2 pl-2 border-l border-zinc-100 dark:border-zinc-800">
                 <button
                   onClick={() => onEdit(pedido)}
-                  className="flex items-center justify-center h-9 w-9 text-zinc-400 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
+                  className="flex items-center justify-center h-9 w-9 text-zinc-400 hover:text-brand hover:bg-brand/5 rounded-lg transition-colors"
                   aria-label="Editar pedido"
                   title="Editar pedido"
                 >

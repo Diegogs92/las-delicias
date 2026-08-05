@@ -1,7 +1,16 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Loader2, Send, X } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { usePathname } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import type { Database } from '@/types/database';
@@ -34,6 +43,7 @@ export default function Footer() {
   }
   if (isTiendaVirtual) {
     return (
+      /* Tienda virtual pública: EXCLUIDA del rediseño. Se deja tal cual. */
       <footer className="mt-8 pb-24 text-center">
         <p className="text-[10px] text-zinc-400 dark:text-zinc-600">
           Desarrollado por{' '}
@@ -131,21 +141,23 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-auto border-t border-zinc-200 bg-white text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
-      <div className="relative w-full flex flex-col gap-2 px-3 py-[15px] text-sm sm:px-6 lg:px-8">
+    <footer className="mt-auto border-t border-border bg-card text-muted-foreground">
+      <div className="relative flex w-full flex-col gap-2 px-3 py-4 text-sm sm:px-6 lg:px-8">
         <div className="grid gap-4 text-center sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <div className="flex justify-center sm:justify-start">
-            <button
-              onClick={openCommentForm}
-              className="btn-ghost flex items-center gap-2 text-xs "
-            >
-              <span>Deja tu comentario</span>
-            </button>
+            <Button variant="ghost" size="sm" onClick={openCommentForm}>
+              Deja tu comentario
+            </Button>
           </div>
 
           <div className="flex items-center justify-center gap-1.5 text-xs">
             <span>Desarrollado por</span>
-            <a href="https://wa.me/54315151163" target="_blank" rel="noopener noreferrer" className="font-bold text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-200 dark:hover:text-blue-400">
+            <a
+              href="https://wa.me/54315151163"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground transition-colors hover:text-brand"
+            >
               DGS Solutions
             </a>
           </div>
@@ -155,73 +167,46 @@ export default function Footer() {
           </div>
         </div>
 
-        {commentOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-            <button
-              type="button"
-              aria-label="Cerrar comentario"
-              onClick={closeCommentForm}
-              className="absolute inset-0 bg-zinc-900/50 transition-opacity"
-            />
-            <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-              <div className="mb-3 flex items-center justify-between text-base font-semibold">
-                <span>Comparte tu comentario</span>
-                <button
-                  onClick={closeCommentForm}
-                  className="rounded-md p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <form onSubmit={handleSubmit} className="space-y-3">
-                <textarea
-                  name="message"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Escribe tu comentario..."
-                  className="input-field h-28 resize-none"
-                  required
-                />
-                {errorMessage && (
-                  <p className="text-sm font-semibold text-red-600 dark:text-red-400">
-                    {errorMessage}
-                  </p>
-                )}
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={closeCommentForm}
-                    className="btn-ghost text-sm"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSending || !commentText.trim()}
-                    className="btn-primary flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isSending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Enviando
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        Enviar
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        {/* Dialog del sistema: trae foco atrapado, cierre con Escape, overlay y
+            animación de apertura iguales a los de cualquier otro modal. */}
+        <Dialog open={commentOpen} onOpenChange={(open) => (open ? openCommentForm() : closeCommentForm())}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Comparte tu comentario</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <Textarea
+                name="message"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Escribe tu comentario…"
+                className="h-28 resize-none"
+                required
+              />
+              {errorMessage && (
+                <p className="text-sm text-destructive">{errorMessage}</p>
+              )}
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={closeCommentForm}>
+                  Cancelar
+                </Button>
+                <Button type="submit" variant="success" disabled={isSending || !commentText.trim()}>
+                  {isSending ? <Loader2 className="animate-spin" /> : <Send />}
+                  {isSending ? 'Enviando' : 'Enviar'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {toast && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex justify-center px-4">
+          <div className="pointer-events-none fixed inset-x-0 bottom-6 z-100 flex justify-center px-4">
             <div
-              className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-lg ${toast.variant === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
+              className={`rounded-md px-4 py-2 text-sm font-medium shadow-popover ${
+                toast.variant === 'success'
+                  ? 'bg-success text-success-foreground'
+                  : 'bg-destructive text-destructive-foreground'
+              }`}
             >
               {toast.message}
             </div>

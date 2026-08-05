@@ -124,7 +124,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                 </div>
                 <button
                     onClick={openCreate}
-                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
+                    className="inline-flex items-center gap-2 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
                 >
                     <Plus className="h-4 w-4" />
                     Nuevo proveedor
@@ -165,7 +165,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         <div className="flex justify-end gap-2">
                                             <button
                                                 onClick={() => openEdit(supplier)}
-                                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
+                                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-brand dark:hover:bg-zinc-800"
                                                 title="Editar"
                                             >
                                                 <Pencil className="h-4 w-4" />
@@ -213,7 +213,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         required
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Nombre del proveedor"
                                     />
                                 </div>
@@ -223,7 +223,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         <input
                                             value={form.contact_name}
                                             onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                     <div>
@@ -231,7 +231,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         <input
                                             value={form.phone}
                                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                 </div>
@@ -242,7 +242,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                             type="email"
                                             value={form.email}
                                             onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                     <label className="flex items-center gap-2 self-end pb-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
@@ -250,7 +250,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                             type="checkbox"
                                             checked={form.active}
                                             onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                                            className="h-4 w-4 rounded border-zinc-300 text-primary focus:ring-primary"
+                                            className="h-4 w-4 rounded border-zinc-300 text-brand focus:ring-brand"
                                         />
                                         Proveedor activo
                                     </label>
@@ -261,7 +261,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                         rows={3}
                                         value={form.notes}
                                         onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Observaciones de compra, horarios, condiciones, etc."
                                     />
                                 </div>
@@ -277,7 +277,7 @@ export default function SuppliersManager({ onError }: SuppliersManagerProps) {
                                     <button
                                         type="submit"
                                         disabled={saving}
-                                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                                     >
                                         <Save className="h-4 w-4" />
                                         {saving ? 'Guardando...' : 'Guardar'}

@@ -148,7 +148,7 @@ export function AjusteMasivoModal({
             <button
               type="button"
               onClick={() => setShowConfirm(false)}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Volver
             </button>
@@ -156,7 +156,7 @@ export function AjusteMasivoModal({
               type="button"
               onClick={() => void handleSubmit()}
               disabled={saving}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               {saving ? 'Aplicando...' : 'Confirmar cambio'}
             </button>
@@ -165,7 +165,7 @@ export function AjusteMasivoModal({
       ) : (
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
               Destino
             </label>
             <div className="flex gap-2">
@@ -179,8 +179,8 @@ export function AjusteMasivoModal({
                   }}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                     destino === d
-                      ? 'bg-primary text-white'
-                      : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                      ? 'bg-brand text-white'
+                      : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
                   }`}
                 >
                   {d === 'reventa' ? 'Reventa' : d === 'salon' ? 'Salón' : 'Fiestas'}
@@ -190,13 +190,13 @@ export function AjusteMasivoModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
               Categoría
             </label>
             <select
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
-              className="w-full rounded-lg border border-primary/20 bg-white px-3 py-2 text-sm text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-dark-border dark:bg-dark-card dark:text-white"
+              className="w-full rounded-lg border border-brand/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-dark-border dark:bg-dark-card dark:text-white"
             >
               <option value="">Seleccionar categoría</option>
               {categorias.map((cat) => (
@@ -208,7 +208,7 @@ export function AjusteMasivoModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
               Porcentaje de ajuste
             </label>
             <div className="flex items-center gap-2">
@@ -217,16 +217,16 @@ export function AjusteMasivoModal({
                 value={porcentaje}
                 onChange={(e) => setPorcentaje(e.target.value)}
                 placeholder="Ej: 10 o -5"
-                className="w-32 rounded-lg border border-primary/20 bg-white px-3 py-2 text-sm text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-dark-border dark:bg-dark-card dark:text-white"
+                className="w-32 rounded-lg border border-brand/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-dark-border dark:bg-dark-card dark:text-white"
               />
-              <span className="text-sm text-primary-dark dark:text-white">%</span>
+              <span className="text-sm text-brand-dark dark:text-white">%</span>
               <div className="flex gap-1">
                 {[5, 10, 15, -5, -10].map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPorcentaje(String(p))}
-                    className="rounded px-2 py-1 text-xs font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+                    className="rounded px-2 py-1 text-xs font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
                   >
                     {p > 0 ? '+' : ''}
                     {p}%
@@ -238,29 +238,29 @@ export function AjusteMasivoModal({
 
           {preview.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-primary-dark dark:text-white">
+              <p className="mb-2 text-xs font-medium text-brand-dark dark:text-white">
                 Vista previa ({preview.length} productos)
               </p>
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-primary/10 dark:border-dark-border">
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-brand/10 dark:border-dark-border">
                 <table className="min-w-full text-xs">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <thead className="bg-brand/5 dark:bg-dark-hover">
                     <tr>
-                      <th className="px-2 py-1.5 text-left font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-left font-medium text-brand-dark dark:text-white">
                         Producto
                       </th>
-                      <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                         Actual
                       </th>
-                      <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                         Nuevo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.slice(0, 10).map((p) => (
-                      <tr key={p.nombre} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-2 py-1.5 text-primary-dark dark:text-white">{p.nombre}</td>
-                        <td className="px-2 py-1.5 text-right text-primary-dark/70 dark:text-dark-text-secondary">
+                      <tr key={p.nombre} className="border-t border-brand/10 dark:border-dark-border">
+                        <td className="px-2 py-1.5 text-brand-dark dark:text-white">{p.nombre}</td>
+                        <td className="px-2 py-1.5 text-right text-brand-dark/70 dark:text-dark-text-secondary">
                           {formatCurrency(p.precioActual)}
                         </td>
                         <td
@@ -277,7 +277,7 @@ export function AjusteMasivoModal({
                   </tbody>
                 </table>
                 {preview.length > 10 && (
-                  <p className="px-2 py-1.5 text-center text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  <p className="px-2 py-1.5 text-center text-xs text-brand-dark/60 dark:text-dark-text-secondary">
                     ... y {preview.length - 10} más
                   </p>
                 )}
@@ -289,7 +289,7 @@ export function AjusteMasivoModal({
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Cancelar
             </button>
@@ -297,7 +297,7 @@ export function AjusteMasivoModal({
               type="button"
               onClick={() => void handleSubmit()}
               disabled={saving || !categoria || porcentajeNum === 0}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               {saving ? 'Aplicando...' : 'Aplicar ajuste'}
             </button>

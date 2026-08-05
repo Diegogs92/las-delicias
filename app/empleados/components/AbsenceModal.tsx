@@ -207,7 +207,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                         required
                                         value={fecha}
                                         onChange={(e) => setFecha(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
@@ -219,7 +219,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                         required
                                         value={fechaHasta}
                                         onChange={(e) => setFechaHasta(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                             </div>
@@ -233,7 +233,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     required
                                     value={fecha}
                                     onChange={(e) => setFecha(e.target.value)}
-                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 />
                             </div>
                         )}
@@ -247,7 +247,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     type="button"
                                     onClick={() => setAbsenceType('falta_sin_aviso')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_sin_aviso'
-                                        ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
+                                        ? 'border-brand bg-brand/5 text-brand ring-1 ring-brand'
                                         : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
@@ -257,7 +257,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     type="button"
                                     onClick={() => setAbsenceType('falta_con_cert')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_con_cert'
-                                        ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
+                                        ? 'border-brand bg-brand/5 text-brand ring-1 ring-brand'
                                         : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
@@ -267,7 +267,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     type="button"
                                     onClick={() => setAbsenceType('falta_art')}
                                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-all ${absenceType === 'falta_art'
-                                        ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary'
+                                        ? 'border-brand bg-brand/5 text-brand ring-1 ring-brand'
                                         : 'border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:text-zinc-300'
                                         }`}
                                 >
@@ -287,13 +287,13 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                 />
                                 <label
                                     htmlFor="file-upload"
-                                    className="cursor-pointer flex flex-col items-center gap-2 text-sm text-zinc-500 hover:text-primary dark:text-zinc-400"
+                                    className="cursor-pointer flex flex-col items-center gap-2 text-sm text-zinc-500 hover:text-brand dark:text-zinc-400"
                                 >
                                     <div className="rounded-full bg-zinc-100 p-3 dark:bg-zinc-800">
                                         <Upload className="h-6 w-6 text-zinc-500" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="font-semibold text-primary">Clic para subir</span>
+                                        <span className="font-semibold text-brand">Clic para subir</span>
                                         <span className="text-xs">Imagen o PDF (max 5MB)</span>
                                     </div>
                                     {file && <span className="mt-2 text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">{file.name}</span>}
@@ -312,7 +312,7 @@ export default function AbsenceModal({ isOpen, onClose, onSuccess, empleadoId, i
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50 shadow-sm"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 shadow-sm"
                             >
                                 {loading ? 'Guardando...' : 'Guardar Falta'}
                             </button>

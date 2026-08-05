@@ -107,7 +107,7 @@ export function EditablePriceCell({ precio, onSave, disabled, className, confirm
             <button
               type="button"
               onClick={() => setShowConfirm(false)}
-              className="rounded px-2 py-1 text-xs font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded px-2 py-1 text-xs font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Volver
             </button>
@@ -128,7 +128,7 @@ export function EditablePriceCell({ precio, onSave, disabled, className, confirm
       <div className={`flex items-center gap-2 ${className ?? ''}`}>
         <div className="flex flex-col">
           <div className="flex items-center gap-1">
-            <span className="text-xs text-primary-dark/50 dark:text-dark-text-secondary">$</span>
+            <span className="text-xs text-brand-dark/50 dark:text-dark-text-secondary">$</span>
             <input
               ref={inputRef}
               type="text"
@@ -137,10 +137,10 @@ export function EditablePriceCell({ precio, onSave, disabled, className, confirm
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               disabled={saving}
-              className={`w-20 rounded border bg-white px-2 py-1 text-sm font-medium text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:bg-dark-card dark:text-white ${
+              className={`w-20 rounded border bg-white px-2 py-1 text-sm font-medium text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:bg-dark-card dark:text-white ${
                 esCambioGrande
                   ? 'border-yellow-400 dark:border-yellow-600'
-                  : 'border-primary/30 dark:border-dark-border'
+                  : 'border-brand/30 dark:border-dark-border'
               }`}
             />
             <button
@@ -164,10 +164,10 @@ export function EditablePriceCell({ precio, onSave, disabled, className, confirm
           </div>
           {cambio !== 0 && (
             <div className="mt-1 flex items-center gap-1 text-xs">
-              <span className="text-primary-dark/60 dark:text-dark-text-secondary">
+              <span className="text-brand-dark/60 dark:text-dark-text-secondary">
                 {formatCurrency(precio)}
               </span>
-              <span className="text-primary-dark/40 dark:text-dark-text-secondary">→</span>
+              <span className="text-brand-dark/40 dark:text-dark-text-secondary">→</span>
               <span
                 className={
                   cambio > 0
@@ -202,7 +202,7 @@ export function EditablePriceCell({ precio, onSave, disabled, className, confirm
       type="button"
       onClick={handleStartEdit}
       disabled={disabled}
-      className={`rounded px-2 py-1 text-left font-medium text-primary-dark transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-white dark:hover:bg-dark-hover ${className ?? ''}`}
+      className={`rounded px-2 py-1 text-left font-medium text-brand-dark transition-colors hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-50 dark:text-white dark:hover:bg-dark-hover ${className ?? ''}`}
       title="Click para editar"
     >
       {formatCurrency(precio)}

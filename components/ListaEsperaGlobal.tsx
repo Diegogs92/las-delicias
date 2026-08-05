@@ -2,7 +2,20 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Timer, X, Clock, CheckCircle } from 'lucide-react';
+import { Timer, Clock, CheckCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import { formatNumber } from '@/lib/format';
@@ -182,160 +195,129 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
 
   return (
     <>
-      {/* Botón flotante - SIEMPRE visible */}
-      <button
+      {/* Hay gente esperando → marca (naranja) y pulso. No hay → botón neutro. */}
+      <Button
         type="button"
+        variant={hayPedidosEnEspera ? 'brand' : 'outline'}
+        size={compact ? 'icon' : 'sm'}
         onClick={handleOpenModal}
         disabled={loading}
-        className={`inline-flex items-center rounded-lg shadow-lg transition-colors duration-150 font-semibold disabled:opacity-50 ${
-          compact ? 'h-10 w-10 justify-center' : 'w-full gap-2 px-3 py-2.5'
-        } ${hayPedidosEnEspera
-            ? 'bg-orange-600 text-white hover:bg-orange-700 animate-pulse'
-            : 'border border-zinc-300/70 bg-white/58 text-zinc-600 backdrop-blur-md hover:border-green-400/70 hover:bg-green-50/85 hover:text-green-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-green-400/60 dark:hover:bg-green-900/35 dark:hover:text-green-200'
-          }`}
+        className={`${compact ? '' : 'w-full justify-start'} ${hayPedidosEnEspera ? 'animate-pulse' : ''}`}
         title={hayPedidosEnEspera ? 'Ver lista de espera' : 'Actualizar lista de espera'}
       >
-        <Timer className="w-5 h-5" />
+        <Timer />
         {!compact && (
-          <span className="whitespace-nowrap text-xs">
+          <span className="truncate">
             {loading
-              ? 'Actualizando...'
+              ? 'Actualizando…'
               : hayPedidosEnEspera
                 ? `Lista de espera (${formatNumber(pedidosEnEspera.length)})`
                 : 'No hay clientes esperando'}
           </span>
         )}
-      </button>
+      </Button>
 
-      {/* Modal */}
-      {showModal && (
-        <div
-          className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-black/60 px-4 py-6"
-          onClick={(e) => {
-            // Cerrar modal si se hace clic en el backdrop
-            if (e.target === e.currentTarget) {
-              setShowModal(false);
-            }
-          }}
-        >
-          <div className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-xl bg-white shadow-xl dark:bg-dark-card">
-            <div className="sticky top-0 flex items-center justify-between bg-orange-600 px-6 py-4 text-white z-10">
-              <div className="flex items-center gap-3">
-                <Timer className="w-6 h-6" />
-                <h2 className="text-xl font-bold">Lista de Espera ({formatNumber(pedidosEnEspera.length)})</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="p-1 transition-colors hover:text-zinc-200"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-            <div className="overflow-y-auto max-h-[calc(90vh-80px)] p-4 sm:p-6">
-              <div className="space-y-4">
-                {pedidosEnEspera.map((pedido) => {
-                  return (
-                    <div
-                      key={pedido.id}
-                      className="border border-orange-200 rounded-lg p-4 bg-orange-50 dark:bg-dark-hover dark:border-orange-400/30"
-                    >
-                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div>
-                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Cliente
-                          </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white">
-                            {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Pedido #
-                          </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white">
-                            {formatCodigoDisplay(pedido.codigo, 'Sin código')}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Turno retiro
-                          </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin turno'}
-                          </p>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
-                            Unidades
-                          </h4>
-                          <div className="space-y-1">
-                            {pedido.sandwiches?.map((sandwich) => (
-                              <p key={sandwich.id} className="text-xs text-primary-dark dark:text-dark-text-secondary">
-                                {formatNumber(sandwich.cantidad)}x {sandwich.variedad}
-                              </p>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Timer className="size-4 text-brand" />
+              Lista de espera ({formatNumber(pedidosEnEspera.length)})
+            </DialogTitle>
+          </DialogHeader>
 
-                      {/* Botón de acción */}
-                      <div className="mt-3 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMarcarListo(pedido);
-                          }}
-                          className="relative z-10 bg-green-600 text-white px-6 py-2.5 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 font-semibold cursor-pointer shadow-md hover:shadow-lg"
-                        >
-                          <CheckCircle className="w-5 h-5" />
-                          Entregar pedido
-                        </button>
+          <div className="max-h-[70vh] space-y-3 overflow-y-auto">
+            {pedidosEnEspera.map((pedido) => (
+              <Card key={pedido.id}>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Cliente</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Pedido</p>
+                      <p className="text-sm font-medium tabular-nums text-foreground">
+                        {formatCodigoDisplay(pedido.codigo, 'Sin código')}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Turno retiro</p>
+                      <p className="flex items-center gap-1 text-sm font-medium tabular-nums text-foreground">
+                        <Clock className="size-3.5 text-muted-foreground" />
+                        {formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin turno'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Unidades</p>
+                      <div className="space-y-0.5">
+                        {pedido.sandwiches?.map((sandwich) => (
+                          <p key={sandwich.id} className="text-sm text-foreground">
+                            <span className="tabular-nums">{formatNumber(sandwich.cantidad)}×</span>{' '}
+                            {sandwich.variedad}
+                          </p>
+                        ))}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                  </div>
 
-      {/* Modal de confirmación de entrega */}
-      {confirmingPedido && (
-        <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-xl bg-white shadow-xl dark:bg-dark-card p-6 my-auto">
-            <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
-              Entregar pedido
-            </h3>
-            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
-              ¿Confirmar entrega del pedido{' '}
-              <span className="font-semibold">
-                {formatCodigoDisplay(confirmingPedido.codigo, `#${confirmingPedido.id}`)}
-              </span>
-              {' '}({confirmingPedido.cliente?.apellido_nombre || 'Cliente'})?
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmingPedido(null)}
-                className="btn-secondary"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => marcarListoPedido(confirmingPedido)}
-                className="rounded-lg bg-green-600 px-4 py-2 text-white transition-colors hover:bg-green-700"
-              >
-                Entregar pedido
-              </button>
-            </div>
+                  <div className="flex justify-end">
+                    {/* Entregar = confirmar → verde, según la semántica del sistema. */}
+                    <Button
+                      type="button"
+                      variant="success"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleMarcarListo(pedido);
+                      }}
+                    >
+                      <CheckCircle />
+                      Entregar pedido
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={Boolean(confirmingPedido)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingPedido(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Entregar pedido</AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Confirmar entrega del pedido{' '}
+              <span className="font-medium text-foreground">
+                {confirmingPedido
+                  ? formatCodigoDisplay(confirmingPedido.codigo, `#${confirmingPedido.id}`)
+                  : ''}
+              </span>{' '}
+              ({confirmingPedido?.cliente?.apellido_nombre || 'Cliente'})?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-success text-success-foreground hover:bg-success/90"
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirmingPedido) void marcarListoPedido(confirmingPedido);
+              }}
+            >
+              Entregar pedido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ToastContainer />
     </>

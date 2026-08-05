@@ -110,7 +110,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                 required
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             />
                         </div>
                         <div>
@@ -126,7 +126,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                                     step="1"
                                     value={monto}
                                     onChange={(e) => setMonto(e.target.value)}
-                                    className="w-full rounded-lg border border-zinc-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                    className="w-full rounded-lg border border-zinc-200 p-2.5 pl-7 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     placeholder="0"
                                 />
                             </div>
@@ -143,7 +143,7 @@ export default function AdvanceModal({ isOpen, onClose, onSuccess, empleadoId, i
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                             >
                                 {loading ? 'Guardando...' : 'Guardar'}
                             </button>

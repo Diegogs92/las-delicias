@@ -3154,7 +3154,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     return (
       <div
         key={cliente.id}
-        className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+        className="flex items-center gap-3 rounded-lg border border-brand/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
       >
         {esEdicion ? (
           <>
@@ -3196,10 +3196,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   setEditandoId(cliente.id);
                   setEditandoNombre(cliente.nombre);
                 }}
-                className="rounded p-1 hover:bg-primary/10"
+                className="rounded p-1 hover:bg-brand/10"
                 title="Editar"
               >
-                <Pencil size={16} className="text-primary" />
+                <Pencil size={16} className="text-brand" />
               </button>
               <button
                 type="button"
@@ -3212,7 +3212,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => void openHistorialCliente(cliente)}
-                className="rounded p-1 text-zinc-700 hover:bg-primary/10"
+                className="rounded p-1 text-zinc-700 hover:bg-brand/10"
                 title="Historial"
                 aria-label="Historial"
               >
@@ -4255,7 +4255,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === 0 ? 'bg-primary text-white' : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'}`}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === 0 ? 'bg-brand text-white' : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'}`}
                 onClick={() => setSalonWeek(0)}
               >
                 Todo el mes
@@ -4264,7 +4264,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <button
                   key={idx}
                   type="button"
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === idx + 1 ? 'bg-primary text-white' : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'}`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${salonWeek === idx + 1 ? 'bg-brand text-white' : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'}`}
                   onClick={() => setSalonWeek(idx + 1)}
                   title={`${formatDateDisplay(week.start)} - ${formatDateDisplay(week.end)}`}
                 >
@@ -4291,7 +4291,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 return (
                   <div
                     key={cliente.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                   >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -4300,7 +4300,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </span>
                           <button
                             type="button"
-                            className="rounded p-1 text-zinc-900 hover:bg-primary/10 dark:text-white"
+                            className="rounded p-1 text-zinc-900 hover:bg-brand/10 dark:text-white"
                             onClick={() => {
                               setSalonHistorialCliente(cliente);
                               setSalonHistorialFechaDesdeFiltro('');
@@ -4379,7 +4379,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </div>
             )}
             {(allowBuscarCliente || allowCrearCliente) && (
-              <div className="w-full max-w-2xl space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-hover">
+              <div className="w-full max-w-2xl space-y-2 rounded-xl border border-brand/15 bg-brand/5 p-3 dark:border-dark-border dark:bg-dark-hover">
                 {allowBuscarCliente && (
                   <input
                     type="text"
@@ -4455,7 +4455,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   No hay clientes cargados.
                 </p>
               ) : (
-                <div className="rounded-lg border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+                <div className="rounded-lg border border-brand/15 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                   {renderClienteEspecialRow(clientesVisibles[0])}
                 </div>
               )}
@@ -4464,7 +4464,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             <div className="space-y-4">
               {clientesEspeciales.length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                  <div className="flex w-full items-center justify-between rounded-md bg-brand/5 px-3 py-2 text-xs font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     <span>Especiales</span>
                     <span className="text-[11px] font-semibold text-zinc-400 dark:text-dark-text-secondary">
                       {formatNumber(clientesEspeciales.length)}
@@ -4483,7 +4483,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   <div key={letra} className="space-y-2">
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between rounded-md bg-primary/5 px-3 py-2 text-xs font-semibold text-zinc-600 dark:bg-dark-hover dark:text-dark-text-secondary"
+                      className="flex w-full items-center justify-between rounded-md bg-brand/5 px-3 py-2 text-xs font-semibold text-zinc-600 dark:bg-dark-hover dark:text-dark-text-secondary"
                       onClick={() => handleToggleGrupo(letra)}
                       aria-expanded={isExpanded}
                     >
@@ -4513,7 +4513,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closeEntregaTipoModal}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -4631,7 +4631,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closeDevolucionModal}
-                className="rounded-md p-1 text-zinc-600 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-600 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -4667,9 +4667,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <>
                 {isFanzolato(devolucionCliente.nombre) ? (
                   <>
-                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
+                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-brand/20 dark:border-dark-border">
                       <table className="min-w-full text-sm">
-                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <thead className="bg-brand/5 dark:bg-dark-hover">
                           <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold w-[45%]">Producto</th>
                             <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
@@ -4689,7 +4689,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               const permiteDecimal =
                                 item.unidad === 'kg' || (item.nombre && KILO_PATTERN.test(item.nombre));
                               return (
-                                <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
+                                <tr key={item.itemId} className="border-t border-brand/10 dark:border-dark-border">
                                   <td className="px-3 py-1.5 w-[45%]">
                                     <ProductCombobox
                                       className="input-field"
@@ -4760,9 +4760,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </>
                 ) : (
                   <>
-                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-primary/20 dark:border-dark-border">
+                    <div className="overflow-x-auto overflow-y-visible rounded-xl border border-brand/20 dark:border-dark-border">
                       <table className="min-w-full text-sm">
-                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <thead className="bg-brand/5 dark:bg-dark-hover">
                           <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
                             <th className="px-3 py-1.5 font-semibold">Cantidad</th>
@@ -4791,7 +4791,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                               const unidadLabel =
                                 item.unidad === 'paq' ? 'paq' : item.unidad === 'un' ? 'un' : item.unidad ?? '';
                               return (
-                                <tr key={item.itemId} className="border-t border-primary/10 dark:border-dark-border">
+                                <tr key={item.itemId} className="border-t border-brand/10 dark:border-dark-border">
                                   <td className="px-3 py-1.5">{item.nombre}</td>
                                   <td className="px-3 py-1.5">
                                     {permiteDecimal
@@ -4896,7 +4896,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setConfirmEliminarPrearmadoOpen(false)}
-                className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-900 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -4943,7 +4943,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setDeleteClienteTarget(null)}
-                className="rounded-md p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-900 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -4985,7 +4985,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   </h3>
                 </div>
                 {!historialLoading && (
-                  <div className="grid max-w-xl grid-cols-2 overflow-hidden rounded-lg border border-primary/15 bg-primary/5 text-sm dark:border-dark-border dark:bg-dark-bg">
+                  <div className="grid max-w-xl grid-cols-2 overflow-hidden rounded-lg border border-brand/15 bg-brand/5 text-sm dark:border-dark-border dark:bg-dark-bg">
                     <div className="px-3 py-2">
                       <p className="text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">Total filtrado</p>
                       <div className="mt-1 flex flex-wrap items-baseline gap-2">
@@ -4995,7 +4995,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         </span>
                       </div>
                     </div>
-                    <div className="border-l border-primary/15 px-3 py-2 dark:border-dark-border">
+                    <div className="border-l border-brand/15 px-3 py-2 dark:border-dark-border">
                       <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Entregado</p>
                       <div className="mt-1 text-base font-bold text-emerald-700 dark:text-emerald-300">
                         {formatCurrency(historialTotalEntregadoFiltrado)}
@@ -5033,7 +5033,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   />
                   <button
                     type="button"
-                    className="mt-1 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => {
                       setHistorialFechaDesdeFiltro('');
                       setHistorialFechaHastaFiltro('');
@@ -5054,7 +5054,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     setHistorialFechaDesdeFiltro('');
                     setHistorialFechaHastaFiltro('');
                   }}
-                  className="mt-8 rounded-md p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  className="mt-8 rounded-md p-1 text-zinc-500 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
                 >
                   X
                 </button>
@@ -5099,7 +5099,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       const modoEntregaLabel = entregado ? cadeteNombre : 'Sin definir';
 
                       return (
-                        <div key={entry.key} className="rounded-xl border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                        <div key={entry.key} className="rounded-xl border border-brand/15 bg-brand/5 p-2 dark:border-dark-border dark:bg-dark-bg">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <div className="space-y-1">
                               <div className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -5153,7 +5153,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           </div>
 
                           {pedido.items?.length || pedido.promos?.length ? (
-                            <div className="mt-2 rounded-lg border border-primary/10 bg-white p-2 text-xs text-zinc-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                            <div className="mt-2 rounded-lg border border-brand/10 bg-white p-2 text-xs text-zinc-700 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                               <p className="mb-1 text-[10px] font-semibold text-zinc-500 dark:text-dark-text-secondary">
                                 Detalle
                               </p>
@@ -5277,7 +5277,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setHistorialDeleteTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -5319,7 +5319,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setHistorialDevolucionDeleteTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -5363,7 +5363,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   setSaldoEditTarget(null);
                   setSaldoEditValue('');
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -5424,7 +5424,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closePrearmModal}
-                className="rounded p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded p-1 text-zinc-500 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -5437,9 +5437,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <p className="mb-2 text-[11px] text-zinc-500 dark:text-dark-text-secondary">
                   Se guardara el mismo pedido para los dias seleccionados.
                 </p>
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
-                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <thead className="bg-brand/5 dark:bg-dark-hover">
                       <tr className="text-left text-zinc-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                         <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
@@ -5465,7 +5465,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             (producto ? Number(producto.precio ?? 0) : 0) *
                             (item.cantidad === '' ? 0 : Number(item.cantidad));
                           return (
-                            <tr key={`${item.producto_id}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                            <tr key={`${item.producto_id}-${index}`} className="border-t border-brand/10 dark:border-dark-border">
                               <td className="px-3 py-1.5 w-[38%]">
                                 <ProductCombobox
                                   className="input-field"
@@ -5564,9 +5564,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     Agregar promoción
                   </button>
                 </div>
-                <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="mt-3 overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
-                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <thead className="bg-brand/5 dark:bg-dark-hover">
                       <tr className="text-left text-zinc-700 dark:text-white">
                         <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                         <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
@@ -5589,7 +5589,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           const subtotal = Number(promo?.precio ?? 0) * cantidad;
                           const promoUnidades = promo ? Number(promo.cantidad ?? 0) * cantidad : 0;
                           return (
-                            <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                            <tr key={`${item.promocion_id || 'promo'}-${index}`} className="border-t border-brand/10 dark:border-dark-border">
                               <td className="px-3 py-1.5 w-[45%] align-top">
                                 <ProductCombobox
                                   className="input-field"
@@ -5700,7 +5700,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={closePrearmDiasModal}
-                className="rounded-md p-1 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-1 text-zinc-500 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -5721,8 +5721,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           key={dia.value}
                           type="button"
                           className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${activo
-                            ? 'border-primary bg-primary/10 text-zinc-700'
-                            : 'border-primary/20 text-zinc-500 hover:border-primary/40'
+                            ? 'border-brand bg-brand/10 text-zinc-700'
+                            : 'border-brand/20 text-zinc-500 hover:border-brand/40'
                             }`}
                           onClick={() => togglePrearmDia(dia.value)}
                         >
@@ -5765,7 +5765,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setSalonAgregarOpen(false)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -5821,7 +5821,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <button
                   type="button"
                   onClick={() => setSalonPedidoOpen(false)}
-                  className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                  className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
                 >
                   X
                 </button>
@@ -5832,9 +5832,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               Se guardara el pedido para el dia seleccionado.
             </p>
 
-            <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
               <table className="min-w-full text-sm">
-                <thead className="bg-primary/5 dark:bg-dark-hover">
+                <thead className="bg-brand/5 dark:bg-dark-hover">
                   <tr className="text-left text-zinc-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[38%]">Producto</th>
                     <th className="px-3 py-1.5 font-semibold w-[12%]">Cantidad</th>
@@ -5862,7 +5862,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         item.unidad === 'gr' ||
                         (producto?.nombre && KILO_PATTERN.test(producto.nombre));
                       return (
-                        <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                        <tr key={`${item.variedad}-${index}`} className="border-t border-brand/10 dark:border-dark-border">
                           <td className="px-3 py-1.5 w-[38%]">
                             <ProductCombobox
                               className="input-field"
@@ -5958,9 +5958,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               </button>
             </div>
 
-            <div className="mt-3 overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+            <div className="mt-3 overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
               <table className="min-w-full text-sm">
-                <thead className="bg-primary/5 dark:bg-dark-hover">
+                <thead className="bg-brand/5 dark:bg-dark-hover">
                   <tr className="text-left text-zinc-700 dark:text-white">
                     <th className="px-3 py-1.5 font-semibold w-[45%]">Promoción</th>
                     <th className="px-3 py-1.5 font-semibold w-[15%]">Cantidad</th>
@@ -6059,7 +6059,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setSalonPagoOpen(false)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -6142,7 +6142,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
                   {salonHistorialCliente.nombre}
                 </h3>
-                <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
+                <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-brand/15 bg-brand/5 px-3 py-2 text-sm dark:border-dark-border dark:bg-dark-bg">
                   <span className="font-semibold text-zinc-500 dark:text-dark-text-secondary">Total filtrado</span>
                   <span className="font-bold text-zinc-900 dark:text-white">{formatCurrency(salonHistorialTotalFiltrado)}</span>
                   <span className="text-xs text-zinc-500 dark:text-dark-text-secondary">
@@ -6171,7 +6171,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 </div>
                 <button
                   type="button"
-                  className="mb-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                  className="mb-2 text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                   onClick={() => {
                     setSalonHistorialFechaDesdeFiltro('');
                     setSalonHistorialFechaHastaFiltro('');
@@ -6187,7 +6187,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   setSalonHistorialFechaDesdeFiltro('');
                   setSalonHistorialFechaHastaFiltro('');
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -6197,7 +6197,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               const resumenProductos = salonClienteProductosSummary[salonHistorialCliente.id] ?? [];
               if (resumenProductos.length === 0) return null;
               return (
-                <div className="mb-3 rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                <div className="mb-3 rounded-xl border border-brand/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                       Total por producto - {formatMonthLabel(salonMonth)}
@@ -6216,9 +6216,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       Imprimir resumen
                     </button>
                   </div>
-                  <div className="overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                  <div className="overflow-hidden rounded-lg border border-brand/10 dark:border-dark-border">
                     <table className="min-w-full text-sm">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-3 py-1.5 font-semibold">Producto</th>
                           <th className="px-3 py-1.5 font-semibold text-right">Cantidad</th>
@@ -6227,7 +6227,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                       </thead>
                       <tbody>
                         {resumenProductos.map((row) => (
-                          <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={row.variedad} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-3 py-1.5 text-zinc-700 dark:text-white">{row.variedad}</td>
                             <td className="px-3 py-1.5 text-right text-zinc-700 dark:text-white">{row.cantidadTotal}</td>
                             <td className="px-3 py-1.5 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(row.montoTotal)}</td>
@@ -6235,7 +6235,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                         ))}
                       </tbody>
                       <tfoot>
-                        <tr className="border-t-2 border-primary/20 dark:border-dark-border bg-primary/5 dark:bg-dark-hover">
+                        <tr className="border-t-2 border-brand/20 dark:border-dark-border bg-brand/5 dark:bg-dark-hover">
                           <td className="px-3 py-1.5 font-bold text-zinc-900 dark:text-white">Total</td>
                           <td className="px-3 py-1.5 text-right font-bold text-zinc-900 dark:text-white"></td>
                           <td className="px-3 py-1.5 text-right font-bold text-zinc-900 dark:text-white">
@@ -6260,7 +6260,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {salonHistorialPedidos.map((pedido) => (
                       <div
                         key={`${pedido.salonClienteId}-${pedido.fecha}`}
-                        className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
+                        className="rounded-xl border border-brand/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -6291,9 +6291,9 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                             </button>
                           </div>
                         </div>
-                        <div className="mt-2 overflow-hidden rounded-lg border border-primary/10 dark:border-dark-border">
+                        <div className="mt-2 overflow-hidden rounded-lg border border-brand/10 dark:border-dark-border">
                       <table className="min-w-full text-sm">
-                        <thead className="bg-primary/5 dark:bg-dark-hover">
+                        <thead className="bg-brand/5 dark:bg-dark-hover">
                           <tr className="text-left text-zinc-700 dark:text-white">
                             <th className="px-3 py-1.5 font-semibold">Producto</th>
                             <th className="px-3 py-1.5 font-semibold">Cantidad</th>
@@ -6305,7 +6305,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                           {pedido.items.map((item, index) => {
                             const subtotal = Number(item.cantidad ?? 0) * Number(item.precio ?? 0);
                             return (
-                              <tr key={`${item.variedad}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                              <tr key={`${item.variedad}-${index}`} className="border-t border-brand/10 dark:border-dark-border">
                                 <td className="px-3 py-1.5 text-zinc-700 dark:text-white">{item.variedad}</td>
                                 <td className="px-3 py-1.5 text-zinc-700 dark:text-white">
                                   {item.cantidad}
@@ -6333,7 +6333,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 )}
               </div>
 
-              <div className="rounded-xl border border-primary/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+              <div className="rounded-xl border border-brand/15 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
                 <p className="text-xs font-semibold text-zinc-500 dark:text-dark-text-secondary">
                   Pagos del mes
                 </p>
@@ -6346,7 +6346,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                     {salonHistorialPagos.map((pago) => (
                       <div
                         key={pago.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/10 bg-primary/5 px-3 py-2 text-zinc-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/10 bg-brand/5 px-3 py-2 text-zinc-700 dark:border-dark-border dark:bg-dark-bg dark:text-white"
                       >
                         <div className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                           {pago.createdAt
@@ -6402,7 +6402,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setSalonPagoEditTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -6474,7 +6474,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
               <button
                 type="button"
                 onClick={() => setSalonPagoDeleteTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>

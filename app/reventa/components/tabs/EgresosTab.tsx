@@ -402,7 +402,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {fechaFiltro && (
                   <button
                     type="button"
-                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setFechaFiltro('')}
                   >
                     Ver todas
@@ -426,7 +426,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {conceptoFiltro && (
                   <button
                     type="button"
-                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setConceptoFiltro('')}
                   >
                     Limpiar
@@ -451,7 +451,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {cadeteFiltro && (
                   <button
                     type="button"
-                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setCadeteFiltro('')}
                   >
                     Limpiar
@@ -472,7 +472,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                 {observacionesFiltro && (
                   <button
                     type="button"
-                    className="mt-1 block text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-1 block text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setObservacionesFiltro('')}
                   >
                     Limpiar
@@ -526,7 +526,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               return (
                 <div
                   key={egreso.id}
-                  className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+                  className="flex items-center gap-3 rounded-lg border border-brand/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
@@ -534,7 +534,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                         {NORMALIZE_CONCEPTO(egreso.concepto)}
                       </span>
                       {egreso.egreso_reventa ? (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-white">
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-white">
                           E{egreso.egreso_reventa}
                           {observacionTexto ? ` - ${observacionTexto}` : ''}
                         </span>
@@ -609,7 +609,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
                   setGastoModalOpen(false);
                   setGastoTarget(null);
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -708,7 +708,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               <button
                 type="button"
                 onClick={() => setEliminarTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -755,7 +755,7 @@ export function EgresosTab({ cadetesHook, showToast }: EgresosTabProps) {
               <button
                 type="button"
                 onClick={() => setMostrarModal(false)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>

@@ -130,12 +130,12 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                             value={newCategory}
                             onChange={(e) => setNewCategory(e.target.value)}
                             placeholder="Nueva categoría..."
-                            className="flex-1 rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                            className="flex-1 rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                         />
                         <button
                             type="submit"
                             disabled={loading || !newCategory.trim()}
-                            className="rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary-dark disabled:opacity-50"
+                            className="rounded-lg bg-brand px-4 py-2 text-white hover:bg-brand-dark disabled:opacity-50"
                         >
                             <Plus className="h-5 w-5" />
                         </button>
@@ -156,7 +156,7 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                                                 type="text"
                                                 value={editingName}
                                                 onChange={(e) => setEditingName(e.target.value)}
-                                                className="flex-1 rounded-md border border-zinc-200 px-2 py-1 text-sm focus:border-primary focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
+                                                className="flex-1 rounded-md border border-zinc-200 px-2 py-1 text-sm focus:border-brand focus:outline-none dark:border-zinc-600 dark:bg-zinc-800 dark:text-white"
                                                 autoFocus
                                             />
                                             <button
@@ -180,7 +180,7 @@ export default function CategoryManager({ onClose, onUpdate, onError }: Category
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     onClick={() => handleStartEdit(cat)}
-                                                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-700"
+                                                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-brand dark:hover:bg-zinc-700"
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                 </button>

@@ -363,7 +363,7 @@ export default function SelectorSandwiches({
                 onClick={() => handleComboSelection(opcion.value)}
                 disabled={disabled}
                 className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${comboSeleccionado === opcion.value
-                    ? 'border-primary bg-primary text-white dark:text-zinc-950'
+                    ? 'border-brand bg-brand text-white dark:text-zinc-950'
                     : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
                   }`}
               >

@@ -220,7 +220,7 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
       {!embedded && (
         <header className="module-hero">
           <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary dark:text-dark-accent" />
+            <Users className="h-5 w-5 text-brand dark:text-dark-accent" />
             <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Empleados</h1>
           </div>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -361,7 +361,7 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
                     type="file"
                     accept="image/*"
                     onChange={(e) => setFotoFile(e.target.files?.[0] || null)}
-                    className="w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                    className="w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-brand/10 file:text-brand hover:file:bg-brand/20"
                   />
                 </div>
 
@@ -376,7 +376,7 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                    className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                   >
                     {saving ? 'Guardando...' : 'Guardar'}
                   </button>

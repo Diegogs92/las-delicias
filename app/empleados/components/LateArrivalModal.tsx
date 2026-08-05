@@ -100,7 +100,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                                 required
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             />
                         </div>
                         <div>
@@ -110,7 +110,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                             <textarea
                                 value={observaciones}
                                 onChange={(e) => setObservaciones(e.target.value)}
-                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 rows={3}
                                 placeholder="Ej: Llegó 30 minutos tarde..."
                             />
@@ -127,7 +127,7 @@ export default function LateArrivalModal({ isOpen, onClose, onSuccess, empleadoI
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50 shadow-sm"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 shadow-sm"
                             >
                                 {loading ? 'Guardando...' : 'Guardar'}
                             </button>

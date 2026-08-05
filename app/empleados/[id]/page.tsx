@@ -84,7 +84,7 @@ export default function EmpleadoDetailPage() {
         fetchEmployeeData();
     }, [fetchEmployeeData]);
 
-    if (loading) return <div className="p-10 flex justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div></div>;
+    if (loading) return <div className="p-10 flex justify-center"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand"></div></div>;
     if (!empleado) return <div className="p-10 text-center">Empleado no encontrado</div>;
 
     const escapeHtml = (v: string) =>
@@ -215,26 +215,26 @@ export default function EmpleadoDetailPage() {
                 <div className="border-b border-zinc-200 dark:border-dark-border mb-6 flex gap-6 items-end justify-between">
                     <button
                         onClick={() => setActiveTab('attendance')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'attendance' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'attendance' ? 'border-brand text-brand' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Historial de Asistencia
                     </button>
                     <button
                         onClick={() => setActiveTab('payments')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'payments' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'payments' ? 'border-brand text-brand' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Liquidaciones y Pagos
                     </button>
                     <button
                         onClick={() => setActiveTab('movements')}
-                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                        className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'movements' ? 'border-brand text-brand' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                     >
                         Mercadería y Adelantos
                     </button>
                     {(isAdmin || isDeveloper) && (
                         <button
                             onClick={() => setActiveTab('vacaciones')}
-                            className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'vacaciones' ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
+                            className={`pb-3 text-sm font-bold border-b-2 transition-all ${activeTab === 'vacaciones' ? 'border-brand text-brand' : 'border-transparent text-zinc-500 hover:text-zinc-700'}`}
                         >
                             Vacaciones
                         </button>
@@ -276,7 +276,7 @@ export default function EmpleadoDetailPage() {
                                         <div className="text-right text-sm">
                                             {item.hora_llegada && <p className="font-mono bg-zinc-100 px-2 py-1 rounded text-zinc-700 dark:bg-white/10 dark:text-white">{item.hora_llegada}</p>}
                                             {item.certificado_url && (
-                                                <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-1 block">
+                                                <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-xs text-brand underline mt-1 block">
                                                     Ver Certificado
                                                 </a>
                                             )}
@@ -336,7 +336,7 @@ export default function EmpleadoDetailPage() {
                                 <button
                                     type="button"
                                     onClick={() => setVacModalOpen(true)}
-                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+                                    className="inline-flex items-center gap-2 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
                                 >
                                     <Plus className="h-4 w-4" /> Agregar período
                                 </button>
@@ -405,22 +405,22 @@ export default function EmpleadoDetailPage() {
                                 <div>
                                     <label className="mb-1 block text-xs font-bold text-zinc-400">Desde</label>
                                     <input type="date" required value={vacInicio} onChange={(e) => setVacInicio(e.target.value)}
-                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
+                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-bold text-zinc-400">Hasta</label>
                                     <input type="date" required min={vacInicio} value={vacFin} onChange={(e) => setVacFin(e.target.value)}
-                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
+                                        className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                                 </div>
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-bold text-zinc-400">Observaciones (opcional)</label>
                                 <input type="text" placeholder="Ej: Vacaciones de verano" value={vacObs} onChange={(e) => setVacObs(e.target.value)}
-                                    className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
+                                    className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100" />
                             </div>
                             <div className="flex gap-3 pt-1">
                                 <button type="button" onClick={() => setVacModalOpen(false)} className="flex-1 rounded-xl border-2 border-zinc-200 py-2.5 text-sm font-bold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300">Cancelar</button>
-                                <button type="submit" disabled={vacGuardando} className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50">
+                                <button type="submit" disabled={vacGuardando} className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50">
                                     {vacGuardando ? 'Guardando…' : 'Guardar'}
                                 </button>
                             </div>

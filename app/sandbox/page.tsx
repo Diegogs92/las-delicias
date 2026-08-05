@@ -93,21 +93,21 @@ export default function SandboxPage() {
       </section>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-5 text-center shadow-sm dark:border-primary/30 dark:bg-primary/10">
-          <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-white/60">Órdenes simuladas</p>
-          <p className="text-3xl font-bold text-primary-dark dark:text-white">{summary.totalOrders}</p>
-          <p className="text-[11px] tracking-[0.4em] text-primary-dark/60 dark:text-white/50">datos locales</p>
+        <div className="rounded-lg border border-brand/15 bg-brand/5 p-5 text-center shadow-sm dark:border-brand/30 dark:bg-brand/10">
+          <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-white/60">Órdenes simuladas</p>
+          <p className="text-3xl font-bold text-brand-dark dark:text-white">{summary.totalOrders}</p>
+          <p className="text-[11px] tracking-[0.4em] text-brand-dark/60 dark:text-white/50">datos locales</p>
         </div>
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-5 text-center shadow-sm dark:border-primary/30 dark:bg-primary/10">
-          <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-white/60">Monto total</p>
-          <p className="text-3xl font-bold text-primary-dark dark:text-white">
+        <div className="rounded-lg border border-brand/15 bg-brand/5 p-5 text-center shadow-sm dark:border-brand/30 dark:bg-brand/10">
+          <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-white/60">Monto total</p>
+          <p className="text-3xl font-bold text-brand-dark dark:text-white">
             ${summary.totalAmount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[11px] tracking-[0.4em] text-primary-dark/60 dark:text-white/50">sin impacto real</p>
+          <p className="text-[11px] tracking-[0.4em] text-brand-dark/60 dark:text-white/50">sin impacto real</p>
         </div>
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-5 text-center shadow-sm dark:border-primary/30 dark:bg-primary/10">
-          <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-white/60">Cliente más reciente</p>
-          <p className="text-lg font-semibold text-primary-dark dark:text-white">
+        <div className="rounded-lg border border-brand/15 bg-brand/5 p-5 text-center shadow-sm dark:border-brand/30 dark:bg-brand/10">
+          <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-white/60">Cliente más reciente</p>
+          <p className="text-lg font-semibold text-brand-dark dark:text-white">
             {summary.mostRecentClient ?? 'Sin registros simulados'}
           </p>
         </div>
@@ -117,8 +117,8 @@ export default function SandboxPage() {
         <div className="rounded-lg border border-border/80 bg-white/70 p-6 shadow-lg backdrop-blur dark:border-dark-border/80 dark:bg-dark-card/70">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-white/50">Crear orden</p>
-              <h2 className="text-2xl font-semibold text-primary-dark dark:text-white">Formulario rápido</h2>
+              <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-white/50">Crear orden</p>
+              <h2 className="text-2xl font-semibold text-brand-dark dark:text-white">Formulario rápido</h2>
             </div>
             <button
               type="button"
@@ -130,26 +130,26 @@ export default function SandboxPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label className="block text-sm font-semibold text-primary-dark dark:text-white">
+            <label className="block text-sm font-semibold text-brand-dark dark:text-white">
               Cliente
               <input
                 type="text"
                 value={form.clientName}
                 onChange={(event) => setForm((prev) => ({ ...prev, clientName: event.target.value }))}
-                className="mt-1 w-full rounded-md border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
+                className="mt-1 w-full rounded-md border border-brand/25 bg-brand/5 px-4 py-3 text-sm text-brand-dark outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
                 placeholder="Nombre completo"
               />
             </label>
-            <label className="block text-sm font-semibold text-primary-dark dark:text-white">
+            <label className="block text-sm font-semibold text-brand-dark dark:text-white">
               Items
               <textarea
                 value={form.items}
                 onChange={(event) => setForm((prev) => ({ ...prev, items: event.target.value }))}
-                className="mt-1 h-20 w-full rounded-md border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
+                className="mt-1 h-20 w-full rounded-md border border-brand/25 bg-brand/5 px-4 py-3 text-sm text-brand-dark outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
                 placeholder="Ej. 12 sándwiches de jamón"
               />
             </label>
-            <label className="block text-sm font-semibold text-primary-dark dark:text-white">
+            <label className="block text-sm font-semibold text-brand-dark dark:text-white">
               Monto estimado
               <input
                 type="text"
@@ -160,36 +160,36 @@ export default function SandboxPage() {
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, amount: stripNonDigits(event.target.value) }))
                 }
-                className="mt-1 w-full rounded-md border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
+                className="mt-1 w-full rounded-md border border-brand/25 bg-brand/5 px-4 py-3 text-sm text-brand-dark outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
                 placeholder="Ej. 5000"
               />
             </label>
-            <label className="block text-sm font-semibold text-primary-dark dark:text-white">
+            <label className="block text-sm font-semibold text-brand-dark dark:text-white">
               Notas internas
               <input
                 type="text"
                 value={form.notes}
                 onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
-                className="mt-1 w-full rounded-md border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
+                className="mt-1 w-full rounded-md border border-brand/25 bg-brand/5 px-4 py-3 text-sm text-brand-dark outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-white/10 dark:bg-dark-bg dark:text-white"
                 placeholder="Ej. Pedir pan integral extra"
               />
             </label>
             <button
               type="submit"
-              className="w-full rounded-md bg-gradient-to-r from-primary to-primary-dark px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
+              className="w-full rounded-md bg-gradient-to-r from-brand to-brand-dark px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
             >
               Guardar en el entorno de pruebas
             </button>
           </form>
         </div>
 
-        <div className="rounded-lg border border-primary/20 bg-white/70 p-6 text-primary-dark shadow-lg backdrop-blur dark:border-primary/40 dark:bg-dark-card/60 dark:text-white lg:p-8">
+        <div className="rounded-lg border border-brand/20 bg-white/70 p-6 text-brand-dark shadow-lg backdrop-blur dark:border-brand/40 dark:bg-dark-card/60 dark:text-white lg:p-8">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-semibold">Historial temporal</h2>
-            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-white/50">LocalStorage</p>
+            <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-white/50">LocalStorage</p>
           </div>
           {orders.length === 0 ? (
-            <p className="mt-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <p className="mt-4 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
               No hay registros todavía. Crea una orden y aparecerá aquí. Recuerda que son datos locales.
             </p>
           ) : (
@@ -197,19 +197,19 @@ export default function SandboxPage() {
               {orders.map((order) => (
                 <li
                   key={order.id}
-                  className="rounded-md border border-primary/15 bg-primary/5 p-4 shadow-sm transition hover:border-primary/60 dark:border-primary/30 dark:bg-primary/10"
+                  className="rounded-md border border-brand/15 bg-brand/5 p-4 shadow-sm transition hover:border-brand/60 dark:border-brand/30 dark:bg-brand/10"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-lg font-semibold text-primary-dark dark:text-white">{order.clientName}</p>
-                    <span className="text-xs tracking-[0.3em] text-primary-dark/60 dark:text-white/60">Simulado</span>
+                    <p className="text-lg font-semibold text-brand-dark dark:text-white">{order.clientName}</p>
+                    <span className="text-xs tracking-[0.3em] text-brand-dark/60 dark:text-white/60">Simulado</span>
                   </div>
-                  <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">{order.items || 'Sin items detallados'}</p>
-                  <div className="mt-2 flex items-center justify-between text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                  <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">{order.items || 'Sin items detallados'}</p>
+                  <div className="mt-2 flex items-center justify-between text-sm text-brand-dark/70 dark:text-dark-text-secondary">
                     <span>Monto: ${order.amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</span>
                     <span>{new Date(order.createdAt).toLocaleString('es-AR')}</span>
                   </div>
                   {order.notes && (
-                    <p className="mt-2 rounded-md bg-white/80 px-3 py-1 text-xs font-medium text-primary-dark/70 shadow-inner dark:bg-dark-hover">
+                    <p className="mt-2 rounded-md bg-white/80 px-3 py-1 text-xs font-medium text-brand-dark/70 shadow-inner dark:bg-dark-hover">
                       {order.notes}
                     </p>
                   )}

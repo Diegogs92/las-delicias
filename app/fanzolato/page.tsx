@@ -1097,7 +1097,7 @@ export default function FanzolotoPage() {
                     key={t}
                     type="button"
                     onClick={() => seleccionarTurno(t)}
-                    className="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-zinc-200 bg-zinc-50 py-8 text-xl font-bold text-zinc-700 transition hover:border-primary hover:bg-orange-50 hover:text-primary active:scale-[0.97] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                    className="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-zinc-200 bg-zinc-50 py-8 text-xl font-bold text-zinc-700 transition hover:border-brand hover:bg-orange-50 hover:text-brand active:scale-[0.97] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                   >
                     {t}
                   </button>
@@ -1171,7 +1171,7 @@ export default function FanzolotoPage() {
                 type="date"
                 value={fechaNovedades}
                 onChange={(e) => setFechaNovedades(e.target.value)}
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
               />
               <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                 {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaNovedades}T12:00:00`))}
@@ -1198,7 +1198,7 @@ export default function FanzolotoPage() {
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleAgregarNovedad(); }}
                 placeholder="Escribí una novedad del turno..."
                 rows={3}
-                className="w-full resize-none rounded-xl border-2 border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full resize-none rounded-xl border-2 border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
               />
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="text-xs text-zinc-400">Ctrl+Enter para guardar</span>
@@ -1206,7 +1206,7 @@ export default function FanzolotoPage() {
                   type="button"
                   onClick={handleAgregarNovedad}
                   disabled={!novedadTexto.trim() || savingNovedad}
-                  className="rounded-xl bg-primary px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {savingNovedad ? 'Guardando...' : 'Agregar'}
                 </button>
@@ -1259,14 +1259,14 @@ export default function FanzolotoPage() {
               <label className="text-xs font-bold text-zinc-400">Desde</label>
               <input type="date" value={envioDates.desde}
                 onChange={(e) => setEnvioDates((p) => ({ ...p, desde: e.target.value }))}
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
             </div>
             <div className="flex items-center gap-2">
               <label className="text-xs font-bold text-zinc-400">Hasta</label>
               <input type="date" value={envioDates.hasta}
                 onChange={(e) => setEnvioDates((p) => ({ ...p, hasta: e.target.value }))}
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
             </div>
           </div>
@@ -1276,7 +1276,7 @@ export default function FanzolotoPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
                 <p className="text-xs font-bold text-zinc-400">Total enviado a CC</p>
-                <p className="mt-1 text-2xl font-bold text-primary">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado_cc, 0))}</p>
+                <p className="mt-1 text-2xl font-bold text-brand">{formatMoneda(enviosCC.reduce((s, e) => s + e.monto_enviado_cc, 0))}</p>
               </div>
               <div className="rounded-md border border-zinc-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-800">
                 <p className="text-xs font-bold text-zinc-400">Envíos registrados</p>
@@ -1319,7 +1319,7 @@ export default function FanzolotoPage() {
                         </td>
                         <td className="px-4 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300">{g.manana > 0 ? formatMoneda(g.manana) : '—'}</td>
                         <td className="px-4 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300">{g.tarde > 0 ? formatMoneda(g.tarde) : '—'}</td>
-                        <td className="px-4 py-3 text-sm font-bold text-primary">{formatMoneda(g.manana + g.tarde)}</td>
+                        <td className="px-4 py-3 text-sm font-bold text-brand">{formatMoneda(g.manana + g.tarde)}</td>
                       </tr>
                     ))}
                 </tbody>
@@ -1341,7 +1341,7 @@ export default function FanzolotoPage() {
                   type="date"
                   value={estadisticasDates.desde}
                   onChange={(e) => setEstadisticasDates((p) => ({ ...p, desde: e.target.value }))}
-                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.desde}T12:00:00`))}
@@ -1355,7 +1355,7 @@ export default function FanzolotoPage() {
                   type="date"
                   value={estadisticasDates.hasta}
                   onChange={(e) => setEstadisticasDates((p) => ({ ...p, hasta: e.target.value }))}
-                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
                 />
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${estadisticasDates.hasta}T12:00:00`))}
@@ -1389,7 +1389,7 @@ export default function FanzolotoPage() {
                 <p className="text-xs font-bold text-zinc-400">Medio de pago más usado</p>
                 {estadisticasData.medioMasUsado ? (
                   <>
-                    <p className="mt-3 text-2xl font-bold text-primary dark:text-primary-light leading-tight">
+                    <p className="mt-3 text-2xl font-bold text-brand dark:text-brand-light leading-tight">
                       {estadisticasData.medioMasUsado}
                     </p>
                     <p className="mt-2 text-xs text-zinc-400">
@@ -1434,7 +1434,7 @@ export default function FanzolotoPage() {
                 type="date"
                 value={fechaPorMedio}
                 onChange={(e) => { setFechaPorMedio(e.target.value); setMedioPorMedio('Todos'); setTurnoPorMedio('Todos'); }}
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold [&::-webkit-datetime-edit]:opacity-0 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800"
               />
               <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                 {new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${fechaPorMedio}T12:00:00`))}
@@ -1479,7 +1479,7 @@ export default function FanzolotoPage() {
                   onClick={() => setMedioPorMedio(m)}
                   className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     medioPorMedio === m
-                      ? 'bg-primary text-white'
+                      ? 'bg-brand text-white'
                       : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                   }`}
                 >
@@ -1691,7 +1691,7 @@ export default function FanzolotoPage() {
             type="date"
             value={fechasFiltro.desde}
             onChange={(e) => setFechasFiltro((p) => ({ ...p, desde: e.target.value }))}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -1700,7 +1700,7 @@ export default function FanzolotoPage() {
             type="date"
             value={fechasFiltro.hasta}
             onChange={(e) => setFechasFiltro((p) => ({ ...p, hasta: e.target.value }))}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           />
         </div>
         {(fechasFiltro.desde !== fechaHoy || fechasFiltro.hasta !== fechaHoy) && (
@@ -2729,7 +2729,7 @@ export default function FanzolotoPage() {
                   type="button"
                   onClick={handleRegistrarCierre}
                   disabled={cierreModal.saving || cierreModal.primerTicket === null || cierreModal.sumaTickets <= 0}
-                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Guardando...' : 'Registrar Cierre Z'}
                 </button>
@@ -2896,7 +2896,7 @@ export default function FanzolotoPage() {
                   type="button"
                   onClick={handleConfirmarCierre}
                   disabled={cierreModal.saving}
-                  className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand-dark dark:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cierreModal.saving ? 'Registrando...' : 'Confirmar'}
                 </button>

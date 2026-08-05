@@ -14,7 +14,7 @@ export function PrecioPreview({ precioAnterior, precioNuevo, className }: Precio
 
   if (cambio === 0) {
     return (
-      <span className={`text-sm text-primary-dark/60 dark:text-dark-text-secondary ${className ?? ''}`}>
+      <span className={`text-sm text-brand-dark/60 dark:text-dark-text-secondary ${className ?? ''}`}>
         Sin cambios
       </span>
     );
@@ -24,10 +24,10 @@ export function PrecioPreview({ precioAnterior, precioNuevo, className }: Precio
 
   return (
     <div className={`flex items-center gap-2 text-sm ${className ?? ''}`}>
-      <span className="text-primary-dark/60 dark:text-dark-text-secondary">
+      <span className="text-brand-dark/60 dark:text-dark-text-secondary">
         {formatCurrency(precioAnterior)}
       </span>
-      <span className="text-primary-dark/40 dark:text-dark-text-secondary">→</span>
+      <span className="text-brand-dark/40 dark:text-dark-text-secondary">→</span>
       <span
         className={
           isPositive

@@ -393,7 +393,10 @@ export default function AsistenciasPage() {
     const ausenciasMap = new Map<string, EmpleadoAusencia>();
     for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
 
-    const nuevasFilas: FilaEmpleado[] = (empData || []).map((emp) => {
+    // El cast es necesario porque el `.select()` de esta consulta pide columnas
+    // que los tipos generados en types/database.ts no reflejan, y Supabase
+    // resuelve eso a `never`. Mismo patrón que `fichajesData` acá abajo.
+    const nuevasFilas: FilaEmpleado[] = ((empData as EmpleadoBase[] | null) || []).map((emp) => {
       const empFichajes = fichajesMap.get(emp.id) || [];
       const fichado = empFichajes.some((f) => f.hora_entrada);
       const esFeriado = feriadoData !== null;

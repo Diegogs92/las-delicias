@@ -22,7 +22,7 @@ export function ProductosTab({ productosHook }: ProductosTabProps) {
         Catálogo para revendedores
       </h2>
 
-      <div className="rounded-xl border border-primary-darker/30 bg-primary-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
+      <div className="rounded-xl border border-brand-darker/30 bg-brand-light/5 p-0 dark:border-dark-border dark:bg-dark-card">
         {loading ? (
           <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
             Cargando productos de reventa...
@@ -35,7 +35,7 @@ export function ProductosTab({ productosHook }: ProductosTabProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-primary-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
+                <tr className="border-b border-brand-darker/20 dark:border-dark-border bg-white/70 dark:bg-dark-hover">
                   <th className="px-4 py-2 text-left font-semibold text-zinc-900 dark:text-white">
                     Producto
                   </th>
@@ -48,7 +48,7 @@ export function ProductosTab({ productosHook }: ProductosTabProps) {
                 {productos.map((producto) => (
                   <tr
                     key={producto.id}
-                    className="border-b border-primary-darker/10 last:border-b-0 dark:border-dark-border hover:bg-primary/10 dark:hover:bg-dark-hover"
+                    className="border-b border-brand-darker/10 last:border-b-0 dark:border-dark-border hover:bg-brand/10 dark:hover:bg-dark-hover"
                   >
                     <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">
                       {producto.nombre}

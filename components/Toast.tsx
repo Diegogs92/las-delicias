@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import { X, CircleCheck, CircleAlert, Info } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export type ToastType = 'success' | 'error' | 'info';
 
@@ -11,6 +14,12 @@ interface ToastProps {
   onClose: () => void;
   duration?: number;
 }
+
+const STYLES: Record<ToastType, { surface: string; icon: typeof Info }> = {
+  success: { surface: 'bg-success text-success-foreground', icon: CircleCheck },
+  error: { surface: 'bg-destructive text-destructive-foreground', icon: CircleAlert },
+  info: { surface: 'border border-card-border bg-card text-foreground', icon: Info },
+};
 
 export default function Toast({ message, type, onClose, duration = 2000 }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
@@ -28,68 +37,38 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
     return () => clearTimeout(timer);
   }, [duration]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getIcon = () => {
-    switch (type) {
-      case 'success':
-        return <CheckCircle className="w-7 h-7 text-white" />;
-      case 'error':
-        return <AlertCircle className="w-7 h-7 text-white" />;
-      case 'info':
-        return <Info className="w-7 h-7 text-blue-600 dark:text-blue-400" />;
-    }
-  };
-
-  const getBorderColor = () => {
-    switch (type) {
-      case 'success': return 'border-l-green-700';
-      case 'error': return 'border-l-rose-700';
-      case 'info': return 'border-l-blue-500';
-    }
-  };
-
-  const getBgColor = () => {
-    switch (type) {
-      case 'success': return 'bg-green-600';
-      case 'error': return 'bg-rose-600';
-      case 'info': return 'bg-blue-50 dark:bg-blue-950';
-    }
-  };
-
-  const getLabel = () => {
-    switch (type) {
-      case 'success': return 'Operación exitosa';
-      case 'error': return 'Ocurrió un problema';
-      case 'info':
-      default: return 'Atención';
-    }
-  };
+  const { surface, icon: Icon } = STYLES[type];
 
   return (
-    <div className="fixed top-1/2 left-1/2 z-[999999] w-[min(90vw,32rem)] -translate-x-1/2 -translate-y-1/2 print:hidden">
+    /* Antes se plantaba en el centro exacto de la pantalla, 32rem de ancho, y
+       tapaba el contenido durante 2s. Un aviso que se va solo no debe bloquear
+       lo que estabas mirando: pasa arriba y al centro, compacto. */
+    <div
+      className="pointer-events-none fixed inset-x-0 top-4 z-999999 flex justify-center px-4 print:hidden"
+      role="status"
+      aria-live="polite"
+    >
       <div
-        className={`relative rounded-xl border border-l-[6px] ${getBorderColor()} ${type === 'info' ? 'border-zinc-200 dark:border-zinc-700' : 'border-transparent'} ${getBgColor()} px-6 py-5 shadow-xl transition-all duration-300 ${
-          isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-        }`}
+        className={cn(
+          'pointer-events-auto flex items-center gap-3 rounded-md py-2.5 pr-2 pl-3.5 shadow-popover transition-all',
+          surface,
+          isVisible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+        )}
       >
-        <button
+        <Icon className="size-4 shrink-0" />
+        <p className="text-sm font-medium">{message}</p>
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={() => {
             setIsVisible(false);
             setTimeout(onClose, 200);
           }}
           aria-label="Cerrar notificación"
-          className={`absolute right-3 top-3 rounded-md p-1 transition hover:bg-white/20 ${
-            type === 'info' ? 'text-zinc-400 hover:text-zinc-600' : 'text-white/70 hover:text-white'
-          }`}
+          className="shrink-0 hover:bg-black/10 dark:hover:bg-white/10"
         >
-          <X className="w-4 h-4" />
-        </button>
-        <div className="flex items-center gap-4 pr-6">
-          <div className="shrink-0">{getIcon()}</div>
-          <div>
-            <p className={`text-sm font-bold ${type === 'info' ? 'text-zinc-500 dark:text-zinc-400' : 'text-white/80'}`}>{getLabel()}</p>
-            <p className={`mt-1 text-base font-semibold ${type === 'info' ? 'text-zinc-800 dark:text-zinc-100' : 'text-white'}`}>{message}</p>
-          </div>
-        </div>
+          <X />
+        </Button>
       </div>
     </div>
   );

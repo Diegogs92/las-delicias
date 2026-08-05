@@ -54,12 +54,12 @@ export function RenombrarCategoriaModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Renombrar Categoría" size="md">
       <div className="space-y-4">
-        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+        <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">
           Esta acción renombrará la categoría en las tablas de Reventa y Salón.
         </p>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+          <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
             Categoría actual
           </label>
           <select
@@ -68,7 +68,7 @@ export function RenombrarCategoriaModal({
               setCategoriaActual(e.target.value);
               setCategoriaNueva(e.target.value);
             }}
-            className="w-full rounded-lg border border-primary/20 bg-white px-3 py-2 text-sm text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-dark-border dark:bg-dark-card dark:text-white"
+            className="w-full rounded-lg border border-brand/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-dark-border dark:bg-dark-card dark:text-white"
           >
             <option value="">Seleccionar categoría</option>
             {categorias.map((cat) => (
@@ -80,7 +80,7 @@ export function RenombrarCategoriaModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+          <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
             Nuevo nombre
           </label>
           <input
@@ -88,13 +88,13 @@ export function RenombrarCategoriaModal({
             value={categoriaNueva}
             onChange={(e) => setCategoriaNueva(e.target.value)}
             placeholder="Nuevo nombre de categoría"
-            className="w-full rounded-lg border border-primary/20 bg-white px-3 py-2 text-sm text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-dark-border dark:bg-dark-card dark:text-white"
+            className="w-full rounded-lg border border-brand/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-dark-border dark:bg-dark-card dark:text-white"
           />
         </div>
 
         {categoriaSeleccionada && (
-          <div className="rounded-lg bg-primary/5 p-3 dark:bg-dark-hover">
-            <p className="text-sm text-primary-dark dark:text-white">
+          <div className="rounded-lg bg-brand/5 p-3 dark:bg-dark-hover">
+            <p className="text-sm text-brand-dark dark:text-white">
               <strong>{categoriaSeleccionada.cantidad}</strong> productos serán afectados en ambas tablas
               (Reventa y Salón).
             </p>
@@ -105,7 +105,7 @@ export function RenombrarCategoriaModal({
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+            className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
           >
             Cancelar
           </button>
@@ -113,7 +113,7 @@ export function RenombrarCategoriaModal({
             type="button"
             onClick={() => void handleSubmit()}
             disabled={saving || !categoriaActual || !nombreValido}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
           >
             {saving ? 'Renombrando...' : 'Renombrar'}
           </button>

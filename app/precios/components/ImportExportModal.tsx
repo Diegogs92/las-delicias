@@ -126,14 +126,14 @@ export function ImportExportModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Importar / Exportar Precios" size="lg">
-      <div className="mb-4 flex gap-2 border-b border-primary/10 pb-4 dark:border-dark-border">
+      <div className="mb-4 flex gap-2 border-b border-brand/10 pb-4 dark:border-dark-border">
         <button
           type="button"
           onClick={() => setTab('exportar')}
           className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
             tab === 'exportar'
-              ? 'bg-primary text-white'
-              : 'text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+              ? 'bg-brand text-white'
+              : 'text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover'
           }`}
         >
           <Download className="h-4 w-4" />
@@ -148,8 +148,8 @@ export function ImportExportModal({
           }}
           className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
             tab === 'importar'
-              ? 'bg-primary text-white'
-              : 'text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+              ? 'bg-brand text-white'
+              : 'text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover'
           }`}
         >
           <Upload className="h-4 w-4" />
@@ -160,7 +160,7 @@ export function ImportExportModal({
       {tab === 'exportar' && (
         <div className="space-y-4">
           <div>
-            <label className="mb-2 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-2 block text-xs font-medium text-brand-dark dark:text-white">
               Tipo de datos a exportar
             </label>
             <div className="flex gap-2">
@@ -169,8 +169,8 @@ export function ImportExportModal({
                 onClick={() => setTipoExport('catalogo')}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   tipoExport === 'catalogo'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                    ? 'bg-brand text-white'
+                    : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
                 }`}
               >
                 Catálogo ({productosCatalogo.length})
@@ -180,8 +180,8 @@ export function ImportExportModal({
                 onClick={() => setTipoExport('fiestas')}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   tipoExport === 'fiestas'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                    ? 'bg-brand text-white'
+                    : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
                 }`}
               >
                 Fiestas ({productosFiestas.length})
@@ -189,8 +189,8 @@ export function ImportExportModal({
             </div>
           </div>
 
-          <div className="rounded-lg bg-primary/5 p-4 dark:bg-dark-hover">
-            <p className="text-sm text-primary-dark dark:text-white">
+          <div className="rounded-lg bg-brand/5 p-4 dark:bg-dark-hover">
+            <p className="text-sm text-brand-dark dark:text-white">
               {tipoExport === 'catalogo' ? (
                 <>
                   Se exportarán <strong>{productosCatalogo.length}</strong> productos con sus precios de Reventa,
@@ -208,7 +208,7 @@ export function ImportExportModal({
             <button
               type="button"
               onClick={handleExportar}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
+              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90"
             >
               <Download className="h-4 w-4" />
               Descargar CSV
@@ -220,7 +220,7 @@ export function ImportExportModal({
       {tab === 'importar' && (
         <div className="space-y-4">
           <div>
-            <label className="mb-2 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-2 block text-xs font-medium text-brand-dark dark:text-white">
               Tipo de datos a importar
             </label>
             <div className="flex gap-2">
@@ -233,8 +233,8 @@ export function ImportExportModal({
                 }}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   tipoImport === 'catalogo'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                    ? 'bg-brand text-white'
+                    : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
                 }`}
               >
                 Catálogo
@@ -248,8 +248,8 @@ export function ImportExportModal({
                 }}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   tipoImport === 'fiestas'
-                    ? 'bg-primary text-white'
-                    : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                    ? 'bg-brand text-white'
+                    : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
                 }`}
               >
                 Fiestas
@@ -268,7 +268,7 @@ export function ImportExportModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-8 text-sm font-medium text-primary-dark transition-colors hover:border-primary/50 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:text-white"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand/30 bg-brand/5 px-4 py-8 text-sm font-medium text-brand-dark transition-colors hover:border-brand/50 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-hover dark:text-white"
             >
               <FileText className="h-5 w-5" />
               {archivo ? archivo.name : 'Seleccionar archivo CSV'}
@@ -280,27 +280,27 @@ export function ImportExportModal({
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2 text-sm">
                   <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  <span className="text-primary-dark dark:text-white">
+                  <span className="text-brand-dark dark:text-white">
                     <strong>{validacion.validos.length}</strong> válidos
                   </span>
                 </div>
                 {validacion.errores.length > 0 && (
                   <div className="flex items-center gap-2 text-sm">
                     <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                    <span className="text-primary-dark dark:text-white">
+                    <span className="text-brand-dark dark:text-white">
                       <strong>{validacion.errores.length}</strong> errores
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="rounded-lg bg-primary/5 p-3 dark:bg-dark-hover">
+              <div className="rounded-lg bg-brand/5 p-3 dark:bg-dark-hover">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-primary-dark/70 dark:text-dark-text-secondary">Serán actualizados:</span>
+                  <span className="text-brand-dark/70 dark:text-dark-text-secondary">Serán actualizados:</span>
                   <span className="font-medium text-blue-600 dark:text-blue-400">{validacion.actualizados}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-sm">
-                  <span className="text-primary-dark/70 dark:text-dark-text-secondary">Serán creados:</span>
+                  <span className="text-brand-dark/70 dark:text-dark-text-secondary">Serán creados:</span>
                   <span className="font-medium text-green-600 dark:text-green-400">{validacion.nuevos}</span>
                 </div>
               </div>
@@ -323,30 +323,30 @@ export function ImportExportModal({
 
               {validacion.validos.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-medium text-primary-dark dark:text-white">Vista previa:</p>
-                  <div className="max-h-40 overflow-y-auto rounded-lg border border-primary/10 dark:border-dark-border">
+                  <p className="mb-2 text-xs font-medium text-brand-dark dark:text-white">Vista previa:</p>
+                  <div className="max-h-40 overflow-y-auto rounded-lg border border-brand/10 dark:border-dark-border">
                     <table className="min-w-full text-xs">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr>
-                          <th className="px-2 py-1.5 text-left font-medium text-primary-dark dark:text-white">
+                          <th className="px-2 py-1.5 text-left font-medium text-brand-dark dark:text-white">
                             Nombre
                           </th>
-                          <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                          <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                             Precio
                           </th>
-                          <th className="px-2 py-1.5 text-left font-medium text-primary-dark dark:text-white">
+                          <th className="px-2 py-1.5 text-left font-medium text-brand-dark dark:text-white">
                             Categoría
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {validacion.validos.slice(0, 8).map((row, idx) => (
-                          <tr key={idx} className="border-t border-primary/10 dark:border-dark-border">
-                            <td className="px-2 py-1.5 text-primary-dark dark:text-white">{row.nombre}</td>
+                          <tr key={idx} className="border-t border-brand/10 dark:border-dark-border">
+                            <td className="px-2 py-1.5 text-brand-dark dark:text-white">{row.nombre}</td>
                             <td className="px-2 py-1.5 text-right font-medium text-green-600 dark:text-green-400">
                               {formatCurrency(row.precioReventa || row.precioEmpleados || row.precio)}
                             </td>
-                            <td className="px-2 py-1.5 text-primary-dark/70 dark:text-dark-text-secondary">
+                            <td className="px-2 py-1.5 text-brand-dark/70 dark:text-dark-text-secondary">
                               {row.categoria || '-'}
                             </td>
                           </tr>
@@ -354,7 +354,7 @@ export function ImportExportModal({
                       </tbody>
                     </table>
                     {validacion.validos.length > 8 && (
-                      <p className="px-2 py-1.5 text-center text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                      <p className="px-2 py-1.5 text-center text-xs text-brand-dark/60 dark:text-dark-text-secondary">
                         ... y {validacion.validos.length - 8} más
                       </p>
                     )}
@@ -368,7 +368,7 @@ export function ImportExportModal({
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Cancelar
             </button>
@@ -376,7 +376,7 @@ export function ImportExportModal({
               type="button"
               onClick={() => void handleImportar()}
               disabled={saving || !validacion || validacion.validos.length === 0}
-              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               <Upload className="h-4 w-4" />
               {saving ? 'Importando...' : 'Importar datos'}

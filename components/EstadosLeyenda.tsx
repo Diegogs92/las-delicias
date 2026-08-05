@@ -1,115 +1,100 @@
 'use client';
 
 import { useState } from 'react';
-import { Info, X, DollarSign, ChefHat, PackageCheck, CheckCheck, XCircle } from 'lucide-react';
+import { Info, DollarSign, ChefHat, PackageCheck, CheckCheck, XCircle } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+/**
+ * Los colores de cada estado NO se tokenizan todavía: son la leyenda de los
+ * chips de estado que viven en /pedidos, que aún no está migrada. Cuando se
+ * rediseñe esa sección, estos colores y los de allá se unifican de una vez.
+ * Cambiarlos acá antes dejaría la leyenda mintiendo sobre lo que se ve.
+ */
+const ESTADOS = [
+  {
+    nombre: 'Señado',
+    icon: DollarSign,
+    clases: 'border-yellow-300 bg-yellow-100 text-yellow-800 dark:border-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200',
+    descripcion: 'Pedido registrado con señado, pendiente de preparación',
+  },
+  {
+    nombre: 'En preparación',
+    icon: ChefHat,
+    clases: 'border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-200',
+    descripcion: 'Pedido en proceso de elaboración',
+  },
+  {
+    nombre: 'Listo para entregar',
+    icon: PackageCheck,
+    clases: 'border-purple-300 bg-purple-100 text-purple-800 dark:border-purple-700 dark:bg-purple-900/30 dark:text-purple-200',
+    descripcion: 'Pedido terminado, esperando retiro del cliente',
+  },
+  {
+    nombre: 'Entregado',
+    icon: CheckCheck,
+    clases: 'border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200',
+    descripcion: 'Pedido entregado al cliente',
+  },
+  {
+    nombre: 'Cancelado',
+    icon: XCircle,
+    clases: 'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900/30 dark:text-red-200',
+    descripcion: 'Pedido anulado',
+  },
+];
 
 export default function EstadosLeyenda() {
   const [isOpen, setIsOpen] = useState(false);
 
-  const estados = [
-    {
-      nombre: 'Señado',
-      icon: DollarSign,
-      color: 'bg-yellow-100 dark:bg-yellow-900/30',
-      textColor: 'text-yellow-800 dark:text-yellow-200',
-      borderColor: 'border-yellow-300 dark:border-yellow-700',
-      descripcion: 'Pedido registrado con señado, pendiente de preparación'
-    },
-    {
-      nombre: 'En preparación',
-      icon: ChefHat,
-      color: 'bg-blue-100 dark:bg-blue-900/30',
-      textColor: 'text-blue-800 dark:text-blue-200',
-      borderColor: 'border-blue-300 dark:border-blue-700',
-      descripcion: 'Pedido en proceso de elaboración'
-    },
-    {
-      nombre: 'Listo para entregar',
-      icon: PackageCheck,
-      color: 'bg-purple-100 dark:bg-purple-900/30',
-      textColor: 'text-purple-800 dark:text-purple-200',
-      borderColor: 'border-purple-300 dark:border-purple-700',
-      descripcion: 'Pedido terminado, esperando retiro del cliente'
-    },
-    {
-      nombre: 'Entregado',
-      icon: CheckCheck,
-      color: 'bg-green-100 dark:bg-green-900/30',
-      textColor: 'text-green-800 dark:text-green-200',
-      borderColor: 'border-green-300 dark:border-green-700',
-      descripcion: 'Pedido entregado al cliente'
-    },
-    {
-      nombre: 'Cancelado',
-      icon: XCircle,
-      color: 'bg-red-100 dark:bg-red-900/30',
-      textColor: 'text-red-800 dark:text-red-200',
-      borderColor: 'border-red-300 dark:border-red-700',
-      descripcion: 'Pedido anulado'
-    }
-  ];
-
   return (
     <>
-      {/* Botón para abrir leyenda */}
-      <button
+      <Button
+        variant="outline"
+        size="sm"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[9998] flex items-center gap-2 bg-zinc-600 dark:bg-zinc-700 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-zinc-700 dark:hover:bg-zinc-600 transition-colors duration-150 text-sm font-medium"
+        className="fixed bottom-6 left-1/2 z-9998 -translate-x-1/2 shadow-card"
         title="Ver leyenda de estados"
       >
-        <Info className="w-4 h-4" />
+        <Info />
         Leyenda de estados
-      </button>
+      </Button>
 
-      {/* Modal de leyenda */}
-      {isOpen && (
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-dark-card rounded-xl shadow-xl max-w-2xl w-full mx-4 overflow-hidden">
-            <div className="flex items-center justify-between p-6 border-b dark:border-dark-border bg-zinc-50 dark:bg-zinc-800/50">
-              <h3 className="text-2xl font-bold text-primary-dark dark:text-white flex items-center gap-2">
-                <Info className="w-6 h-6" />
-                Estados de Pedidos
-              </h3>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="text-primary-dark dark:text-white hover:opacity-70 transition-opacity"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Estados de pedidos</DialogTitle>
+            <DialogDescription>
+              Los pedidos avanzan automáticamente entre estados según su progreso.
+            </DialogDescription>
+          </DialogHeader>
 
-            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-              {estados.map((estado) => {
-                const Icon = estado.icon;
-                return (
-                  <div
-                    key={estado.nombre}
-                    className={`flex items-start gap-4 p-4 rounded-lg border-2 ${estado.color} ${estado.borderColor}`}
-                  >
-                    <div className={`p-2 rounded-full ${estado.color} ${estado.borderColor} border`}>
-                      <Icon className={`w-5 h-5 ${estado.textColor}`} />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className={`text-lg font-bold ${estado.textColor} mb-1`}>
-                        {estado.nombre}
-                      </h4>
-                      <p className="text-sm text-gray-700 dark:text-gray-300">
-                        {estado.descripcion}
-                      </p>
-                    </div>
+          <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+            {ESTADOS.map((estado) => {
+              const Icon = estado.icon;
+              return (
+                <div
+                  key={estado.nombre}
+                  className={`flex items-start gap-3 rounded-md border p-3 ${estado.clases}`}
+                >
+                  <Icon className="mt-0.5 size-4 shrink-0" />
+                  <div className="flex-1">
+                    <h4 className="text-sm font-semibold">{estado.nombre}</h4>
+                    <p className="mt-0.5 text-xs opacity-80">{estado.descripcion}</p>
                   </div>
-                );
-              })}
-            </div>
-
-            <div className="p-4 border-t dark:border-dark-border bg-gray-50 dark:bg-dark-hover">
-              <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
-                Los pedidos avanzan automáticamente entre estados según su progreso
-              </p>
-            </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

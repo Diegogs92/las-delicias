@@ -630,7 +630,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
             onClick={() => setRendicionesTab(tab.key as 'diarias' | 'mensuales')}
             className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
               rendicionesTab === tab.key
-                ? 'bg-primary text-white'
+                ? 'bg-brand text-white'
                 : 'border border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-700'
             }`}
           >
@@ -694,7 +694,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               )}
             </div>
 
-            <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+            <div className="rounded-lg border border-brand/15 bg-brand/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
               <div className="flex items-center justify-between">
                 <span>ENTRADA</span>
                 <span className="font-semibold text-green-600 dark:text-green-300">
@@ -707,7 +707,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                   {formatCurrency(totalEgresos)}
                 </span>
               </div>
-              <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
+              <div className="mt-2 flex items-center justify-between border-t border-brand/10 pt-2 dark:border-dark-border">
                 <span className="font-semibold">Total a rendir</span>
                 <span className="font-semibold">
                   {formatCurrency(totalRendir)}
@@ -731,7 +731,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
           </div>
         </div>
 
-        <div className="rounded-lg border border-primary/15 bg-primary/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
+        <div className="rounded-lg border border-brand/15 bg-brand/5 p-3 text-sm text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text">
           <div className="flex items-center justify-between">
             <span>Total pedido</span>
             <span className="font-semibold text-zinc-900 dark:text-white">
@@ -744,7 +744,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               {formatCurrency(salonResumen.reduce((acc, row) => acc + row.totalPagado, 0))}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-primary/10 pt-2 dark:border-dark-border">
+          <div className="mt-2 flex items-center justify-between border-t border-brand/10 pt-2 dark:border-dark-border">
             <span className="font-semibold">Pendiente</span>
             <span className="font-semibold">
               {formatCurrency(
@@ -772,7 +772,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               return (
                 <div
                   key={row.cliente_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/15 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="space-y-1">
                     <div className="font-semibold text-zinc-900 dark:text-white">
@@ -837,7 +837,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                 {fechaFiltro && (
                   <button
                     type="button"
-                    className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="mt-2 text-xs font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setFechaFiltro('')}
                   >
                     Ver todas
@@ -880,7 +880,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
               return (
                 <div
                   key={fechaKey}
-                  className="rounded-xl border border-primary/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
+                  className="rounded-xl border border-brand/15 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-lg font-semibold text-zinc-900 dark:text-white">
@@ -904,7 +904,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                       return (
                         <div
                           key={`${fechaKey}-${grupoId}`}
-                          className="rounded-lg border border-primary/10 bg-primary/5 p-3 dark:border-dark-border dark:bg-dark-bg"
+                          className="rounded-lg border border-brand/10 bg-brand/5 p-3 dark:border-dark-border dark:bg-dark-bg"
                         >
                           <div className="mb-3 flex items-center justify-between">
                             <h5 className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -930,7 +930,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                   return (
                                     <div
                                       key={pedido.id}
-                                      className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                                      className="flex items-center justify-between gap-3 rounded-lg border border-brand/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
                                     >
                                       <div className="flex flex-col">
                                         <div className="flex items-center gap-2">
@@ -976,7 +976,7 @@ export function RendicionesTab({ cadetesHook, showToast }: RendicionesTabProps) 
                                   return (
                                     <div
                                       key={egreso.id}
-                                      className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                                      className="flex items-center justify-between gap-3 rounded-lg border border-brand/20 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-bg"
                                     >
                                       <div className="flex flex-col">
                                         <span className="font-semibold text-zinc-900 dark:text-white">

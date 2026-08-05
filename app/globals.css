@@ -1,8 +1,249 @@
 @import 'react-datepicker/dist/react-datepicker.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Config legacy v3: conserva la paleta `primary.*` / `dark.*` que usan los
+   @apply de este archivo mientras migramos sección por sección.
+   Se elimina cuando la última sección esté migrada. */
+@config '../tailwind.config.ts';
+
+@custom-variant dark (&:is(.dark *));
+
+/* ═══════════════════════════════════════════════════════════════════
+   ESCALA TIPOGRÁFICA — contrato, no sugerencia
+   ───────────────────────────────────────────────────────────────────
+   UNA familia para todo: Inter (`font-sans`). El mono (IBM Plex) queda
+   reservado a códigos e identificadores — NUNCA a cantidades, importes
+   ni teléfonos. Mezclar dos fuentes dentro de una card la rompe.
+   Los números se alinean con `tabular-nums`, que Inter soporta: eso da
+   columnas prolijas SIN cambiar de fuente.
+
+     Título de página     text-xl  font-semibold  tracking-tight
+     Título de sección    text-lg  font-semibold
+     Título de card       text-base font-semibold
+     Cuerpo / valores     text-sm
+     Meta / etiquetas     text-xs  text-muted-foreground
+     Cifra destacada      text-2xl font-semibold tabular-nums
+
+   Color: `text-foreground` para contenido, `text-muted-foreground`
+   para todo lo secundario. No se usan grises sueltos de Tailwind.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM — Rediseño 08/26
+   FUENTE ÚNICA DE VERDAD. Prohibido hardcodear color/radio/duración
+   fuera de este bloque. Si algo no se puede expresar con un token,
+   falta un token: se agrega acá, no se parchea en el componente.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  /* ── Radios ───────────────────────────────────────────────────── */
+  --radius: 0.5rem;
+
+  /* ── Superficies y texto (neutro zinc) ────────────────────────── */
+  --background: #fafafa;          /* canvas de la app */
+  --foreground: #18181b;          /* texto principal */
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+
+  /* ── Primario: near-black sobrio (shadcn) ─────────────────────── */
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+
+  /* ── Secundario / apagados ────────────────────────────────────── */
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;    /* texto secundario */
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+
+  /* ── Marca: acento ÚNICO (nav activo, foco, links, selección) ─── */
+  --brand: #c77a1f;
+  --brand-foreground: #ffffff;
+  --brand-muted: #fef7ed;
+
+  /* ── Semánticos ───────────────────────────────────────────────────
+     VERDE (`success`) = toda acción AFIRMATIVA que compromete algo:
+       Guardar · Confirmar · Aceptar · Registrar · Entregar · Agregar
+       Crear · Enviar · Cargar · Marcar como…
+     ROJO (`destructive`) = destruye o cancela algo:
+       Eliminar · Borrar · Anular · Rechazar · Dar de baja
+     NEUTRO (`default`/`outline`/`ghost`) = navegar, filtrar, cerrar,
+       cancelar, exportar. No cambia el estado del negocio.
+
+     La regla se aplica por VARIANTE al escribir el componente, nunca
+     leyendo el texto del botón en runtime: así funcionaba el viejo
+     ActionButtonNormalizer y por eso se eliminó. */
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --success-muted: #f0fdf4;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-muted: #fef2f2;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --warning-muted: #fffbeb;
+  /* Informativo. Es un color de ESTADO, no un acento decorativo: pertenece a
+     la misma familia que success/warning/destructive. Hace falta un tercero
+     para distinguir estados que conviven en pantalla (ej. pedidos en salón
+     vs. señados vs. pagados). */
+  --info: #2563eb;
+  --info-foreground: #ffffff;
+  --info-muted: #eff6ff;
+
+  /* ── Marca de TERCEROS ────────────────────────────────────────────
+     No es un token semántico: es el color de otra empresa. Vive aparte
+     para que nadie lo confunda con `success`. Se usa #128C7E (verde
+     oscuro oficial de WhatsApp) y no #25D366: sobre el verde brillante
+     el texto blanco da 1.7:1 de contraste, o sea ilegible. */
+  --whatsapp: #128c7e;
+  --whatsapp-foreground: #ffffff;
+
+  /* ── Bordes, inputs, foco ─────────────────────────────────────── */
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #c77a1f;                /* el foco usa la marca */
+
+  /* ── Elevación ────────────────────────────────────────────────────
+     Las superficies se separan por SOMBRA, no por borde pintado.
+     El borde queda casi invisible: sólo define el filo, no dibuja.
+     En dark la sombra no se lee sobre fondo negro, así que ahí se
+     invierte: el borde toma el trabajo y la sombra se profundiza. */
+  --card-border: rgb(9 9 11 / 0.06);
+  --elevation-card:
+    0 1px 2px rgb(9 9 11 / 0.04),
+    0 2px 6px rgb(9 9 11 / 0.05);
+  --elevation-card-hover:
+    0 2px 4px rgb(9 9 11 / 0.05),
+    0 8px 20px rgb(9 9 11 / 0.09);
+  --elevation-popover:
+    0 4px 10px rgb(9 9 11 / 0.06),
+    0 16px 40px rgb(9 9 11 / 0.12);
+
+  /* ── Movimiento: una duración, una curva. Uniforme en todo. ───── */
+  --duration-fast: 120ms;
+  --duration-base: 160ms;
+  --duration-slow: 240ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #131316;
+  --card-foreground: #fafafa;
+  --popover: #131316;
+  --popover-foreground: #fafafa;
+
+  --primary: #fafafa;
+  --primary-foreground: #18181b;
+
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+
+  --brand: #e0a85c;
+  --brand-foreground: #18181b;
+  --brand-muted: #2a1c0c;
+
+  --success: #22c55e;
+  --success-foreground: #052e16;
+  --success-muted: #0c2417;
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
+  --destructive-muted: #2a1113;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1207;
+  --warning-muted: #2a1e0a;
+  --info: #60a5fa;
+  --info-foreground: #0a1a2e;
+  --info-muted: #0e1c2e;
+
+  --whatsapp: #1ea896;
+  --whatsapp-foreground: #04211d;
+
+  --card-border: #27272a;
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.5);
+  --elevation-card-hover: 0 4px 16px rgb(0 0 0 / 0.6);
+  --elevation-popover: 0 16px 40px rgb(0 0 0 / 0.7);
+
+  --border: #27272a;
+  --input: #33333a;
+  --ring: #e0a85c;
+}
+
+/* Mapeo a utilidades de Tailwind v4: bg-card, text-muted-foreground,
+   border-border, ring-ring, bg-success, bg-destructive, bg-brand… */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-muted: var(--brand-muted);
+  /* Escala de marca — destino del rename desde la paleta `primary.*` legacy.
+     Estática a propósito: el markup legacy maneja dark con variantes `dark:`. */
+  --color-brand-light: #fef7ed;
+  --color-brand-medium: #fde8cd;
+  --color-brand-dark: #a0620f;
+  --color-brand-darker: #7a4a0b;
+  --color-brand-tint: #e0a85c;
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-muted: var(--info-muted);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-border: var(--border);
+  --color-card-border: var(--card-border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Utilidades `shadow-card`, `shadow-card-hover`, `shadow-popover`.
+     Al ser `@theme inline`, la utilidad compila a `box-shadow:
+     var(--elevation-card)`, así que el valor se resuelve en runtime y
+     cambia solo al entrar en `.dark`. */
+  --shadow-card: var(--elevation-card);
+  --shadow-card-hover: var(--elevation-card-hover);
+  --shadow-popover: var(--elevation-popover);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+
+  /* Movimiento por defecto de TODA utilidad `transition-*`. Una duración,
+     una curva, en todo el sitio. No hace falta repetirlo por componente. */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 /* ============================================
    DESIGN SYSTEM: Operational / Industrial
@@ -63,7 +304,13 @@
 }
 
 html {
-  font-size: 18.5px;
+  /* 16px = la base sobre la que están calculadas TODAS las escalas de
+     Tailwind y shadcn (spacing, tamaños, radios). Estaba en 18.5px, y eso
+     inflaba cada rem un 15%: `p-6` daba 27.75px en vez de 24. Corregirlo acá
+     es lo que evita andar bajando padding componente por componente.
+     La legibilidad en tablet se resuelve con tamaño de tipografía y de
+     targets táctiles, NO agrandando el root. */
+  font-size: 16px;
   scroll-behavior: smooth;
   background: var(--color-bg);
   min-height: 100%;
@@ -197,6 +444,47 @@ table,
     font-weight: 600;
   }
 
+  /* ── Cursor de mano en TODO lo clickeable ──────────────────────────
+     Tailwind v3 traía `button, [role="button"] { cursor: pointer }` en su
+     preflight. v4 lo SACÓ a propósito (cambio documentado: "Buttons use the
+     default cursor", para respetar el default del navegador). Al migrar a v4
+     el sitio entero perdió la manito, así que se restituye acá — ampliado a
+     todo lo que en esta app es clickeable, incluidos los roles ARIA que usan
+     los componentes de Radix (menús, selects, tabs). */
+  button,
+  summary,
+  select,
+  a[href],
+  label[for],
+  [role="button"],
+  [role="link"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="submit"],
+  input[type="reset"],
+  input[type="button"],
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
+
+  /* Deshabilitado: la manito mentiría. */
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+
   button:not(:disabled) {
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard),
       box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
@@ -278,7 +566,7 @@ table,
 
   /* ── Module System ── */
   .app-module {
-    --module-btn-radius: 8px;
+    --module-btn-radius: 9999px;
     --module-btn-primary-bg: #c77a1f;
     --module-btn-primary-bg-hover: #a0620f;
     --module-btn-secondary-bg: #ffffff;
@@ -394,23 +682,23 @@ table,
   }
 
   .module-tab {
-    @apply rounded-md border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+    @apply rounded-full border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
   }
 
   .module-tab-active {
-    @apply bg-primary font-semibold text-white shadow-none;
+    @apply bg-brand font-semibold text-white shadow-none;
   }
 
   .module-tab-active:hover {
-    @apply bg-primary-dark text-white;
+    @apply bg-brand-dark text-white;
   }
 
   .dark .module-tab-active {
-    @apply bg-primary-dark-light text-zinc-950 shadow-none;
+    @apply bg-brand-tint text-zinc-950 shadow-none;
   }
 
   .dark .module-tab-active:hover {
-    @apply bg-primary text-zinc-950;
+    @apply bg-brand text-zinc-950;
   }
 
   /* ── Stat Chips ── */
@@ -483,27 +771,27 @@ table,
   }
 
   .btn-primary {
-    @apply rounded-md bg-primary px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-primary-dark active:bg-primary-darker dark:text-zinc-950;
+    @apply rounded-full bg-brand px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-dark active:bg-brand-darker dark:text-zinc-950;
   }
 
   .btn-secondary {
-    @apply rounded-md border border-zinc-200 bg-white px-4 py-2 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+    @apply rounded-full border border-zinc-200 bg-white px-4 py-2 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
   }
 
   .btn-danger {
-    @apply rounded-md border border-red-200 bg-transparent px-4 py-2 font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 active:bg-red-100 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40;
+    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 active:bg-red-100 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40;
   }
 
   .btn-success {
-    @apply rounded-md bg-green-700 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-green-800 active:bg-green-900;
+    @apply rounded-full bg-green-700 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-green-800 active:bg-green-900;
   }
 
   .btn-warning {
-    @apply rounded-md bg-amber-600 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-amber-700 active:bg-amber-800;
+    @apply rounded-full bg-amber-600 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-amber-700 active:bg-amber-800;
   }
 
   .btn-ghost {
-    @apply rounded-md bg-transparent px-4 py-2 font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200;
+    @apply rounded-full bg-transparent px-4 py-2 font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200;
   }
 
   /* Size variants */
@@ -521,7 +809,7 @@ table,
 
   /* Icon-only button (square, centered icon) */
   .btn-icon {
-    @apply inline-flex items-center justify-center rounded-lg p-2 transition-colors duration-150;
+    @apply inline-flex items-center justify-center rounded-full p-2 transition-colors duration-150;
   }
 
   .btn-icon-sm {
@@ -538,18 +826,18 @@ table,
 
   /* Outline variants (bordered, transparent bg) */
   .btn-outline-danger {
-    @apply rounded-lg border border-red-200 bg-transparent px-4 py-2 font-semibold text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30;
+    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-semibold text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30;
   }
 
-  .btn-outline-primary {
-    @apply rounded-lg border border-primary/30 bg-transparent px-4 py-2 font-semibold text-primary transition-colors duration-150 hover:bg-primary-light dark:border-primary-dark-light/30 dark:text-primary-dark-light dark:hover:bg-primary/10;
+  .btn-outline-brand {
+    @apply rounded-full border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand transition-colors duration-150 hover:bg-brand-light dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
   }
 
   /* Contextual action buttons — neutralizados a hairline neutro (sin color decorativo) */
   .btn-action-purple,
   .btn-action-sky,
   .btn-action-emerald {
-    @apply rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+    @apply rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
   }
 
   /* ── Cards ── */
@@ -625,7 +913,7 @@ table,
 
   /* ── Form Elements ── */
   .input-field {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
   }
 
   .label-field {
@@ -650,7 +938,7 @@ table,
   }
 
   .alert-info {
-    @apply rounded-md border border-primary/20 bg-primary-light p-3.5 text-primary-darker dark:border-primary-dark-light/20 dark:bg-primary/10 dark:text-primary-dark-light;
+    @apply rounded-md border border-brand/20 bg-brand-light p-3.5 text-brand-darker dark:border-brand-tint/20 dark:bg-brand/10 dark:text-brand-tint;
   }
 
   /* ── Status Badges (punto + texto, sin bloque de color) ── */
@@ -690,7 +978,7 @@ table,
   .badge-danger::before { background-color: #dc2626; }
 
   .badge-info {
-    @apply text-primary dark:text-primary-dark-light;
+    @apply text-brand dark:text-brand-tint;
   }
   .badge-info::before { background-color: var(--color-primary); }
 
@@ -870,8 +1158,8 @@ table,
     border: 1px solid transparent !important;
     background: transparent !important;
     color: #64748b !important;
-    border-radius: 8px !important;
-    padding: 0.5rem 0.85rem !important;
+    border-radius: 9999px !important;
+    padding: 0.5rem 0.95rem !important;
     font-weight: 600 !important;
   }
 
@@ -893,7 +1181,7 @@ table,
   .action-btn-edit,
   .action-btn-delete,
   .action-btn-confirm {
-    border-radius: 8px !important;
+    border-radius: 9999px !important;
     padding: 0.5rem 0.85rem !important;
     font-size: 0.875rem !important;
     font-weight: 600 !important;
@@ -1000,9 +1288,9 @@ table,
 }
 
 @media (max-width: 1024px) {
-  html {
-    font-size: 19px;
-  }
+  /* Antes acá se subía el root a 19px. Se saca por el mismo motivo: escalaba
+     todo el sistema, no sólo el texto. Los targets táctiles se garantizan con
+     los `min-height` de más abajo. */
 
   .card {
     padding: 0.9rem;

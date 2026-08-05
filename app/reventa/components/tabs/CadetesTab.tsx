@@ -986,7 +986,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
               return (
                 <div key={cadete.id} className="space-y-2">
-                  <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                  <div className="flex items-center gap-3 rounded-lg border border-brand/20 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
                     {esEdicion ? (
                       <>
                         <input
@@ -1025,7 +1025,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               [cadete.id]: !expanded,
                             }))
                           }
-                          className="rounded p-1 text-zinc-900 hover:bg-primary/10"
+                          className="rounded p-1 text-zinc-900 hover:bg-brand/10"
                           title={expanded ? 'Contraer' : 'Expandir'}
                           aria-label={expanded ? 'Contraer' : 'Expandir'}
                         >
@@ -1037,10 +1037,10 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                             setEditandoId(cadete.id);
                             setEditandoNombre(cadete.nombre);
                           }}
-                          className="rounded p-1 hover:bg-primary/10"
+                          className="rounded p-1 hover:bg-brand/10"
                           title="Editar"
                         >
-                          <Pencil size={16} className="text-primary" />
+                          <Pencil size={16} className="text-brand" />
                         </button>
                         <button
                           type="button"
@@ -1053,7 +1053,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                         <button
                           type="button"
                           onClick={() => void openHistorialCadete(cadete)}
-                          className="rounded p-1 text-zinc-900 hover:bg-primary/10"
+                          className="rounded p-1 text-zinc-900 hover:bg-brand/10"
                           title="Historial"
                           aria-label="Historial"
                         >
@@ -1065,7 +1065,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-semibold ${
                             enviosLoading
-                              ? 'bg-primary/10 text-zinc-900 dark:text-white'
+                              ? 'bg-brand/10 text-zinc-900 dark:text-white'
                               : tieneActividadEnCurso
                                 ? 'bg-amber-100 text-zinc-900 dark:bg-amber-900/30 dark:text-white'
                                 : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
@@ -1083,7 +1083,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
 
                   {!esEdicion && expanded && (
                     <div className="grid gap-3 lg:grid-cols-2">
-                      <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                      <div className="rounded-lg border border-brand/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
                         <div className="mb-2 md:hidden">
                           <div className="flex items-center justify-between">
                             <div>
@@ -1162,7 +1162,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                 return (
                                   <div
                                     key={pedido.id}
-                                    className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
+                                    className="rounded-lg border border-brand/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card"
                                   >
                                     <div className="mb-2 flex items-start justify-between gap-2">
                                       <div className="flex flex-wrap items-center gap-2">
@@ -1170,7 +1170,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                           {cliente.nombre}
                                         </span>
                                         {pedido.pedido_reventa && (
-                                          <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary-light">
+                                          <span className="rounded bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand dark:bg-brand/20 dark:text-brand-light">
                                             R{pedido.pedido_reventa}
                                           </span>
                                         )}
@@ -1191,7 +1191,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                                     <button
                                                       type="button"
                                                       onClick={() => void handleAbrirPago(pedido)}
-                                                      className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-zinc-900 transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                                      className="whitespace-nowrap rounded-xl border border-brand/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-zinc-900 transition hover:border-brand/60 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                                                     >
                                                       Completar pago
                                                     </button>
@@ -1205,7 +1205,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                                 <button
                                                   type="button"
                                                   onClick={() => void handleAbrirPago(pedido)}
-                                                  className="whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-zinc-900 transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                                  className="whitespace-nowrap rounded-xl border border-brand/30 bg-white px-3.5 py-1.5 text-sm font-semibold text-zinc-900 transition hover:border-brand/60 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                                                 >
                                                   Registrar pago
                                                 </button>
@@ -1246,13 +1246,13 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                     </div>
                                     <div className="grid grid-cols-[auto_110px_110px_110px] items-center gap-2 text-sm text-zinc-900 dark:text-dark-text">
                                       <div className="text-xs font-medium text-zinc-500 dark:text-dark-text-secondary"></div>
-                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      <div className="rounded-md border border-brand/20 bg-brand/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {formatCurrency(pedido.totalPedido)}
                                       </div>
-                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      <div className="rounded-md border border-brand/20 bg-brand/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {saldoLabel}
                                       </div>
-                                      <div className="rounded-md border border-primary/20 bg-primary/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
+                                      <div className="rounded-md border border-brand/20 bg-brand/5 px-2 py-2 text-center text-xs font-semibold dark:border-dark-border dark:bg-dark-bg">
                                         {pagoLabel}
                                       </div>
                                     </div>
@@ -1272,7 +1272,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                         </div>
                       </div>
 
-                      <div className="rounded-lg border border-primary/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
+                      <div className="rounded-lg border border-brand/15 bg-white p-3 dark:border-dark-border dark:bg-dark-card">
                         <div className="mb-2 flex items-center justify-between">
                           <div>
                             <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
@@ -1305,7 +1305,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                               return (
                                 <div
                                   key={egreso.id}
-                                  className="rounded-xl border border-primary/10 bg-primary/5 p-2 text-xs text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+                                  className="rounded-xl border border-brand/10 bg-brand/5 p-2 text-xs text-zinc-900 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
@@ -1353,7 +1353,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                                         <button
                                           type="button"
                                           onClick={() => handleAbrirGasto(egreso)}
-                                          className="mt-2 whitespace-nowrap rounded-xl border border-primary/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-900 transition hover:border-primary/60 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                                          className="mt-2 whitespace-nowrap rounded-xl border border-brand/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-900 transition hover:border-brand/60 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                                         >
                                           Registrar gasto
                                         </button>
@@ -1394,7 +1394,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   />
                   <button
                     type="button"
-                    className="text-[10px] font-semibold text-primary hover:underline dark:text-primary-light"
+                    className="text-[10px] font-semibold text-brand hover:underline dark:text-brand-light"
                     onClick={() => setHistorialFechaFiltro('')}
                   >
                     Ver todas
@@ -1406,7 +1406,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     setHistorialCadete(null);
                     setHistorialPedidos([]);
                   }}
-                  className="rounded p-1 text-zinc-900 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded p-1 text-zinc-900 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
                 >
                   X
                 </button>
@@ -1442,7 +1442,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       const clienteNombre = pedido.cliente?.nombre ?? 'Cliente';
 
                       return (
-                        <div key={`pedido-${pedido.id}`} className="rounded-md border border-primary/15 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+                        <div key={`pedido-${pedido.id}`} className="rounded-md border border-brand/15 bg-brand/5 p-2 dark:border-dark-border dark:bg-dark-bg">
                           <div className="grid grid-cols-3 gap-2 text-xs">
                             <div className="space-y-0.5">
                               <div className="text-xs font-semibold text-zinc-900 dark:text-white">
@@ -1474,7 +1474,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                           </div>
 
                           {pedido.items?.length ? (
-                            <div className="mt-1.5 rounded border border-primary/10 bg-white p-1.5 text-[10px] text-zinc-900 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                            <div className="mt-1.5 rounded border border-brand/10 bg-white p-1.5 text-[10px] text-zinc-900 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                               <div className="space-y-0.5">
                                 {pedido.items.map((item, index) => (
                                   <div key={`${pedido.id}-${index}`} className="flex items-center justify-between">
@@ -1507,7 +1507,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                       return (
                         <div
                           key={`egreso-${egreso.id}`}
-                          className="rounded-md border border-primary/15 bg-white p-2 text-xs text-zinc-900 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                          className="rounded-md border border-brand/15 bg-white p-2 text-xs text-zinc-900 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div>
@@ -1570,7 +1570,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               <button
                 type="button"
                 onClick={() => setRevertirTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -1600,7 +1600,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
               <button
                 type="button"
                 onClick={() => setEliminarTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -1644,7 +1644,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   setPagoTarget(null);
                   setPagoNoPago(false);
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -1669,9 +1669,9 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                     <span>{formatCurrency(pagoTarget.montoPagadoActual)}</span>
                   </div>
                 ) : null}
-                <div className="flex justify-between border-t border-primary/20 pt-2 dark:border-dark-border">
+                <div className="flex justify-between border-t border-brand/20 pt-2 dark:border-dark-border">
                   <span className="font-semibold text-zinc-900 dark:text-white">Saldo pendiente:</span>
-                  <span className="font-bold text-primary dark:text-primary-light">{formatCurrency(totalEsperadoPago)}</span>
+                  <span className="font-bold text-brand dark:text-brand-light">{formatCurrency(totalEsperadoPago)}</span>
                 </div>
               </div>
 
@@ -1766,7 +1766,7 @@ export function CadetesTab({ cadetesHook, clientesHook, saldosHook, showToast }:
                   setGastoModalOpen(false);
                   setGastoTarget(null);
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>

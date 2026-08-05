@@ -251,7 +251,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                         </div>
                         <button
                             onClick={() => setOpenCreate(true)}
-                            className="inline-flex items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
+                            className="inline-flex items-center gap-2 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
                         >
                             <Plus className="h-4 w-4" />
                             Nueva orden
@@ -318,7 +318,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
 
                 <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                     <div className="mb-3 flex items-center gap-2 text-zinc-900 dark:text-white">
-                        <Truck className="h-5 w-5 text-primary" />
+                        <Truck className="h-5 w-5 text-brand" />
                         <h3 className="text-base font-bold">Sugerencia de reposición</h3>
                     </div>
                     <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
@@ -370,7 +370,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                             required
                                             value={supplierId}
                                             onChange={(e) => setSupplierId(e.target.value)}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         >
                                             <option value="">Seleccionar proveedor</option>
                                             {suppliers.filter((s) => s.active).map((supplier) => (
@@ -384,7 +384,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                             type="date"
                                             value={expectedDate}
                                             onChange={(e) => setExpectedDate(e.target.value)}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         />
                                     </div>
                                 </div>
@@ -408,7 +408,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                 <select
                                                     value={item.material_id}
                                                     onChange={(e) => updateItem(index, { material_id: e.target.value })}
-                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 >
                                                     <option value="">Seleccionar material</option>
                                                     {materials.map((material) => (
@@ -424,7 +424,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.quantity || ''}
                                                     onChange={(e) => updateItem(index, { quantity: Number(e.target.value) })}
                                                     placeholder="Cantidad"
-                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-2">
@@ -435,7 +435,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.unit_cost || ''}
                                                     onChange={(e) => updateItem(index, { unit_cost: Number(e.target.value) })}
                                                     placeholder="Costo"
-                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-2">
@@ -443,7 +443,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                     value={item.notes}
                                                     onChange={(e) => updateItem(index, { notes: e.target.value })}
                                                     placeholder="Notas"
-                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                    className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                 />
                                             </div>
                                             <div className="sm:col-span-1">
@@ -466,7 +466,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                         rows={3}
                                         value={notes}
                                         onChange={(e) => setNotes(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Condiciones de entrega, observaciones, etc."
                                     />
                                 </div>
@@ -482,7 +482,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                     <button
                                         type="submit"
                                         disabled={saving}
-                                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
                                     >
                                         <Save className="h-4 w-4" />
                                         {saving ? 'Guardando...' : 'Crear orden'}
@@ -538,7 +538,7 @@ export default function PurchaseOrdersManager({ materials, onStockUpdated, onErr
                                                             max={pending}
                                                             value={receiveMap[item.id] ?? ''}
                                                             onChange={(e) => setReceiveMap((prev) => ({ ...prev, [item.id]: Number(e.target.value) }))}
-                                                            className="w-28 rounded-lg border border-zinc-200 p-2 text-right text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                            className="w-28 rounded-lg border border-zinc-200 p-2 text-right text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                                         />
                                                     </td>
                                                 </tr>

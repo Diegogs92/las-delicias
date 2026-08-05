@@ -81,17 +81,17 @@ export function RendicionModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border disabled:opacity-50"
+            className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border disabled:opacity-50"
           >
             <X size={18} />
           </button>
         </div>
 
         <div className="space-y-3">
-          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 text-sm dark:border-dark-border dark:bg-dark-bg">
+          <div className="rounded-md border border-brand/15 bg-brand/5 p-2.5 text-sm dark:border-dark-border dark:bg-dark-bg">
             <div className="flex items-center justify-between">
               <span className="text-xs text-zinc-600 dark:text-dark-text/70">Total a rendir:</span>
-              <span className="text-base font-bold text-primary dark:text-primary-light">
+              <span className="text-base font-bold text-brand dark:text-brand-light">
                 {formatCurrency(montoEsperado)}
               </span>
             </div>

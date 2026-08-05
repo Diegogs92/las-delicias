@@ -1,13 +1,17 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
+
 export default function LoadingOverlay() {
   return (
-    <div className="fixed inset-0 z-[200000] flex items-center justify-center bg-black/30 backdrop-blur-sm">
-      <div className="flex items-center gap-3 rounded-full border border-white/20 bg-white/90 px-4 py-2 shadow-lg dark:bg-dark-card/90">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/40 border-t-primary" />
-        <span className="text-xs font-semibold tracking-[0.25em] text-zinc-700 dark:text-dark-text-secondary">
-          Cargando
-        </span>
+    <div
+      className="fixed inset-0 z-200000 flex items-center justify-center bg-foreground/20 backdrop-blur-sm"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center gap-2.5 rounded-md border border-card-border bg-card px-4 py-2.5 shadow-popover">
+        <Loader2 className="size-4 animate-spin text-brand" />
+        <span className="text-sm font-medium text-foreground">Cargando</span>
       </div>
     </div>
   );
