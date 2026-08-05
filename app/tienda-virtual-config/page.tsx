@@ -3,15 +3,16 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CalendarDays, CheckCircle2, Clock, Eye, LayoutGrid, LayoutList, LogOut, Package, Pencil, Printer, Sandwich, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, LayoutGrid, LayoutList, LogOut, Package, Pencil, Printer, Sandwich, Search, Settings, ShoppingBag, Store, Tag, Trash2, X, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
+import { hoyIsoLocal, sumarDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
 
-type TiendaTab = 'catalogo' | 'ventas' | 'hoy' | 'promos' | 'configuracion';
+type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'promos' | 'configuracion';
 
 type Promo = {
   id: string;
@@ -120,6 +121,10 @@ export default function TiendaVirtualConfigPage() {
   const [catalogo, setCatalogo] = useState<CatalogItem[]>([]);
 
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
+  // Día que muestra la agenda. Arranca en hoy (en hora local, no UTC).
+  const [agendaDia, setAgendaDia] = useState<string>(() => hoyIsoLocal());
+  // Detalle de un KPI de la agenda: qué pedidos hay detrás de ese número.
+  const [agendaModal, setAgendaModal] = useState<{ titulo: string; lista: VentaRegistro[] } | null>(null);
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
   const [ventaToDelete, setVentaToDelete] = useState<VentaRegistro | null>(null);
   const [ventaToReject, setVentaToReject] = useState(false);
@@ -1064,7 +1069,9 @@ export default function TiendaVirtualConfigPage() {
         {[
           { id: 'catalogo' as const, label: 'Catálogo', icon: Package },
           { id: 'ventas' as const, label: 'Ventas', icon: ShoppingBag, badge: ventas.filter((v) => v.estado === 'pendiente_comprobante').length },
-          { id: 'hoy' as const, label: 'Para hoy', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === new Date().toISOString().slice(0, 10)).length || undefined },
+          // `hoyIsoLocal()` y no `toISOString()`: este último devuelve la fecha
+          // en UTC y desde las 21 hs local ya contaba los pedidos de mañana.
+          { id: 'agenda' as const, label: 'Agenda', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === hoyIsoLocal() && v.estado !== 'rechazada').length || undefined },
           { id: 'promos' as const, label: 'Promos', icon: Tag },
         ].map((t) => {
           const Icon = t.icon;
@@ -1073,7 +1080,7 @@ export default function TiendaVirtualConfigPage() {
             <button
               key={t.id}
               type="button"
-              onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'hoy') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
+              onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'agenda') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
               className={`module-tab inline-flex items-center gap-1.5 ${isActive ? 'module-tab-active' : ''}`}
             >
               <Icon className="h-4 w-4" />
@@ -1497,53 +1504,158 @@ export default function TiendaVirtualConfigPage() {
           </>
         )}
 
-        {tab === 'hoy' && (() => {
-          const hoyStr = new Date().toISOString().slice(0, 10);
-          const pedidosHoy = ventas.filter((v) => v.fechaPedido === hoyStr);
-          const pedidosSinFecha = ventas.filter((v) => !v.fechaPedido && v.estado !== 'rechazada');
+        {tab === 'agenda' && (() => {
+          const hoyStr = hoyIsoLocal();
+
+          // Un rechazado no se prepara: la agenda es "qué tengo que hacer".
+          // Sigue visible en la pestaña Ventas.
+          const agendables = ventas.filter((v) => v.estado !== 'rechazada');
+
+          const delDia = agendables
+            .filter((v) => v.fechaPedido === agendaDia)
+            // Lo que requiere acción tuya va primero.
+            .sort((a, b) => {
+              const peso = (e: string) => (e === 'pendiente_comprobante' ? 0 : 1);
+              return peso(a.estado) - peso(b.estado);
+            });
+
+          const retiros = delDia.filter((v) => v.modalidadEntrega !== 'delivery');
+          const envios = delDia.filter((v) => v.modalidadEntrega === 'delivery');
+          const pedidosSinFecha = agendables.filter((v) => !v.fechaPedido);
+
+          // Tira de 7 días desde hoy. Cuenta lo mismo que muestra la lista, así
+          // el número del día coincide con lo que ves al entrar.
+          const tira = Array.from({ length: 7 }, (_, i) => {
+            const iso = sumarDias(hoyStr, i);
+            return { iso, total: agendables.filter((v) => v.fechaPedido === iso).length };
+          });
+
+          const renderPedido = (venta: VentaRegistro) => {
+            const estadoConfig = venta.estado === 'confirmada'
+              ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
+              : { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' };
+            return (
+              <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
+                  <p className="text-xs text-zinc-500">
+                    {venta.totalUnidades} u. · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                    {venta.modalidadEntrega === 'delivery' && venta.direccionEntrega ? ` · ${venta.direccionEntrega}` : ''}
+                  </p>
+                  {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${estadoConfig.cls}`}>{estadoConfig.label}</span>
+                  <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver detalle</button>
+                </div>
+              </div>
+            );
+          };
+
+          const renderGrupo = (titulo: string, lista: VentaRegistro[]) =>
+            lista.length === 0 ? null : (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-zinc-400">{titulo} ({lista.length})</p>
+                {lista.map(renderPedido)}
+              </div>
+            );
+
           return (
             <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              {/* Navegador de días */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
+                <button
+                  type="button"
+                  onClick={() => setAgendaDia((d) => sumarDias(d, -1))}
+                  className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                  aria-label="Día anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="min-w-0 text-center">
+                  <p className="truncate text-sm font-bold capitalize text-zinc-900 dark:text-white">
+                    {etiquetaDiaLarga(agendaDia)}
+                  </p>
+                  {/* La ventana va UNA vez, acá. Repetirla en cada pedido hacía
+                      parecer que cada cliente había elegido su horario. */}
+                  <p className="text-[11px] text-zinc-400">Horario de entrega: 9 a 13 hs</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {agendaDia !== hoyStr && (
+                    <button
+                      type="button"
+                      onClick={() => setAgendaDia(hoyStr)}
+                      className="rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                    >
+                      Hoy
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAgendaDia((d) => sumarDias(d, 1))}
+                    className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                    aria-label="Día siguiente"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Tira de próximos 7 días: para ver de un vistazo qué día se llena */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {tira.map((d) => {
+                  const activo = d.iso === agendaDia;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      onClick={() => setAgendaDia(d.iso)}
+                      className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 transition-colors ${activo
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60'
+                        }`}
+                    >
+                      <span className="text-[10px] font-semibold capitalize">{etiquetaDiaCorta(d.iso)}</span>
+                      <span className={`text-lg font-bold leading-none ${d.total > 0 ? '' : 'opacity-30'}`}>{d.total}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* KPIs del día elegido */}
+              <div className="grid grid-cols-3 gap-2">
                 {[
-                  { label: 'Para hoy', value: pedidosHoy.length, color: 'text-primary' },
-                  { label: 'Confirmados', value: pedidosHoy.filter((v) => v.estado === 'confirmada').length, color: 'text-emerald-600 dark:text-emerald-400' },
+                  { label: 'Pedidos', lista: delDia },
+                  { label: 'Pendientes', lista: delDia.filter((v) => v.estado === 'pendiente_comprobante') },
+                  { label: 'Confirmados', lista: delDia.filter((v) => v.estado === 'confirmada') },
                 ].map((stat) => (
-                  <div key={stat.label} className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-center dark:border-zinc-700 dark:bg-zinc-800/40">
-                    <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-                    <p className="mt-0.5 text-[11px] font-semibold text-zinc-400">{stat.label}</p>
-                  </div>
+                  <button
+                    key={stat.label}
+                    type="button"
+                    // En cero no hay nada que abrir: el boton se apaga en vez de
+                    // ofrecer un modal vacio.
+                    disabled={stat.lista.length === 0}
+                    onClick={() => setAgendaModal({ titulo: stat.label, lista: stat.lista })}
+                    className="rounded-xl border border-zinc-200 bg-zinc-50 px-2 py-3 text-center transition-colors hover:border-primary hover:bg-primary/5 disabled:cursor-default disabled:opacity-50 disabled:hover:border-zinc-200 disabled:hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/40 dark:disabled:hover:border-zinc-700"
+                  >
+                    <p className="text-2xl font-bold text-zinc-900 dark:text-white">{stat.lista.length}</p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-zinc-400">{stat.label}</p>
+                  </button>
                 ))}
               </div>
-              {pedidosHoy.length === 0 ? (
-                <p className="py-10 text-center text-sm text-zinc-500">No hay pedidos para hoy.</p>
+
+              {delDia.length === 0 ? (
+                <p className="py-10 text-center text-sm text-zinc-500">No hay pedidos para este día.</p>
               ) : (
-                <div className="space-y-2">
-                  <p className="text-xs font-bold text-zinc-400">Pedidos para hoy</p>
-                  {pedidosHoy.map((venta) => {
-                    const estadoConfig = venta.estado === 'confirmada'
-                      ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
-                      : venta.estado === 'pendiente_comprobante'
-                      ? { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
-                      : { label: 'Rechazada', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
-                    return (
-                      <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
-                          <p className="text-xs text-zinc-500">{venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'} · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}</p>
-                          {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
-                        </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${estadoConfig.cls}`}>{estadoConfig.label}</span>
-                          <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver detalle</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <>
+                  {renderGrupo('🏪 Retiro en sucursal', retiros)}
+                  {renderGrupo('🛵 Delivery', envios)}
+                </>
               )}
+
               {pedidosSinFecha.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-zinc-400">Sin fecha asignada</p>
+                  <p className="text-xs font-bold text-zinc-400">Sin fecha asignada ({pedidosSinFecha.length})</p>
                   {pedidosSinFecha.map((venta) => (
                     <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/30">
                       <div className="min-w-0 flex-1">
@@ -1809,6 +1921,64 @@ export default function TiendaVirtualConfigPage() {
           </div>
         )}
       </section>
+
+      {agendaModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setAgendaModal(null)}
+          >
+            <div
+              className="flex w-full max-w-lg flex-col rounded-md border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
+              style={{ maxHeight: '85vh' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
+                <div>
+                  <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
+                    {agendaModal.titulo} ({agendaModal.lista.length})
+                  </h3>
+                  <p className="text-xs capitalize text-zinc-500">{etiquetaDiaLarga(agendaDia)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAgendaModal(null)}
+                  className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                  aria-label="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+                {agendaModal.lista.map((venta) => (
+                  <button
+                    key={venta.id}
+                    type="button"
+                    // Se cierra este modal antes de abrir el detalle: dos modales
+                    // apilados dejan al usuario sin saber que cierra el Escape.
+                    onClick={() => { setAgendaModal(null); openVentaDetail(venta); }}
+                    className="flex w-full items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary/5 dark:border-zinc-700 dark:bg-zinc-800/60"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
+                      <p className="truncate text-xs text-zinc-500">
+                        {venta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro'} · {venta.totalUnidades} u.
+                        {venta.modalidadEntrega === 'delivery' && venta.direccionEntrega ? ` · ${venta.direccionEntrega}` : ''}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${venta.estado === 'confirmada'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                      }`}>
+                      {venta.estado === 'confirmada' ? 'Confirmada' : 'Pendiente'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {selectedVenta && (
         <ModalPortal>
