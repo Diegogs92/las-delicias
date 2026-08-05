@@ -270,6 +270,8 @@ export default function TiendaVirtualClientesPage() {
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
+  // Selector chico de pan, para bandejas de triples de sabor fijo.
+  const [panModal, setPanModal] = useState<{ productId: string } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
   const [showZonaModal, setShowZonaModal] = useState(false);
   const [showHorarioModal, setShowHorarioModal] = useState(false);
@@ -283,7 +285,7 @@ export default function TiendaVirtualClientesPage() {
   const [carritoBundle, setCarritoBundle] = useState<Record<string, BundleSabor[]>>({});
   const [notaCliente, setNotaCliente] = useState('');
 
-  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder || !!detalleItem);
+  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder || !!detalleItem || !!panModal);
 
   // Aviso de horario de corte: se muestra una vez por sesión al entrar a la tienda
   useEffect(() => {
@@ -516,7 +518,10 @@ export default function TiendaVirtualClientesPage() {
         const parts = key.split('__');
         const productId = parts[0];
         const isBundle = parts[1] === 'bdl';
-        const sabor = isBundle ? undefined : parts[1];
+        // `parts[1] || undefined`: las bandejas de triples tienen el sabor en el
+        // nombre del producto, asi que su clave lleva el segmento de sabor vacio
+        // (`id____Miga blanco`) y solo aporta el pan.
+        const sabor = isBundle ? undefined : (parts[1] || undefined);
         const tipoPan = isBundle ? undefined : parts[2];
         const bundleSabores = isBundle ? (carritoBundle[key] ?? []) : undefined;
         const item = catalogo.find((p) => p.id === productId);
@@ -539,7 +544,7 @@ export default function TiendaVirtualClientesPage() {
           unidadDeVenta: null,
           descripcion: promo.descripcion?.trim() || null,
           imagenUrl: promo.foto_url || null,
-          stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
+            stockByBranch: { fanzolato: STOCK_UNLIMITED, don_bosco: STOCK_UNLIMITED },
           etiqueta: '🏷️ Promo',
         };
       })
@@ -555,8 +560,23 @@ export default function TiendaVirtualClientesPage() {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
-  const getPanMode = (nombre: string): 'single' | 'multi' =>
-    /y pan negro/i.test(nombre) || /blanco y pan/i.test(nombre) ? 'multi' : 'single';
+  // Las bandejas de triples SIEMPRE piden elegir el pan: toda la bandeja va de
+  // un solo tipo, blanco o negro. Se mira la categoria y no el nombre, porque
+  // el nombre se renombra seguido y antes eso apagaba el selector en silencio.
+  const esBandejaDeTriples = (item: CatalogItem): boolean =>
+    /bandeja\s*de\s*triples/i.test(item.categoria || '');
+
+  // Esto no decide SI hay eleccion de pan, sino COMO:
+  //   'single' = un solo tipo para todo el paquete.
+  //   'multi'  = el cliente reparte las unidades entre blanco y negro.
+  // Las bandejas de triples son siempre 'single' por definicion: la bandeja
+  // entera va de un pan o del otro. Para el resto se mantiene la deteccion por
+  // nombre, que es la que usan las bandejas mixtas que ya existian.
+  const getPanMode = (item: CatalogItem): 'single' | 'multi' => {
+    if (esBandejaDeTriples(item)) return 'single';
+    const nombre = item.nombre || '';
+    return /y pan negro/i.test(nombre) || /blanco y pan/i.test(nombre) ? 'multi' : 'single';
+  };
 
   const getSaboresCount = (nombre: string): number => {
     const match = nombre.match(/^(\d+)\s+sabor/i);
@@ -576,17 +596,18 @@ export default function TiendaVirtualClientesPage() {
     return getSaboresCount(product.nombre);
   };
 
-  // Un producto de sangucheria abre el selector SOLO si requiere una eleccion real:
-  // - "N sabor(es) a eleccion" (SANDWICHS TRIPLES): el cliente elige los sabores.
-  // - Bandeja con eleccion de pan (nombre con "pan blanco ... pan negro"): elige el pan.
-  // El resto (PEBETE, MINI PEBETES, PICADA, PIZZA) tiene sabor fijo => se agrega directo.
+  // "N sabores a eleccion": el cliente ARMA la bandeja eligiendo variedades.
+  // Abre el modal grande de sabores.
   const requiereSeleccionDeSabor = (item: CatalogItem): boolean => {
     if (item.seccion?.toUpperCase() !== 'SANGUCHERIA') return false;
-    const nombre = item.nombre || '';
-    const esEleccionDeSabores = /sabor(?:es)?\s+a\s+elecci[óo]n/i.test(nombre);
-    const eligeTipoDePan = /pan\s+blanco.*pan\s+negro/i.test(nombre);
-    return esEleccionDeSabores || eligeTipoDePan;
+    return /sabor(?:es)?\s+a\s+elecci[óo]n/i.test(item.nombre || '');
   };
+
+  // Bandeja de triples de sabor fijo ("Jamon y queso"): el sabor ya viene dado
+  // por el producto, lo unico que falta elegir es el pan. Abre un selector
+  // chico de dos opciones, NO el modal de sabores.
+  const requiereSeleccionDePan = (item: CatalogItem): boolean =>
+    esBandejaDeTriples(item) && !requiereSeleccionDeSabor(item);
 
   const addToCart = (productId: string, variedad?: string, tipoPan?: string, qty = 1) => {
     if (!selectedBranch) {
@@ -597,9 +618,14 @@ export default function TiendaVirtualClientesPage() {
     if (!product) return;
     const branchStock = product.stockByBranch[selectedBranch] ?? 0;
 
-    const cartKey = variedad
-      ? tipoPan ? `${productId}__${variedad}__${tipoPan}` : `${productId}__${variedad}`
-      : productId;
+    // El pan vive en el tercer segmento, asi que cuando hay pan pero no sabor
+    // el segundo queda vacio a proposito. Antes, sin `variedad`, el `tipoPan`
+    // se descartaba en silencio y la eleccion del cliente se perdia.
+    const cartKey = tipoPan
+      ? `${productId}__${variedad ?? ''}__${tipoPan}`
+      : variedad
+        ? `${productId}__${variedad}`
+        : productId;
     // Para sangucheria: verificar stock total sumando todos los sabores
     const totalInCart = Object.entries(carrito)
       .filter(([k]) => k === productId || k.startsWith(`${productId}__`))
@@ -1178,7 +1204,8 @@ export default function TiendaVirtualClientesPage() {
             const renderItem = (item: CatalogItem) => {
               const esPromo = promoIds.has(item.id);
               const promo = esPromo ? promos.find((p) => p.id === item.id) : undefined;
-              const requiereSeleccion = !esPromo && requiereSeleccionDeSabor(item);
+              const requiereSeleccion =
+                !esPromo && (requiereSeleccionDeSabor(item) || requiereSeleccionDePan(item));
               const inCart = esPromo
                 ? (carritoPromos[item.id] || 0)
                 : requiereSeleccion
@@ -1249,7 +1276,11 @@ export default function TiendaVirtualClientesPage() {
                       ) : requiereSeleccion ? (
                         <button
                           type="button"
-                          onClick={() => setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item.nombre), selected: [] })}
+                          onClick={() =>
+                            requiereSeleccionDePan(item)
+                              ? setPanModal({ productId: item.id })
+                              : setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item), selected: [] })
+                          }
                           className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xl font-bold text-white shadow-md transition hover:bg-primary/90 active:scale-90"
                         >
                           +
@@ -1381,6 +1412,59 @@ export default function TiendaVirtualClientesPage() {
       </div>
 
       {/* Modal selección de sabor (SANGUCHERIA) */}
+      {/* Selector de pan — bandejas de triples de sabor fijo. Dos opciones y
+          listo: el sabor ya lo define el producto. */}
+      {panModal && (() => {
+        const product = catalogo.find((p) => p.id === panModal.productId);
+        if (!product) return null;
+        return (
+          <div
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setPanModal(null)}
+          >
+            <div
+              className="w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-1 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-bold text-zinc-900 dark:text-white">{product.nombre}</h3>
+                  {product.unidadDeVenta && (
+                    <p className="text-xs text-zinc-500">{product.unidadDeVenta}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPanModal(null)}
+                  className="shrink-0 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                  aria-label="Cerrar"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-4 text-sm text-zinc-500">
+                Elegí el pan. Toda la bandeja va de un solo tipo.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                {TIPOS_PAN.map((tipo) => (
+                  <button
+                    key={tipo}
+                    type="button"
+                    onClick={() => {
+                      addToCart(product.id, undefined, tipo);
+                      setPanModal(null);
+                    }}
+                    className="rounded-xl border-2 border-zinc-200 px-3 py-4 text-sm font-bold text-zinc-700 transition hover:border-primary hover:bg-primary/5 hover:text-primary active:scale-95 dark:border-zinc-700 dark:text-zinc-200"
+                  >
+                    {tipo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {saborModal && (() => {
         const product = catalogo.find((p) => p.id === saborModal.productId);
         const { maxSabores, totalUnidades, selected, panMode } = saborModal;
@@ -2073,7 +2157,8 @@ export default function TiendaVirtualClientesPage() {
       {detalleItem && (() => {
         const esPromo = promoIds.has(detalleItem.id);
         const promo = esPromo ? promos.find((p) => p.id === detalleItem.id) : undefined;
-        const requiereSeleccion = !esPromo && requiereSeleccionDeSabor(detalleItem);
+        const requiereSeleccion =
+          !esPromo && (requiereSeleccionDeSabor(detalleItem) || requiereSeleccionDePan(detalleItem));
         const agotado = !esPromo && (detalleItem.stockByBranch[currentBranch] ?? 0) <= 0;
         const inCart = esPromo
           ? (carritoPromos[detalleItem.id] || 0)
@@ -2177,7 +2262,11 @@ export default function TiendaVirtualClientesPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSaborModal({ productId: detalleItem.id, maxSabores: getSaboresCount(detalleItem.nombre), totalUnidades: getTotalUnidades(detalleItem), panMode: getPanMode(detalleItem.nombre), selected: [] });
+                        if (requiereSeleccionDePan(detalleItem)) {
+                          setPanModal({ productId: detalleItem.id });
+                        } else {
+                          setSaborModal({ productId: detalleItem.id, maxSabores: getSaboresCount(detalleItem.nombre), totalUnidades: getTotalUnidades(detalleItem), panMode: getPanMode(detalleItem), selected: [] });
+                        }
                         setDetalleItem(null);
                       }}
                       className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-white transition hover:bg-primary/90 active:scale-[0.98]"
