@@ -16,6 +16,7 @@ import {
 } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
+import { hoyIsoLocal } from '@/lib/fechas';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -44,10 +45,6 @@ type FilaEmpleado = {
   fichajes: FichajeConRel[];
   ausencia?: EmpleadoAusencia;
 };
-
-function hoyIsoLocal(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
 
 function formatearHora(iso?: string | null) {
   if (!iso) return '—';
