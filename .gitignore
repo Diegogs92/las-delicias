@@ -32,6 +32,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase — cache local del CLI (project-ref, versiones del stack remoto).
+# Se regenera solo con `supabase link` y cambia en cada maquina.
+supabase/.temp/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
