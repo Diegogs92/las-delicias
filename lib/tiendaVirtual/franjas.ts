@@ -13,10 +13,10 @@
  *   1. Franja ya pasada — no se puede retirar a las 9 si son las 18. Aplica
  *      solo cuando el pedido es para HOY, y vale para retiro y para envio.
  *
- *   2. Corte de envios de las 13 hs — regla comercial, no de reloj: pasada
- *      esa hora ningun envio se toma para hoy, ni siquiera para una franja
- *      de la tarde que todavia no empezo. El reparto se arma a la mañana.
- *      No aplica al retiro en local.
+ *   2. Corte de las 13 hs — regla comercial, no de reloj: pasada esa hora no
+ *      se toma ningun pedido para hoy, ni siquiera para una franja de la
+ *      tarde que todavia no empezo. Todo pasa al dia siguiente. Vale para
+ *      retiro y para envio por igual.
  * ─────────────────────────────────────────────────────────────────────────
  */
 
@@ -42,8 +42,8 @@ export const FRANJAS: Franja[] = [
   { id: '19_21', turno: 'tarde', desde: min(19), hasta: min(21), label: '19 a 21 hs' },
 ];
 
-/** Hora a partir de la cual no se toman mas envios para el mismo dia. */
-export const CIERRE_ENVIOS_HORA = 13;
+/** Hora a partir de la cual no se toman mas pedidos para el mismo dia. */
+export const CIERRE_PEDIDOS_HORA = 13;
 
 const PorId = new Map(FRANJAS.map((f) => [f.id, f]));
 
@@ -72,7 +72,6 @@ export type OpcionesFranjas = {
   hoy?: string;
   /** Minutos desde medianoche, hora argentina. Requiere `hoy`. */
   ahoraMinutos?: number;
-  modalidad?: 'takeaway' | 'delivery' | null;
 };
 
 /** ¿Ese dia solo tiene entregas a la mañana? */
@@ -84,7 +83,7 @@ export const soloManana = (fecha: string, feriados?: Iterable<string>): boolean 
  * Devuelve [] si no queda ninguna: el dia entero ya no es elegible.
  */
 export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}): Franja[] {
-  const { feriados, hoy, ahoraMinutos, modalidad } = opciones;
+  const { feriados, hoy, ahoraMinutos } = opciones;
 
   const base = soloManana(fecha, feriados)
     ? FRANJAS.filter((f) => f.turno === 'manana')
@@ -93,10 +92,11 @@ export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}
   const esHoy = hoy != null && fecha === hoy;
   if (!esHoy || ahoraMinutos == null) return base;
 
-  // Corte comercial de envios: pasadas las 13, el dia se cierra entero para
-  // delivery. Se evalua antes que la hora de cada franja porque no depende de
-  // ella — a las 14 tampoco se toma un envio para las 19.
-  if (modalidad === 'delivery' && ahoraMinutos >= min(CIERRE_ENVIOS_HORA)) return [];
+  // Corte comercial: pasadas las 13 el dia se cierra entero, para retiro y
+  // para envio. Se evalua antes que la hora de cada franja porque no depende
+  // de ella — a las 14 tampoco se toma un pedido para las 19, aunque esa
+  // franja no haya empezado.
+  if (ahoraMinutos >= min(CIERRE_PEDIDOS_HORA)) return [];
 
   // Una franja en curso ya no se ofrece: si son las 9:30 no se promete un
   // retiro "de 9 a 11" que en los hechos sale tarde.
@@ -116,6 +116,30 @@ export function franjaValidaParaFecha(
   // recien vencida es peor que aceptarla. La hora filtra en la UI; esto solo
   // frena una franja que ese dia no existe (una tarde en domingo).
   return !soloManana(fecha, feriados) || franja.turno === 'manana';
+}
+
+export const TURNO_LABELS: Record<TurnoFranja, string> = {
+  manana: 'Mañana',
+  tarde: 'Tarde',
+};
+
+/**
+ * Parte una lista de franjas en sus turnos, en orden y sin turnos vacios.
+ *
+ * La tienda muestra las franjas asi y no como una lista plana: "9 a 11 /
+ * 11 a 13 / 16:30 a 19 / 19 a 21" obliga a leer los cuatro numeros para
+ * entender que hay dos tandas. Con el turno adelante se entiende de un vistazo,
+ * y es ademas como estan pensados los horarios del local.
+ */
+export function porTurno(franjas: Franja[]): { turno: TurnoFranja; label: string; franjas: Franja[] }[] {
+  const turnos: TurnoFranja[] = ['manana', 'tarde'];
+  return turnos
+    .map((turno) => ({
+      turno,
+      label: TURNO_LABELS[turno],
+      franjas: franjas.filter((f) => f.turno === turno),
+    }))
+    .filter((grupo) => grupo.franjas.length > 0);
 }
 
 /** Agrupa pedidos por franja, en orden cronologico. Para la agenda. */

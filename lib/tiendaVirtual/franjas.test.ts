@@ -6,6 +6,7 @@ import {
   franjaValidaParaFecha,
   franjasDisponibles,
   labelFranja,
+  porTurno,
   soloManana,
 } from './franjas';
 
@@ -80,12 +81,11 @@ describe('franjasDisponibles — franjas ya pasadas (pedido para hoy)', () => {
     ]);
   });
 
-  it('a las 20:00 no queda ninguna', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 20 * 60 })).toEqual([]);
-  });
-
-  it('justo a las 16:30 la franja ya no se ofrece', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 16 * 60 + 30 })).toEqual(['19_21']);
+  it('a las 12:00 ya no ofrece la franja 11-13 en curso', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 })).toEqual([
+      '1630_19',
+      '19_21',
+    ]);
   });
 
   it('no filtra por hora si la fecha no es hoy', () => {
@@ -93,35 +93,30 @@ describe('franjasDisponibles — franjas ya pasadas (pedido para hoy)', () => {
   });
 });
 
-describe('franjasDisponibles — corte de envios de las 13 hs', () => {
-  it('a las 14 no toma envios para hoy, ni en franjas de tarde', () => {
-    expect(
-      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, modalidad: 'delivery' })
-    ).toEqual([]);
+describe('franjasDisponibles — corte de las 13 hs', () => {
+  it('a las 14 no toma nada para hoy, ni en franjas de tarde', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60 })).toEqual([]);
   });
 
-  it('a las 14 el retiro en local sigue disponible a la tarde', () => {
-    expect(
-      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, modalidad: 'takeaway' })
-    ).toEqual(['1630_19', '19_21']);
+  // Regresion: a las 18:50 la franja 19-21 todavia no empezo, asi que el
+  // filtro por hora la dejaba pasar. El corte de las 13 es el que la frena.
+  it('a las 18:50 no ofrece la franja 19-21 de hoy', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 18 * 60 + 50 })).toEqual([]);
   });
 
   it('justo a las 13:00 ya corto', () => {
-    expect(
-      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 13 * 60, modalidad: 'delivery' })
-    ).toEqual([]);
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 13 * 60 })).toEqual([]);
   });
 
-  it('a las 12:59 todavia toma envios para la tarde', () => {
-    expect(
-      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59, modalidad: 'delivery' })
-    ).toEqual(['1630_19', '19_21']);
+  it('a las 12:59 todavia toma pedidos para la tarde', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59 })).toEqual([
+      '1630_19',
+      '19_21',
+    ]);
   });
 
   it('el corte no afecta a los dias siguientes', () => {
-    expect(
-      ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60, modalidad: 'delivery' })
-    ).toHaveLength(4);
+    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60 })).toHaveLength(4);
   });
 });
 
@@ -166,6 +161,32 @@ describe('labelFranja', () => {
 
   it('cae al id crudo si la franja ya no existe en el catalogo', () => {
     expect(labelFranja('vieja')).toBe('vieja');
+  });
+});
+
+describe('porTurno', () => {
+  it('parte el dia completo en mañana y tarde, en ese orden', () => {
+    const grupos = porTurno(FRANJAS);
+    expect(grupos.map((g) => g.label)).toEqual(['Mañana', 'Tarde']);
+    expect(grupos[0].franjas.map((f) => f.id)).toEqual(['09_11', '11_13']);
+    expect(grupos[1].franjas.map((f) => f.id)).toEqual(['1630_19', '19_21']);
+  });
+
+  // Un domingo, o un dia en curso donde ya paso la mañana, no tiene que
+  // mostrar un encabezado de turno con nada debajo.
+  it('omite los turnos sin franjas', () => {
+    const grupos = porTurno(franjasDisponibles(DOMINGO));
+    expect(grupos.map((g) => g.label)).toEqual(['Mañana']);
+  });
+
+  it('devuelve vacio si no hay franjas', () => {
+    expect(porTurno([])).toEqual([]);
+  });
+
+  it('respeta el orden aunque la entrada venga desordenada', () => {
+    const desordenadas = [FRANJAS[3], FRANJAS[0]];
+    const grupos = porTurno(desordenadas);
+    expect(grupos.map((g) => g.turno)).toEqual(['manana', 'tarde']);
   });
 });
 

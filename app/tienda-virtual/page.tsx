@@ -10,7 +10,14 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import { TIPOS_PAN } from '@/lib/pedidos/form-constants';
 import { hoyIsoLocal, horaAhoraLocal, sumarDias } from '@/lib/fechas';
-import { FRANJAS, franjasDisponibles, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
+import {
+  CIERRE_PEDIDOS_HORA,
+  FRANJAS,
+  franjasDisponibles,
+  labelFranja,
+  porTurno,
+  soloManana,
+} from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 
 type CatalogItem = {
@@ -167,20 +174,17 @@ const isDentroDeZonaEnvio = (lat: string, lon: string) => {
 };
 
 // ¿Ya pasaron las 13 hs en Argentina (GMT-3)?
-function pasoElCierreDeEnvios(): boolean {
-  const gmt3 = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  return gmt3.getUTCHours() >= 13;
+function pasoElCierreDePedidos(): boolean {
+  const [hh] = horaAhoraLocal().split(':');
+  return Number(hh) >= CIERRE_PEDIDOS_HORA;
 }
 
 // Retorna la fecha mínima seleccionable para el pedido.
-// El corte de las 13 hs aplica SOLO a los envíos: pasada esa hora el delivery
-// se reprograma para el día siguiente. Para retirar en el local no hay corte,
-// siempre se puede pedir para hoy.
-function getFechaMinPedido(modalidad: 'takeaway' | 'delivery' | null): string {
-  // Antes esto restaba 3 horas a mano para simular GMT-3. Funcionaba, pero era
-  // una zona horaria hardcodeada en un archivo suelto. Ahora sale del helper.
+// Pasadas las 13 hs no se toma NADA para hoy, ni retiro ni envío: el día se
+// cierra entero y todo pasa al siguiente.
+function getFechaMinPedido(): string {
   const hoy = hoyIsoLocal();
-  return modalidad === 'delivery' && pasoElCierreDeEnvios() ? sumarDias(hoy, 1) : hoy;
+  return pasoElCierreDePedidos() ? sumarDias(hoy, 1) : hoy;
 }
 
 
@@ -438,13 +442,13 @@ export default function TiendaVirtualClientesPage() {
     })();
   }, []);
 
-  // La fecha mínima depende de la modalidad: si el cliente eligió hoy para retiro
-  // y después pasa a envío estando pasadas las 13 hs, esa fecha ya no es válida.
+  // Si el cliente dejó la pantalla abierta y cruzó las 13 hs, la fecha que
+  // había elegido dejó de ser válida. Se corre sola al mínimo.
   useEffect(() => {
     if (!fechaPedido) return;
-    const min = getFechaMinPedido(modalidadEntrega);
+    const min = getFechaMinPedido();
     if (fechaPedido < min) setFechaPedido(min);
-  }, [modalidadEntrega, fechaPedido]);
+  }, [fechaPedido]);
 
   // Los feriados definen qué franjas se ofrecen (solo mañana). Si esta carga
   // falla, el domingo se sigue detectando por calendario pero un feriado en
@@ -459,8 +463,8 @@ export default function TiendaVirtualClientesPage() {
     })();
   }, []);
 
-  // Franjas que se le pueden ofrecer al cliente ahora mismo, para la fecha y
-  // modalidad elegidas.
+  // Franjas que se le pueden ofrecer al cliente ahora mismo, para esa fecha.
+  // No depende de la modalidad: el corte de las 13 vale para retiro y envío.
   const franjasDelDia = useMemo(() => {
     if (!fechaPedido) return [];
     const [hh, mm] = horaAhoraLocal().split(':');
@@ -468,13 +472,12 @@ export default function TiendaVirtualClientesPage() {
       feriados,
       hoy: hoyIsoLocal(),
       ahoraMinutos: Number(hh) * 60 + Number(mm),
-      modalidad: modalidadEntrega,
     });
-  }, [fechaPedido, feriados, modalidadEntrega]);
+  }, [fechaPedido, feriados]);
 
-  // Si cambia la fecha o la modalidad, la franja elegida puede dejar de estar
-  // disponible (una tarde que pasa a domingo, un envío después de las 13).
-  // Se limpia sola: es peor mandar el pedido con un horario que ya no corre.
+  // Si cambia la fecha, la franja elegida puede dejar de estar disponible
+  // (una tarde que pasa a domingo). Se limpia sola: es peor mandar el pedido
+  // con un horario que ya no corre.
   useEffect(() => {
     if (!franjaHoraria) return;
     if (!franjasDelDia.some((f) => f.id === franjaHoraria)) setFranjaHoraria('');
@@ -1766,23 +1769,34 @@ export default function TiendaVirtualClientesPage() {
                 <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
                   Horario de pedidos
                 </h2>
-                <div className="mt-3 w-full rounded-xl border border-zinc-200 px-4 py-3 text-left dark:border-zinc-700">
-                  <p className="text-xs font-bold text-zinc-500">Lunes a sábado</p>
-                  <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-zinc-700 dark:text-zinc-200">
-                    {FRANJAS.map((f) => (
-                      <li key={f.id}>{f.label}</li>
-                    ))}
-                  </ul>
-                  <p className="mt-2.5 text-xs font-bold text-zinc-500">Domingos y feriados</p>
-                  <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-zinc-700 dark:text-zinc-200">
-                    {FRANJAS.filter((f) => f.turno === 'manana').map((f) => (
-                      <li key={f.id}>{f.label}</li>
-                    ))}
-                  </ul>
+                <div className="mt-3 w-full space-y-3 text-left">
+                  {[
+                    { dias: 'Lunes a sábado', franjas: FRANJAS },
+                    { dias: 'Domingos y feriados', franjas: FRANJAS.filter((f) => f.turno === 'manana') },
+                  ].map(({ dias, franjas }) => (
+                    <div key={dias} className="rounded-xl border border-zinc-200 px-4 py-3 dark:border-zinc-700">
+                      <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">{dias}</p>
+                      {porTurno(franjas).map(({ turno, label, franjas: delTurno }) => (
+                        <div key={turno} className="mt-2 flex items-start gap-2.5">
+                          {/* El icono hace el trabajo de un vistazo; la palabra
+                              queda para confirmar, no para tener que leerla. */}
+                          <span className="mt-0.5 text-base leading-none" aria-hidden="true">
+                            {turno === 'manana' ? '☀️' : '🌆'}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-zinc-500">{label}</p>
+                            <p className="text-sm text-zinc-700 dark:text-zinc-200">
+                              {delTurno.map((f) => f.label.replace(' hs', '')).join('  ·  ')} hs
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
                 </div>
                 <p className="mt-3 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
-                  Los pedidos con envío tomados después de las <strong>13 hs</strong> se
-                  reprograman para el <strong>día hábil siguiente</strong>.
+                  Los pedidos tomados después de las <strong>13 hs</strong> se programan para
+                  el <strong>día siguiente</strong>.
                 </p>
               </div>
               <div className="px-6 pb-6 pt-5">
@@ -2000,13 +2014,13 @@ export default function TiendaVirtualClientesPage() {
                     type="date"
                     value={fechaPedido}
                     onChange={(e) => setFechaPedido(e.target.value)}
-                    min={getFechaMinPedido(modalidadEntrega)}
+                    min={getFechaMinPedido()}
                     disabled={!clienteNombre.trim()}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
-                  {modalidadEntrega === 'delivery' && pasoElCierreDeEnvios() && (
+                  {pasoElCierreDePedidos() && (
                     <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                      Los pedidos con envío tomados después de las 13 hs serán reprogramados para el día hábil siguiente.
+                      Ya pasaron las 13 hs: los pedidos de hoy se toman para el día siguiente.
                     </p>
                   )}
                 </div>
@@ -2023,23 +2037,35 @@ export default function TiendaVirtualClientesPage() {
                       </p>
                     ) : (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          {franjasDelDia.map((franja) => {
-                            const elegida = franjaHoraria === franja.id;
-                            return (
-                              <button
-                                key={franja.id}
-                                type="button"
-                                onClick={() => setFranjaHoraria(franja.id)}
-                                className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${elegida
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-                                  }`}
-                              >
-                                {franja.label}
-                              </button>
-                            );
-                          })}
+                        {/* Agrupado por turno: son dos tandas distintas del día,
+                            no cuatro opciones sueltas. */}
+                        <div className="space-y-2.5">
+                          {porTurno(franjasDelDia).map(({ turno, label, franjas: delTurno }) => (
+                            <div key={turno}>
+                              <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-400">
+                                <span aria-hidden="true">{turno === 'manana' ? '☀️' : '🌆'}</span>
+                                {label}
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {delTurno.map((franja) => {
+                                  const elegida = franjaHoraria === franja.id;
+                                  return (
+                                    <button
+                                      key={franja.id}
+                                      type="button"
+                                      onClick={() => setFranjaHoraria(franja.id)}
+                                      className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${elegida
+                                        ? 'border-primary bg-primary/10 text-primary'
+                                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                                        }`}
+                                    >
+                                      {franja.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                         {/* Se explica por que faltan las franjas de tarde. Sin
                             esto el cliente ve dos botones y cree que es un error. */}
