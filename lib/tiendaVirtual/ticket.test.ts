@@ -1,0 +1,144 @@
+import { describe, it, expect } from 'vitest';
+import { buildTicketHtml, descomponerNombreItem, type TicketPedido } from './ticket';
+
+describe('descomponerNombreItem', () => {
+  it('saca el prefijo de cantidad y las opciones de pan con conector "o"', () => {
+    expect(
+      descomponerNombreItem(
+        '6 sandwiches · Jamón y queso (pan blanco o pan negro): 6x Jamón cocido y queso (Miga blanco)'
+      )
+    ).toEqual({
+      titulo: 'Jamón y queso',
+      detalles: ['6x Jamón cocido y queso (Miga blanco)'],
+    });
+  });
+
+  // Regresion: la primera version matcheaba el conector "o" y dejaba pasar
+  // este caso, que es el que efectivamente sale en las bandejas de ternera.
+  it('tambien limpia las opciones de pan con conector "y"', () => {
+    expect(
+      descomponerNombreItem(
+        '6 sandwiches · Ternera y queso (pan blanco y pan negro): 6x Ternera y queso (Miga blanco)'
+      ).titulo
+    ).toBe('Ternera y queso');
+  });
+
+  it('separa un surtido en una linea por sabor', () => {
+    expect(
+      descomponerNombreItem(
+        '12 sandwiches · Surtido: 6x Jamón y queso (Miga blanco) | 6x Ternera (Miga negro)'
+      )
+    ).toEqual({
+      titulo: 'Surtido',
+      detalles: ['6x Jamón y queso (Miga blanco)', '6x Ternera (Miga negro)'],
+    });
+  });
+
+  it('deja intacto un producto simple, sin detalle', () => {
+    expect(descomponerNombreItem('Docena de facturas')).toEqual({
+      titulo: 'Docena de facturas',
+      detalles: [],
+    });
+  });
+
+  it('no toca un nombre con puntos medios pero sin ":"', () => {
+    const nombre = 'Bandeja de triples · Jamón y queso · Miga blanco';
+    expect(descomponerNombreItem(nombre)).toEqual({ titulo: nombre, detalles: [] });
+  });
+
+  // Si la limpieza se comiera todo el titulo, el item quedaria sin nombre en el
+  // ticket. Ante la duda vale mas mostrarlo redundante que vacio.
+  it('cae al nombre original si la limpieza lo dejaria vacio', () => {
+    expect(descomponerNombreItem('6 sandwiches · (pan blanco o pan negro): 6x algo').titulo).toBe(
+      '6 sandwiches · (pan blanco o pan negro): 6x algo'
+    );
+  });
+});
+
+const pedidoBase: TicketPedido = {
+  id: 'aa11bb22-cc33-dd44-ee55-ff6677255193',
+  clienteNombre: 'Marcela Modica',
+  createdAt: '2026-08-05T07:23:45.000Z',
+  modalidadEntrega: 'takeaway',
+  medioPago: 'efectivo',
+  sucursal: 'don_bosco',
+  total: 24000,
+  totalUnidades: 2,
+  fechaPedido: '2026-08-08',
+  items: [
+    {
+      nombre:
+        '6 sandwiches · Jamón y queso (pan blanco o pan negro): 6x Jamón cocido y queso (Miga blanco)',
+      cantidad: 1,
+      subtotal: 12000,
+      unidadDeVenta: 'x 6 unidades',
+    },
+  ],
+};
+
+const textos = { subtitulo: 'Ticket de venta', leyenda: 'PEDIDO NUEVO - Pago a confirmar' };
+
+describe('buildTicketHtml', () => {
+  it('no imprime la fecha de emision del pedido', () => {
+    const html = buildTicketHtml(pedidoBase, textos);
+    expect(html).not.toContain('<strong>Fecha:</strong>');
+    // El anio de emision (2026) tambien es el de retiro, asi que se chequea la
+    // hora, que es lo unico que solo podia venir de `createdAt`.
+    expect(html).not.toContain('23:45');
+  });
+
+  it('imprime el retiro con dia de la semana y destacado', () => {
+    const html = buildTicketHtml(pedidoBase, textos);
+    expect(html).toContain('class="retiro"');
+    expect(html).toContain('sábado');
+    expect(html).toContain('08/08/2026');
+  });
+
+  it('usa horario de Argentina para el dia de la semana', () => {
+    // 2026-08-08 es sabado. Con `new Date(fecha + "T00:00:00")` en una maquina
+    // al este de UTC el ticket saldria "viernes".
+    const html = buildTicketHtml(pedidoBase, textos);
+    expect(html).not.toContain('viernes');
+  });
+
+  it('menciona la cantidad de la bandeja una sola vez', () => {
+    const html = buildTicketHtml(pedidoBase, textos);
+    // Antes salia "6 sandwiches", "6x ..." y "(x 6 unidades)" en la misma fila.
+    expect(html).not.toContain('6 sandwiches');
+    expect(html).not.toContain('x 6 unidades');
+    expect(html).toContain('6x Jamón cocido y queso (Miga blanco)');
+  });
+
+  it('conserva la unidad de venta cuando el item no tiene detalle', () => {
+    const html = buildTicketHtml(
+      {
+        ...pedidoBase,
+        items: [{ nombre: 'Docena de facturas', cantidad: 1, subtotal: 8000, unidadDeVenta: 'x 12 unidades' }],
+      },
+      textos
+    );
+    expect(html).toContain('Docena de facturas (x 12 unidades)');
+  });
+
+  it('escapa el HTML que venga en datos del cliente', () => {
+    const html = buildTicketHtml({ ...pedidoBase, clienteNombre: '<script>x</script>' }, textos);
+    expect(html).not.toContain('<script>x</script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('omite el bloque de retiro si el pedido no tiene fecha', () => {
+    const html = buildTicketHtml({ ...pedidoBase, fechaPedido: null }, textos);
+    expect(html).not.toContain('class="retiro"');
+  });
+
+  it('suma el costo de envio al total solo en delivery', () => {
+    const conEnvio = buildTicketHtml(
+      { ...pedidoBase, modalidadEntrega: 'delivery', costoEnvio: 2000 },
+      textos
+    );
+    expect(conEnvio).toContain('26.000');
+
+    const sinEnvio = buildTicketHtml({ ...pedidoBase, costoEnvio: 2000 }, textos);
+    expect(sinEnvio).toContain('24.000');
+  });
+});
