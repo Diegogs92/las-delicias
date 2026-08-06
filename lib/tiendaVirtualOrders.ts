@@ -41,23 +41,40 @@ export type TiendaOrder = {
   items: TiendaOrderItem[];
 };
 
-type CommentRow = {
-  id: string;
-  mensaje: string;
-  autor_nombre: string | null;
-  autor_usuario: string | null;
-  created_at: string;
-};
+export const PEDIDOS_TABLE = 'tienda_virtual_pedidos';
+export const PEDIDO_ITEMS_TABLE = 'tienda_virtual_pedido_items';
 
+/**
+ * Se mantiene exportada solo por compatibilidad: hasta la migracion
+ * 20261216000000 los pedidos vivian como filas de `comentarios` con este
+ * autor_usuario. Ya no se escribe nada con este valor.
+ *
+ * @deprecated Los pedidos viven en `tienda_virtual_pedidos`.
+ */
 export const ORDER_AUTHOR_USER = 'tienda_virtual_order';
-const ORDER_PREFIX = 'TV_ORDER:';
+
 const STOCK_COLUMNS = ['stock', 'cantidad_stock', 'cantidad_disponible'] as const;
 const BRANCH_STOCK_COLUMNS: Record<TiendaOrderBranch, string> = {
   fanzolato: 'stock_fanzolato',
   don_bosco: 'stock_don_bosco',
 };
 
-const normalizeOrder = (input: any): TiendaOrder => {
+const PEDIDO_COLUMNS =
+  'id, created_at, updated_at, total, costo_envio, total_unidades, canal, cliente_nombre, ' +
+  'modalidad_entrega, medio_pago, sucursal, direccion_entrega, ubicacion_pin, estado, ' +
+  'comprobante_recibido, comprobante_monto, comprobante_recibido_at, comprobante_archivo_tipo, ' +
+  'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido';
+
+const ITEM_COLUMNS = 'pedido_id, item_ref, nombre, unidad_de_venta, precio, cantidad, subtotal, orden';
+
+const toInt = (value: unknown, fallback = 0) => {
+  const parsed = Math.round(Number(value ?? fallback));
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const normalizeOrder = (input: any): TiendaOrder => {
   const items: TiendaOrderItem[] = Array.isArray(input?.items)
     ? input.items.map((item: any) => ({
         id: String(item?.id || ''),
@@ -119,92 +136,272 @@ const normalizeOrder = (input: any): TiendaOrder => {
 export const getOrderPayableTotal = (order: Pick<TiendaOrder, 'total' | 'costoEnvio'>) =>
   Math.round(Number(order.total || 0) + Number(order.costoEnvio || 0));
 
-const encodeOrderMessage = (order: TiendaOrder) => `${ORDER_PREFIX}${JSON.stringify(order)}`;
+// ---------------------------------------------------------------------------
+// Mapeo fila <-> dominio
+// ---------------------------------------------------------------------------
 
-const decodeOrderMessage = (message: string): TiendaOrder | null => {
-  if (!message.startsWith(ORDER_PREFIX)) return null;
-  try {
-    const payload = JSON.parse(message.slice(ORDER_PREFIX.length));
-    return normalizeOrder(payload);
-  } catch {
-    return null;
+const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
+  normalizeOrder({
+    id: row.id,
+    createdAt: row.created_at,
+    total: row.total,
+    costoEnvio: row.costo_envio,
+    totalUnidades: row.total_unidades,
+    clienteNombre: row.cliente_nombre,
+    modalidadEntrega: row.modalidad_entrega,
+    medioPago: row.medio_pago,
+    sucursal: row.sucursal,
+    direccionEntrega: row.direccion_entrega,
+    ubicacionPin: row.ubicacion_pin,
+    estado: row.estado,
+    comprobanteRecibido: row.comprobante_recibido,
+    comprobanteMonto: row.comprobante_monto,
+    comprobanteRecibidoAt: row.comprobante_recibido_at,
+    comprobanteArchivoTipo: row.comprobante_archivo_tipo,
+    comprobanteArchivoId: row.comprobante_archivo_id,
+    comprobanteArchivoUrl: row.comprobante_archivo_url,
+    confirmadoAt: row.confirmado_at,
+    nota: row.nota,
+    fechaPedido: row.fecha_pedido,
+    items: itemRows
+      .slice()
+      .sort((a, b) => Number(a.orden || 0) - Number(b.orden || 0))
+      .map((item) => ({
+        id: item.item_ref,
+        nombre: item.nombre,
+        precio: item.precio,
+        cantidad: item.cantidad,
+        subtotal: item.subtotal,
+        ...(item.unidad_de_venta ? { unidadDeVenta: item.unidad_de_venta } : {}),
+      })),
+  });
+
+const orderToRow = (order: TiendaOrder) => ({
+  id: order.id,
+  created_at: order.createdAt,
+  total: toInt(order.total),
+  costo_envio: toInt(order.costoEnvio),
+  total_unidades: toInt(order.totalUnidades),
+  canal: 'manual',
+  // La columna es NOT NULL y rechaza vacio; el nombre ya se valida en la ruta,
+  // esto es la red de seguridad para no tirar un 500 crudo de Postgres.
+  cliente_nombre: order.clienteNombre.trim() || '(sin nombre)',
+  modalidad_entrega: order.modalidadEntrega,
+  medio_pago: order.medioPago,
+  sucursal: order.sucursal,
+  direccion_entrega: order.direccionEntrega,
+  ubicacion_pin: order.ubicacionPin,
+  estado: order.estado,
+  comprobante_recibido: order.comprobanteRecibido,
+  comprobante_monto: order.comprobanteMonto == null ? null : toInt(order.comprobanteMonto),
+  comprobante_recibido_at: order.comprobanteRecibidoAt,
+  comprobante_archivo_tipo: order.comprobanteArchivoTipo,
+  comprobante_archivo_id: order.comprobanteArchivoId,
+  comprobante_archivo_url: order.comprobanteArchivoUrl,
+  confirmado_at: order.confirmadoAt,
+  nota: order.nota,
+  fecha_pedido: order.fechaPedido || null,
+});
+
+const itemsToRows = (order: TiendaOrder) =>
+  order.items.map((item, index) => ({
+    pedido_id: order.id,
+    item_ref: item.id,
+    // Solo se ata al catalogo si el id es un UUID. Los items de promo vienen de
+    // tienda_virtual_promos y deben quedar en NULL, no romper el insert.
+    producto_id: UUID_REGEX.test(item.id) ? item.id : null,
+    nombre: item.nombre || '(sin nombre)',
+    unidad_de_venta: item.unidadDeVenta || null,
+    precio: Math.max(0, toInt(item.precio)),
+    cantidad: Math.max(0, toInt(item.cantidad)),
+    subtotal: Math.max(0, toInt(item.subtotal)),
+    orden: index,
+  }));
+
+const fetchItemsFor = async (supabase: any, pedidoIds: string[]) => {
+  if (pedidoIds.length === 0) return new Map<string, any[]>();
+
+  const { data, error } = await supabase
+    .from(PEDIDO_ITEMS_TABLE)
+    .select(ITEM_COLUMNS)
+    .in('pedido_id', pedidoIds);
+
+  if (error) throw new Error(error.message);
+
+  const byPedido = new Map<string, any[]>();
+  for (const item of (data || []) as any[]) {
+    const bucket = byPedido.get(item.pedido_id);
+    if (bucket) bucket.push(item);
+    else byPedido.set(item.pedido_id, [item]);
   }
+  return byPedido;
 };
+
+const replaceItems = async (supabase: any, order: TiendaOrder) => {
+  const { error: deleteError } = await supabase
+    .from(PEDIDO_ITEMS_TABLE)
+    .delete()
+    .eq('pedido_id', order.id);
+  if (deleteError) throw new Error(deleteError.message);
+
+  const rows = itemsToRows(order);
+  if (rows.length === 0) return;
+
+  const { error: insertError } = await supabase.from(PEDIDO_ITEMS_TABLE).insert(rows);
+  if (insertError) throw new Error(insertError.message);
+};
+
+const sameItems = (a: TiendaOrderItem[], b: TiendaOrderItem[]) =>
+  JSON.stringify(a.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null])) ===
+  JSON.stringify(b.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null]));
+
+// ---------------------------------------------------------------------------
+// API publica (mismas firmas que la version basada en `comentarios`)
+// ---------------------------------------------------------------------------
 
 export const listOrders = async () => {
   const supabase = getSupabaseAdmin();
   const { data, error } = await (supabase as any)
-    .from('comentarios')
-    .select('id, mensaje, autor_nombre, autor_usuario, created_at')
-    .eq('autor_usuario', ORDER_AUTHOR_USER)
+    .from(PEDIDOS_TABLE)
+    .select(PEDIDO_COLUMNS)
     .order('created_at', { ascending: false });
 
   if (error) throw new Error(error.message);
 
-  const rows = (data || []) as CommentRow[];
-  return rows
-    .map((row) => {
-      const order = decodeOrderMessage(String(row.mensaje || ''));
-      if (!order) return null;
-      return { commentId: row.id, order };
-    })
-    .filter(Boolean) as Array<{ commentId: string; order: TiendaOrder }>;
+  const rows = (data || []) as any[];
+  const itemsByPedido = await fetchItemsFor(supabase, rows.map((row) => row.id));
+
+  return rows.map((row) => ({ order: rowToOrder(row, itemsByPedido.get(row.id) || []) }));
+};
+
+/**
+ * Solo los ids, para chequear unicidad al crear un pedido. Traer el listado
+ * completo con items para eso era desperdicio puro.
+ */
+export const listOrderIds = async (): Promise<string[]> => {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await (supabase as any).from(PEDIDOS_TABLE).select('id');
+  if (error) throw new Error(error.message);
+  return ((data || []) as Array<{ id: string }>).map((row) => row.id);
+};
+
+export const getOrderById = async (orderId: string): Promise<TiendaOrder | null> => {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await (supabase as any)
+    .from(PEDIDOS_TABLE)
+    .select(PEDIDO_COLUMNS)
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
+  const itemsByPedido = await fetchItemsFor(supabase, [data.id]);
+  return rowToOrder(data, itemsByPedido.get(data.id) || []);
 };
 
 export const createOrder = async (order: TiendaOrder) => {
   const supabase = getSupabaseAdmin();
-  const payload = {
-    mensaje: encodeOrderMessage(order),
-    autor_nombre: `tv_order:${order.id}`,
-    autor_usuario: ORDER_AUTHOR_USER,
-  };
 
-  const { data, error } = await (supabase as any)
-    .from('comentarios')
-    .insert([payload])
-    .select('id, mensaje, autor_nombre, autor_usuario, created_at')
-    .single();
-
+  const { error } = await (supabase as any).from(PEDIDOS_TABLE).insert([orderToRow(order)]);
   if (error) throw new Error(error.message);
-  return { commentId: String(data.id), order };
+
+  // Cabecera e items no comparten transaccion porque supabase-js no expone uno.
+  // Si el insert de items falla, se borra la cabecera para no dejar un pedido
+  // fantasma sin productos. Si esto llegara a pasar seguido, el paso siguiente
+  // es mover createOrder a una funcion RPC en Postgres.
+  try {
+    const rows = itemsToRows(order);
+    if (rows.length > 0) {
+      const { error: itemsError } = await (supabase as any).from(PEDIDO_ITEMS_TABLE).insert(rows);
+      if (itemsError) throw new Error(itemsError.message);
+    }
+  } catch (itemsError) {
+    await (supabase as any).from(PEDIDOS_TABLE).delete().eq('id', order.id);
+    throw itemsError;
+  }
+
+  return { order };
 };
 
+/**
+ * Lee el pedido, le aplica `updater` y lo guarda.
+ *
+ * El update va condicionado a `updated_at` (bloqueo optimista). Si otro proceso
+ * modifico el pedido entre la lectura y la escritura, el WHERE no matchea, se
+ * relee y se reintenta. Antes esto era read-parse-modify-write sobre un JSON
+ * sin ninguna condicion, asi que dos confirmaciones simultaneas se pisaban y
+ * una de las dos se perdia en silencio.
+ */
 export const updateOrderById = async (orderId: string, updater: (order: TiendaOrder) => TiendaOrder) => {
   const supabase = getSupabaseAdmin();
-  const rows = await listOrders();
-  const found = rows.find((row) => row.order.id === orderId);
-  if (!found) return null;
+  const MAX_INTENTOS = 3;
 
-  const nextOrder = normalizeOrder(updater(found.order));
-  const { error } = await (supabase as any)
-    .from('comentarios')
-    .update({
-      mensaje: encodeOrderMessage(nextOrder),
-      autor_nombre: `tv_order:${nextOrder.id}`,
-      autor_usuario: ORDER_AUTHOR_USER,
-    })
-    .eq('id', found.commentId);
+  for (let intento = 0; intento < MAX_INTENTOS; intento += 1) {
+    const { data: current, error: readError } = await (supabase as any)
+      .from(PEDIDOS_TABLE)
+      .select(PEDIDO_COLUMNS)
+      .eq('id', orderId)
+      .maybeSingle();
 
-  if (error) throw new Error(error.message);
-  return { commentId: found.commentId, order: nextOrder };
+    if (readError) throw new Error(readError.message);
+    if (!current) return null;
+
+    const itemsByPedido = await fetchItemsFor(supabase, [current.id]);
+    const previous = rowToOrder(current, itemsByPedido.get(current.id) || []);
+
+    // El id no se puede reescribir: es la PK y la referencia de los items.
+    const nextOrder = normalizeOrder({ ...updater(previous), id: previous.id });
+
+    const { data: updated, error: updateError } = await (supabase as any)
+      .from(PEDIDOS_TABLE)
+      .update(orderToRow(nextOrder))
+      .eq('id', orderId)
+      .eq('updated_at', current.updated_at)
+      .select('id');
+
+    if (updateError) throw new Error(updateError.message);
+
+    // 0 filas = alguien mas escribio primero. Se relee y se vuelve a intentar.
+    if (!updated || updated.length === 0) continue;
+
+    if (!sameItems(previous.items, nextOrder.items)) {
+      await replaceItems(supabase, nextOrder);
+    }
+
+    return { order: nextOrder };
+  }
+
+  throw new Error('No se pudo actualizar el pedido: hubo modificaciones simultaneas. Reintenta.');
 };
 
 export const clearOrders = async () => {
   const supabase = getSupabaseAdmin();
-  const { error } = await (supabase as any).from('comentarios').delete().eq('autor_usuario', ORDER_AUTHOR_USER);
+  // Los items caen solos por ON DELETE CASCADE.
+  const { error } = await (supabase as any)
+    .from(PEDIDOS_TABLE)
+    .delete()
+    .not('id', 'is', null);
   if (error) throw new Error(error.message);
 };
 
 export const deleteOrderById = async (orderId: string) => {
   const supabase = getSupabaseAdmin();
-  const rows = await listOrders();
-  const found = rows.find((row) => row.order.id === orderId);
-  if (!found) return false;
+  // Antes esto traia y parseaba TODOS los pedidos para encontrar uno. Ahora
+  // borra por PK; los items se van por CASCADE.
+  const { data, error } = await (supabase as any)
+    .from(PEDIDOS_TABLE)
+    .delete()
+    .eq('id', orderId)
+    .select('id');
 
-  const { error } = await (supabase as any).from('comentarios').delete().eq('id', found.commentId);
   if (error) throw new Error(error.message);
-  return true;
+  return Array.isArray(data) && data.length > 0;
 };
+
+// ---------------------------------------------------------------------------
+// Stock (sin cambios: sigue operando sobre tienda_virtual_productos)
+// ---------------------------------------------------------------------------
 
 export const detectStockColumn = async () => {
   const supabase = getSupabaseAdmin();
@@ -215,19 +412,14 @@ export const detectStockColumn = async () => {
   return null;
 };
 
-const detectBranchStockColumn = async (sucursal: TiendaOrderBranch) => {
-  const column = BRANCH_STOCK_COLUMNS[sucursal];
-  const supabase = getSupabaseAdmin();
-  const { error } = await (supabase as any).from('reventa_productos_salon').select(`id, ${column}`).limit(1);
-  if (!error) return column;
-  return null;
-};
-
 export const discountStockForOrder = async (order: TiendaOrder) => {
   const stockColumn = BRANCH_STOCK_COLUMNS[order.sucursal];
   const supabase = getSupabaseAdmin();
 
   for (const item of order.items) {
+    // Los items de promo no son productos del catalogo: no tienen stock propio.
+    if (!UUID_REGEX.test(item.id)) continue;
+
     const { data, error } = await (supabase as any)
       .from('tienda_virtual_productos')
       .select(`id, ${stockColumn}`)

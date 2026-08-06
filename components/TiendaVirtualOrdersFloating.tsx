@@ -13,8 +13,11 @@ import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 
-const ORDER_PREFIX = 'TV_ORDER:';
-const ORDER_AUTHOR = 'tienda_virtual_order';
+// Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
+// (migracion 20261216000000_tienda_virtual_pedidos_normalizado). Este componente
+// dejo de parsear strings y de leer la base con la anon key: pide los pedidos a
+// la API y solo usa realtime como disparador para refrescar.
+const PEDIDOS_TABLE = 'tienda_virtual_pedidos';
 
 type PedidoPendiente = {
   rowId: string;
@@ -34,52 +37,48 @@ type PedidoPendiente = {
   fechaPedido: string | null;
 };
 
-function decodeOrder(rowId: string, mensaje: string): PedidoPendiente | null {
-  if (!mensaje.startsWith(ORDER_PREFIX)) return null;
-  try {
-    const p = JSON.parse(mensaje.slice(ORDER_PREFIX.length));
-    if (String(p?.estado || '') !== 'pendiente_comprobante') return null;
-    const items = Array.isArray(p?.items)
-      ? p.items.map((i: any) => ({
-          nombre: String(i?.nombre || ''),
-          cantidad: Number(i?.cantidad || 0),
-          subtotal: Number(i?.subtotal || 0),
-          unidadDeVenta: i?.unidadDeVenta ? String(i.unidadDeVenta) : null,
-        }))
-      : [];
-    return {
-      rowId,
-      id: String(p?.id || ''),
-      clienteNombre: String(p?.clienteNombre || '').trim() || 'Sin nombre',
-      modalidadEntrega: p?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
-      medioPago: p?.medioPago === 'efectivo' ? 'efectivo' : 'transferencia',
-      sucursal: p?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
-      direccionEntrega: p?.direccionEntrega ? String(p.direccionEntrega).trim() : null,
-      ubicacionPin: p?.ubicacionPin ? String(p.ubicacionPin).trim() : null,
-      total: Number(p?.total || 0),
-      costoEnvio: Number(p?.costoEnvio || 0),
-      totalUnidades: Number(p?.totalUnidades || items.reduce((acc: number, i: any) => acc + Number(i?.cantidad || 0), 0)),
-      createdAt: p?.createdAt ? String(p.createdAt) : null,
-      items,
-      nota: p?.nota ? String(p.nota).trim() : null,
-      fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
-    };
-  } catch {
-    return null;
-  }
+// La API ya devuelve el pedido normalizado; esto solo lo adapta a la forma que
+// consume el widget y descarta lo que no esta pendiente de comprobante.
+function mapPendiente(p: any): PedidoPendiente | null {
+  if (String(p?.estado || '') !== 'pendiente_comprobante') return null;
+  const items = Array.isArray(p?.items)
+    ? p.items.map((i: any) => ({
+        nombre: String(i?.nombre || ''),
+        cantidad: Number(i?.cantidad || 0),
+        subtotal: Number(i?.subtotal || 0),
+        unidadDeVenta: i?.unidadDeVenta ? String(i.unidadDeVenta) : null,
+      }))
+    : [];
+  const id = String(p?.id || '');
+  if (!id) return null;
+  return {
+    // El pedido ya tiene identidad propia ('ped-NNNNNN'). Antes rowId era el id
+    // de la fila de comentarios; ahora ambos son lo mismo.
+    rowId: id,
+    id,
+    clienteNombre: String(p?.clienteNombre || '').trim() || 'Sin nombre',
+    modalidadEntrega: p?.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway',
+    medioPago: p?.medioPago === 'efectivo' ? 'efectivo' : 'transferencia',
+    sucursal: p?.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato',
+    direccionEntrega: p?.direccionEntrega ? String(p.direccionEntrega).trim() : null,
+    ubicacionPin: p?.ubicacionPin ? String(p.ubicacionPin).trim() : null,
+    total: Number(p?.total || 0),
+    costoEnvio: Number(p?.costoEnvio || 0),
+    totalUnidades: Number(p?.totalUnidades || items.reduce((acc: number, i: any) => acc + Number(i?.cantidad || 0), 0)),
+    createdAt: p?.createdAt ? String(p.createdAt) : null,
+    items,
+    nota: p?.nota ? String(p.nota).trim() : null,
+    fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
+  };
 }
 
-function decodeOrderBasic(mensaje: string): { id: string; estado: string } | null {
-  if (!mensaje.startsWith(ORDER_PREFIX)) return null;
-  try {
-    const payload = JSON.parse(mensaje.slice(ORDER_PREFIX.length));
-    return {
-      id: String(payload?.id || ''),
-      estado: String(payload?.estado || 'pendiente_comprobante'),
-    };
-  } catch {
-    return null;
-  }
+async function fetchPendientes(): Promise<PedidoPendiente[]> {
+  const res = await fetch('/api/tienda-virtual/orders', { cache: 'no-store' });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok || !Array.isArray(json?.orders)) throw new Error('No se pudieron cargar los pedidos.');
+  return (json.orders as any[])
+    .map(mapPendiente)
+    .filter((p): p is PedidoPendiente => p !== null);
 }
 
 function playOrderSound() {
@@ -158,16 +157,16 @@ export default function TiendaVirtualOrdersFloating() {
   }, []);
 
   const fetchPendingCount = useCallback(async ({ notify = false } = {}) => {
-    const { data, error } = await (supabase as any)
-      .from('comentarios')
-      .select('id, mensaje')
-      .eq('autor_usuario', ORDER_AUTHOR);
-    if (error) return;
-    const rows = (data || []) as Array<{ id: string; mensaje: string }>;
-    const pending = rows.filter((row) => {
-      const order = decodeOrderBasic(String(row.mensaje || ''));
-      return order?.estado === 'pendiente_comprobante';
-    });
+    let pending: PedidoPendiente[];
+    try {
+      // Orden cronologico ascendente: si entran varios juntos, se imprimen en
+      // el orden en que llegaron, no al reves.
+      pending = (await fetchPendientes()).sort((a, b) =>
+        String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      );
+    } catch {
+      return;
+    }
     if (notify && initialLoadDone.current) {
       for (const row of pending) {
         if (!knownIdsRef.current.has(row.id)) { triggerAlert(); break; }
@@ -181,12 +180,11 @@ export default function TiendaVirtualOrdersFloating() {
       for (const row of pending) printedIdsRef.current.add(row.id);
       printBaselineRef.current = true;
     } else {
-      for (const row of pending) {
-        if (printedIdsRef.current.has(row.id)) continue;
-        printedIdsRef.current.add(row.id);
+      for (const pedido of pending) {
+        if (printedIdsRef.current.has(pedido.id)) continue;
+        printedIdsRef.current.add(pedido.id);
         if (!canPrintRef.current) continue; // marca como visto, pero no imprime en esta sesion/ruta
-        const pedido = decodeOrder(row.id, String(row.mensaje || ''));
-        if (pedido) printTicket(pedido, { subtitulo: 'Ticket de venta', leyenda: 'PEDIDO NUEVO - Pago a confirmar' });
+        printTicket(pedido, { subtitulo: 'Ticket de venta', leyenda: 'PEDIDO NUEVO - Pago a confirmar' });
       }
     }
     knownIdsRef.current = new Set(pending.map((r) => r.id));
@@ -197,19 +195,19 @@ export default function TiendaVirtualOrdersFloating() {
     if (!isAuthenticated) return;
     void fetchPendingCount().then(() => { initialLoadDone.current = true; });
     const pollTimer = window.setInterval(() => void fetchPendingCount({ notify: true }), POLL_INTERVAL_MS);
+    // Antes escuchaba TODA la tabla `comentarios` y descartaba en el cliente lo
+    // que no fuera un pedido. Ahora la tabla ya es solo de pedidos, asi que cada
+    // evento que llega es relevante.
     const channel = (supabase as any)
       .channel('tienda-virtual-orders-notify')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comentarios' },
-        (payload: { new: { mensaje: string; autor_usuario: string } }) => {
-          const row = payload.new;
-          if (row.autor_usuario !== ORDER_AUTHOR) return;
-          const order = decodeOrderBasic(String(row.mensaje || ''));
-          if (!order) return;
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: PEDIDOS_TABLE },
+        (payload: { new: { estado?: string } }) => {
+          if (payload.new?.estado && payload.new.estado !== 'pendiente_comprobante') return;
           triggerAlert();
           void fetchPendingCount();
         })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'comentarios' }, () => void fetchPendingCount())
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'comentarios' }, () => void fetchPendingCount())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: PEDIDOS_TABLE }, () => void fetchPendingCount())
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: PEDIDOS_TABLE }, () => void fetchPendingCount())
       .subscribe();
     return () => {
       window.clearInterval(pollTimer);
@@ -223,14 +221,11 @@ export default function TiendaVirtualOrdersFloating() {
     setModalOpen(true);
     setLoadingModal(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from('comentarios')
-        .select('id, mensaje')
-        .eq('autor_usuario', ORDER_AUTHOR)
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      const rows = (data || []) as Array<{ id: string; mensaje: string }>;
-      setPedidos(rows.map((r) => decodeOrder(r.id, String(r.mensaje || ''))).filter((o): o is PedidoPendiente => o !== null));
+      // Mas viejo primero: el que espera hace mas rato va arriba.
+      const pendientes = (await fetchPendientes()).sort((a, b) =>
+        String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      );
+      setPedidos(pendientes);
     } catch {
       setPedidos([]);
     } finally {

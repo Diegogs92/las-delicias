@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
+import { getOrderById, updateOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,13 +12,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'orderId requerido.' }, { status: 400 });
     }
 
-    const orders = await listOrders();
-    const found = orders.find((row) => row.order.id === orderId);
-    if (!found) {
+    const order = await getOrderById(orderId);
+    if (!order) {
       return NextResponse.json({ ok: false, error: 'Pedido no encontrado.' }, { status: 404 });
     }
 
-    const order = found.order;
     if (order.estado === 'rechazada') {
       return NextResponse.json({ ok: true, order });
     }

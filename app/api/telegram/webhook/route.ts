@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { discountStockForOrder, getOrderPayableTotal, listOrders, updateOrderById } from '@/lib/tiendaVirtualOrders';
+import { discountStockForOrder, getOrderById, getOrderPayableTotal, updateOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -106,8 +106,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ignored: 'No order code.' });
     }
 
-    const orders = await listOrders();
-    const found = orders.find((row) => row.order.id.toLowerCase() === orderId.toLowerCase());
+    // Los ids se guardan siempre en minuscula (ensureSixDigitOrderId los
+    // normaliza), asi que alcanza con bajar el que llega por Telegram en vez de
+    // traer todos los pedidos y comparar uno por uno.
+    const found = await getOrderById(orderId.toLowerCase());
     if (!found) {
       await sendBotMessage(chatId, `No encontre el pedido ${orderId}. Verifica el codigo.`);
       return NextResponse.json({ ok: true, ignored: 'Order not found.' });
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
     const proofType = getProofType(message);
     const proofId = getProofFileId(message);
 
-    const proofUpdated = await updateOrderById(found.order.id, (prev) => ({
+    const proofUpdated = await updateOrderById(found.id, (prev) => ({
       ...prev,
       comprobanteRecibido: proofAttached,
       comprobanteMonto: amount,
@@ -127,7 +129,7 @@ export async function POST(request: Request) {
     }));
 
     if (!proofUpdated) {
-      await sendBotMessage(chatId, `No se pudo actualizar el pedido ${found.order.id}.`);
+      await sendBotMessage(chatId, `No se pudo actualizar el pedido ${found.id}.`);
       return NextResponse.json({ ok: true, ignored: 'Update failed.' });
     }
 
@@ -149,7 +151,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, orderId: nextOrder.id, status: nextOrder.estado });
     }
 
-    if (found.order.estado === 'confirmada') {
+    if (found.estado === 'confirmada') {
       await sendBotMessage(chatId, `El pedido ${nextOrder.id} ya estaba confirmado.`);
       return NextResponse.json({ ok: true, orderId: nextOrder.id, status: 'confirmada' });
     }

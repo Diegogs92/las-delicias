@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { clearOrders, createOrder, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
+import { clearOrders, createOrder, listOrderIds, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
 import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 
 export const runtime = 'nodejs';
@@ -57,8 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingOrders = await listOrders();
-    const existingIds = new Set(existingOrders.map((row) => row.order.id));
+    const existingIds = new Set(await listOrderIds());
     const orderId = ensureSixDigitOrderId(input.id, existingIds);
 
     const order: TiendaOrder = {
