@@ -9,6 +9,8 @@ export type TiendaOrderItem = {
   cantidad: number;
   subtotal: number;
   unidadDeVenta?: string | null;
+  /** Categoria al momento de la venta (snapshot). Dice QUE es el producto. */
+  categoria?: string | null;
 };
 
 export type TiendaOrderStatus = 'pendiente_comprobante' | 'confirmada' | 'rechazada';
@@ -68,7 +70,8 @@ const PEDIDO_COLUMNS =
   'comprobante_recibido, comprobante_monto, comprobante_recibido_at, comprobante_archivo_tipo, ' +
   'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido, franja_horaria';
 
-const ITEM_COLUMNS = 'pedido_id, item_ref, nombre, unidad_de_venta, precio, cantidad, subtotal, orden';
+const ITEM_COLUMNS =
+  'pedido_id, item_ref, nombre, categoria, unidad_de_venta, precio, cantidad, subtotal, orden';
 
 const toInt = (value: unknown, fallback = 0) => {
   const parsed = Math.round(Number(value ?? fallback));
@@ -86,6 +89,7 @@ export const normalizeOrder = (input: any): TiendaOrder => {
         cantidad: Number(item?.cantidad || 0),
         subtotal: Number(item?.subtotal || 0),
         ...(item?.unidadDeVenta ? { unidadDeVenta: String(item.unidadDeVenta) } : {}),
+        ...(item?.categoria ? { categoria: String(item.categoria) } : {}),
       }))
     : [];
 
@@ -181,6 +185,7 @@ const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
         cantidad: item.cantidad,
         subtotal: item.subtotal,
         ...(item.unidad_de_venta ? { unidadDeVenta: item.unidad_de_venta } : {}),
+        ...(item.categoria ? { categoria: item.categoria } : {}),
       })),
   });
 
@@ -248,6 +253,7 @@ const itemsToRows = (order: TiendaOrder, productoIdsValidos: Set<string>) =>
     // NULL: su id es UUID pero no existe en tienda_virtual_productos.
     producto_id: productoIdsValidos.has(item.id) ? item.id : null,
     nombre: item.nombre || '(sin nombre)',
+    categoria: item.categoria || null,
     unidad_de_venta: item.unidadDeVenta || null,
     precio: Math.max(0, toInt(item.precio)),
     cantidad: Math.max(0, toInt(item.cantidad)),

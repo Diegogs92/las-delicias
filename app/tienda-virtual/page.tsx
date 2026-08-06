@@ -825,6 +825,7 @@ export default function TiendaVirtualClientesPage() {
             cantidad: item.qty,
             subtotal: item.precio * item.qty,
             ...(item.unidadDeVenta ? { unidadDeVenta: item.unidadDeVenta } : {}),
+            ...(item.categoria ? { categoria: item.categoria } : {}),
           };
         }
         const sabor = extItem.sabor;
@@ -839,6 +840,10 @@ export default function TiendaVirtualClientesPage() {
           sabor,
           tipoPan,
           ...(item.unidadDeVenta ? { unidadDeVenta: item.unidadDeVenta } : {}),
+          // Dice QUE es el producto: el nombre del catalogo suele ser solo el
+          // sabor ("Ternera y queso") y sin esto el ticket no aclara que va
+          // sobre pebete.
+          ...(item.categoria ? { categoria: item.categoria } : {}),
         };
       }),
     };

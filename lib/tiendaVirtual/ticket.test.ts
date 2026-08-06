@@ -1,5 +1,36 @@
 import { describe, it, expect } from 'vitest';
-import { buildTicketHtml, descomponerNombreItem, type TicketPedido } from './ticket';
+import { buildTicketHtml, descomponerNombreItem, prefijoCategoria, type TicketPedido } from './ticket';
+
+describe('prefijoCategoria', () => {
+  it('devuelve la categoria cuando el nombre no la dice', () => {
+    expect(prefijoCategoria('Ternera y queso', 'Pebetes')).toBe('Pebetes');
+  });
+
+  it('la omite si el nombre ya la contiene', () => {
+    expect(prefijoCategoria('Pebetes surtidos', 'Pebetes')).toBeNull();
+  });
+
+  // Las categorias van en plural y los productos en singular: sin esto el
+  // ticket imprimiria "Pebetes · Pebete de ternera".
+  it('la omite si el nombre trae el singular', () => {
+    expect(prefijoCategoria('Pebete de ternera', 'Pebetes')).toBeNull();
+  });
+
+  it('ignora mayusculas y tildes al comparar', () => {
+    expect(prefijoCategoria('TARTA de jamon', 'Tartas')).toBeNull();
+    expect(prefijoCategoria('Budín de limón', 'Budines')).toBe('Budines');
+  });
+
+  it('devuelve null si no hay categoria', () => {
+    expect(prefijoCategoria('Ternera y queso', null)).toBeNull();
+    expect(prefijoCategoria('Ternera y queso', '   ')).toBeNull();
+  });
+
+  // Un singular de una o dos letras haria match con cualquier cosa.
+  it('no descarta por un singular demasiado corto', () => {
+    expect(prefijoCategoria('Ternera y queso', 'As')).toBe('As');
+  });
+});
 
 describe('descomponerNombreItem', () => {
   it('saca el prefijo de cantidad y las opciones de pan con conector "o"', () => {
@@ -124,6 +155,41 @@ describe('buildTicketHtml', () => {
     const html = buildTicketHtml({ ...pedidoBase, clienteNombre: '<script>x</script>' }, textos);
     expect(html).not.toContain('<script>x</script>');
     expect(html).toContain('&lt;script&gt;');
+  });
+
+  it('imprime la categoria delante del nombre del item', () => {
+    const html = buildTicketHtml(
+      {
+        ...pedidoBase,
+        items: [
+          { nombre: 'Ternera y queso', cantidad: 1, subtotal: 5000, categoria: 'Pebetes' },
+        ],
+      },
+      textos
+    );
+    expect(html).toContain('<strong>Pebetes</strong> Ternera y queso');
+  });
+
+  it('no imprime categoria en items que no la tienen', () => {
+    const html = buildTicketHtml(
+      { ...pedidoBase, items: [{ nombre: 'Ternera y queso', cantidad: 1, subtotal: 5000 }] },
+      textos
+    );
+    // Se compara la celda entera: `<strong>` suelto tambien matchea el
+    // encabezado del ticket y las etiquetas de Pedido/Cliente.
+    expect(html).toContain('<td>Ternera y queso</td>');
+  });
+
+  it('escapa la categoria', () => {
+    const html = buildTicketHtml(
+      {
+        ...pedidoBase,
+        items: [{ nombre: 'Algo', cantidad: 1, subtotal: 100, categoria: '<b>x</b>' }],
+      },
+      textos
+    );
+    expect(html).not.toContain('<strong><b>x</b></strong>');
+    expect(html).toContain('&lt;b&gt;');
   });
 
   it('imprime la franja horaria junto a la fecha', () => {

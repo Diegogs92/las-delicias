@@ -117,6 +117,7 @@ export async function POST(request: Request) {
         cantidad: Math.round(Number(item.cantidad || 0)),
         subtotal: Math.round(Number(item.subtotal || 0)),
         ...(item.unidadDeVenta ? { unidadDeVenta: String(item.unidadDeVenta) } : {}),
+        ...(item.categoria ? { categoria: String(item.categoria) } : {}),
       })),
     };
 

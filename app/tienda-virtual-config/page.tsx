@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
-import { printTicket } from '@/lib/tiendaVirtual/ticket';
+import { printTicket, prefijoCategoria } from '@/lib/tiendaVirtual/ticket';
 import { hoyIsoLocal, sumarDias, diferenciaDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
 import { agruparPorFranja, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
@@ -51,6 +51,7 @@ type VentaItem = {
   cantidad: number;
   subtotal: number;
   unidadDeVenta?: string | null;
+  categoria?: string | null;
 };
 
 type VentaRegistro = {
@@ -404,6 +405,7 @@ export default function TiendaVirtualConfigPage() {
           cantidad: Number(item?.cantidad || 0),
           subtotal: Number(item?.subtotal || 0),
           unidadDeVenta: item?.unidadDeVenta || item?.unidad_de_venta || null,
+          categoria: item?.categoria || null,
         }))
       : [];
 
@@ -2160,6 +2162,13 @@ export default function TiendaVirtualConfigPage() {
                         className="flex items-center justify-between rounded-lg border border-zinc-200 px-2.5 py-1.5 dark:border-zinc-700"
                       >
                         <div className="min-w-0 flex-1">
+                          {/* La categoría dice QUE es ("Pebetes"); el nombre del
+                              catálogo suele ser solo el sabor. */}
+                          {prefijoCategoria(item.nombre, item.categoria) && (
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
+                              {prefijoCategoria(item.nombre, item.categoria)}
+                            </p>
+                          )}
                           {(() => {
                             const colonIdx = item.nombre.indexOf(': ');
                             if (colonIdx > -1) {

@@ -14,6 +14,7 @@ export type TicketItem = {
   cantidad: number;
   subtotal: number;
   unidadDeVenta?: string | null;
+  categoria?: string | null;
 };
 
 export type TicketPedido = {
@@ -89,6 +90,41 @@ export function descomponerNombreItem(nombre: string): { titulo: string; detalle
   return { titulo: titulo || nombre, detalles };
 }
 
+const normalizar = (valor: string) =>
+  valor
+    .toLowerCase()
+    .normalize('NFD')
+    // Rango de marcas diacriticas U+0300-U+036F. Se ven vacios porque son
+    // combinantes: no se borren aunque parezcan un corchete sin contenido.
+    .replace(/[̀-ͯ]/g, '')
+    .trim();
+
+/**
+ * Categoria a mostrar delante del nombre del item, o null si sobra.
+ *
+ * El nombre del catalogo suele ser solo el sabor ("Ternera y queso") y no dice
+ * sobre que va. La categoria ("Pebetes") es la que lo aclara, y quien arma el
+ * pedido la necesita: dos sabores identicos pueden ser pebete o triple.
+ *
+ * Se omite cuando el nombre ya la contiene, para no imprimir
+ * "Pebetes · Pebete de ternera". Se compara tambien contra el singular porque
+ * las categorias estan en plural y los productos en singular.
+ */
+export function prefijoCategoria(nombre: string, categoria?: string | null): string | null {
+  if (!categoria) return null;
+
+  const cat = normalizar(categoria);
+  if (!cat) return null;
+
+  const nom = normalizar(nombre);
+  if (nom.includes(cat)) return null;
+
+  const singular = cat.replace(/s$/, '');
+  if (singular.length > 2 && nom.includes(singular)) return null;
+
+  return categoria.trim();
+}
+
 // Impresora termica: sin escala de grises. Todo en negro puro, si no el
 // dithering deja los textos lavados y las lineas punteadas entrecortadas.
 //
@@ -129,12 +165,20 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
       const { titulo, detalles } = descomponerNombreItem(item.nombre);
       // La unidad de venta solo se agrega cuando no hay detalle: si lo hay, cada
       // linea ya arranca con su cantidad y repetirla es el ruido que sacamos.
-      const encabezado =
+      const conUnidad =
         detalles.length === 0 && item.unidadDeVenta ? `${titulo} (${item.unidadDeVenta})` : titulo;
 
-      const filaPrincipal = `<tr><td>${escapeHtml(encabezado)}</td><td class="qty">x${
+      // La categoria va delante y en negrita: es lo primero que necesita saber
+      // quien arma el pedido ("pebete"), y el sabor viene despues.
+      const categoria = prefijoCategoria(titulo, item.categoria);
+      const encabezado = categoria
+        ? `<strong>${escapeHtml(categoria)}</strong> ${escapeHtml(conUnidad)}`
+        : escapeHtml(conUnidad);
+
+      const filaPrincipal = `<tr><td>${encabezado}</td><td class="qty">x${
         item.cantidad
       }</td><td class="amt">${escapeHtml(formatCurrency(item.subtotal))}</td></tr>`;
+
 
       const filasDetalle = detalles
         .map((linea) => `<tr><td class="detalle" colspan="3">${escapeHtml(linea)}</td></tr>`)

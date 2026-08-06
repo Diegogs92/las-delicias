@@ -33,7 +33,13 @@ type PedidoPendiente = {
   costoEnvio: number;
   totalUnidades: number;
   createdAt: string | null;
-  items: { nombre: string; cantidad: number; subtotal: number; unidadDeVenta: string | null }[];
+  items: {
+    nombre: string;
+    cantidad: number;
+    subtotal: number;
+    unidadDeVenta: string | null;
+    categoria: string | null;
+  }[];
   nota: string | null;
   fechaPedido: string | null;
   franjaHoraria: string | null;
@@ -49,6 +55,7 @@ function mapPendiente(p: any): PedidoPendiente | null {
         cantidad: Number(i?.cantidad || 0),
         subtotal: Number(i?.subtotal || 0),
         unidadDeVenta: i?.unidadDeVenta ? String(i.unidadDeVenta) : null,
+        categoria: i?.categoria ? String(i.categoria) : null,
       }))
     : [];
   const id = String(p?.id || '');
