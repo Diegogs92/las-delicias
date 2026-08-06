@@ -9,7 +9,9 @@ import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import { TIPOS_PAN } from '@/lib/pedidos/form-constants';
-import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
+import { hoyIsoLocal, horaAhoraLocal, sumarDias } from '@/lib/fechas';
+import { FRANJAS, franjasDisponibles, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
+import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 
 type CatalogItem = {
   id: string;
@@ -50,6 +52,7 @@ type VentaRegistro = {
   ubicacionPin: string | null;
   nota: string | null;
   fechaPedido: string | null;
+  franjaHoraria: string | null;
 };
 
 type SucursalTienda = 'fanzolato' | 'don_bosco';
@@ -273,6 +276,8 @@ export default function TiendaVirtualClientesPage() {
   // Selector chico de pan, para bandejas de triples de sabor fijo.
   const [panModal, setPanModal] = useState<{ productId: string } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
+  const [franjaHoraria, setFranjaHoraria] = useState('');
+  const [feriados, setFeriados] = useState<Set<string>>(() => new Set());
   const [showZonaModal, setShowZonaModal] = useState(false);
   const [showHorarioModal, setShowHorarioModal] = useState(false);
 
@@ -440,6 +445,40 @@ export default function TiendaVirtualClientesPage() {
     const min = getFechaMinPedido(modalidadEntrega);
     if (fechaPedido < min) setFechaPedido(min);
   }, [modalidadEntrega, fechaPedido]);
+
+  // Los feriados definen qué franjas se ofrecen (solo mañana). Si esta carga
+  // falla, el domingo se sigue detectando por calendario pero un feriado en
+  // día hábil pasa como día común y se ofrecen franjas de tarde.
+  useEffect(() => {
+    (async () => {
+      try {
+        setFeriados(await fetchFeriados(supabase, hoyIsoLocal()));
+      } catch {
+        setFeriados(new Set());
+      }
+    })();
+  }, []);
+
+  // Franjas que se le pueden ofrecer al cliente ahora mismo, para la fecha y
+  // modalidad elegidas.
+  const franjasDelDia = useMemo(() => {
+    if (!fechaPedido) return [];
+    const [hh, mm] = horaAhoraLocal().split(':');
+    return franjasDisponibles(fechaPedido, {
+      feriados,
+      hoy: hoyIsoLocal(),
+      ahoraMinutos: Number(hh) * 60 + Number(mm),
+      modalidad: modalidadEntrega,
+    });
+  }, [fechaPedido, feriados, modalidadEntrega]);
+
+  // Si cambia la fecha o la modalidad, la franja elegida puede dejar de estar
+  // disponible (una tarde que pasa a domingo, un envío después de las 13).
+  // Se limpia sola: es peor mandar el pedido con un horario que ya no corre.
+  useEffect(() => {
+    if (!franjaHoraria) return;
+    if (!franjasDelDia.some((f) => f.id === franjaHoraria)) setFranjaHoraria('');
+  }, [franjasDelDia, franjaHoraria]);
 
   // Las promos se muestran tambien dentro de la lista de productos, como una
   // seccion mas. Se mapean a CatalogItem para reusar el render del catalogo,
@@ -717,6 +756,7 @@ export default function TiendaVirtualClientesPage() {
       ubicacionPin: null,
       nota: notaCliente.trim() || null,
       fechaPedido: fechaPedido || null,
+      franjaHoraria: franjaHoraria || null,
       items: items.map((item) => {
         const parts = item.id.split('__');
         const productId = parts[0];
@@ -874,6 +914,12 @@ export default function TiendaVirtualClientesPage() {
       showToast('Selecciona una modalidad para continuar.', 'error');
       return;
     }
+    // La fecha ya era opcional y sigue siéndolo. Lo que no se admite es fecha
+    // sin horario: el pedido entraría a la agenda sin saber cuándo entregarlo.
+    if (fechaPedido && !franjaHoraria) {
+      showToast('Elegí un horario de retiro o envío.', 'error');
+      return;
+    }
     if (modalidadEntrega === 'delivery' && !direccionEntrega.trim()) {
       showToast('Para delivery, agrega una direccion.', 'error');
       return;
@@ -940,7 +986,9 @@ export default function TiendaVirtualClientesPage() {
         `\u{1F4DD} Nuevo pedido #${pedido.id.toUpperCase()}`,
         '',
         `\u{1F464} Cliente: ${clienteNombre.trim()}`,
-        ...(fechaFormateada ? [`\u{1F4C5} Fecha: ${fechaFormateada} · Horario: 9 a 13 hs`] : []),
+        ...(fechaFormateada
+          ? [`\u{1F4C5} Fecha: ${fechaFormateada}${labelFranja(franjaHoraria) ? ` · Horario: ${labelFranja(franjaHoraria)}` : ''}`]
+          : []),
         `\u{1F6F5} Envío: ${esDelivery ? 'Envío a domicilio' : 'Retiro en sucursal'}`,
         ...(esDelivery
           ? [`\u{1F3E0} Dirección: ${direccionEntrega.trim() || '-'}`]
@@ -1718,12 +1766,23 @@ export default function TiendaVirtualClientesPage() {
                 <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
                   Horario de pedidos
                 </h2>
-                <p className="mt-2 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
-                  Los pedidos con envío tomados después de las <strong>13 hs</strong> serán
-                  reprogramados para el <strong>día hábil siguiente</strong>.
-                </p>
-                <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  Horario de entrega: 9 a 13 hs.
+                <div className="mt-3 w-full rounded-xl border border-zinc-200 px-4 py-3 text-left dark:border-zinc-700">
+                  <p className="text-xs font-bold text-zinc-500">Lunes a sábado</p>
+                  <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-zinc-700 dark:text-zinc-200">
+                    {FRANJAS.map((f) => (
+                      <li key={f.id}>{f.label}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-2.5 text-xs font-bold text-zinc-500">Domingos y feriados</p>
+                  <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-zinc-700 dark:text-zinc-200">
+                    {FRANJAS.filter((f) => f.turno === 'manana').map((f) => (
+                      <li key={f.id}>{f.label}</li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="mt-3 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
+                  Los pedidos con envío tomados después de las <strong>13 hs</strong> se
+                  reprograman para el <strong>día hábil siguiente</strong>.
                 </p>
               </div>
               <div className="px-6 pb-6 pt-5">
@@ -1945,19 +2004,55 @@ export default function TiendaVirtualClientesPage() {
                     disabled={!clienteNombre.trim()}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
-                  {(() => {
-                    // El corte de las 13 hs solo afecta a los envíos.
-                    return modalidadEntrega === 'delivery' && pasoElCierreDeEnvios() ? (
-                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                        Los pedidos con envío tomados después de las 13 hs serán reprogramados para el día hábil siguiente.
-                      </p>
-                    ) : fechaPedido ? (
-                      <p className="mt-1 text-xs text-zinc-500">
-                        Horario de entrega: <strong>9 a 13 hs</strong>
-                      </p>
-                    ) : null;
-                  })()}
+                  {modalidadEntrega === 'delivery' && pasoElCierreDeEnvios() && (
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                      Los pedidos con envío tomados después de las 13 hs serán reprogramados para el día hábil siguiente.
+                    </p>
+                  )}
                 </div>
+
+                {fechaPedido && (
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
+                      ¿En qué horario?
+                    </label>
+
+                    {franjasDelDia.length === 0 ? (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
+                        No quedan horarios para esa fecha. Elegí un día siguiente.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          {franjasDelDia.map((franja) => {
+                            const elegida = franjaHoraria === franja.id;
+                            return (
+                              <button
+                                key={franja.id}
+                                type="button"
+                                onClick={() => setFranjaHoraria(franja.id)}
+                                className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${elegida
+                                  ? 'border-primary bg-primary/10 text-primary'
+                                  : 'border-zinc-200 bg-white text-zinc-600 hover:border-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                                  }`}
+                              >
+                                {franja.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {/* Se explica por que faltan las franjas de tarde. Sin
+                            esto el cliente ve dos botones y cree que es un error. */}
+                        {soloManana(fechaPedido, feriados) && (
+                          <p className="mt-1 text-xs text-zinc-500">
+                            {new Date(`${fechaPedido}T12:00:00Z`).getUTCDay() === 0 ? 'Los domingos' : 'Los feriados'}{' '}
+                            entregamos solo por la mañana.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
@@ -2462,7 +2557,8 @@ export default function TiendaVirtualClientesPage() {
                 <p className="mb-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">Detalle del pedido</p>
                 {confirmedOrder.fechaPedido && (
                   <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    📅 {new Date(confirmedOrder.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · Horario: 9 a 13 hs
+                    📅 {new Date(confirmedOrder.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    {labelFranja(confirmedOrder.franjaHoraria) ? ` · Horario: ${labelFranja(confirmedOrder.franjaHoraria)}` : ''}
                   </p>
                 )}
                 <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">

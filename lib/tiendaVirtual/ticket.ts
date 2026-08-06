@@ -1,5 +1,6 @@
 import { formatCurrency } from '@/lib/format';
 import { formatearFechaAR } from '@/lib/fechas';
+import { labelFranja } from '@/lib/tiendaVirtual/franjas';
 
 export type SucursalTienda = 'fanzolato' | 'don_bosco';
 
@@ -29,6 +30,7 @@ export type TicketPedido = {
   totalUnidades: number;
   nota?: string | null;
   fechaPedido?: string | null;
+  franjaHoraria?: string | null;
   items: TicketItem[];
 };
 
@@ -158,6 +160,9 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
   // `formatearFechaAR` y no `new Date(...T00:00:00)`: este ultimo toma la zona
   // de la maquina que imprime, y a medianoche corre el dia. Con el dia de la
   // semana en el ticket ese error pasa de sutil a evidente.
+  // La franja va pegada a la fecha y con el mismo peso: son un solo dato
+  // operativo ("cuando entrego esto"), no dos campos sueltos.
+  const franjaLabel = labelFranja(pedido.franjaHoraria);
   const fechaPedidoHtml = pedido.fechaPedido
     ? `<p class="retiro">Retiro/envio:<br /><span class="dia">${escapeHtml(
         formatearFechaAR(pedido.fechaPedido, {
@@ -166,7 +171,7 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
           month: '2-digit',
           year: 'numeric',
         })
-      )}</span></p>`
+      )}</span>${franjaLabel ? `<br />${escapeHtml(franjaLabel)}` : ''}</p>`
     : '';
 
   const notaHtml = pedido.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(pedido.nota)}</p>` : '';

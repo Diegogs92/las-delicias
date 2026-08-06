@@ -126,6 +126,19 @@ describe('buildTicketHtml', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
+  it('imprime la franja horaria junto a la fecha', () => {
+    const html = buildTicketHtml({ ...pedidoBase, franjaHoraria: '1630_19' }, textos);
+    expect(html).toContain('16:30 a 19 hs');
+  });
+
+  // Los pedidos anteriores a las franjas no tienen horario. El ticket no puede
+  // inventar uno ni imprimir un renglon vacio.
+  it('no imprime horario si el pedido no tiene franja', () => {
+    const html = buildTicketHtml(pedidoBase, textos);
+    expect(html).toContain('class="retiro"');
+    expect(html).not.toContain(' hs<');
+  });
+
   it('omite el bloque de retiro si el pedido no tiene fecha', () => {
     const html = buildTicketHtml({ ...pedidoBase, fechaPedido: null }, textos);
     expect(html).not.toContain('class="retiro"');

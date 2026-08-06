@@ -11,6 +11,8 @@ import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { hoyIsoLocal, sumarDias, diferenciaDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
+import { agruparPorFranja, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
+import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 
 type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'promos' | 'configuracion';
 
@@ -74,6 +76,7 @@ type VentaRegistro = {
   ubicacionPin?: string | null;
   nota?: string | null;
   fechaPedido?: string | null;
+  franjaHoraria?: string | null;
   items: VentaItem[];
 };
 
@@ -169,6 +172,9 @@ export default function TiendaVirtualConfigPage() {
   const [agendaDia, setAgendaDia] = useState<string>(() => hoyIsoLocal());
   // Detalle de un KPI de la agenda: qué pedidos hay detrás de ese número.
   const [agendaModal, setAgendaModal] = useState<{ titulo: string; lista: VentaRegistro[] } | null>(null);
+  // Solo para rotular el día (mañana / mañana y tarde). Si falla, el domingo se
+  // sigue detectando por calendario; se pierde el aviso en feriados.
+  const [feriadosAgenda, setFeriadosAgenda] = useState<Set<string>>(() => new Set());
   const [selectedVenta, setSelectedVenta] = useState<VentaRegistro | null>(null);
   const [ventaToDelete, setVentaToDelete] = useState<VentaRegistro | null>(null);
   const [ventaToReject, setVentaToReject] = useState(false);
@@ -241,6 +247,16 @@ export default function TiendaVirtualConfigPage() {
       // El navegador puede bloquear el audio hasta la primera interaccion del usuario.
     });
   }, [getRingtone]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setFeriadosAgenda(await fetchFeriados(supabase, hoyIsoLocal()));
+      } catch {
+        setFeriadosAgenda(new Set());
+      }
+    })();
+  }, []);
 
   // Desbloqueo del audio en la primera interaccion (autoplay policy).
   useEffect(() => {
@@ -431,6 +447,7 @@ export default function TiendaVirtualConfigPage() {
       comprobanteArchivoUrl: venta?.comprobanteArchivoUrl ? String(venta.comprobanteArchivoUrl) : null,
       nota: venta?.nota ? String(venta.nota).trim() : null,
       fechaPedido: venta?.fechaPedido ? String(venta.fechaPedido) : null,
+      franjaHoraria: venta?.franjaHoraria ? String(venta.franjaHoraria) : null,
       items,
     };
   };
@@ -1563,8 +1580,10 @@ export default function TiendaVirtualConfigPage() {
               return peso(a.estado) - peso(b.estado);
             });
 
-          const retiros = delDia.filter((v) => v.modalidadEntrega !== 'delivery');
-          const envios = delDia.filter((v) => v.modalidadEntrega === 'delivery');
+          // Se agrupa por franja y no por modalidad: el día se prepara por
+          // tanda horaria, y dentro de cada tanda da igual si es retiro o
+          // envío. La modalidad pasó a ser un ícono en cada fila.
+          const grupos = agruparPorFranja(delDia, (v) => v.franjaHoraria);
           const pedidosSinFecha = agendables.filter((v) => !v.fechaPedido);
 
           // Tira de 7 días desde hoy. Cuenta lo mismo que muestra la lista, así
@@ -1593,7 +1612,8 @@ export default function TiendaVirtualConfigPage() {
                 <div className="min-w-0 flex-1 py-2.5">
                   <p className="font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
                   <p className="text-xs text-zinc-500">
-                    {venta.totalUnidades} u. · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                    {venta.modalidadEntrega === 'delivery' ? '🛵' : '🏪'} {venta.totalUnidades} u. ·{' '}
+                    {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
                     {venta.modalidadEntrega === 'delivery' && venta.direccionEntrega ? ` · ${venta.direccionEntrega}` : ''}
                   </p>
                   {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
@@ -1606,10 +1626,18 @@ export default function TiendaVirtualConfigPage() {
             );
           };
 
-          const renderGrupo = (titulo: string, lista: VentaRegistro[]) =>
+          const renderGrupo = (titulo: string, lista: VentaRegistro[], unidades?: number) =>
             lista.length === 0 ? null : (
               <div className="space-y-2">
-                <p className="text-xs font-bold text-zinc-400">{titulo} ({lista.length})</p>
+                <div className="flex items-baseline justify-between gap-2 border-b border-zinc-200 pb-1 dark:border-zinc-700">
+                  <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">{titulo}</p>
+                  <p className="shrink-0 text-xs text-zinc-400">
+                    {lista.length} pedido{lista.length === 1 ? '' : 's'}
+                    {/* Las unidades son lo que realmente hay que producir: dos
+                        pedidos pueden ser 2 sandwiches o 200. */}
+                    {unidades != null && ` · ${unidades} u.`}
+                  </p>
+                </div>
                 {lista.map(renderPedido)}
               </div>
             );
@@ -1633,9 +1661,12 @@ export default function TiendaVirtualConfigPage() {
                     <span className={`h-2 w-2 shrink-0 rounded-full ${urgenciaDia.solido}`} aria-hidden="true" />
                     {etiquetaDiaLarga(agendaDia)}
                   </p>
-                  {/* La ventana va UNA vez, acá. Repetirla en cada pedido hacía
-                      parecer que cada cliente había elegido su horario. */}
-                  <p className="text-[11px] text-zinc-400">Horario de entrega: 9 a 13 hs</p>
+                  {/* Antes acá iba "Horario de entrega: 9 a 13 hs", porque la
+                      ventana era una sola para todos. Ahora cada pedido trae la
+                      suya y el horario vive en el encabezado de cada grupo. */}
+                  <p className="text-[11px] text-zinc-400">
+                    {soloManana(agendaDia, feriadosAgenda) ? 'Solo entregas de mañana' : 'Mañana y tarde'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-1">
                   {agendaDia !== hoyStr && (
@@ -1715,10 +1746,13 @@ export default function TiendaVirtualConfigPage() {
               {delDia.length === 0 ? (
                 <p className="py-10 text-center text-sm text-zinc-500">No hay pedidos para este día.</p>
               ) : (
-                <>
-                  {renderGrupo('🏪 Retiro en sucursal', retiros)}
-                  {renderGrupo('🛵 Delivery', envios)}
-                </>
+                grupos.map(({ franja, items }) =>
+                  renderGrupo(
+                    franja ? `🕘 ${franja.label}` : 'Sin horario',
+                    items,
+                    items.reduce((acc, v) => acc + (v.totalUnidades || 0), 0)
+                  )
+                )
               )}
 
               {pedidosSinFecha.length > 0 && (
@@ -2097,7 +2131,7 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
                       { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
-                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha envio/retiro', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })} · 9 a 13 hs` }] : []),
+                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha envio/retiro', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}${labelFranja(selectedVenta.franjaHoraria) ? ` · ${labelFranja(selectedVenta.franjaHoraria)}` : ''}` }] : []),
                       { label: 'ID', value: selectedVenta.id.toUpperCase() },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">

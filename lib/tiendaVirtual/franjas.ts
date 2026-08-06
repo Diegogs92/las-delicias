@@ -1,0 +1,142 @@
+/**
+ * Franjas horarias de retiro y envio de la tienda virtual.
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * LAS REGLAS
+ *
+ * De lunes a sabado hay cuatro franjas: dos a la mañana y dos a la tarde.
+ * Los domingos y feriados solo se entrega a la mañana.
+ *
+ * Sobre eso se aplican dos filtros mas, y conviene no confundirlos porque
+ * responden a cosas distintas:
+ *
+ *   1. Franja ya pasada — no se puede retirar a las 9 si son las 18. Aplica
+ *      solo cuando el pedido es para HOY, y vale para retiro y para envio.
+ *
+ *   2. Corte de envios de las 13 hs — regla comercial, no de reloj: pasada
+ *      esa hora ningun envio se toma para hoy, ni siquiera para una franja
+ *      de la tarde que todavia no empezo. El reparto se arma a la mañana.
+ *      No aplica al retiro en local.
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
+export type TurnoFranja = 'manana' | 'tarde';
+
+export type Franja = {
+  /** Se persiste en `tienda_virtual_pedidos.franja_horaria`. No cambiarlo. */
+  id: string;
+  turno: TurnoFranja;
+  /** Minutos desde medianoche. Sirve para ordenar y comparar contra el reloj. */
+  desde: number;
+  hasta: number;
+  /** Como se muestra al cliente y en el ticket. */
+  label: string;
+};
+
+const min = (hora: number, minutos = 0) => hora * 60 + minutos;
+
+export const FRANJAS: Franja[] = [
+  { id: '09_11', turno: 'manana', desde: min(9), hasta: min(11), label: '9 a 11 hs' },
+  { id: '11_13', turno: 'manana', desde: min(11), hasta: min(13), label: '11 a 13 hs' },
+  { id: '1630_19', turno: 'tarde', desde: min(16, 30), hasta: min(19), label: '16:30 a 19 hs' },
+  { id: '19_21', turno: 'tarde', desde: min(19), hasta: min(21), label: '19 a 21 hs' },
+];
+
+/** Hora a partir de la cual no se toman mas envios para el mismo dia. */
+export const CIERRE_ENVIOS_HORA = 13;
+
+const PorId = new Map(FRANJAS.map((f) => [f.id, f]));
+
+export const getFranja = (id: string | null | undefined): Franja | null =>
+  (id && PorId.get(id)) || null;
+
+/** Etiqueta lista para mostrar; cae al id crudo si la franja ya no existe. */
+export const labelFranja = (id: string | null | undefined): string | null => {
+  if (!id) return null;
+  return PorId.get(id)?.label ?? id;
+};
+
+/**
+ * Dia de la semana de una fecha YYYY-MM-DD (0 domingo … 6 sabado).
+ * Se ancla a mediodia UTC como el resto del sistema: a medianoche cualquier
+ * desfase de zona horaria devuelve el dia de al lado, y aca eso significaria
+ * ofrecer franjas de tarde un domingo.
+ */
+export const diaSemana = (fecha: string): number =>
+  new Date(`${fecha}T12:00:00Z`).getUTCDay();
+
+export type OpcionesFranjas = {
+  /** Fechas YYYY-MM-DD marcadas como feriado. */
+  feriados?: Iterable<string>;
+  /** Hoy en Argentina. Si se omite, no se filtran franjas por hora. */
+  hoy?: string;
+  /** Minutos desde medianoche, hora argentina. Requiere `hoy`. */
+  ahoraMinutos?: number;
+  modalidad?: 'takeaway' | 'delivery' | null;
+};
+
+/** ¿Ese dia solo tiene entregas a la mañana? */
+export const soloManana = (fecha: string, feriados?: Iterable<string>): boolean =>
+  diaSemana(fecha) === 0 || (feriados ? new Set(feriados).has(fecha) : false);
+
+/**
+ * Franjas que se le pueden ofrecer al cliente para esa fecha.
+ * Devuelve [] si no queda ninguna: el dia entero ya no es elegible.
+ */
+export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}): Franja[] {
+  const { feriados, hoy, ahoraMinutos, modalidad } = opciones;
+
+  const base = soloManana(fecha, feriados)
+    ? FRANJAS.filter((f) => f.turno === 'manana')
+    : FRANJAS;
+
+  const esHoy = hoy != null && fecha === hoy;
+  if (!esHoy || ahoraMinutos == null) return base;
+
+  // Corte comercial de envios: pasadas las 13, el dia se cierra entero para
+  // delivery. Se evalua antes que la hora de cada franja porque no depende de
+  // ella — a las 14 tampoco se toma un envio para las 19.
+  if (modalidad === 'delivery' && ahoraMinutos >= min(CIERRE_ENVIOS_HORA)) return [];
+
+  // Una franja en curso ya no se ofrece: si son las 9:30 no se promete un
+  // retiro "de 9 a 11" que en los hechos sale tarde.
+  return base.filter((f) => ahoraMinutos < f.desde);
+}
+
+/** ¿Esa franja es valida para esa fecha? Es la validacion del servidor. */
+export function franjaValidaParaFecha(
+  franjaId: string,
+  fecha: string,
+  feriados?: Iterable<string>
+): boolean {
+  const franja = PorId.get(franjaId);
+  if (!franja) return false;
+  // El servidor NO valida contra el reloj a proposito: entre que el cliente
+  // arma el pedido y confirma pueden pasar minutos, y rechazarle una franja
+  // recien vencida es peor que aceptarla. La hora filtra en la UI; esto solo
+  // frena una franja que ese dia no existe (una tarde en domingo).
+  return !soloManana(fecha, feriados) || franja.turno === 'manana';
+}
+
+/** Agrupa pedidos por franja, en orden cronologico. Para la agenda. */
+export function agruparPorFranja<T>(
+  items: T[],
+  getFranjaId: (item: T) => string | null | undefined
+): { franja: Franja | null; items: T[] }[] {
+  const grupos = new Map<string, T[]>();
+  for (const item of items) {
+    const id = getFranjaId(item) || '';
+    const bucket = grupos.get(id);
+    if (bucket) bucket.push(item);
+    else grupos.set(id, [item]);
+  }
+
+  const conFranja = FRANJAS.filter((f) => grupos.has(f.id)).map((f) => ({
+    franja: f,
+    items: grupos.get(f.id)!,
+  }));
+
+  // Los pedidos viejos no tienen franja: van al final, no se pierden.
+  const sinFranja = grupos.get('');
+  return sinFranja ? [...conFranja, { franja: null, items: sinFranja }] : conFranja;
+}

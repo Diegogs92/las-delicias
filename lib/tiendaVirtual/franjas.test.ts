@@ -1,0 +1,206 @@
+import { describe, it, expect } from 'vitest';
+import {
+  FRANJAS,
+  agruparPorFranja,
+  diaSemana,
+  franjaValidaParaFecha,
+  franjasDisponibles,
+  labelFranja,
+  soloManana,
+} from './franjas';
+
+// Referencias de calendario 2026 usadas abajo:
+//   2026-08-05 miercoles      2026-08-08 sabado
+//   2026-08-09 domingo        2026-08-10 lunes
+//   2026-12-25 viernes, Navidad (feriado)
+const MIERCOLES = '2026-08-05';
+const SABADO = '2026-08-08';
+const DOMINGO = '2026-08-09';
+const NAVIDAD = '2026-12-25';
+const FERIADOS = [NAVIDAD];
+
+const ids = (fecha: string, opciones = {}) => franjasDisponibles(fecha, opciones).map((f) => f.id);
+
+describe('diaSemana', () => {
+  it('no se corre de dia por zona horaria', () => {
+    expect(diaSemana(DOMINGO)).toBe(0);
+    expect(diaSemana(SABADO)).toBe(6);
+    expect(diaSemana(MIERCOLES)).toBe(3);
+  });
+});
+
+describe('soloManana', () => {
+  it('marca los domingos', () => {
+    expect(soloManana(DOMINGO)).toBe(true);
+  });
+
+  it('marca los feriados aunque caigan en dia habil', () => {
+    expect(diaSemana(NAVIDAD)).toBe(5); // viernes
+    expect(soloManana(NAVIDAD, FERIADOS)).toBe(true);
+  });
+
+  it('no marca un dia habil comun', () => {
+    expect(soloManana(MIERCOLES, FERIADOS)).toBe(false);
+    expect(soloManana(SABADO, FERIADOS)).toBe(false);
+  });
+});
+
+describe('franjasDisponibles — por tipo de dia', () => {
+  it('de lunes a sabado ofrece las cuatro franjas', () => {
+    expect(ids(MIERCOLES)).toEqual(['09_11', '11_13', '1630_19', '19_21']);
+    expect(ids(SABADO)).toEqual(['09_11', '11_13', '1630_19', '19_21']);
+  });
+
+  it('el domingo ofrece solo la mañana', () => {
+    expect(ids(DOMINGO)).toEqual(['09_11', '11_13']);
+  });
+
+  it('el feriado ofrece solo la mañana', () => {
+    expect(ids(NAVIDAD, { feriados: FERIADOS })).toEqual(['09_11', '11_13']);
+  });
+
+  it('sin la lista de feriados, un feriado se trata como dia comun', () => {
+    // Documenta la dependencia: si la tabla `feriados` no carga, la tienda
+    // ofrece franjas de tarde en Navidad. Es la razon por la que la carga
+    // fallida tiene que ser visible y no silenciosa.
+    expect(ids(NAVIDAD)).toHaveLength(4);
+  });
+});
+
+describe('franjasDisponibles — franjas ya pasadas (pedido para hoy)', () => {
+  it('a las 8:00 estan las cuatro', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 8 * 60 })).toHaveLength(4);
+  });
+
+  it('a las 9:30 ya no ofrece la franja en curso', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 9 * 60 + 30 })).toEqual([
+      '11_13',
+      '1630_19',
+      '19_21',
+    ]);
+  });
+
+  it('a las 20:00 no queda ninguna', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 20 * 60 })).toEqual([]);
+  });
+
+  it('justo a las 16:30 la franja ya no se ofrece', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 16 * 60 + 30 })).toEqual(['19_21']);
+  });
+
+  it('no filtra por hora si la fecha no es hoy', () => {
+    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60 })).toHaveLength(4);
+  });
+});
+
+describe('franjasDisponibles — corte de envios de las 13 hs', () => {
+  it('a las 14 no toma envios para hoy, ni en franjas de tarde', () => {
+    expect(
+      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, modalidad: 'delivery' })
+    ).toEqual([]);
+  });
+
+  it('a las 14 el retiro en local sigue disponible a la tarde', () => {
+    expect(
+      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, modalidad: 'takeaway' })
+    ).toEqual(['1630_19', '19_21']);
+  });
+
+  it('justo a las 13:00 ya corto', () => {
+    expect(
+      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 13 * 60, modalidad: 'delivery' })
+    ).toEqual([]);
+  });
+
+  it('a las 12:59 todavia toma envios para la tarde', () => {
+    expect(
+      ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59, modalidad: 'delivery' })
+    ).toEqual(['1630_19', '19_21']);
+  });
+
+  it('el corte no afecta a los dias siguientes', () => {
+    expect(
+      ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60, modalidad: 'delivery' })
+    ).toHaveLength(4);
+  });
+});
+
+describe('franjaValidaParaFecha', () => {
+  it('rechaza una franja inexistente', () => {
+    expect(franjaValidaParaFecha('23_24', MIERCOLES)).toBe(false);
+  });
+
+  it('rechaza una franja de tarde en domingo', () => {
+    expect(franjaValidaParaFecha('19_21', DOMINGO)).toBe(false);
+  });
+
+  it('acepta una franja de mañana en domingo', () => {
+    expect(franjaValidaParaFecha('09_11', DOMINGO)).toBe(true);
+  });
+
+  it('rechaza una franja de tarde en feriado', () => {
+    expect(franjaValidaParaFecha('1630_19', NAVIDAD, FERIADOS)).toBe(false);
+  });
+
+  it('acepta cualquier franja en dia habil', () => {
+    for (const f of FRANJAS) {
+      expect(franjaValidaParaFecha(f.id, MIERCOLES, FERIADOS)).toBe(true);
+    }
+  });
+
+  // El servidor no mira el reloj: rechazar una franja recien vencida entre que
+  // el cliente arma el pedido y confirma es peor que aceptarla.
+  it('no depende de la hora', () => {
+    expect(franjaValidaParaFecha('09_11', MIERCOLES)).toBe(true);
+  });
+});
+
+describe('labelFranja', () => {
+  it('devuelve la etiqueta legible', () => {
+    expect(labelFranja('1630_19')).toBe('16:30 a 19 hs');
+  });
+
+  it('devuelve null si no hay franja', () => {
+    expect(labelFranja(null)).toBeNull();
+  });
+
+  it('cae al id crudo si la franja ya no existe en el catalogo', () => {
+    expect(labelFranja('vieja')).toBe('vieja');
+  });
+});
+
+describe('agruparPorFranja', () => {
+  const pedido = (id: string, franja: string | null) => ({ id, franja });
+
+  it('ordena los grupos cronologicamente, no por aparicion', () => {
+    const grupos = agruparPorFranja(
+      [pedido('a', '19_21'), pedido('b', '09_11'), pedido('c', '1630_19')],
+      (p) => p.franja
+    );
+    expect(grupos.map((g) => g.franja?.id)).toEqual(['09_11', '1630_19', '19_21']);
+  });
+
+  it('junta los pedidos de la misma franja', () => {
+    const grupos = agruparPorFranja(
+      [pedido('a', '09_11'), pedido('b', '09_11')],
+      (p) => p.franja
+    );
+    expect(grupos).toHaveLength(1);
+    expect(grupos[0].items.map((p) => p.id)).toEqual(['a', 'b']);
+  });
+
+  // Los pedidos anteriores a esta feature no tienen franja. No pueden
+  // desaparecer de la agenda: van al final, agrupados aparte.
+  it('manda los pedidos sin franja al final', () => {
+    const grupos = agruparPorFranja(
+      [pedido('viejo', null), pedido('nuevo', '11_13')],
+      (p) => p.franja
+    );
+    expect(grupos.map((g) => g.franja?.id ?? null)).toEqual(['11_13', null]);
+    expect(grupos[1].items.map((p) => p.id)).toEqual(['viejo']);
+  });
+
+  it('devuelve vacio si no hay pedidos', () => {
+    expect(agruparPorFranja([], (p: { franja: string | null }) => p.franja)).toEqual([]);
+  });
+});

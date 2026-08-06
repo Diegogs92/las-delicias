@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
+import { labelFranja } from '@/lib/tiendaVirtual/franjas';
 
 // Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
 // (migracion 20261216000000_tienda_virtual_pedidos_normalizado). Este componente
@@ -35,6 +36,7 @@ type PedidoPendiente = {
   items: { nombre: string; cantidad: number; subtotal: number; unidadDeVenta: string | null }[];
   nota: string | null;
   fechaPedido: string | null;
+  franjaHoraria: string | null;
 };
 
 // La API ya devuelve el pedido normalizado; esto solo lo adapta a la forma que
@@ -69,6 +71,7 @@ function mapPendiente(p: any): PedidoPendiente | null {
     items,
     nota: p?.nota ? String(p.nota).trim() : null,
     fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
+    franjaHoraria: p?.franjaHoraria ? String(p.franjaHoraria) : null,
   };
 }
 
@@ -305,7 +308,9 @@ export default function TiendaVirtualOrdersFloating() {
                 <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                   {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </p>
-                <p className="text-[10px] text-zinc-400 dark:text-zinc-500">9 a 13 hs</p>
+                {labelFranja(pedido.franjaHoraria) && (
+                  <p className="text-[10px] text-zinc-400 dark:text-zinc-500">{labelFranja(pedido.franjaHoraria)}</p>
+                )}
               </div>
             )}
           </div>

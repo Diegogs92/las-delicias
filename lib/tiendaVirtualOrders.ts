@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
+import { getFranja } from '@/lib/tiendaVirtual/franjas';
 
 export type TiendaOrderItem = {
   id: string;
@@ -38,6 +39,8 @@ export type TiendaOrder = {
   confirmadoAt: string | null;
   nota: string | null;
   fechaPedido: string | null;
+  /** Id de franja (ver lib/tiendaVirtual/franjas.ts). NULL en pedidos viejos. */
+  franjaHoraria: string | null;
   items: TiendaOrderItem[];
 };
 
@@ -63,7 +66,7 @@ const PEDIDO_COLUMNS =
   'id, created_at, updated_at, total, costo_envio, total_unidades, canal, cliente_nombre, ' +
   'modalidad_entrega, medio_pago, sucursal, direccion_entrega, ubicacion_pin, estado, ' +
   'comprobante_recibido, comprobante_monto, comprobante_recibido_at, comprobante_archivo_tipo, ' +
-  'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido';
+  'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido, franja_horaria';
 
 const ITEM_COLUMNS = 'pedido_id, item_ref, nombre, unidad_de_venta, precio, cantidad, subtotal, orden';
 
@@ -129,6 +132,10 @@ export const normalizeOrder = (input: any): TiendaOrder => {
     confirmadoAt: input?.confirmadoAt ? String(input.confirmadoAt) : null,
     nota: input?.nota ? String(input.nota).trim() : null,
     fechaPedido: input?.fechaPedido ? String(input.fechaPedido) : null,
+    // Se guarda solo si el id existe en el catalogo de franjas: una franja
+    // desconocida que llegue por el body no tiene que terminar en la BD, donde
+    // el CHECK la rechazaria con un 500 crudo de Postgres.
+    franjaHoraria: getFranja(input?.franjaHoraria)?.id ?? null,
     items,
   };
 };
@@ -163,6 +170,7 @@ const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
     confirmadoAt: row.confirmado_at,
     nota: row.nota,
     fechaPedido: row.fecha_pedido,
+    franjaHoraria: row.franja_horaria,
     items: itemRows
       .slice()
       .sort((a, b) => Number(a.orden || 0) - Number(b.orden || 0))
@@ -201,6 +209,7 @@ const orderToRow = (order: TiendaOrder) => ({
   confirmado_at: order.confirmadoAt,
   nota: order.nota,
   fecha_pedido: order.fechaPedido || null,
+  franja_horaria: order.franjaHoraria || null,
 });
 
 const itemsToRows = (order: TiendaOrder) =>

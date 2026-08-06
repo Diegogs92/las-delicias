@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { clearOrders, createOrder, listOrderIds, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
 import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
+import { franjaValidaParaFecha, getFranja } from '@/lib/tiendaVirtual/franjas';
+import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
+import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +60,29 @@ export async function POST(request: Request) {
       );
     }
 
+    const fechaPedido = input.fechaPedido ? String(input.fechaPedido) : null;
+    const franjaHoraria = getFranja(input.franjaHoraria)?.id ?? null;
+
+    if (franjaHoraria && !fechaPedido) {
+      return NextResponse.json(
+        { ok: false, error: 'Elegi una fecha para el horario seleccionado.' },
+        { status: 400 }
+      );
+    }
+
+    // Que la franja exista no alcanza: hay que ver si corre ESE dia. Un domingo
+    // o un feriado no tienen franjas de tarde. Es la unica validacion que
+    // necesita ir a la BD, asi que solo se consulta si hay franja que validar.
+    if (franjaHoraria && fechaPedido) {
+      const feriados = await fetchFeriados(getSupabaseAdmin(), fechaPedido);
+      if (!franjaValidaParaFecha(franjaHoraria, fechaPedido, feriados)) {
+        return NextResponse.json(
+          { ok: false, error: 'Ese horario no esta disponible para la fecha elegida.' },
+          { status: 400 }
+        );
+      }
+    }
+
     const existingIds = new Set(await listOrderIds());
     const orderId = ensureSixDigitOrderId(input.id, existingIds);
 
@@ -82,7 +108,8 @@ export async function POST(request: Request) {
       comprobanteArchivoUrl: null,
       confirmadoAt: null,
       nota: input.nota ? String(input.nota).trim() : null,
-      fechaPedido: input.fechaPedido ? String(input.fechaPedido) : null,
+      fechaPedido,
+      franjaHoraria,
       items: input.items.map((item) => ({
         id: String(item.id || ''),
         nombre: String(item.nombre || ''),
