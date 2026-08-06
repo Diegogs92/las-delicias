@@ -1106,6 +1106,66 @@ input[type="number"] {
   }
 }
 
+/* ── Chip de Promos ──
+   Destellos para que el chip se lea distinto del resto de las categorias sin
+   gritar. Solo se animan `transform` y `opacity`: son las dos propiedades que
+   el compositor resuelve sin recalcular layout ni repintar.
+
+   El loop se pausa fuera de pantalla via `usePauseOffscreen` (el hook escribe
+   animationPlayState en el contenedor y hereda a los hijos). */
+@keyframes tvSparkle {
+  /* Nunca arranca en scale(0): un destello que nace de la nada se ve como un
+     glitch. Desde 0.4 lee como algo que ya estaba y se enciende. */
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(90deg);
+  }
+}
+
+/* Barrido de brillo. Va dentro de un contenedor con overflow-hidden y se
+   mueve con translate, nunca con `left`. */
+@keyframes tvShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  /* Se detiene en el 55% del ciclo y espera: sin la pausa el barrido queda
+     como un estrobo continuo y cansa a los pocos segundos. */
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.tv-promo-chip .tv-sparkle {
+  animation: tvSparkle 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.tv-promo-chip .tv-sparkle:nth-child(2) {
+  animation-delay: 0.8s;
+}
+
+.tv-promo-chip .tv-sparkle:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+.tv-promo-chip .tv-shimmer {
+  animation: tvShimmer 2.4s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+/* `usePauseOffscreen` pone esta clase cuando el chip sale del viewport.
+   Va por selector descendiente porque `animation-play-state` no se hereda:
+   marcar solo el contenedor no frenaria a los hijos. */
+.tv-promo-chip.is-offscreen .tv-sparkle,
+.tv-promo-chip.is-offscreen .tv-shimmer {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1117,6 +1177,14 @@ input[type="number"] {
     animation: none !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  /* La regla de arriba corta la animacion pero deja los destellos congelados
+     en su estado inicial, que es opacity 0. Se ocultan del todo para no dejar
+     nodos invisibles ocupando lugar. */
+  .tv-promo-chip .tv-sparkle,
+  .tv-promo-chip .tv-shimmer {
+    display: none;
   }
 }
 

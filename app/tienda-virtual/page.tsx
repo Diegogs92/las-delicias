@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import { TIPOS_PAN } from '@/lib/pedidos/form-constants';
 import { hoyIsoLocal, horaAhoraLocal, sumarDias } from '@/lib/fechas';
@@ -113,6 +114,55 @@ type NominatimSuggestion = {
 
 const STOCK_UNLIMITED = 9999; // cuando stock es NULL = sin control
 const PROMOS_SECCION = 'Promos';
+
+/**
+ * Chip de la seccion Promos. Es el unico con animacion: entre seis categorias
+ * iguales, la que tiene la oferta del dia tiene que ganar el ojo primero.
+ *
+ * Todo el movimiento es decorativo y va en elementos `aria-hidden`. El texto y
+ * el rol del boton no dependen de nada de esto, asi que un lector de pantalla
+ * lo escucha igual que a los demas chips.
+ */
+function PromoChip({ activo, onClick }: { activo: boolean; onClick: () => void }) {
+  const ref = usePauseOffscreen<HTMLButtonElement>();
+
+  // Las tres estrellas se posicionan a mano y no en un patron regular: puestas
+  // simetricas parecen un borde decorativo, salteadas parecen destellos.
+  const estrellas = [
+    'left-1 top-0.5 text-[9px]',
+    'right-2 bottom-0.5 text-[7px]',
+    'right-0.5 top-1 text-[8px]',
+  ];
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onClick}
+      className={`tv-promo-chip relative isolate overflow-hidden rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] ${activo
+        ? 'bg-primary text-white'
+        : 'border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 hover:from-amber-100 hover:to-orange-100 dark:border-amber-500/40 dark:from-amber-500/10 dark:to-orange-500/10 dark:text-amber-300'
+        }`}
+    >
+      {/* Barrido de luz. -z-10 + isolate para que quede detras del texto sin
+          escaparse del stacking context del chip. */}
+      <span
+        className="tv-shimmer pointer-events-none absolute inset-y-0 -z-10 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent dark:via-white/25"
+        aria-hidden="true"
+      />
+      {estrellas.map((pos, i) => (
+        <span
+          key={i}
+          className={`tv-sparkle pointer-events-none absolute ${pos} ${activo ? 'text-white' : 'text-amber-400'}`}
+          aria-hidden="true"
+        >
+          ✦
+        </span>
+      ))}
+      {PROMOS_SECCION}
+    </button>
+  );
+}
 const PROMOS_CATEGORIA = '🔥 PROMOS DEL DIA';
 const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   fanzolato: {
@@ -1234,16 +1284,24 @@ export default function TiendaVirtualClientesPage() {
               >
                 Todo
               </button>
-              {secciones.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-                >
-                  {s}
-                </button>
-              ))}
+              {secciones.map((s) =>
+                s === PROMOS_SECCION ? (
+                  <PromoChip
+                    key={s}
+                    activo={selectedSeccion === s}
+                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                  />
+                ) : (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-primary text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+                  >
+                    {s}
+                  </button>
+                )
+              )}
             </div>
           )}
 
