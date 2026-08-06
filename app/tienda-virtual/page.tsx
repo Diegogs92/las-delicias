@@ -1082,7 +1082,12 @@ export default function TiendaVirtualClientesPage() {
       openWhatsApp(message);
     } catch (error) {
       console.error('Error generando pedido de tienda virtual:', error);
-      showToast('No se pudo enviar el pedido.', 'error');
+      // El mensaje del servidor se muestra tal cual: la API ya devuelve causas
+      // concretas ("Ese horario no esta disponible para la fecha elegida") y
+      // aplastarlas todas contra un "No se pudo enviar el pedido" dejaba al
+      // cliente sin saber que corregir, y a nosotros sin saber que fallo.
+      const detalle = error instanceof Error ? error.message.trim() : '';
+      showToast(detalle || 'No se pudo enviar el pedido.', 'error');
     } finally {
       setConfirming(false);
     }

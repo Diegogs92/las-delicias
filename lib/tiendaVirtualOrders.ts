@@ -212,13 +212,41 @@ const orderToRow = (order: TiendaOrder) => ({
   franja_horaria: order.franjaHoraria || null,
 });
 
-const itemsToRows = (order: TiendaOrder) =>
+/**
+ * Ids que existen de verdad en el catalogo de productos.
+ *
+ * No alcanza con mirar la forma del id: las promos tambien tienen UUID (viven
+ * en `tienda_virtual_promos`), asi que un test de formato las daba por
+ * productos y el FK de `producto_id` rechazaba el insert entero. Resultado:
+ * todo pedido con una promo en el carrito fallaba.
+ *
+ * La unica fuente de verdad es la tabla. Es una consulta extra por pedido, y
+ * es barata: un solo IN sobre la PK.
+ */
+const fetchProductoIdsValidos = async (supabase: any, items: TiendaOrderItem[]) => {
+  const candidatos = [...new Set(items.map((i) => i.id).filter((id) => UUID_REGEX.test(id)))];
+  if (candidatos.length === 0) return new Set<string>();
+
+  const { data, error } = await supabase
+    .from('tienda_virtual_productos')
+    .select('id')
+    .in('id', candidatos);
+
+  // Si la consulta falla se devuelve vacio en vez de propagar: dejar todos los
+  // `producto_id` en NULL degrada la trazabilidad del pedido, pero guardarlo
+  // es mas importante. `item_ref` conserva el id crudo igual.
+  if (error) return new Set<string>();
+
+  return new Set<string>((data || []).map((row: any) => String(row.id)));
+};
+
+const itemsToRows = (order: TiendaOrder, productoIdsValidos: Set<string>) =>
   order.items.map((item, index) => ({
     pedido_id: order.id,
     item_ref: item.id,
-    // Solo se ata al catalogo si el id es un UUID. Los items de promo vienen de
-    // tienda_virtual_promos y deben quedar en NULL, no romper el insert.
-    producto_id: UUID_REGEX.test(item.id) ? item.id : null,
+    // Solo se ata al catalogo si el id es un producto real. Una promo queda en
+    // NULL: su id es UUID pero no existe en tienda_virtual_productos.
+    producto_id: productoIdsValidos.has(item.id) ? item.id : null,
     nombre: item.nombre || '(sin nombre)',
     unidad_de_venta: item.unidadDeVenta || null,
     precio: Math.max(0, toInt(item.precio)),
@@ -253,7 +281,7 @@ const replaceItems = async (supabase: any, order: TiendaOrder) => {
     .eq('pedido_id', order.id);
   if (deleteError) throw new Error(deleteError.message);
 
-  const rows = itemsToRows(order);
+  const rows = itemsToRows(order, await fetchProductoIdsValidos(supabase, order.items));
   if (rows.length === 0) return;
 
   const { error: insertError } = await supabase.from(PEDIDO_ITEMS_TABLE).insert(rows);
@@ -312,6 +340,12 @@ export const getOrderById = async (orderId: string): Promise<TiendaOrder | null>
 export const createOrder = async (order: TiendaOrder) => {
   const supabase = getSupabaseAdmin();
 
+  // Se resuelve ANTES de insertar la cabecera. En cuanto la cabecera existe, el
+  // widget del panel la ve por realtime e imprime el ticket, asi que todo lo
+  // que se pueda hacer antes achica la ventana en la que un pedido puede
+  // imprimirse y despues desaparecer por el rollback.
+  const productoIdsValidos = await fetchProductoIdsValidos(supabase, order.items);
+
   const { error } = await (supabase as any).from(PEDIDOS_TABLE).insert([orderToRow(order)]);
   if (error) throw new Error(error.message);
 
@@ -320,7 +354,7 @@ export const createOrder = async (order: TiendaOrder) => {
   // fantasma sin productos. Si esto llegara a pasar seguido, el paso siguiente
   // es mover createOrder a una funcion RPC en Postgres.
   try {
-    const rows = itemsToRows(order);
+    const rows = itemsToRows(order, productoIdsValidos);
     if (rows.length > 0) {
       const { error: itemsError } = await (supabase as any).from(PEDIDO_ITEMS_TABLE).insert(rows);
       if (itemsError) throw new Error(itemsError.message);
