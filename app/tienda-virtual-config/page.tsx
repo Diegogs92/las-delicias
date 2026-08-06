@@ -187,8 +187,6 @@ export default function TiendaVirtualConfigPage() {
   // Auto-impresion: IDs ya impresos y flag de linea base (evita reimprimir el historial al abrir).
   const printedVentaIdsRef = useRef<Set<string>>(new Set());
   const autoPrintReadyRef = useRef(false);
-  // Sonido al entrar un pedido nuevo.
-  const ringtoneRef = useRef<HTMLAudioElement | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editando, setEditando] = useState<CatalogItem | null>(null);
@@ -230,25 +228,6 @@ export default function TiendaVirtualConfigPage() {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
 
-  const getRingtone = useCallback(() => {
-    if (typeof window === 'undefined') return null;
-    if (!ringtoneRef.current) {
-      const audio = new Audio('/ringtone-tienda.wav');
-      audio.preload = 'auto';
-      ringtoneRef.current = audio;
-    }
-    return ringtoneRef.current;
-  }, []);
-
-  const playRingtone = useCallback(() => {
-    const audio = getRingtone();
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play().catch(() => {
-      // El navegador puede bloquear el audio hasta la primera interaccion del usuario.
-    });
-  }, [getRingtone]);
-
   useEffect(() => {
     (async () => {
       try {
@@ -259,23 +238,6 @@ export default function TiendaVirtualConfigPage() {
     })();
   }, []);
 
-  // Desbloqueo del audio en la primera interaccion (autoplay policy).
-  useEffect(() => {
-    const unlock = () => {
-      const audio = getRingtone();
-      if (audio) {
-        audio.play().then(() => { audio.pause(); audio.currentTime = 0; }).catch(() => {});
-      }
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-  }, [getRingtone]);
 
   const formatThousands = (value: string) => {
     const digits = value.replace(/\D/g, '');
@@ -477,14 +439,16 @@ export default function TiendaVirtualConfigPage() {
         const nuevos = normalized.filter(
           (venta: VentaRegistro) => !printed.has(venta.id) && venta.estado !== 'rechazada'
         );
-        if (nuevos.length > 0) playRingtone();
+        // No suena aca: el sonido lo dispara el widget flotante, que esta
+        // montado en toda la app. Mismo criterio que la impresion, por la
+        // misma razon — si sonaran los dos, en esta pantalla se escucharia
+        // doble.
         nuevos.forEach((venta: VentaRegistro) => printed.add(venta.id));
       }
     } catch (error) {
       console.error('Error cargando ventas de tienda virtual:', error);
       setVentas([]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const clearVentas = async () => {

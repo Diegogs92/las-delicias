@@ -13,6 +13,7 @@ import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
+import { playRingtone, registrarDesbloqueoRingtone } from '@/lib/tiendaVirtual/ringtone';
 
 // Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
 // (migracion 20261216000000_tienda_virtual_pedidos_normalizado). Este componente
@@ -91,51 +92,6 @@ async function fetchPendientes(): Promise<PedidoPendiente[]> {
     .filter((p): p is PedidoPendiente => p !== null);
 }
 
-function playOrderSound() {
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-
-    const playNote = (freq: number, startTime: number, duration: number, vol: number, type: OscillatorType = 'square') => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      // Filtro para suavizar el square wave y que no sea demasiado áspero
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 2400;
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = type;
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, startTime);
-      gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
-      gain.gain.setValueAtTime(vol, startTime + duration * 0.6);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-      osc.start(startTime);
-      osc.stop(startTime + duration);
-    };
-
-    const t = ctx.currentTime;
-
-    // Ráfaga 1 — acorde ascendente rápido (0.0s – 0.55s)
-    playNote(660,  t + 0.00, 0.18, 0.3);
-    playNote(880,  t + 0.13, 0.18, 0.3);
-    playNote(1100, t + 0.26, 0.20, 0.35);
-    playNote(1320, t + 0.39, 0.22, 0.4);
-
-    // Ráfaga 2 — repite más fuerte (0.7s – 1.25s)
-    playNote(660,  t + 0.70, 0.18, 0.35);
-    playNote(880,  t + 0.83, 0.18, 0.35);
-    playNote(1100, t + 0.96, 0.20, 0.40);
-    playNote(1320, t + 1.09, 0.22, 0.45);
-
-  } catch {
-    // Web Audio no disponible
-  }
-}
-
 const POLL_INTERVAL_MS = 15_000;
 const ALERT_DURATION_MS = 8_000;
 
@@ -160,7 +116,7 @@ export default function TiendaVirtualOrdersFloating() {
   const canPrintRef = useRef(false);
 
   const triggerAlert = useCallback(() => {
-    playOrderSound();
+    playRingtone();
     setAlerting(true);
     if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
     alertTimerRef.current = setTimeout(() => setAlerting(false), ALERT_DURATION_MS);
@@ -200,6 +156,15 @@ export default function TiendaVirtualOrdersFloating() {
     knownIdsRef.current = new Set(pending.map((r) => r.id));
     setPendingCount(pending.length);
   }, [triggerAlert]);
+
+  // Desbloqueo del audio en la primera interaccion (autoplay policy). Vive
+  // aca y no en la pantalla del panel porque este widget esta montado en toda
+  // la app: si el desbloqueo dependiera de esa pantalla, el sonido quedaria
+  // bloqueado para quien nunca la abre.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    return registrarDesbloqueoRingtone();
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
