@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
-import { hoyIsoLocal, sumarDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
+import { hoyIsoLocal, sumarDias, diferenciaDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
 
 type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'promos' | 'configuracion';
 
@@ -93,6 +93,50 @@ type Presentacion = {
 const SUCURSAL_LABELS: Record<SucursalTienda, string> = {
   fanzolato: 'Yerba Buena',
   don_bosco: 'Don Bosco',
+};
+
+/**
+ * Escala de urgencia de la agenda: cuanto más cerca está el día de entrega,
+ * más caliente el color. Verde = hay tiempo, rojo = es hoy o ya pasó.
+ *
+ * Las clases van escritas completas a propósito: Tailwind purga el CSS
+ * leyendo el código fuente, así que `bg-${color}-500` no existiría en el build.
+ */
+type NivelUrgencia = {
+  /** Punto/relleno sólido — se usa en la tira de días. */
+  solido: string;
+  /** Barra lateral del pedido. */
+  barra: string;
+  /** Texto del contador de la tira. */
+  texto: string;
+  etiqueta: string;
+};
+
+const URGENCIA_VENCIDO: NivelUrgencia = {
+  solido: 'bg-red-600',
+  barra: 'bg-red-600',
+  texto: 'text-red-700 dark:text-red-400',
+  etiqueta: 'Vencido',
+};
+
+const URGENCIA_NIVELES: NivelUrgencia[] = [
+  { solido: 'bg-red-500', barra: 'bg-red-500', texto: 'text-red-600 dark:text-red-400', etiqueta: 'Hoy' },
+  { solido: 'bg-orange-500', barra: 'bg-orange-500', texto: 'text-orange-600 dark:text-orange-400', etiqueta: 'Mañana' },
+  { solido: 'bg-amber-500', barra: 'bg-amber-500', texto: 'text-amber-600 dark:text-amber-400', etiqueta: 'En 2 días' },
+  { solido: 'bg-lime-500', barra: 'bg-lime-500', texto: 'text-lime-600 dark:text-lime-400', etiqueta: 'En 3 días' },
+];
+
+const URGENCIA_LEJANO: NivelUrgencia = {
+  solido: 'bg-emerald-500',
+  barra: 'bg-emerald-500',
+  texto: 'text-emerald-600 dark:text-emerald-400',
+  etiqueta: 'Más adelante',
+};
+
+/** @param dias días que faltan para la entrega (negativo = ya pasó). */
+const nivelUrgencia = (dias: number): NivelUrgencia => {
+  if (dias < 0) return URGENCIA_VENCIDO;
+  return URGENCIA_NIVELES[dias] ?? URGENCIA_LEJANO;
 };
 
 export default function TiendaVirtualConfigPage() {
@@ -1527,16 +1571,26 @@ export default function TiendaVirtualConfigPage() {
           // el número del día coincide con lo que ves al entrar.
           const tira = Array.from({ length: 7 }, (_, i) => {
             const iso = sumarDias(hoyStr, i);
-            return { iso, total: agendables.filter((v) => v.fechaPedido === iso).length };
+            return {
+              iso,
+              total: agendables.filter((v) => v.fechaPedido === iso).length,
+              urgencia: nivelUrgencia(i),
+            };
           });
+
+          // Todos los pedidos de la lista comparten `agendaDia`, así que la
+          // urgencia se calcula una vez y no por fila.
+          const urgenciaDia = nivelUrgencia(diferenciaDias(hoyStr, agendaDia));
 
           const renderPedido = (venta: VentaRegistro) => {
             const estadoConfig = venta.estado === 'confirmada'
               ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
               : { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' };
             return (
-              <div key={venta.id} className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60">
-                <div className="min-w-0 flex-1">
+              <div key={venta.id} className="flex items-stretch gap-3 overflow-hidden rounded-xl border border-zinc-200 bg-white pr-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60">
+                {/* Barra de urgencia: mismo código de color que la tira de días. */}
+                <div className={`w-1.5 shrink-0 ${urgenciaDia.barra}`} aria-hidden="true" />
+                <div className="min-w-0 flex-1 py-2.5">
                   <p className="font-bold text-zinc-900 dark:text-white">{venta.clienteNombre || 'Sin nombre'}</p>
                   <p className="text-xs text-zinc-500">
                     {venta.totalUnidades} u. · {venta.medioPago === 'efectivo' ? 'Efectivo' : 'Transferencia'}
@@ -1544,7 +1598,7 @@ export default function TiendaVirtualConfigPage() {
                   </p>
                   {venta.nota && <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">📝 {venta.nota}</p>}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
+                <div className="flex shrink-0 flex-col items-end justify-center gap-1 py-2.5">
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${estadoConfig.cls}`}>{estadoConfig.label}</span>
                   <button type="button" onClick={() => openVentaDetail(venta)} className="text-xs font-semibold text-primary hover:underline">Ver detalle</button>
                 </div>
@@ -1573,7 +1627,10 @@ export default function TiendaVirtualConfigPage() {
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <div className="min-w-0 text-center">
-                  <p className="truncate text-sm font-bold capitalize text-zinc-900 dark:text-white">
+                  <p className="flex items-center justify-center gap-1.5 truncate text-sm font-bold capitalize text-zinc-900 dark:text-white">
+                    {/* El punto repite el código de color de la tira, para que
+                        al navegar sepas dónde estás parado sin volver a mirarla. */}
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${urgenciaDia.solido}`} aria-hidden="true" />
                     {etiquetaDiaLarga(agendaDia)}
                   </p>
                   {/* La ventana va UNA vez, acá. Repetirla en cada pedido hacía
@@ -1610,13 +1667,24 @@ export default function TiendaVirtualConfigPage() {
                       key={d.iso}
                       type="button"
                       onClick={() => setAgendaDia(d.iso)}
-                      className={`flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 transition-colors ${activo
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60'
+                      className={`relative flex shrink-0 flex-col items-center rounded-xl border px-3 pb-2 pt-2.5 transition-colors ${activo
+                        ? 'border-primary bg-primary/10'
+                        : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60'
                         }`}
+                      title={`${d.urgencia.etiqueta} · ${d.total} pedido${d.total === 1 ? '' : 's'}`}
                     >
-                      <span className="text-[10px] font-semibold capitalize">{etiquetaDiaCorta(d.iso)}</span>
-                      <span className={`text-lg font-bold leading-none ${d.total > 0 ? '' : 'opacity-30'}`}>{d.total}</span>
+                      {/* Franja superior de urgencia. Solo tiene sentido si el
+                          día tiene pedidos: sin nada que preparar, no urge. */}
+                      <span
+                        className={`absolute inset-x-2 top-0 h-1 rounded-b ${d.total > 0 ? d.urgencia.solido : 'bg-transparent'}`}
+                        aria-hidden="true"
+                      />
+                      <span className={`text-[10px] font-semibold capitalize ${activo ? 'text-primary' : 'text-zinc-500'}`}>
+                        {etiquetaDiaCorta(d.iso)}
+                      </span>
+                      <span className={`text-lg font-bold leading-none ${d.total > 0 ? d.urgencia.texto : 'text-zinc-500 opacity-30'}`}>
+                        {d.total}
+                      </span>
                     </button>
                   );
                 })}

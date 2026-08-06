@@ -57,6 +57,16 @@ export function sumarDias(isoDate: string, dias: number): string {
 }
 
 /**
+ * Días de `desde` a `hasta` (ambos YYYY-MM-DD). Negativo si `hasta` ya pasó.
+ * Se anclan a mediodía UTC por la misma razón que `sumarDias`.
+ */
+export function diferenciaDias(desde: string, hasta: string): number {
+  const a = new Date(`${desde}T12:00:00Z`).getTime();
+  const b = new Date(`${hasta}T12:00:00Z`).getTime();
+  return Math.round((b - a) / 86_400_000);
+}
+
+/**
  * Formatea un INSTANTE (ISO con hora/zona) para mostrar, en hora argentina.
  * Usar esto y no `toLocaleString()` pelado, que toma la zona de la máquina.
  */
