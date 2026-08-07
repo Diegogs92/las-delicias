@@ -141,6 +141,14 @@ const isIngresoConcepto = (concepto: string | null | undefined) =>
 const isIngresoMovimiento = (item: Pick<Gasto, 'concepto' | 'forma_pago'>) =>
   isIngresoConcepto(item.concepto) || String(item.forma_pago ?? '').trim() === CIERRE_Z_FORMA_PAGO;
 
+const getPeriodoMovimiento = (item: Pick<Gasto, 'fecha' | 'anio' | 'mes'>) => {
+  const parsed = parseDateParts(String(item.fecha ?? ''));
+  return {
+    anio: Number(item.anio ?? parsed?.year ?? 0),
+    mes: Number(item.mes ?? parsed?.month ?? 0),
+  };
+};
+
 const createInitialForm = (): GastoForm => ({
   tipo: 'gasto',
   fecha: toDateInputValue(new Date()),
@@ -161,6 +169,8 @@ export default function GastosPage() {
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState<'todos' | 'ingreso' | 'egreso'>('todos');
+  const [mesFiltro, setMesFiltro] = useState<number>(() => new Date().getMonth() + 1);
+  const [anioFiltro, setAnioFiltro] = useState<number>(() => new Date().getFullYear());
   const [exportingMovimientos, setExportingMovimientos] = useState(false);
   const [form, setForm] = useState<GastoForm>(createInitialForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -261,17 +271,31 @@ export default function GastosPage() {
     return Array.from(new Set([...FORMAS_PAGO_DEFAULT, ...catalogo, ...dynamicGastos]));
   }, [items, formasPagoCatalogo]);
 
+  const aniosDisponibles = useMemo(() => {
+    const set = new Set<number>([new Date().getFullYear()]);
+    items.forEach((item) => {
+      const { anio } = getPeriodoMovimiento(item);
+      if (anio) set.add(anio);
+    });
+    return Array.from(set).sort((a, b) => b - a);
+  }, [items]);
+
   const filteredItems = useMemo(() => {
     const term = query.trim().toLowerCase();
     return items.filter((item) => {
       if (tipoFiltro === 'ingreso' && !isIngresoMovimiento(item)) return false;
       if (tipoFiltro === 'egreso' && isIngresoMovimiento(item)) return false;
+      if (anioFiltro || mesFiltro) {
+        const { anio, mes } = getPeriodoMovimiento(item);
+        if (anioFiltro && anio !== anioFiltro) return false;
+        if (mesFiltro && mes !== mesFiltro) return false;
+      }
       if (!term) return true;
       return [item.fecha, formatDateDisplay(item.fecha), item.concepto, item.detalle, item.forma_pago, item.observaciones]
         .map((v) => String(v ?? '').toLowerCase())
         .some((v) => v.includes(term));
     });
-  }, [items, query, tipoFiltro]);
+  }, [items, query, tipoFiltro, mesFiltro, anioFiltro]);
 
   const totalesFiltrados = useMemo(() => {
     return filteredItems.reduce(
@@ -320,9 +344,12 @@ export default function GastosPage() {
     try {
       const tipoLabel = tipoFiltro === 'ingreso' ? 'Ingresos' : tipoFiltro === 'egreso' ? 'Egresos' : 'Todos';
       const term = query.trim();
+      const mesLabel = mesFiltro ? MESES.find((mes) => mes.value === mesFiltro)?.label ?? '' : '';
+      const anioLabel = anioFiltro ? String(anioFiltro) : '';
+      const periodoLabel = [mesLabel, anioLabel].filter(Boolean).join(' ') || 'Todos los períodos';
       await descargarResumenPdf({
         titulo: 'Contabilidad — Movimientos',
-        periodo: `Filtro: ${tipoLabel}${term ? ` · "${term}"` : ''}`,
+        periodo: `${periodoLabel} · Filtro: ${tipoLabel}${term ? ` · "${term}"` : ''}`,
         filename: `contabilidad-movimientos-${toDateInputValue(new Date())}`,
         orientation: 'landscape',
         kpis: [
@@ -682,6 +709,34 @@ export default function GastosPage() {
               className="input-field pl-10 w-full"
               placeholder="Buscar por fecha, concepto, forma de pago o detalle..."
             />
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={mesFiltro}
+              onChange={(e) => setMesFiltro(Number(e.target.value))}
+              className="input-field !w-auto"
+              aria-label="Filtrar por mes"
+            >
+              <option value={0}>Todos los meses</option>
+              {MESES.map((mes) => (
+                <option key={mes.value} value={mes.value}>
+                  {mes.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={anioFiltro}
+              onChange={(e) => setAnioFiltro(Number(e.target.value))}
+              className="input-field !w-auto"
+              aria-label="Filtrar por año"
+            >
+              <option value={0}>Todos los años</option>
+              {aniosDisponibles.map((anio) => (
+                <option key={anio} value={anio}>
+                  {anio}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="module-subnav">
             {([
