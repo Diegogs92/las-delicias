@@ -14,8 +14,9 @@ import ReventaResumenView from './components/ReventaResumenView';
 import SanguchitosResumenView from './components/SanguchitosResumenView';
 import FanzolatoResumenView from './components/FanzolatoResumenView';
 import EmpleadosResumenView from './components/EmpleadosResumenView';
+import ResumenGlobalView from './components/ResumenGlobalView';
 
-type SubTab = 'movimientos' | 'reventa' | 'sanguchitos' | 'fanzolato' | 'empleados';
+type SubTab = 'movimientos' | 'resumen' | 'reventa' | 'sanguchitos' | 'fanzolato' | 'empleados';
 
 type Gasto = {
   id: string;
@@ -649,6 +650,7 @@ export default function GastosPage() {
             { key: 'movimientos', label: 'Movimientos' },
             ...(canAccess
               ? [
+                  { key: 'resumen', label: 'Resumen' },
                   { key: 'reventa', label: 'Reventa' },
                   { key: 'sanguchitos', label: 'Sanguchitos' },
                   { key: 'fanzolato', label: 'Fanzolato' },
@@ -673,15 +675,21 @@ export default function GastosPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">
-                {subTab === 'reventa'
-                  ? 'Reventa y egresos'
-                  : subTab === 'sanguchitos'
-                    ? 'Sanguchitos'
-                    : subTab === 'fanzolato'
-                      ? 'Fanzolato'
-                      : 'Empleados'}
+                {subTab === 'resumen'
+                  ? 'Resumen general'
+                  : subTab === 'reventa'
+                    ? 'Reventa y egresos'
+                    : subTab === 'sanguchitos'
+                      ? 'Sanguchitos'
+                      : subTab === 'fanzolato'
+                        ? 'Fanzolato'
+                        : 'Empleados'}
               </h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">Resumen del período seleccionado.</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                {subTab === 'resumen'
+                  ? 'Ingresos y egresos de cada unidad de negocio en el período seleccionado.'
+                  : 'Resumen del período seleccionado.'}
+              </p>
             </div>
             <PeriodoSelector
               year={analisisYear}
@@ -690,6 +698,7 @@ export default function GastosPage() {
               onMonthChange={setAnalisisMonth}
             />
           </div>
+          {subTab === 'resumen' && <ResumenGlobalView year={analisisYear} month={analisisMonth} />}
           {subTab === 'reventa' && <ReventaResumenView year={analisisYear} month={analisisMonth} />}
           {subTab === 'sanguchitos' && <SanguchitosResumenView year={analisisYear} month={analisisMonth} />}
           {subTab === 'fanzolato' && <FanzolatoResumenView year={analisisYear} month={analisisMonth} />}
