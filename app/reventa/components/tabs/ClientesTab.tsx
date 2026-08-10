@@ -498,6 +498,10 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     id: string;
     nombre: string;
   } | null>(null);
+  const [cobroSinMercaderiaTarget, setCobroSinMercaderiaTarget] = useState<ReventaCliente | null>(null);
+  const [cobroSinMercaderiaMonto, setCobroSinMercaderiaMonto] = useState('');
+  const [cobroSinMercaderiaNota, setCobroSinMercaderiaNota] = useState('');
+  const [cobroSinMercaderiaSaving, setCobroSinMercaderiaSaving] = useState(false);
   const [historialCliente, setHistorialCliente] = useState<ReventaCliente | null>(null);
   const [historialLoading, setHistorialLoading] = useState(false);
   const [historialDeleting, setHistorialDeleting] = useState(false);
@@ -647,7 +651,8 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
         devolucionModalOpen ||
         salonPedidoOpen ||
         salonPagoOpen ||
-        salonAgregarOpen
+        salonAgregarOpen ||
+        cobroSinMercaderiaTarget
       ) {
         return;
       }
@@ -681,6 +686,7 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     salonPedidoOpen,
     salonPagoOpen,
     salonAgregarOpen,
+    cobroSinMercaderiaTarget,
   ]);
 
   const prearmTotalPromos = useMemo(
@@ -2738,6 +2744,99 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
     }
   }, [historialCliente, isDeveloper, refetchSaldos, saldoEditTarget, saldoEditValue, saldosMap, showToast, username, userName]);
 
+  const openCobroSinMercaderia = useCallback((cliente: ReventaCliente) => {
+    setCobroSinMercaderiaTarget(cliente);
+    setCobroSinMercaderiaMonto('');
+    setCobroSinMercaderiaNota('');
+  }, []);
+
+  const closeCobroSinMercaderia = useCallback(() => {
+    setCobroSinMercaderiaTarget(null);
+    setCobroSinMercaderiaMonto('');
+    setCobroSinMercaderiaNota('');
+  }, []);
+
+  const handleConfirmarCobroSinMercaderia = useCallback(async () => {
+    if (!cobroSinMercaderiaTarget) return;
+
+    const monto = parseNumberInput(cobroSinMercaderiaMonto);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      showToast('Ingresa un monto mayor a cero.', 'info');
+      return;
+    }
+
+    const fechaPedido = formatDate(new Date());
+    const fechaAlerta = (() => {
+      const date = new Date(`${fechaPedido}T00:00:00`);
+      date.setDate(date.getDate() + 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    })();
+
+    const clienteId = cobroSinMercaderiaTarget.id;
+    const saldoPrevio = Number(saldosMap[clienteId] ?? 0);
+    const notaExtra = cobroSinMercaderiaNota.trim();
+    const nota = notaExtra ? `Cobro sin mercaderia: ${notaExtra}` : 'Cobro sin mercaderia';
+
+    setCobroSinMercaderiaSaving(true);
+    try {
+      // Pedido del dia sin items ni promos: no aparece como entrega en la lista
+      // (cargarPedidosDia ignora los pedidos vacios) pero si suma al arqueo y al
+      // resumen del dia, que se calculan sobre monto_pagado.
+      const { data: pedidoRow, error: pedidoError } = await (supabase as any)
+        .from('reventa_pedidos_dia')
+        .insert({
+          cliente_id: clienteId,
+          fecha_entrega: fechaPedido,
+          entregado: true,
+          monto_pagado: monto,
+          saldo_previo: saldoPrevio,
+        })
+        .select('id')
+        .single();
+
+      if (pedidoError) throw pedidoError;
+
+      // Monto positivo: baja la deuda del cliente.
+      const { error: ajusteError } = await (supabase as any)
+        .from('reventa_pagos_ajustes')
+        .insert({
+          pedido_id: pedidoRow?.id ?? null,
+          cliente_id: clienteId,
+          monto,
+          nota,
+          alertar_en_fecha: fechaAlerta,
+          pedido_fecha: fechaPedido,
+          created_by_username: username ?? null,
+          created_by_nombre: userName ?? null,
+        });
+
+      if (ajusteError) throw ajusteError;
+
+      await refetchSaldos();
+      await cargarPedidosDia(fechaPedido);
+      triggerResumenRefresh();
+      showToast(`Cobro registrado: ${formatCurrency(monto)}`, 'success');
+      closeCobroSinMercaderia();
+    } catch (err) {
+      console.error('Error registrando cobro sin mercaderia:', err);
+      showToast('No se pudo registrar el cobro.', 'error');
+    } finally {
+      setCobroSinMercaderiaSaving(false);
+    }
+  }, [
+    cargarPedidosDia,
+    closeCobroSinMercaderia,
+    cobroSinMercaderiaMonto,
+    cobroSinMercaderiaNota,
+    cobroSinMercaderiaTarget,
+    refetchSaldos,
+    saldosMap,
+    showToast,
+    triggerResumenRefresh,
+    username,
+    userName,
+  ]);
+
   const resetEntregaData = useCallback(() => {
     setEntregaPedidoId(null);
     setEntregaPedidoEncontrado(false);
@@ -3319,6 +3418,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                   {accionPedidoLabel}
                 </button>
               )}
+              <button
+                type="button"
+                className="btn-action-amber"
+                onClick={() => openCobroSinMercaderia(cliente)}
+                title="Cobrar al cliente sin entregarle productos"
+              >
+                Pagar sin llevar mercaderia
+              </button>
             </div>
           </>
         )}
@@ -3428,6 +3535,14 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
             {accionPedidoLabel}
           </button>
         )}
+        <button
+          type="button"
+          className="btn-action-amber"
+          onClick={() => openCobroSinMercaderia(cliente)}
+          title="Cobrar al cliente sin entregarle productos"
+        >
+          Pagar sin llevar mercaderia
+        </button>
       </div>
     );
   };
@@ -6043,6 +6158,105 @@ export const ClientesTab = forwardRef<ClientesTabHandle, ClientesTabProps>(funct
                 disabled={salonPedidoSaving}
               >
                 {salonPedidoSaving ? 'Guardando...' : 'Guardar pedido'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {cobroSinMercaderiaTarget && portalReady && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">
+                Pagar sin llevar mercaderia
+              </h3>
+              <button
+                type="button"
+                onClick={closeCobroSinMercaderia}
+                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                disabled={cobroSinMercaderiaSaving}
+              >
+                X
+              </button>
+            </div>
+
+            <div className="space-y-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
+              <div>
+                <span className="font-semibold text-zinc-700 dark:text-white">Cliente:</span>{' '}
+                {cobroSinMercaderiaTarget.nombre}
+              </div>
+              {(() => {
+                const badge = computeSaldoBadgeFromSaldo(
+                  Number(saldosMap[cobroSinMercaderiaTarget.id] ?? 0)
+                );
+                return (
+                  <div>
+                    <span className="font-semibold text-zinc-700 dark:text-white">Saldo actual:</span>{' '}
+                    {badge.estado === 'al_dia'
+                      ? 'Al dia'
+                      : `${badge.estado === 'a_favor' ? 'A favor: ' : 'Deuda: '}${formatCurrency(badge.monto)}`}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-white">
+                Monto cobrado
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-dark-text-secondary">
+                  $
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className="input-field w-full pl-7"
+                  value={formatNumberInput(cobroSinMercaderiaMonto)}
+                  onChange={(e) => setCobroSinMercaderiaMonto(stripNonDigits(e.target.value))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !cobroSinMercaderiaSaving) {
+                      void handleConfirmarCobroSinMercaderia();
+                    }
+                  }}
+                  placeholder="0"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-white">
+                Nota (opcional)
+              </label>
+              <input
+                type="text"
+                className="input-field w-full"
+                value={cobroSinMercaderiaNota}
+                onChange={(e) => setCobroSinMercaderiaNota(e.target.value)}
+                placeholder="Ej: pago parcial de deuda"
+              />
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={closeCobroSinMercaderia}
+                disabled={cobroSinMercaderiaSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void handleConfirmarCobroSinMercaderia()}
+                disabled={cobroSinMercaderiaSaving}
+              >
+                {cobroSinMercaderiaSaving ? 'Registrando...' : 'Registrar cobro'}
               </button>
             </div>
           </div>
