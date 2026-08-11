@@ -14,10 +14,12 @@ import { hoyIsoLocal, horaAhoraLocal, sumarDias } from '@/lib/fechas';
 import {
   CIERRE_PEDIDOS_HORA,
   FRANJAS,
+  cierreAplicaA,
   franjasDisponibles,
   labelFranja,
   porTurno,
   soloManana,
+  type ModalidadEntrega,
 } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 
@@ -180,6 +182,10 @@ const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
 };
 const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
+// El aviso del corte de las 13 hs se muestra una sola vez por sesión: la clave
+// lleva la fecha porque una sesión puede cruzar la medianoche, y al día
+// siguiente el aviso vuelve a ser información nueva.
+const CORTE_ENVIO_AVISO_KEY = 'tv-aviso-corte-envio';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 
 // Zona de envíos: polígono real delimitado por Av. Avellaneda, General Paz,
@@ -230,11 +236,12 @@ function pasoElCierreDePedidos(): boolean {
 }
 
 // Retorna la fecha mínima seleccionable para el pedido.
-// Pasadas las 13 hs no se toma NADA para hoy, ni retiro ni envío: el día se
-// cierra entero y todo pasa al siguiente.
-function getFechaMinPedido(): string {
+// Pasadas las 13 hs los ENVÍOS de hoy pasan al día siguiente: el reparto ya
+// salió. El retiro en el local no se cierra — el mostrador sigue atendiendo,
+// así que hoy sigue disponible mientras quede alguna franja por empezar.
+function getFechaMinPedido(modalidad?: ModalidadEntrega | null): string {
   const hoy = hoyIsoLocal();
-  return pasoElCierreDePedidos() ? sumarDias(hoy, 1) : hoy;
+  return cierreAplicaA(modalidad) && pasoElCierreDePedidos() ? sumarDias(hoy, 1) : hoy;
 }
 
 
@@ -337,6 +344,8 @@ export default function TiendaVirtualClientesPage() {
   const [feriados, setFeriados] = useState<Set<string>>(() => new Set());
   const [showZonaModal, setShowZonaModal] = useState(false);
   const [showHorarioModal, setShowHorarioModal] = useState(false);
+  // Aviso del corte de las 13 hs. Solo se dispara al elegir envío.
+  const [showCorteEnvioModal, setShowCorteEnvioModal] = useState(false);
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
@@ -347,7 +356,7 @@ export default function TiendaVirtualClientesPage() {
   const [carritoBundle, setCarritoBundle] = useState<Record<string, BundleSabor[]>>({});
   const [notaCliente, setNotaCliente] = useState('');
 
-  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || !!confirmedOrder || !!detalleItem || !!panModal);
+  useLockBodyScroll(showMobileCart || showConfirmModal || showPromosModal || showHorarioModal || showCorteEnvioModal || !!confirmedOrder || !!detalleItem || !!panModal);
 
   // Aviso de horario de corte: se muestra una vez por sesión al entrar a la tienda
   useEffect(() => {
@@ -356,6 +365,20 @@ export default function TiendaVirtualClientesPage() {
     sessionStorage.setItem(HORARIO_AVISO_KEY, '1');
     setShowHorarioModal(true);
   }, [selectedBranch, settingsLoaded, storeEnabled]);
+
+  // Muestra el aviso del corte de envíos una sola vez por sesión y por día.
+  // Si sessionStorage no está disponible (modo privado en iOS lo bloquea) se
+  // avisa igual: perder la marca es preferible a tragarse el aviso.
+  const avisarCorteEnvio = useCallback(() => {
+    const marca = `${CORTE_ENVIO_AVISO_KEY}-${hoyIsoLocal()}`;
+    try {
+      if (sessionStorage.getItem(marca) === '1') return;
+      sessionStorage.setItem(marca, '1');
+    } catch {
+      /* sin sessionStorage el aviso se repite; no es motivo para no mostrarlo */
+    }
+    setShowCorteEnvioModal(true);
+  }, []);
 
 
   const branchLabel = useCallback((branch: SucursalTienda) => {
@@ -495,13 +518,14 @@ export default function TiendaVirtualClientesPage() {
     })();
   }, []);
 
-  // Si el cliente dejó la pantalla abierta y cruzó las 13 hs, la fecha que
-  // había elegido dejó de ser válida. Se corre sola al mínimo.
+  // Si el cliente dejó la pantalla abierta y cruzó las 13 hs, o eligió hoy y
+  // recién después pasó a envío, la fecha dejó de ser válida. Se corre sola al
+  // mínimo. Depende de la modalidad porque el corte solo aplica a los envíos.
   useEffect(() => {
     if (!fechaPedido) return;
-    const min = getFechaMinPedido();
+    const min = getFechaMinPedido(modalidadEntrega);
     if (fechaPedido < min) setFechaPedido(min);
-  }, [fechaPedido]);
+  }, [fechaPedido, modalidadEntrega]);
 
   // Los feriados definen qué franjas se ofrecen (solo mañana). Si esta carga
   // falla, el domingo se sigue detectando por calendario pero un feriado en
@@ -517,7 +541,8 @@ export default function TiendaVirtualClientesPage() {
   }, []);
 
   // Franjas que se le pueden ofrecer al cliente ahora mismo, para esa fecha.
-  // No depende de la modalidad: el corte de las 13 vale para retiro y envío.
+  // Depende de la modalidad: el corte de las 13 hs cierra el día para los
+  // envíos, pero no para el retiro en el local.
   const franjasDelDia = useMemo(() => {
     if (!fechaPedido) return [];
     const [hh, mm] = horaAhoraLocal().split(':');
@@ -525,8 +550,9 @@ export default function TiendaVirtualClientesPage() {
       feriados,
       hoy: hoyIsoLocal(),
       ahoraMinutos: Number(hh) * 60 + Number(mm),
+      modalidad: modalidadEntrega,
     });
-  }, [fechaPedido, feriados]);
+  }, [fechaPedido, feriados, modalidadEntrega]);
 
   // Si cambia la fecha, la franja elegida puede dejar de estar disponible
   // (una tarde que pasa a domingo). Se limpia sola: es peor mandar el pedido
@@ -1853,6 +1879,48 @@ export default function TiendaVirtualClientesPage() {
         );
       })()}
 
+      {/* Corte de las 13 hs: se avisa solo cuando el cliente elige envío, que es
+          la única modalidad a la que le corre. Es un pop-up y no un texto al pie
+          porque el aviso llega junto con un cambio de fecha que ya se aplicó. */}
+      {showCorteEnvioModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
+            onClick={() => setShowCorteEnvioModal(false)}
+          >
+            <div
+              className="tv-confirm-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col items-center px-6 pt-6 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                  <Clock className="h-7 w-7" />
+                </div>
+                <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
+                  Ya pasaron las 13 hs
+                </h2>
+                <p className="mt-2 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
+                  Los pedidos <strong>con envío</strong> tomados después de las 13 hs se
+                  programan para el <strong>día siguiente</strong>.
+                </p>
+                <p className="mt-2 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
+                  Si lo querés para hoy, elegí <strong>Retiro en sucursal</strong>.
+                </p>
+              </div>
+              <div className="px-6 pb-6 pt-5">
+                <button
+                  type="button"
+                  onClick={() => setShowCorteEnvioModal(false)}
+                  className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90"
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
       {showHorarioModal && (
         <ModalPortal>
           <div
@@ -1896,8 +1964,10 @@ export default function TiendaVirtualClientesPage() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
-                  Los pedidos tomados después de las <strong>13 hs</strong> se programan para
-                  el <strong>día siguiente</strong>.
+                  Los pedidos <strong>con envío</strong> tomados después de las <strong>13 hs</strong>{' '}
+                  se programan para el <strong>día siguiente</strong>. El <strong>retiro en el
+                  local</strong> se puede pedir para hoy a cualquier hora, mientras quede algún
+                  horario disponible.
                 </p>
               </div>
               <div className="px-6 pb-6 pt-5">
@@ -2115,15 +2185,10 @@ export default function TiendaVirtualClientesPage() {
                     type="date"
                     value={fechaPedido}
                     onChange={(e) => setFechaPedido(e.target.value)}
-                    min={getFechaMinPedido()}
+                    min={getFechaMinPedido(modalidadEntrega)}
                     disabled={!clienteNombre.trim()}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
-                  {pasoElCierreDePedidos() && (
-                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                      Ya pasaron las 13 hs: los pedidos de hoy se toman para el día siguiente.
-                    </p>
-                  )}
                 </div>
 
                 {fechaPedido && (
@@ -2209,6 +2274,10 @@ export default function TiendaVirtualClientesPage() {
                       onClick={() => {
                         setModalidadEntrega('delivery');
                         setMedioPago('transferencia');
+                        // El corte solo corre para envíos: recién acá tiene
+                        // sentido avisarlo. El efecto de fechaPedido ya empujó
+                        // la fecha al día siguiente, esto lo explica.
+                        if (pasoElCierreDePedidos()) avisarCorteEnvio();
                       }}
                       disabled={!clienteNombre.trim()}
                       className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${

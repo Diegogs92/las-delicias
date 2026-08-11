@@ -93,30 +93,68 @@ describe('franjasDisponibles — franjas ya pasadas (pedido para hoy)', () => {
   });
 });
 
-describe('franjasDisponibles — corte de las 13 hs', () => {
-  it('a las 14 no toma nada para hoy, ni en franjas de tarde', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60 })).toEqual([]);
+describe('franjasDisponibles — corte de las 13 hs (envio)', () => {
+  const envio = { modalidad: 'delivery' as const };
+
+  it('a las 14 no toma envios para hoy, ni en franjas de tarde', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, ...envio })).toEqual([]);
   });
 
   // Regresion: a las 18:50 la franja 19-21 todavia no empezo, asi que el
   // filtro por hora la dejaba pasar. El corte de las 13 es el que la frena.
   it('a las 18:50 no ofrece la franja 19-21 de hoy', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 18 * 60 + 50 })).toEqual([]);
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 18 * 60 + 50, ...envio })).toEqual([]);
   });
 
   it('justo a las 13:00 ya corto', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 13 * 60 })).toEqual([]);
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 13 * 60, ...envio })).toEqual([]);
   });
 
-  it('a las 12:59 todavia toma pedidos para la tarde', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59 })).toEqual([
+  it('a las 12:59 todavia toma envios para la tarde', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59, ...envio })).toEqual([
       '1630_19',
       '19_21',
     ]);
   });
 
   it('el corte no afecta a los dias siguientes', () => {
-    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60 })).toHaveLength(4);
+    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60, ...envio })).toHaveLength(4);
+  });
+});
+
+describe('franjasDisponibles — el retiro en el local no tiene corte', () => {
+  const retiro = { modalidad: 'takeaway' as const };
+
+  it('a las 14 sigue ofreciendo las franjas de tarde de hoy', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60, ...retiro })).toEqual([
+      '1630_19',
+      '19_21',
+    ]);
+  });
+
+  // El corte no aplica, pero el filtro por hora si: a las 18:50 la franja
+  // 16:30-19 ya esta en curso y no se ofrece, la de 19-21 todavia sirve.
+  it('a las 18:50 solo queda la franja que no empezo', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 18 * 60 + 50, ...retiro })).toEqual([
+      '19_21',
+    ]);
+  });
+
+  it('pasada la ultima franja el dia si se queda sin horarios', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 19 * 60 + 30, ...retiro })).toEqual([]);
+  });
+
+  it('un domingo a las 14 no quedan horarios: solo hay franjas de mañana', () => {
+    expect(ids(DOMINGO, { hoy: DOMINGO, ahoraMinutos: 14 * 60, ...retiro })).toEqual([]);
+  });
+
+  // La tienda pide la fecha antes que la modalidad: sin modalidad elegida se
+  // ofrece el dia completo y recien al elegir envio se aplica el corte.
+  it('sin modalidad se comporta como el retiro', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 14 * 60 })).toEqual([
+      '1630_19',
+      '19_21',
+    ]);
   });
 });
 

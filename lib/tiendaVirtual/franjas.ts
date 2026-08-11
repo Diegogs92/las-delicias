@@ -14,13 +14,19 @@
  *      solo cuando el pedido es para HOY, y vale para retiro y para envio.
  *
  *   2. Corte de las 13 hs — regla comercial, no de reloj: pasada esa hora no
- *      se toma ningun pedido para hoy, ni siquiera para una franja de la
- *      tarde que todavia no empezo. Todo pasa al dia siguiente. Vale para
- *      retiro y para envio por igual.
+ *      se toma ningun pedido de ENVIO para hoy, ni siquiera para una franja
+ *      de la tarde que todavia no empezo. El reparto se arma a la mañana, asi
+ *      que un envio pedido a las 14 ya no entra en la vuelta del dia.
+ *      El RETIRO EN EL LOCAL no tiene este corte: el mostrador sigue abierto
+ *      a la tarde y se puede pedir para hoy a cualquier hora, siempre que
+ *      quede alguna franja por empezar (filtro 1).
  * ─────────────────────────────────────────────────────────────────────────
  */
 
 export type TurnoFranja = 'manana' | 'tarde';
+
+/** Retiro en el local vs envio a domicilio. Cambia el corte de las 13 hs. */
+export type ModalidadEntrega = 'takeaway' | 'delivery';
 
 export type Franja = {
   /** Se persiste en `tienda_virtual_pedidos.franja_horaria`. No cambiarlo. */
@@ -42,8 +48,18 @@ export const FRANJAS: Franja[] = [
   { id: '19_21', turno: 'tarde', desde: min(19), hasta: min(21), label: '19 a 21 hs' },
 ];
 
-/** Hora a partir de la cual no se toman mas pedidos para el mismo dia. */
+/** Hora a partir de la cual no se toman mas ENVIOS para el mismo dia. */
 export const CIERRE_PEDIDOS_HORA = 13;
+
+/**
+ * ¿El corte de las 13 hs aplica a esta modalidad?
+ * Solo a los envios. El retiro en el local no se cierra.
+ * Sin modalidad elegida se asume que no corta: la tienda pide la fecha antes
+ * que la modalidad, y es preferible ofrecer hoy y corregir al elegir envio
+ * que esconder una fecha que para retiro es perfectamente valida.
+ */
+export const cierreAplicaA = (modalidad?: ModalidadEntrega | null): boolean =>
+  modalidad === 'delivery';
 
 const PorId = new Map(FRANJAS.map((f) => [f.id, f]));
 
@@ -72,6 +88,11 @@ export type OpcionesFranjas = {
   hoy?: string;
   /** Minutos desde medianoche, hora argentina. Requiere `hoy`. */
   ahoraMinutos?: number;
+  /**
+   * Retiro o envio. El corte de las 13 hs solo aplica a `delivery`.
+   * Si se omite, no corta (ver `cierreAplicaA`).
+   */
+  modalidad?: ModalidadEntrega | null;
 };
 
 /** ¿Ese dia solo tiene entregas a la mañana? */
@@ -83,7 +104,7 @@ export const soloManana = (fecha: string, feriados?: Iterable<string>): boolean 
  * Devuelve [] si no queda ninguna: el dia entero ya no es elegible.
  */
 export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}): Franja[] {
-  const { feriados, hoy, ahoraMinutos } = opciones;
+  const { feriados, hoy, ahoraMinutos, modalidad } = opciones;
 
   const base = soloManana(fecha, feriados)
     ? FRANJAS.filter((f) => f.turno === 'manana')
@@ -92,11 +113,11 @@ export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}
   const esHoy = hoy != null && fecha === hoy;
   if (!esHoy || ahoraMinutos == null) return base;
 
-  // Corte comercial: pasadas las 13 el dia se cierra entero, para retiro y
-  // para envio. Se evalua antes que la hora de cada franja porque no depende
-  // de ella — a las 14 tampoco se toma un pedido para las 19, aunque esa
-  // franja no haya empezado.
-  if (ahoraMinutos >= min(CIERRE_PEDIDOS_HORA)) return [];
+  // Corte comercial: pasadas las 13 el dia se cierra para los ENVIOS. Se
+  // evalua antes que la hora de cada franja porque no depende de ella — a las
+  // 14 tampoco se manda un envio a las 19, aunque esa franja no haya empezado.
+  // Para retiro en el local no corta: sigue mandando el filtro por hora.
+  if (cierreAplicaA(modalidad) && ahoraMinutos >= min(CIERRE_PEDIDOS_HORA)) return [];
 
   // Una franja en curso ya no se ofrece: si son las 9:30 no se promete un
   // retiro "de 9 a 11" que en los hechos sale tarde.
