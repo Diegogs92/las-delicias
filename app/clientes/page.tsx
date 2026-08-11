@@ -3,10 +3,32 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Cliente } from '@/types/database';
-import { Phone, Search, Edit, X, Save, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
+import { Search, X, Save, Users } from 'lucide-react';
+import { WhatsappButton } from '@/components/WhatsappButton';
+// Datos de icono (no componentes) para los morphs de estado.
+import { ChevronRight, ChevronDown, Pencil, Trash2, X as XData } from 'lucide';
 import { useToast } from '@/hooks/useToast';
 import { toTitleCase, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { MorphIcon } from '@/components/ui/morph-icon';
+import { ActionIconButton } from '@/components/ui/action-icon-button';
+import { Separator } from '@/components/ui/separator';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function ClientesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -91,6 +113,22 @@ export default function ClientesPage() {
     });
     return Array.from(grupos.entries());
   }, [clientesOrdenados]);
+
+  const totalPedidos = useMemo(
+    () => Object.values(pedidosCounts).reduce((a, b) => a + b, 0),
+    [pedidosCounts]
+  );
+
+  const promedioPorCliente = useMemo(
+    () =>
+      clientes.length > 0
+        ? (totalPedidos / clientes.length).toLocaleString('es-AR', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })
+        : '0',
+    [clientes.length, totalPedidos]
+  );
 
   const handleToggleGrupo = useCallback((letra: string) => {
     setExpandedLetters((prev) => ({ ...prev, [letra]: !prev[letra] }));
@@ -186,269 +224,264 @@ export default function ClientesPage() {
 
   if (!isAdmin) {
     return (
-      <div className="app-module module-clientes card max-w-3xl mx-auto text-center space-y-4">
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-white">Acceso restringido</h1>
-        <p className="text-zinc-600 dark:text-dark-text-secondary">
-          Sólo los administradores pueden administrar la base de clientes.
-        </p>
+      <div className="mx-auto max-w-lg py-16">
+        <Card>
+          <CardHeader>
+            <CardTitle>Acceso restringido</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Sólo los administradores pueden administrar la base de clientes.
+            </p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="app-module module-clientes max-w-screen-2xl mx-auto space-y-6">
-      <header className="module-hero">
-        <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Clientes</h1>
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6">
+      {/* ── Encabezado ─────────────────────────────────────────────── */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Clientes</h1>
+          <p className="text-sm text-muted-foreground">
+            Base de clientes del salón y su historial de pedidos.
+          </p>
+        </div>
+        <Badge variant="secondary" className="gap-1.5">
+          <Users className="size-3.5" />
+          {formatNumber(clientes.length)} registrados
+        </Badge>
       </header>
 
-      {/* Buscador */}
-      <div className="card">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-500 dark:text-dark-text-secondary w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Buscar por nombre o teléfono..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field pl-12"
-          />
-        </div>
+      {/* ── Resumen ────────────────────────────────────────────────── */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { label: 'Total de clientes', value: formatNumber(clientes.length) },
+          { label: 'Total de pedidos', value: formatNumber(totalPedidos) },
+          { label: 'Promedio por cliente', value: promedioPorCliente },
+        ].map((kpi) => (
+          <Card key={kpi.label}>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">{kpi.label}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+                {loading ? <Skeleton className="h-8 w-20" /> : kpi.value}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
+      {/* ── Buscador ───────────────────────────────────────────────── */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          placeholder="Buscar por nombre o teléfono…"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-9"
+        />
+      </div>
+
+      {/* ── Listado ────────────────────────────────────────────────── */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={`cliente-skeleton-${index}`} className="card p-4 animate-pulse">
-              <div className="mb-2 h-4 w-36 rounded bg-zinc-200 dark:bg-zinc-700" />
-              <div className="mb-2 h-3 w-24 rounded bg-zinc-200 dark:bg-zinc-700" />
-              <div className="h-3 w-32 rounded bg-zinc-200 dark:bg-zinc-700" />
-            </div>
+            <Card key={`cliente-skeleton-${index}`}>
+              <CardContent className="space-y-3">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-32" />
+              </CardContent>
+            </Card>
           ))}
         </div>
       ) : filteredClientes.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-xl text-zinc-600 dark:text-dark-text-secondary">
-            {searchTerm ? 'No se encontraron clientes' : 'No hay clientes registrados'}
-          </p>
-        </div>
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-16 text-center">
+            <Users className="size-8 text-muted-foreground/50" />
+            <p className="text-sm text-muted-foreground">
+              {searchTerm ? 'No se encontraron clientes' : 'No hay clientes registrados'}
+            </p>
+          </CardContent>
+        </Card>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {clientesAgrupados.map(([letra, grupo]) => {
             const isSearchActive = Boolean(searchTerm.trim());
             const isExpanded = isSearchActive ? true : Boolean(expandedLetters[letra]);
             return (
-              <div key={letra} className="space-y-4">
+              <section key={letra} className="space-y-3">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-lg bg-brand/5 px-4 py-2 text-xs font-semibold tracking-[0.3em] text-zinc-500 transition-colors duration-150 hover:bg-brand/10 dark:bg-dark-hover dark:text-dark-text-secondary"
+                  className="flex w-full items-center justify-between rounded-lg border border-border bg-card px-4 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   onClick={() => handleToggleGrupo(letra)}
                   aria-expanded={isExpanded}
                 >
-                  <span>{letra}</span>
-                  <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-zinc-400 dark:text-dark-text-secondary">
+                  <span className="text-sm font-semibold text-foreground">{letra}</span>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
                     {formatNumber(grupo.length)}
-                    {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    {/* El giro de 90° lo deduce morphicons solo (Procrustes), no se declara. */}
+                    <MorphIcon icon={isExpanded ? ChevronDown : ChevronRight} className="size-4" />
                   </span>
                 </button>
-                {isExpanded && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {grupo.map((cliente) => (
-                      <div key={cliente.id} className="card p-4 animate-fade-in">
-                        {editingId === cliente.id && editForm ? (
-                          <div className="space-y-3">
-                            <h3 className="text-lg font-bold text-zinc-900 dark:text-dark-text mb-3">
-                              Editar Cliente
-                            </h3>
 
-                            <div>
-                              <label className="label-field">Apellido y Nombre</label>
-                              <input
-                                type="text"
-                                value={editForm.apellido_nombre}
-                                onChange={(e) => setEditForm({ ...editForm, apellido_nombre: e.target.value })}
-                                className="input-field"
+                {isExpanded && (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {grupo.map((cliente) => {
+                      // Narrowing explícito: `editing` es el form o null, no un boolean.
+                      const editing = editingId === cliente.id && editForm ? editForm : null;
+                      return (
+                      <Card key={cliente.id} className="transition-shadow hover:shadow-card-hover">
+                        <CardContent className="flex flex-1 flex-col gap-4">
+                          {/* Cabecera persistente entre modos: el botón NO se desmonta,
+                              que es la condición para que el morph ocurra. */}
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-base font-semibold leading-tight text-foreground">
+                              {cliente.apellido_nombre}
+                            </h3>
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              {/* Morph de ESTADO: lápiz ↔ X al entrar y salir de
+                                  edición. Par congruente (2↔2 subpaths). */}
+                              <ActionIconButton
+                                variant="ghost-brand"
+                                icon={editing ? XData : Pencil}
+                                onClick={() => (editing ? handleCancelEdit() : handleEdit(cliente))}
+                                title={editing ? 'Cancelar edición' : 'Editar cliente'}
+                                aria-label={
+                                  editing
+                                    ? `Cancelar edición de ${cliente.apellido_nombre}`
+                                    : `Editar ${cliente.apellido_nombre}`
+                                }
+                              />
+                              {isAdmin && (
+                                /* Sin morph: borrar no tiene un estado que cambie.
+                                   El hover se responde con color. */
+                                <ActionIconButton
+                                  variant="ghost-destructive"
+                                  icon={Trash2}
+                                  onClick={() => setDeleteTarget(cliente)}
+                                  title="Eliminar cliente"
+                                  aria-label={`Eliminar ${cliente.apellido_nombre}`}
+                                />
+                              )}
+                            </div>
+                          </div>
+
+                        {editing ? (
+                          <div className="space-y-4">
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`nombre-${cliente.id}`}>Apellido y nombre</Label>
+                              <Input
+                                id={`nombre-${cliente.id}`}
+                                value={editing.apellido_nombre}
+                                onChange={(e) => setEditForm({ ...editing, apellido_nombre: e.target.value })}
                               />
                             </div>
 
-                            <div>
-                              <label className="label-field">Telefono</label>
-                              <input
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`tel-${cliente.id}`}>Teléfono</Label>
+                              <Input
+                                id={`tel-${cliente.id}`}
                                 type="tel"
-                                value={editForm.telefono}
+                                value={editing.telefono}
                                 onChange={(e) =>
                                   setEditForm({
-                                    ...editForm,
+                                    ...editing,
                                     telefono: e.target.value.replace(/\D/g, ''),
                                   })
                                 }
                                 inputMode="numeric"
                                 pattern="\d*"
-                                className="input-field"
                               />
                             </div>
 
-                            <div className="flex gap-2 pt-3">
-                              <button
-                                onClick={handleSaveEdit}
-                                className="btn-primary flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
-                              >
-                                <Save className="w-4 h-4" />
+                            <div className="flex gap-2">
+                              {/* Guardar/confirmar → SIEMPRE verde */}
+                              <Button variant="success" size="sm" className="flex-1" onClick={handleSaveEdit}>
+                                <Save />
                                 Guardar
-                              </button>
-                              <button
-                                onClick={handleCancelEdit}
-                                className="btn-secondary flex-1 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
-                              >
-                                <X className="w-4 h-4" />
+                              </Button>
+                              <Button variant="outline" size="sm" className="flex-1" onClick={handleCancelEdit}>
+                                <X />
                                 Cancelar
-                              </button>
+                              </Button>
                             </div>
-                            {isAdmin && (
-                              <button
-                                onClick={() => setDeleteTarget(cliente)}
-                                className="btn-danger mt-3 flex items-center justify-center gap-2 px-4 py-1.5 text-sm"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                                Eliminar cliente
-                              </button>
-                            )}
                           </div>
                         ) : (
-                          <>
-                            <div className="flex justify-between items-start mb-3">
-                              <h3 className="text-lg font-bold text-zinc-900 dark:text-dark-text">
-                                {cliente.apellido_nombre}
-                              </h3>
-                              <button
-                                onClick={() => handleEdit(cliente)}
-                                className="btn-icon btn-icon-sm btn-icon-ghost text-brand dark:text-dark-accent"
-                                title="Editar cliente"
-                              >
-                                <Edit className="w-4 h-4" />
-                              </button>
+                          <div className="flex flex-1 flex-col gap-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm tabular-nums text-muted-foreground">
+                                {cliente.telefono}
+                              </span>
+                              <WhatsappButton
+                                telefono={cliente.telefono}
+                                title={`Escribir a ${cliente.apellido_nombre} por WhatsApp`}
+                              />
                             </div>
 
-                            <div className="space-y-1 text-zinc-700 dark:text-dark-text-secondary mb-3">
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <span className="font-semibold">Telefono:</span> {cliente.telefono}
-                                </div>
-                                <a
-                                  href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn-icon btn-icon-sm btn-icon-ghost text-brand dark:text-dark-accent"
-                                  title="Abrir WhatsApp"
-                                >
-                                  <Phone className="w-4 h-4" />
-                                </a>
-                              </div>
-                            </div>
+                            {/* `mt-auto` ancla este bloque abajo: con nombres de
+                                distinto largo, las cards siguen alineadas entre sí. */}
+                            <Separator className="mt-auto" />
 
-                            <div className="pt-3 border-t border-brand-darker dark:border-dark-border">
-                              <div className="flex justify-between items-center text-sm text-zinc-600 dark:text-dark-text-secondary">
-                                <span>Pedidos realizados:</span>
-                                <span className="font-bold text-base text-brand dark:text-dark-accent">
+                            <div className="flex items-end justify-between gap-2">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Pedidos realizados</p>
+                                <p className="text-lg font-semibold tabular-nums text-foreground">
                                   {formatNumber(pedidosCounts[cliente.id] || 0)}
-                                </span>
+                                </p>
                               </div>
-                              <div className="text-xs text-zinc-500 dark:text-dark-text-secondary mt-1">
-                                <span>Registrado: {formatDate(cliente.created_at)}</span>
-                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                Desde {formatDate(cliente.created_at)}
+                              </p>
                             </div>
-                            {isAdmin && (
-                              <button
-                                onClick={() => setDeleteTarget(cliente)}
-                                className="btn-danger btn-sm mt-3 flex w-full items-center justify-center gap-2"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                                Eliminar cliente
-                              </button>
-                            )}
-                          </>
+                          </div>
                         )}
-                      </div>
-                    ))}
+                        </CardContent>
+                      </Card>
+                      );
+                    })}
                   </div>
                 )}
-              </div>
+              </section>
             );
           })}
         </div>
       )}
 
-      {deleteTarget && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 px-4 py-10">
-          <div className="card w-full max-w-lg animate-slide-in">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="text-2xl font-bold text-zinc-900 dark:text-white">
-                  Eliminar cliente
-                </h3>
-                <p className="text-zinc-700 dark:text-dark-text-secondary mt-2">
-                  ¿Eliminar a <span className="font-semibold">{deleteTarget.apellido_nombre}</span>? También se eliminarán sus pedidos asociados.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => !deleting && setDeleteTarget(null)}
-                className="rounded-full p-1 text-zinc-600 transition-all duration-200 hover:bg-brand/10 hover:text-brand dark:text-dark-text-secondary"
-                aria-label="Cerrar confirmación"
-                disabled={deleting}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="btn-secondary"
-                disabled={deleting}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete()}
-                className="btn-danger"
-                disabled={deleting}
-              >
-                {deleting ? 'Eliminando...' : 'Eliminar'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Estadísticas */}
-      <div className="card mt-8">
-        <h2 className="text-2xl font-bold text-zinc-900 dark:text-dark-text mb-4">Estadísticas</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center">
-            <p className="text-xl font-bold text-brand dark:text-amber-300">{formatNumber(clientes.length)}</p>
-            <p className="text-zinc-600 dark:text-dark-text-secondary mt-2">Total de Clientes</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-bold text-brand dark:text-amber-300">
-              {formatNumber(Object.values(pedidosCounts).reduce((a, b) => a + b, 0))}
-            </p>
-            <p className="text-zinc-600 dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-bold text-brand dark:text-amber-300">
-              {clientes.length > 0
-                ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toLocaleString(
-                  'es-AR',
-                  { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-                )
-                : '0'}
-            </p>
-            <p className="text-zinc-600 dark:text-dark-text-secondary mt-2">Promedio por Cliente</p>
-          </div>
-        </div>
-      </div>
+      {/* ── Confirmación destructiva ───────────────────────────────── */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminar cliente</AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Eliminar a{' '}
+              <span className="font-medium text-foreground">{deleteTarget?.apellido_nombre}</span>?
+              También se eliminarán sus pedidos asociados. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDelete();
+              }}
+            >
+              {deleting ? 'Eliminando…' : 'Eliminar'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <ToastContainer />
     </div>

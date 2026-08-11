@@ -11,7 +11,48 @@ import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { formatNumber } from '@/lib/format';
-import ModalPortal from '@/components/ModalPortal';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+/**
+ * Un solo lugar define el color de cada estado. Antes esto vivía como un
+ * ternario anidado de tres ramas repetido en ocho lugares distintos: cambiar
+ * un color obligaba a acertarle a las ocho.
+ *
+ * Los tres son estados semánticos del sistema, no colores decorativos:
+ *   pagado → success   (cobrado)
+ *   senado → warning   (cobrado a medias, requiere atención)
+ *   salon  → info      (informativo: está en el salón)
+ */
+const TEMAS = {
+  pagado: {
+    etiqueta: 'Listos y pagados',
+    superficie: 'border-success/25 bg-success-muted',
+    texto: 'text-success',
+    burbuja: 'bg-success text-success-foreground hover:bg-success/90',
+  },
+  senado: {
+    etiqueta: 'Listos y señados',
+    superficie: 'border-warning/25 bg-warning-muted',
+    texto: 'text-warning',
+    burbuja: 'bg-warning text-warning-foreground hover:bg-warning/90',
+  },
+  salon: {
+    etiqueta: 'En salón',
+    superficie: 'border-info/25 bg-info-muted',
+    texto: 'text-info',
+    burbuja: 'bg-info text-info-foreground hover:bg-info/90',
+  },
+} as const;
 
 const fetchListos = async () => {
   const { data, error } = await supabase
@@ -221,69 +262,36 @@ export default function ListosFloatingCard() {
           ? listosEnSalon
           : [];
   const currentTotal = totalSandwiches(currentList);
-  const isSenado = expanded === 'senado';
   const isSalon = expanded === 'salon';
+  const tema = expanded ? TEMAS[expanded] : TEMAS.pagado;
 
   return (
     <>
       <div className="pointer-events-none relative">
         {expanded ? (
           <div
-            className={`pointer-events-auto w-[220px] max-w-[220px] rounded-lg border px-3 py-3 shadow-xl backdrop-blur-xl transition-all duration-300 ${isSenado
-              ? 'border-amber-200 bg-amber-50/95 dark:border-amber-900/40 dark:bg-amber-900/30'
-              : isSalon
-                ? 'border-sky-200 bg-sky-50/95 dark:border-sky-900/40 dark:bg-sky-900/30'
-                : 'border-emerald-200 bg-emerald-50/95 dark:border-emerald-900/40 dark:bg-emerald-900/30'
-              }`}
+            className={`pointer-events-auto w-55 max-w-55 rounded-lg border px-3 py-3 shadow-popover transition-all ${tema.superficie}`}
           >
             <div className="flex items-center justify-between">
-              <p
-                className={`text-[10px] font-semibold tracking-[0.35em] ${isSenado
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : isSalon
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-emerald-700 dark:text-emerald-300'
-                  }`}
-              >
-                {isSalon ? 'En salón' : `Listos - ${isSenado ? 'Señados' : 'Pagados'}`}
-              </p>
-              <button
+              <p className={`text-xs font-semibold ${tema.texto}`}>{tema.etiqueta}</p>
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setExpanded(null)}
                 aria-label="Cerrar"
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.3em] transition ${isSenado
-                  ? 'bg-amber-600/10 text-amber-700 hover:bg-amber-600/20 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30'
-                  : isSalon
-                    ? 'bg-sky-600/10 text-sky-700 hover:bg-sky-600/20 dark:bg-sky-500/20 dark:text-sky-300 dark:hover:bg-sky-500/30'
-                    : 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
-                  }`}
+                className={tema.texto}
               >
-                <X className="h-3.5 w-3.5" />
-              </button>
+                <X />
+              </Button>
             </div>
-            <div className="mt-2 flex items-start gap-3">
-              <p
-                className={`text-3xl font-bold ${isSenado
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : isSalon
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-emerald-700 dark:text-emerald-300'
-                  }`}
-              >
+            <div className="mt-2 flex items-baseline gap-2">
+              <p className={`text-2xl font-semibold tabular-nums ${tema.texto}`}>
                 {formatNumber(currentList.length)}
               </p>
-              <div
-                className={`flex flex-col justify-start text-xs ${isSenado
-                  ? 'text-amber-700/80 dark:text-amber-300/80'
-                  : isSalon
-                    ? 'text-sky-700/80 dark:text-sky-300/80'
-                    : 'text-emerald-700/80 dark:text-emerald-300/80'
-                  }`}
-              >
-                <span className="font-bold ">
-                  {currentList.length === 1 ? 'PEDIDO' : 'PEDIDOS'}
-                </span>
-                <span className="font-semibold">{formatNumber(currentTotal)} unidades</span>
+              <div className="flex flex-col text-xs text-muted-foreground">
+                <span>{currentList.length === 1 ? 'pedido' : 'pedidos'}</span>
+                <span className="tabular-nums">{formatNumber(currentTotal)} unidades</span>
               </div>
             </div>
             <div className="mt-3 max-h-[50vh] space-y-2 overflow-y-auto pr-1 sm:max-h-64">
@@ -297,72 +305,40 @@ export default function ListosFloatingCard() {
                 const disableActions = isRemoving || isDelivering;
 
                 return (
-                  <div
-                    key={pedido.id}
-                    className={`flex flex-col gap-1 rounded-xl border bg-white/60 px-3 py-2 ${isSenado
-                      ? 'border-amber-200 dark:border-amber-800/40 dark:bg-amber-900/20'
-                      : isSalon
-                        ? 'border-sky-200 dark:border-sky-800/40 dark:bg-sky-900/20'
-                        : 'border-emerald-200 dark:border-emerald-800/40 dark:bg-emerald-900/20'
-                      }`}
-                  >
-                    <p
-                      className={`text-[10px] font-semibold tracking-[0.3em] ${isSenado
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : isSalon
-                          ? 'text-sky-600 dark:text-sky-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
-                        }`}
-                    >
+                  <div className="flex flex-col gap-1 rounded-md border border-card-border bg-card px-3 py-2">
+                    <p className="text-xs text-muted-foreground">
                       Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
                     </p>
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-sm font-bold ${isSenado
-                          ? 'text-amber-900 dark:text-amber-200'
-                          : isSalon
-                            ? 'text-sky-900 dark:text-sky-200'
-                            : 'text-emerald-900 dark:text-emerald-200'
-                          }`}
-                      >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-foreground">
                         {pedido.cliente?.apellido_nombre ?? 'Cliente'}
                       </span>
-                      <span
-                        className={`text-xs font-semibold ${isSenado
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : isSalon
-                            ? 'text-sky-700 dark:text-sky-300'
-                            : 'text-emerald-700 dark:text-emerald-300'
-                          }`}
-                      >
-                        {formatNumber(cantidadTotal)} unid.
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {formatNumber(cantidadTotal)} un.
                       </span>
                     </div>
                     {isSalon && (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="xs"
                           onClick={() => handleQuitarDeSalon(pedido)}
                           disabled={disableActions}
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.2em] transition ${disableActions
-                            ? 'cursor-not-allowed bg-sky-200/60 text-sky-900/60'
-                            : 'bg-sky-100 text-sky-800 hover:bg-sky-200'
-                            }`}
                         >
-                          {isRemoving ? 'Quitando...' : 'Quitar de sal\xF3n'}
-                        </button>
-                        <button
+                          {isRemoving ? 'Quitando…' : 'Quitar de salón'}
+                        </Button>
+                        {/* Entregar = confirmar → verde. */}
+                        <Button
                           type="button"
+                          variant="success"
+                          size="xs"
                           onClick={() => setConfirmingPedido(pedido)}
                           disabled={disableActions}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.2em] transition ${disableActions
-                            ? 'cursor-not-allowed bg-emerald-200/60 text-emerald-900/60'
-                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                            }`}
                         >
-                          <CheckCircle className="h-3 w-3" />
-                          {isDelivering ? 'Entregando...' : 'Entregar pedido'}
-                        </button>
+                          <CheckCircle />
+                          {isDelivering ? 'Entregando…' : 'Entregar'}
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -371,109 +347,76 @@ export default function ListosFloatingCard() {
             </div>
           </div>
         ) : (
-          <div className="pointer-events-auto flex flex-col gap-2 sm:gap-3">
-            <button
+          <div className="pointer-events-auto flex flex-col gap-2">
+            <Button
               type="button"
+              variant="outline"
+              size="icon-xs"
               onClick={() => setHidden(true)}
-              aria-label="Cerrar"
-              className="self-end rounded-full border border-brand/20 bg-white/90 p-1.5 text-brand-dark shadow-md transition hover:bg-brand/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
+              aria-label="Ocultar pedidos listos"
+              className="self-end rounded-full shadow-card"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-            {listosEnSalon.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExpanded('salon')}
-                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-sky-300 bg-sky-500 shadow-lg transition-colors duration-150 hover:bg-sky-600 dark:border-sky-600 dark:bg-sky-600 dark:hover:bg-sky-700"
-              >
-                <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold leading-none text-white">
-                    {formatNumber(listosEnSalon.length)}
+              <X />
+            </Button>
+            {/* Una sola definición de burbuja para los tres estados. */}
+            {(['salon', 'senado', 'pagado'] as const).map((clave) => {
+              const lista =
+                clave === 'salon' ? listosEnSalon : clave === 'senado' ? listosSenados : listosPagados;
+              if (lista.length === 0) return null;
+              return (
+                <button
+                  key={clave}
+                  type="button"
+                  onClick={() => setExpanded(clave)}
+                  title={TEMAS[clave].etiqueta}
+                  className={`flex size-14 flex-col items-center justify-center rounded-full shadow-popover transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${TEMAS[clave].burbuja}`}
+                >
+                  <span className="text-xl font-semibold leading-none tabular-nums">
+                    {formatNumber(lista.length)}
                   </span>
-                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">En salón</span>
-                </div>
-              </button>
-            )}
-            {listosSenados.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExpanded('senado')}
-                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 shadow-lg transition-colors duration-150 hover:bg-amber-600 dark:border-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700"
-              >
-                <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold leading-none text-white">
-                    {formatNumber(listosSenados.length)}
+                  <span className="mt-0.5 text-[8px] leading-none opacity-90">
+                    {TEMAS[clave].etiqueta}
                   </span>
-                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">Listos y señados</span>
-                </div>
-              </button>
-            )}
-            {listosPagados.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExpanded('pagado')}
-                className="group flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full border-2 border-emerald-300 bg-emerald-500 shadow-lg transition-colors duration-150 hover:bg-emerald-600 dark:border-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-700"
-              >
-                <div className="flex flex-col items-center justify-center">
-                  <span className="text-2xl font-bold leading-none text-white">
-                    {formatNumber(listosPagados.length)}
-                  </span>
-                  <span className="text-[7px] font-bold leading-none tracking-wider text-white/90">Listos y pagados</span>
-                </div>
-              </button>
-            )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {confirmingPedido && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
+      <AlertDialog
+        open={Boolean(confirmingPedido)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingPedido(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Entregar pedido{' '}
+              {confirmingPedido
+                ? formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))
+                : ''}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              El pedido pasará a la lista de entregados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-success text-success-foreground hover:bg-success/90"
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirmingPedido) void handleEntregarPedido(confirmingPedido);
                 setConfirmingPedido(null);
-              }
-            }}
-          >
-            <div
-              className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl dark:bg-dark-card"
-              role="dialog"
-              aria-modal="true"
+              }}
             >
-              <p className="text-xs font-semibold tracking-[0.35em] text-brand-dark/60 dark:text-dark-text-secondary">
-                Confirmar entrega
-              </p>
-              <h3 className="mt-2 text-lg font-bold text-brand-dark dark:text-white">
-                Entregar pedido{' '}
-                {formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))}
-              </h3>
-              <p className="mt-2 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
-                El pedido pasará a la lista de entregados.
-              </p>
-              <div className="mt-5 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmingPedido(null)}
-                  className="rounded-full border border-brand/20 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-brand-dark transition hover:bg-brand/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleEntregarPedido(confirmingPedido);
-                    setConfirmingPedido(null);
-                  }}
-                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-white transition hover:bg-emerald-700"
-                >
-                  Entregar
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
+              Entregar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

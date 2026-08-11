@@ -395,7 +395,7 @@ export function TabFanzolato() {
                           {p.codigo_barras && (
                             <button
                               type="button"
-                              className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
+                              className="btn-outline-brand btn-sm inline-flex items-center gap-1.5"
                               onClick={() => printBarcode(p.codigo_barras!, p.nombre)}
                               title={`Imprimir etiqueta (${p.codigo_barras})`}
                             >
@@ -405,7 +405,7 @@ export function TabFanzolato() {
                           )}
                           <button
                             type="button"
-                            className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
+                            className="btn-outline-brand btn-sm inline-flex items-center gap-1.5"
                             onClick={() => abrirEditar(p)}
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -499,7 +499,7 @@ export function TabFanzolato() {
                       </select>
                       <button
                         type="button"
-                        className="btn-outline-primary btn-sm whitespace-nowrap"
+                        className="btn-outline-brand btn-sm whitespace-nowrap"
                         onClick={() => setFormUsarCategoriaCustom(true)}
                       >
                         Nueva
@@ -517,7 +517,7 @@ export function TabFanzolato() {
                       {categorias.length > 0 && (
                         <button
                           type="button"
-                          className="btn-outline-primary btn-sm whitespace-nowrap"
+                          className="btn-outline-brand btn-sm whitespace-nowrap"
                           onClick={() => { setFormUsarCategoriaCustom(false); setFormCategoriaCustom(''); }}
                         >
                           Existente
@@ -560,7 +560,7 @@ export function TabFanzolato() {
                     />
                     <button
                       type="button"
-                      className="btn-outline-primary btn-sm whitespace-nowrap"
+                      className="btn-outline-brand btn-sm whitespace-nowrap"
                       onClick={() => setFormCodigoBarras(generateEAN13())}
                     >
                       Generar
@@ -571,7 +571,7 @@ export function TabFanzolato() {
                       <BarcodeDisplay code={formCodigoBarras.trim()} />
                       <button
                         type="button"
-                        className="btn-outline-primary btn-sm inline-flex items-center gap-1.5"
+                        className="btn-outline-brand btn-sm inline-flex items-center gap-1.5"
                         onClick={() => printBarcode(formCodigoBarras.trim(), formNombre.trim() || 'Producto')}
                       >
                         <Printer className="h-3.5 w-3.5" />
@@ -584,7 +584,7 @@ export function TabFanzolato() {
               <div className="flex justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-dark-border">
                 <button
                   type="button"
-                  className="btn-outline-primary"
+                  className="btn-outline-brand"
                   onClick={() => setModal(null)}
                   disabled={saving}
                 >
@@ -618,7 +618,7 @@ export function TabFanzolato() {
               <div className="flex justify-end gap-3 border-t border-zinc-200 px-6 py-4 dark:border-dark-border">
                 <button
                   type="button"
-                  className="btn-outline-primary"
+                  className="btn-outline-brand"
                   onClick={() => setConfirmDelete(null)}
                   disabled={saving}
                 >

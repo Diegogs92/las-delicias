@@ -1878,7 +1878,7 @@ export default function PreciosPage() {
                                 <td className="px-4 py-2 text-right space-x-2">
                                   <button
                                     type="button"
-                                    className="btn-outline-primary btn-sm inline-flex items-center gap-2"
+                                    className="btn-outline-brand btn-sm inline-flex items-center gap-2"
                                     onClick={() =>
                                       abrirEdicion({
                                         tipo: 'variedad',
@@ -2031,7 +2031,7 @@ export default function PreciosPage() {
                                 <td className="px-4 py-2 text-right space-x-2">
                                   <button
                                     type="button"
-                                    className="btn-outline-primary btn-sm inline-flex items-center gap-2"
+                                    className="btn-outline-brand btn-sm inline-flex items-center gap-2"
                                     onClick={() =>
                                       abrirEdicion({
                                         tipo: 'catalogo',
@@ -2263,7 +2263,7 @@ export default function PreciosPage() {
                           <td className="px-4 py-2 text-right">
                             <button
                               type="button"
-                              className="btn-outline-primary btn-sm mr-2 inline-flex items-center gap-2"
+                              className="btn-outline-brand btn-sm mr-2 inline-flex items-center gap-2"
                               onClick={() => abrirEdicionPromocion(promo)}
                               disabled={savingPromocion}
                             >

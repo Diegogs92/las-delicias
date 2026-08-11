@@ -4,6 +4,7 @@ import type { Pedido } from "@/types/database";
 import { Edit, Trash2, Phone, CheckCircle, ClipboardCheck, Send, Clock, ChefHat, Bell, XCircle, Package } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
 import { buildPedidoWhatsAppMessage, normalizeEstado } from "@/lib/pedidos/utils";
+import { WhatsappButton } from "@/components/WhatsappButton";
 import { formatHoraRetiroDisplay } from "@/lib/pedidos/turnos";
 
 interface PedidoListProps {
@@ -242,21 +243,11 @@ export default function PedidoList({
                     <span className="hidden sm:inline">Llamar</span>
                   </a>
                 )}
-                {telefonoWa && (
-                  <button
-                    onClick={() => {
-                      const baseUrl = `https://wa.me/${telefonoWa}`;
-                      const url = mensajeWhatsApp
-                        ? `${baseUrl}?text=${encodeURIComponent(mensajeWhatsApp)}`
-                        : baseUrl;
-                      window.open(url, "_blank");
-                    }}
-                    className="flex items-center gap-2 px-3 py-2 text-xs font-semibold bg-white border border-green-200 text-green-700 rounded-lg hover:bg-green-50 hover:text-green-800 hover:border-green-300 transition-all shadow-sm"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">WhatsApp</span>
-                  </button>
-                )}
+                <WhatsappButton
+                  telefono={telefonoWa}
+                  mensaje={mensajeWhatsApp}
+                  labelHiddenOnMobile
+                />
               </div>
             </div>
 

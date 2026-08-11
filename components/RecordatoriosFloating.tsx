@@ -9,7 +9,27 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useEmployeePanel } from '@/contexts/EmployeePanelContext';
 import type { Recordatorio } from '@/types/database';
 import { useToast } from '@/hooks/useToast';
-import ModalPortal from '@/components/ModalPortal';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+/**
+ * Superficie común de los dos paneles. Antes uno era ámbar y el otro
+ * esmeralda: esos colores no significaban nada, sólo distinguían un panel del
+ * otro. Los distingue el título. El color queda libre para lo que sí comunica
+ * algo (un recordatorio vencido).
+ */
+const PANEL = 'w-72 rounded-lg border border-card-border bg-card p-3 shadow-popover';
 
 const toTimestamp = (fecha: string, hora: string) => {
   const value = `${fecha}T${hora || '00:00'}:00`;
@@ -160,99 +180,97 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
         }
       >
         {crearExpandido ? (
-          <div className={`${inline ? 'absolute right-0 top-full z-50 mt-2' : 'pointer-events-auto'} w-72 rounded-lg border border-amber-200 bg-amber-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-900/30`}>
+          <div className={`${inline ? 'absolute right-0 top-full z-50 mt-2' : 'pointer-events-auto'} ${PANEL}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-amber-900 dark:text-amber-100">Recordatorios</h3>
-              <button
+              <h3 className="text-sm font-semibold text-foreground">Nuevo recordatorio</h3>
+              <Button
                 type="button"
-                className="rounded-full border border-amber-200 bg-white/80 p-1.5 text-amber-700 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setCrearExpandido(false)}
                 aria-label="Minimizar recordatorios"
               >
-                <div className="relative">
-                  <Bell className="h-4 w-4" />
-                  <Plus className="absolute -right-1.5 -top-1.5 h-3 w-3 rounded-full bg-amber-200 p-0.5 text-amber-800" />
-                </div>
-              </button>
+                <Bell />
+              </Button>
             </div>
-            <div className="mt-2 space-y-2">
-              <input
+            <div className="mt-3 space-y-2">
+              <Input
                 type="text"
-                className="input-field text-sm"
-                placeholder="Recordatorio..."
+                placeholder="Recordatorio…"
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
               />
               <div className="grid grid-cols-2 gap-2">
-                <input
+                <Input
                   type="date"
-                  className="input-field w-full min-w-0 text-sm"
+                  className="min-w-0"
                   value={fecha}
                   onChange={(e) => setFecha(e.target.value)}
                 />
-                <input
+                <Input
                   type="time"
-                  className="input-field w-full min-w-0 text-sm"
+                  className="min-w-0"
                   value={hora}
                   onChange={(e) => setHora(e.target.value)}
                 />
               </div>
-              <textarea
-                className="input-field min-h-[60px] text-sm"
+              <Textarea
+                className="min-h-15"
                 placeholder="Nota opcional"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
               />
-              <button
+              {/* Crear = acción afirmativa → verde. */}
+              <Button
                 type="button"
-                className="btn-primary w-full text-xs"
+                variant="success"
+                size="sm"
+                className="w-full"
                 onClick={() => void guardar()}
                 disabled={!titulo.trim() || !fecha || saving}
               >
-                <Plus className="mr-2 inline-block h-3.5 w-3.5" />
-                {saving ? 'Guardando...' : 'Crear recordatorio'}
-              </button>
+                <Plus />
+                {saving ? 'Guardando…' : 'Crear recordatorio'}
+              </Button>
             </div>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
-            className={`pointer-events-auto inline-flex ${inline ? 'h-9 w-9 rounded-lg shadow-sm' : 'h-11 w-11 sm:h-12 sm:w-12 rounded-full shadow-lg'} items-center justify-center border backdrop-blur-xl transition ${hayRecordatorios
-              ? 'border-amber-300/80 bg-amber-50/95 text-amber-700 hover:bg-amber-100 dark:border-amber-700/50 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-800/40'
-              : 'border-zinc-300/70 bg-white/58 text-zinc-500 hover:border-amber-300/80 hover:bg-amber-50/85 hover:text-amber-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-900/30 dark:hover:text-amber-200'
-              }`}
+            variant="outline"
+            size="icon"
+            className={`pointer-events-auto shadow-card ${inline ? '' : 'rounded-full'}`}
             onClick={() => {
               setCrearExpandido(true);
               if (inline) setListaExpandida(false);
             }}
-            aria-label="Abrir recordatorios"
+            title="Nuevo recordatorio"
+            aria-label="Nuevo recordatorio"
           >
-            <div className="relative">
-              <Bell className="h-5 w-5" />
-              <Plus className="absolute -right-2 -top-2 h-3.5 w-3.5 rounded-full bg-amber-200 p-0.5 text-amber-800" />
-            </div>
-          </button>
+            <Plus />
+          </Button>
         )}
 
         {listaExpandida ? (
-          <div className={`${inline ? 'absolute right-0 top-full z-50 mt-2' : 'pointer-events-auto'} w-72 rounded-lg border border-emerald-200 bg-emerald-50/95 p-3 shadow-xl backdrop-blur-xl dark:border-emerald-900/40 dark:bg-emerald-900/30`}>
+          <div className={`${inline ? 'absolute right-0 top-full z-50 mt-2' : 'pointer-events-auto'} ${PANEL}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-emerald-900 dark:text-emerald-100">Recordatorios activos</h3>
-              <button
+              <h3 className="text-sm font-semibold text-foreground">Recordatorios activos</h3>
+              <Button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+                variant="ghost"
+                size="xs"
                 onClick={() => setListaExpandida(false)}
                 aria-label="Minimizar recordatorios activos"
               >
-                <Bell className="h-3.5 w-3.5" />
-                {formatNumber(recordatorios.length)}
-              </button>
+                <Bell />
+                <span className="tabular-nums">{formatNumber(recordatorios.length)}</span>
+              </Button>
             </div>
-            <div className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
+            <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
               {loading ? (
-                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Cargando...</p>
+                <p className="text-sm text-muted-foreground">Cargando…</p>
               ) : recordatoriosOrdenados.length === 0 ? (
-                <p className="text-sm text-emerald-800/70 dark:text-emerald-200/70">Sin recordatorios.</p>
+                <p className="text-sm text-muted-foreground">Sin recordatorios.</p>
               ) : (
                 recordatoriosOrdenados.map((item) => {
                   const ts = toTimestamp(item.fecha, item.hora);
@@ -261,36 +279,37 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
                   return (
                     <div
                       key={item.id}
-                      className={`rounded-xl border p-2.5 ${vencido
-                        ? 'border-rose-200 bg-rose-50 dark:border-rose-900/40 dark:bg-rose-900/20'
-                        : 'border-emerald-200 bg-white/70 dark:border-emerald-800/40 dark:bg-emerald-900/20'
+                      // Único uso de color acá: vencido. Eso sí comunica algo.
+                      className={`rounded-md border p-2.5 ${vencido
+                        ? 'border-destructive/30 bg-destructive-muted'
+                        : 'border-card-border bg-muted/40'
                         }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{item.titulo}</p>
-                          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
+                          <p className="text-sm font-medium text-foreground">{item.titulo}</p>
+                          <p className="text-xs tabular-nums text-muted-foreground">
                             {formatFechaHoraDisplay(item.fecha, item.hora)}
                           </p>
                         </div>
                         {puedeEliminar && (
-                          <button
+                          <Button
                             type="button"
-                            className="rounded-full border border-emerald-200 p-1 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+                            variant="ghost"
+                            size="icon-xs"
                             onClick={() => setConfirmarId(item.id)}
-                            aria-label="Marcar como listo"
+                            title="Marcar como listo"
+                            aria-label={`Marcar como listo: ${item.titulo}`}
                           >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
+                            <Check />
+                          </Button>
                         )}
                       </div>
                       {item.nota && (
-                        <p className="mt-1.5 text-xs text-emerald-800/80 dark:text-emerald-200/80">{item.nota}</p>
+                        <p className="mt-1.5 text-xs text-muted-foreground">{item.nota}</p>
                       )}
                       {vencido && (
-                        <p className="mt-1.5 text-[10px] font-semibold tracking-[0.2em] text-rose-700 dark:text-rose-300">
-                          Vencido
-                        </p>
+                        <p className="mt-1.5 text-xs font-medium text-destructive">Vencido</p>
                       )}
                     </div>
                   );
@@ -299,71 +318,56 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
             </div>
           </div>
         ) : (
-          <button
+          /* Hay recordatorios → marca. No hay → neutro. Mismo criterio que la
+             lista de espera: el color aparece sólo cuando hay algo que atender. */
+          <Button
             type="button"
-            className={`pointer-events-auto inline-flex ${inline ? 'h-9 w-9 rounded-lg shadow-sm' : 'h-11 w-11 sm:h-12 sm:w-12 rounded-full shadow-lg'} flex-col items-center justify-center border text-[10px] font-semibold backdrop-blur-xl transition ${hayRecordatorios
-              ? 'border-emerald-300/80 bg-emerald-50/95 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-200 dark:hover:bg-emerald-800/40'
-              : 'border-zinc-300/70 bg-white/58 text-zinc-500 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-700 dark:border-white/20 dark:bg-white/10 dark:text-zinc-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-200'
-              }`}
+            variant={hayRecordatorios ? 'brand' : 'outline'}
+            size="icon"
+            className={`pointer-events-auto shadow-card ${inline ? '' : 'rounded-full'}`}
             onClick={() => {
               setListaExpandida(true);
               if (inline) setCrearExpandido(false);
             }}
-            aria-label="Abrir recordatorios activos"
+            title={`Recordatorios activos (${formatNumber(recordatorios.length)})`}
+            aria-label={`Recordatorios activos: ${formatNumber(recordatorios.length)}`}
           >
-            <Bell className="h-4 w-4" />
-            <span className="leading-none">{formatNumber(recordatorios.length)}</span>
-          </button>
+            <Bell />
+            <span className="text-xs tabular-nums">{formatNumber(recordatorios.length)}</span>
+          </Button>
         )}
       </div>
-      {confirmarId && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[10000] flex min-h-screen items-center justify-center bg-black/60 px-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
+      <AlertDialog
+        open={Boolean(confirmarId)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmarId(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Marcar como listo</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esto eliminará el recordatorio de la lista.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            {/* "Marcar como…" es afirmativo → verde, aunque borre el registro:
+                lo que expresa es completar la tarea, no destruir un dato. */}
+            <AlertDialogAction
+              className="bg-success text-success-foreground hover:bg-success/90"
+              onClick={(e) => {
+                e.preventDefault();
+                const targetId = confirmarId;
                 setConfirmarId(null);
-              }
-            }}
-          >
-            <div
-              className="w-full max-w-xs rounded-lg bg-white p-4 shadow-xl dark:bg-dark-card"
-              role="dialog"
-              aria-modal="true"
+                if (targetId) void eliminar(targetId);
+              }}
             >
-              <p className="text-xs font-semibold tracking-[0.35em] text-brand-dark/60 dark:text-dark-text-secondary">
-                Recordatorio
-              </p>
-              <h3 className="mt-2 text-lg font-bold text-brand-dark dark:text-white">
-                Marcar como listo
-              </h3>
-              <p className="mt-2 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
-                Esto eliminará el recordatorio de la lista.
-              </p>
-              <div className="mt-5 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmarId(null)}
-                  className="rounded-full border border-brand/20 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-brand-dark transition hover:bg-brand/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetId = confirmarId;
-                    setConfirmarId(null);
-                    void eliminar(targetId);
-                  }}
-                  className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-white transition hover:bg-emerald-700"
-                >
-                  Marcar listo
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
+              Marcar listo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <ToastContainer />
     </>
   );

@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
 import { playRingtone, registrarDesbloqueoRingtone } from '@/lib/tiendaVirtual/ringtone';
+import { Button } from '@/components/ui/button';
 
 // Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
 // (migracion 20261216000000_tienda_virtual_pedidos_normalizado). Este componente
@@ -251,67 +252,77 @@ export default function TiendaVirtualOrdersFloating() {
     return (
       <div key={pedido.id} className="relative" style={{ marginTop: 18, marginBottom: 18, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))' }}>
         <svg className="absolute left-0 z-10 w-full" style={{ top: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-          <path d={SCALLOP_TOP} className="fill-white dark:fill-zinc-800" />
+          <path d={SCALLOP_TOP} className="fill-card" />
         </svg>
-        <div className="bg-white dark:bg-zinc-800">
+        <div className="bg-card">
           {/* Acciones */}
           <div className="grid grid-cols-2 gap-2 px-3 pt-3">
-            <button
-              type="button" disabled={procesando}
+            {/* `data-skip-normalize` sigue siendo necesario: el
+                ActionButtonNormalizer legacy todavía está montado y pintaría
+                estos botones por su texto. Se saca cuando se lo elimine. */}
+            <Button
+              type="button"
+              variant="success"
+              size="sm"
+              disabled={procesando}
               data-skip-normalize="true"
               onClick={() => void handleConfirmar(pedido)}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
             >
-              <CheckCircle size={14} /> {procesando ? 'Confirmando...' : 'Confirmar'}
-            </button>
-            <button
-              type="button" disabled={procesando}
+              <CheckCircle />
+              {procesando ? 'Confirmando…' : 'Confirmar'}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={procesando}
+              data-skip-normalize="true"
               onClick={() => void handleRechazar(pedido)}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 py-2 text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
             >
-              <XCircle size={14} /> Rechazar
-            </button>
+              <XCircle />
+              Rechazar
+            </Button>
           </div>
-          <div className="mx-3 mt-3 border-t-2 border-dashed border-zinc-200 dark:border-zinc-600" />
+          <div className="mx-3 mt-3 border-t-2 border-dashed border-border" />
           <div className="flex items-center justify-between px-3 pt-2">
-            <span className="font-mono text-[10px] font-bold text-zinc-400 dark:text-zinc-500">#{pedido.id.toUpperCase()}</span>
+            <span className="font-mono text-[10px] font-semibold text-muted-foreground">#{pedido.id.toUpperCase()}</span>
             {pedido.fechaPedido && (
               <div className="text-right">
-                <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                <p className="text-xs font-semibold text-foreground">
                   {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </p>
                 {labelFranja(pedido.franjaHoraria) && (
-                  <p className="text-[10px] text-zinc-400 dark:text-zinc-500">{labelFranja(pedido.franjaHoraria)}</p>
+                  <p className="text-[10px] text-muted-foreground">{labelFranja(pedido.franjaHoraria)}</p>
                 )}
               </div>
             )}
           </div>
           <div className="space-y-2 px-3 pb-2 pt-1">
             <div>
-              <p className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Cliente</p>
-              <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">{pedido.clienteNombre}</p>
+              <p className="text-[10px] font-semibold text-muted-foreground">Cliente</p>
+              <p className="text-base font-semibold text-foreground">{pedido.clienteNombre}</p>
             </div>
             {esDelivery && pedido.direccionEntrega && (
-              <div className="flex items-start gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800/40 dark:bg-blue-900/20">
-                <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-blue-500 dark:text-blue-400" />
-                <p className="text-xs font-bold text-blue-800 dark:text-blue-300">{pedido.direccionEntrega}</p>
+              <div className="flex items-start gap-1.5 rounded-md border border-info/25 bg-info-muted px-2.5 py-1.5">
+                <MapPin className="mt-0.5 size-3 shrink-0 text-info" />
+                <p className="text-xs font-medium text-info">{pedido.direccionEntrega}</p>
               </div>
             )}
             {pedido.items.length > 0 && (
               <div>
-                <p className="mb-1 text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Productos</p>
+                <p className="mb-1 text-[10px] font-semibold text-muted-foreground">Productos</p>
                 <div className="space-y-0.5">
                   {pedido.items.map((item, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-zinc-100 text-[9px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+                      <span className="flex size-4 shrink-0 items-center justify-center rounded bg-muted text-[9px] font-semibold tabular-nums text-muted-foreground">
                         {item.cantidad}
                       </span>
-                      <span className="min-w-0 flex-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      <span className="min-w-0 flex-1 text-xs font-medium text-foreground">
                         {item.nombre}
-                        {item.unidadDeVenta && <span className="ml-1 font-normal text-zinc-400 dark:text-zinc-500">({item.unidadDeVenta})</span>}
+                        {item.unidadDeVenta && <span className="ml-1 font-normal text-muted-foreground">({item.unidadDeVenta})</span>}
                       </span>
                       {item.subtotal > 0 && (
-                        <span className="shrink-0 text-xs font-bold text-zinc-700 dark:text-zinc-300">{formatCurrency(item.subtotal)}</span>
+                        <span className="shrink-0 text-xs font-semibold text-foreground">{formatCurrency(item.subtotal)}</span>
                       )}
                     </div>
                   ))}
@@ -319,23 +330,23 @@ export default function TiendaVirtualOrdersFloating() {
               </div>
             )}
             {pedido.nota && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 dark:border-amber-800/40 dark:bg-amber-900/20">
-                <p className="text-[10px] font-bold text-amber-500 dark:text-amber-400">Nota</p>
-                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pedido.nota}</p>
+              <div className="rounded-md border border-warning/25 bg-warning-muted px-2 py-1">
+                <p className="text-[10px] font-semibold text-warning">Nota</p>
+                <p className="text-xs font-medium text-warning">{pedido.nota}</p>
               </div>
             )}
           </div>
-          <div className="mx-3 border-t-2 border-dashed border-zinc-200 dark:border-zinc-600" />
+          <div className="mx-3 border-t-2 border-dashed border-border" />
           <div className="px-3 py-2.5">
-            <p className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500">Total</p>
-            <p className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{formatCurrency(totalFinal)}</p>
+            <p className="text-[10px] font-semibold text-muted-foreground">Total</p>
+            <p className="text-xl font-semibold tabular-nums text-foreground">{formatCurrency(totalFinal)}</p>
             {pedido.costoEnvio > 0 && (
-              <p className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-500">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
+              <p className="text-[10px] tabular-nums text-muted-foreground">incl. envío {formatCurrency(pedido.costoEnvio)}</p>
             )}
           </div>
         </div>
         <svg className="absolute left-0 z-10 w-full" style={{ bottom: -9 }} height="9" viewBox="0 0 300 9" preserveAspectRatio="none">
-          <path d={SCALLOP_BOTTOM} className="fill-white dark:fill-zinc-800" />
+          <path d={SCALLOP_BOTTOM} className="fill-card" />
         </svg>
       </div>
     );
@@ -356,60 +367,65 @@ export default function TiendaVirtualOrdersFloating() {
     <>
       <ToastContainer />
       {/* Botón flotante */}
-      <button
+      {/* Radio, tipografía, hover y feedback de pulsación salen del sistema.
+          Antes iba hardcodeado (`rounded-full`, `font-bold`, `shadow-lg`) y por
+          eso no coincidía con ningún otro botón de la app. */}
+      <Button
         type="button"
+        variant="brand"
+        size="lg"
         onClick={abrirModal}
         title="Ver pedidos de tienda virtual"
-        className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] ${
-          alerting ? 'animate-pulse bg-blue-600 hover:bg-blue-700' : 'bg-brand hover:bg-brand/90'
-        }`}
+        className={`fixed bottom-6 right-6 z-50 shadow-popover ${alerting ? 'animate-pulse' : ''}`}
       >
-        <ShoppingBag size={18} />
+        <ShoppingBag />
         <span>
           {alerting ? '¡Ha ingresado un nuevo pedido!' : `${pendingCount} pedido${pendingCount !== 1 ? 's' : ''} en tienda virtual`}
         </span>
-      </button>
+      </Button>
 
       {/* Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-[99999] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-99999 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-lg shadow-xl"
+            className="flex max-h-[90dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-xl shadow-popover"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between bg-orange-50 px-5 py-4 dark:bg-zinc-900">
+            <div className="flex shrink-0 items-center justify-between border-b border-border bg-card px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="h-6 w-6 text-brand dark:text-brand-light" />
+                <ShoppingBag className="h-6 w-6 text-brand" />
                 <div>
-                  <h2 className="text-lg font-bold text-brand dark:text-brand-light">
+                  <h2 className="text-lg font-bold text-brand">
                     PEDIDOS
                   </h2>
-                  <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
+                  <p className="text-xs text-muted-foreground">
                     {pendingCount} pendiente{pendingCount !== 1 ? 's' : ''} de revisión
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-2 text-zinc-500 transition hover:bg-black/10 dark:text-zinc-400"
+                aria-label="Cerrar pedidos de tienda virtual"
               >
-                <X className="h-5 w-5" />
-              </button>
+                <X />
+              </Button>
             </div>
 
             {/* Body */}
-            <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100 px-4 py-5 dark:bg-zinc-950">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-muted px-4 py-5">
               {loadingModal ? (
-                <p className="py-10 text-center text-sm font-semibold text-zinc-400 dark:text-zinc-500">
+                <p className="py-10 text-center text-sm text-muted-foreground">
                   Cargando pedidos...
                 </p>
               ) : pedidos.length === 0 ? (
-                <p className="py-10 text-center text-sm font-semibold text-zinc-400 dark:text-zinc-500">
+                <p className="py-10 text-center text-sm text-muted-foreground">
                   No hay pedidos pendientes.
                 </p>
               ) : (

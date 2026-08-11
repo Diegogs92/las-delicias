@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Bot, Send, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
 
 /**
  * Agente de consultas rápidas para admins.
@@ -134,54 +135,60 @@ export default function AgenteChat() {
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-99999 flex items-start justify-center bg-black/50 p-4 pt-[12vh] backdrop-blur-sm"
       onClick={cerrar}
     >
       <div
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-dark-border dark:bg-dark-card"
+        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-card-border bg-card shadow-popover"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Input arriba, estilo spotlight */}
         <form
           onSubmit={enviarPregunta}
-          className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 dark:border-dark-border"
+          className="flex items-center gap-3 border-b border-border px-4 py-3"
         >
-          <Bot size={20} className="shrink-0 text-brand dark:text-brand-tint" />
+          <Bot size={20} className="shrink-0 text-brand" />
           <input
             ref={inputRef}
             type="text"
             value={pregunta}
             onChange={(e) => setPregunta(e.target.value)}
             placeholder="¿Cuánto se vendió esta semana?"
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400 dark:text-dark-text dark:placeholder:text-dark-text-secondary"
+            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <button
+          {/* Enviar una consulta no compromete nada del negocio: es neutro,
+              no verde. La regla del verde es para acciones que registran. */}
+          <Button
             type="submit"
+            variant="brand"
+            size="icon-sm"
             disabled={cargando || !pregunta.trim()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-dark disabled:opacity-40"
             title="Enviar"
+            aria-label="Enviar consulta"
           >
-            <Send size={14} />
-          </button>
-          <button
+            <Send />
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={cerrar}
-            className="shrink-0 rounded p-1 text-gray-400 transition hover:text-gray-600 dark:hover:text-dark-text"
             title="Cerrar (Esc)"
+            aria-label="Cerrar"
           >
-            <X size={16} />
-          </button>
+            <X />
+          </Button>
         </form>
 
         {/* Chips de consultas rápidas */}
-        <div className="flex flex-wrap gap-1.5 border-b border-gray-100 px-4 py-2.5 dark:border-dark-border">
+        <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5">
           {CHIPS.map((chip) => (
             <button
               key={chip.label}
               type="button"
               onClick={() => enviarChip(chip)}
               disabled={cargando}
-              className="rounded-full border border-brand/40 px-2.5 py-1 text-xs font-medium text-brand transition hover:bg-brand-light disabled:opacity-50 dark:text-brand-tint dark:hover:bg-dark-hover"
+              className="rounded-md border border-brand/40 px-2.5 py-1 text-xs font-medium text-brand transition-colors hover:bg-brand/10 disabled:opacity-50"
             >
               {chip.label}
             </button>
@@ -193,10 +200,10 @@ export default function AgenteChat() {
           {mensajes.map((m, i) => (
             <div key={i} className={`flex ${m.rol === 'user' ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+                className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
                   m.rol === 'user'
-                    ? 'bg-brand text-white'
-                    : 'bg-gray-100 text-gray-800 dark:bg-dark-hover dark:text-dark-text'
+                    ? 'bg-brand text-brand-foreground'
+                    : 'bg-muted text-foreground'
                 }`}
               >
                 {m.texto}
@@ -205,7 +212,7 @@ export default function AgenteChat() {
           ))}
           {cargando && (
             <div className="flex justify-start">
-              <div className="rounded-2xl bg-gray-100 px-3 py-2 text-sm text-gray-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+              <div className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
                 Consultando…
               </div>
             </div>
@@ -213,7 +220,7 @@ export default function AgenteChat() {
         </div>
 
         {/* Pie con atajo */}
-        <div className="border-t border-gray-100 px-4 py-2 text-right text-[11px] text-gray-400 dark:border-dark-border dark:text-dark-text-secondary">
+        <div className="border-t border-border px-4 py-2 text-right text-xs text-muted-foreground">
           Ctrl+K para abrir/cerrar · Esc para cerrar
         </div>
       </div>

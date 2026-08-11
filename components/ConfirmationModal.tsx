@@ -1,66 +1,80 @@
 'use client';
 
-import { X, AlertTriangle } from 'lucide-react';
-import ModalPortal from './ModalPortal';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { cn } from '@/lib/utils';
 
 interface ConfirmationModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    title: string;
-    message: string;
-    confirmText?: string;
-    cancelText?: string;
-    isDangerous?: boolean;
-    forceDarkText?: boolean;
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  isDangerous?: boolean;
+  /**
+   * @deprecated Ya no hace nada. Existía para forzar texto oscuro cuando el
+   * modal caía sobre un fondo claro fijo. Con los tokens de color el contraste
+   * lo resuelve el sistema. Se mantiene en la firma para no romper llamadas.
+   */
+  forceDarkText?: boolean;
 }
 
+/**
+ * Confirmación destructiva/importante. Ahora sobre `AlertDialog` de shadcn:
+ * el foco queda atrapado, Escape cierra, y el rol ARIA es `alertdialog` — nada
+ * de eso tenía la versión hecha a mano con `div fixed inset-0`.
+ */
 export default function ConfirmationModal({
-    isOpen,
-    onClose,
-    onConfirm,
-    title,
-    message,
-    confirmText = 'Confirmar',
-    cancelText = 'Cancelar',
-    isDangerous = false,
-    forceDarkText = false,
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmText = 'Confirmar',
+  cancelText = 'Cancelar',
+  isDangerous = false,
 }: ConfirmationModalProps) {
-    if (!isOpen) return null;
-
-    return (
-        <ModalPortal>
-            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm transition-opacity">
-                <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-800 animate-in fade-in zoom-in-95 duration-200">
-                    <div className="mb-4 flex items-start gap-4">
-                        <div className={`rounded-full p-3 ${isDangerous ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-brand/10 text-brand dark:bg-brand/20'}`}>
-                            <AlertTriangle className="h-6 w-6" />
-                        </div>
-                        <div className="flex-1">
-                            <h3 className={`text-lg font-bold ${forceDarkText ? 'text-zinc-900' : 'text-zinc-900 dark:text-white'}`}>{title}</h3>
-                            <p className={`mt-1 text-sm ${forceDarkText ? 'text-zinc-700' : 'text-zinc-500 dark:text-zinc-400'}`}>{message}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-2">
-                        <button
-                            onClick={onClose}
-                            className="btn-ghost btn-sm"
-                        >
-                            {cancelText}
-                        </button>
-                        <button
-                            onClick={() => {
-                                onConfirm();
-                                onClose();
-                            }}
-                            className={`${isDangerous ? 'btn-danger' : 'btn-primary'} btn-sm`}
-                        >
-                            {confirmText}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </ModalPortal>
-    );
+  return (
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+          <AlertDialogAction
+            className={cn(
+              // Destructivo en rojo; el resto confirma en verde, según la
+              // semántica del sistema (ver globals.css).
+              isDangerous
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                : 'bg-success text-success-foreground hover:bg-success/90'
+            )}
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+          >
+            {confirmText}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }

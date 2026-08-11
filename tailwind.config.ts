@@ -1,6 +1,7 @@
-import type { Config } from "tailwindcss";
-
-const config: Config = {
+// Config legacy v3 cargada vía `@config` desde app/globals.css.
+// Sin el tipo `Config` de tailwindcss: en v4 sus tipos son ESM-only y no
+// resuelven con `moduleResolution: node`. Se borra cuando migre la última sección.
+const config = {
   darkMode: 'class',
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -14,14 +15,9 @@ const config: Config = {
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
-        brand: {
-          DEFAULT: '#c77a1f',   // Brand Orange (logo)
-          light: '#fef7ed',     // Very light warm bg
-          medium: '#fde8cd',    // Subtle warm bg
-          dark: '#a0620f',      // Darker for hover
-          darker: '#7a4a0b',    // Deep contrast
-          tint: '#e0a85c',      // Light variant for dark mode
-        },
+        // `primary` vive ahora en app/globals.css como token semántico de
+        // shadcn (near-black). El naranja de marca es `brand-*`, también
+        // definido allá. No reintroducir la paleta acá.
         dark: {
           bg: '#0a0a0a',
           card: '#141414',
@@ -32,12 +28,7 @@ const config: Config = {
           accent: '#e0a85c',    // Warm accent for dark mode
         },
       },
-      borderRadius: {
-        'md': '6px',
-        'lg': '6px',
-        'xl': '8px',
-        '2xl': '10px',
-      },
+      // borderRadius sale de --radius en globals.css (escala shadcn).
     },
   },
   plugins: [],
