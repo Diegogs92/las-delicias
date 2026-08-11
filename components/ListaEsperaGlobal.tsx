@@ -245,7 +245,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
                             Cliente
                           </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white">
+                          <p className="text-sm font-bold text-brand-dark dark:text-white">
                             {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                           </p>
                         </div>
@@ -253,7 +253,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
                             Pedido #
                           </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white">
+                          <p className="text-sm font-bold text-brand-dark dark:text-white">
                             {formatCodigoDisplay(pedido.codigo, 'Sin código')}
                           </p>
                         </div>
@@ -261,7 +261,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
                           <h4 className="text-xs font-semibold text-orange-800 dark:text-orange-400 mb-1">
                             Turno retiro
                           </h4>
-                          <p className="text-sm font-bold text-primary-dark dark:text-white flex items-center gap-1">
+                          <p className="text-sm font-bold text-brand-dark dark:text-white flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {formatHoraRetiroDisplay(pedido.hora_retiro) || 'Sin turno'}
                           </p>
@@ -272,7 +272,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
                           </h4>
                           <div className="space-y-1">
                             {pedido.sandwiches?.map((sandwich) => (
-                              <p key={sandwich.id} className="text-xs text-primary-dark dark:text-dark-text-secondary">
+                              <p key={sandwich.id} className="text-xs text-brand-dark dark:text-dark-text-secondary">
                                 {formatNumber(sandwich.cantidad)}x {sandwich.variedad}
                               </p>
                             ))}
@@ -307,10 +307,10 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
       {confirmingPedido && (
         <div className="fixed inset-0 z-[120] flex min-h-screen items-center justify-center bg-black/60 px-4 overflow-y-auto">
           <div className="w-full max-w-md rounded-xl bg-white shadow-xl dark:bg-dark-card p-6 my-auto">
-            <h3 className="mb-3 text-xl font-bold text-primary-dark dark:text-white">
+            <h3 className="mb-3 text-xl font-bold text-brand-dark dark:text-white">
               Entregar pedido
             </h3>
-            <p className="mb-6 text-sm text-primary-dark/80 dark:text-dark-text-secondary">
+            <p className="mb-6 text-sm text-brand-dark/80 dark:text-dark-text-secondary">
               ¿Confirmar entrega del pedido{' '}
               <span className="font-semibold">
                 {formatCodigoDisplay(confirmingPedido.codigo, `#${confirmingPedido.id}`)}

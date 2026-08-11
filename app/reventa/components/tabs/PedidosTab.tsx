@@ -474,7 +474,7 @@ export function PedidosTab({
             />
             <button
               type="button"
-              className="mt-2 text-xs font-semibold text-primary hover:underline dark:text-primary-light"
+              className="mt-2 text-xs font-semibold text-brand hover:underline dark:text-brand-light"
               onClick={() => setFechaEntregas('')}
             >
               Ver todas
@@ -536,7 +536,7 @@ export function PedidosTab({
               <button
                 type="button"
                 onClick={() => setRevertirTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -569,7 +569,7 @@ export function PedidosTab({
                   setPagoModalOpen(false);
                   setPagoTarget(null);
                 }}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>
@@ -594,9 +594,9 @@ export function PedidosTab({
                   <span>{formatCurrency(pagoTarget.montoPagadoActual)}</span>
                 </div>
               ) : null}
-              <div className="flex justify-between border-t border-primary/20 pt-2 dark:border-dark-border">
+              <div className="flex justify-between border-t border-brand/20 pt-2 dark:border-dark-border">
                 <span className="font-semibold text-zinc-900 dark:text-white">Saldo pendiente:</span>
-                <span className="font-bold text-primary dark:text-primary-light">{formatCurrency(totalEsperadoPago)}</span>
+                <span className="font-bold text-brand dark:text-brand-light">{formatCurrency(totalEsperadoPago)}</span>
               </div>
             </div>
 
@@ -671,7 +671,7 @@ export function PedidosTab({
               <button
                 type="button"
                 onClick={() => setEliminarTarget(null)}
-                className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+                className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
               >
                 X
               </button>

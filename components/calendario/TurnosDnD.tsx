@@ -61,7 +61,7 @@ function DraggableCard({ empleado, origin, onRemove }: DraggableCardProps) {
         <div
             ref={setNodeRef}
             style={style}
-            className={`group flex items-center justify-between p-3 bg-white rounded-xl border border-zinc-200 shadow-sm hover:border-primary hover:shadow-md transition-all touch-none select-none dark:bg-dark-card dark:border-dark-border ${origin !== 'pool' ? 'pr-2' : ''}`}
+            className={`group flex items-center justify-between p-3 bg-white rounded-xl border border-zinc-200 shadow-sm hover:border-brand hover:shadow-md transition-all touch-none select-none dark:bg-dark-card dark:border-dark-border ${origin !== 'pool' ? 'pr-2' : ''}`}
             {...attributes}
             {...listeners}
         >
@@ -260,7 +260,7 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
             {/* Header */}
             <div className="p-6 border-b border-zinc-100 bg-zinc-50/50 flex items-center justify-between dark:border-dark-border dark:bg-white/5">
                 <div>
-                    <p className="text-xs font-bold text-primary mb-1">Gestión de Turnos</p>
+                    <p className="text-xs font-bold text-brand mb-1">Gestión de Turnos</p>
                     <h3 className="text-xl font-bold text-zinc-900 dark:text-white capitalize">
                         {fecha.split('-').reverse().join('/')}
                     </h3>
@@ -389,11 +389,11 @@ export default function TurnosDnD({ empleados, initialManana, initialTarde, fech
                 <DragOverlay dropAnimation={dropAnimation}>
                     {activeItem ? (
                         <div className="opacity-90 rotate-2 scale-105 cursor-grabbing">
-                            <div className="flex items-center justify-between p-3 bg-white rounded-xl border-2 border-primary shadow-xl w-[280px]">
+                            <div className="flex items-center justify-between p-3 bg-white rounded-xl border-2 border-brand shadow-xl w-[280px]">
                                 <div className="flex items-center gap-3">
-                                    <GripVertical className="w-4 h-4 text-primary" />
+                                    <GripVertical className="w-4 h-4 text-brand" />
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary overflow-hidden">
+                                        <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-xs font-bold text-brand overflow-hidden">
                                             {activeItem.empleado.nombre.charAt(0)}{activeItem.empleado.apellido?.charAt(0)}
                                         </div>
                                         <div>

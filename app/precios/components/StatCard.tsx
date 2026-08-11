@@ -14,7 +14,7 @@ interface StatCardProps {
 }
 
 const variantStyles = {
-  default: 'border-primary/15 hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-dark-hover/50',
+  default: 'border-brand/15 hover:border-brand/30 hover:bg-brand/5 dark:hover:bg-dark-hover/50',
   warning: 'border-yellow-300/50 bg-yellow-50/50 hover:border-yellow-400 dark:border-yellow-600/30 dark:bg-yellow-900/10',
   success: 'border-green-300/50 bg-green-50/50 hover:border-green-400 dark:border-green-600/30 dark:bg-green-900/10',
   error: 'border-red-300/50 bg-red-50/50 hover:border-red-400 dark:border-red-600/30 dark:bg-red-900/10',
@@ -23,7 +23,7 @@ const variantStyles = {
 const trendColors = {
   up: 'text-green-600 dark:text-green-400',
   down: 'text-red-600 dark:text-red-400',
-  flat: 'text-primary-dark/60 dark:text-dark-text-secondary',
+  flat: 'text-brand-dark/60 dark:text-dark-text-secondary',
 };
 
 export function StatCard({ label, value, icon, trend, subtitle, variant = 'default', onClick }: StatCardProps) {
@@ -35,10 +35,10 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
       className={`rounded-lg border bg-white p-4 shadow-sm transition-colors duration-150 dark:border-dark-border dark:bg-dark-card ${variantStyles[variant]} ${onClick ? 'cursor-pointer' : ''}`}
     >
       <div className="flex items-center justify-between">
-        <p className="text-xs tracking-[0.3em] text-primary-dark/60 dark:text-dark-text-secondary">
+        <p className="text-xs tracking-[0.3em] text-brand-dark/60 dark:text-dark-text-secondary">
           {label}
         </p>
-        {icon && <div className="text-primary">{icon}</div>}
+        {icon && <div className="text-brand">{icon}</div>}
       </div>
       <p className="mt-1 text-xl font-bold text-zinc-900 break-words tabular-nums dark:text-white">
         {value}
@@ -52,7 +52,7 @@ export function StatCard({ label, value, icon, trend, subtitle, variant = 'defau
             </span>
           )}
           {subtitle && (
-            <span className="text-primary-dark/60 dark:text-dark-text-secondary">{subtitle}</span>
+            <span className="text-brand-dark/60 dark:text-dark-text-secondary">{subtitle}</span>
           )}
         </div>
       )}

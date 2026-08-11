@@ -376,7 +376,7 @@ export default function ListosFloatingCard() {
               type="button"
               onClick={() => setHidden(true)}
               aria-label="Cerrar"
-              className="self-end rounded-full border border-primary/20 bg-white/90 p-1.5 text-primary-dark shadow-md transition hover:bg-primary/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
+              className="self-end rounded-full border border-brand/20 bg-white/90 p-1.5 text-brand-dark shadow-md transition hover:bg-brand/10 dark:border-white/20 dark:bg-dark-card/80 dark:text-white dark:hover:bg-white/10"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -441,21 +441,21 @@ export default function ListosFloatingCard() {
               role="dialog"
               aria-modal="true"
             >
-              <p className="text-xs font-semibold tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold tracking-[0.35em] text-brand-dark/60 dark:text-dark-text-secondary">
                 Confirmar entrega
               </p>
-              <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+              <h3 className="mt-2 text-lg font-bold text-brand-dark dark:text-white">
                 Entregar pedido{' '}
                 {formatCodigoDisplay(confirmingPedido.codigo, confirmingPedido.id.slice(0, 4))}
               </h3>
-              <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-2 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
                 El pedido pasará a la lista de entregados.
               </p>
               <div className="mt-5 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmingPedido(null)}
-                  className="rounded-full border border-primary/20 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded-full border border-brand/20 px-4 py-1.5 text-sm font-bold tracking-[0.25em] text-brand-dark transition hover:bg-brand/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
                 >
                   Cancelar
                 </button>

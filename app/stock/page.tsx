@@ -1683,7 +1683,7 @@ export default function StockPage() {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary dark:text-dark-accent" />
+              <Package className="h-5 w-5 text-brand dark:text-dark-accent" />
               <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Stock</h1>
             </div>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -1901,12 +1901,12 @@ export default function StockPage() {
                     value={destinationDraftName}
                     onChange={(e) => setDestinationDraftName(e.target.value)}
                     placeholder="Nuevo destino..."
-                    className="h-10 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    className="h-10 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                   />
                   <button
                     type="submit"
                     disabled={savingDestination}
-                    className="h-10 rounded-lg border border-primary bg-primary px-3 text-sm font-bold text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-10 rounded-lg border border-brand bg-brand px-3 text-sm font-bold text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Agregar destino
                   </button>
@@ -1936,7 +1936,7 @@ export default function StockPage() {
                                 type="text"
                                 value={destinationEditName}
                                 onChange={(e) => setDestinationEditName(e.target.value)}
-                                className="h-9 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                                className="h-9 min-w-[220px] rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                               <button
                                 type="button"
@@ -2023,7 +2023,7 @@ export default function StockPage() {
                 <button
                   type="button"
                   onClick={() => { resetCatalogDraft(); setShowCatalogModal(true); }}
-                  className="h-10 rounded-lg border border-primary bg-primary px-4 text-sm font-bold text-white hover:bg-primary/90"
+                  className="h-10 rounded-lg border border-brand bg-brand px-4 text-sm font-bold text-white hover:bg-brand/90"
                 >
                   Nuevo producto
                 </button>
@@ -2037,7 +2037,7 @@ export default function StockPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar materia prima..."
-                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-zinc-50 py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-zinc-50 py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
               />
             </div>
 
@@ -2080,7 +2080,7 @@ export default function StockPage() {
                   onClick={() => setStockFilter(filter.id)}
                   className={`flex min-h-[52px] flex-col items-center justify-center rounded-xl border-2 text-sm font-bold transition ${
                     stockFilter === filter.id
-                      ? 'border-primary bg-primary text-white'
+                      ? 'border-brand bg-brand text-white'
                       : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
                   }`}
                 >
@@ -2315,7 +2315,7 @@ export default function StockPage() {
                             type="date"
                             value={movementDate}
                             onChange={(e) => setMovementDate(e.target.value)}
-                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           />
                         </div>
                         <div className="relative">
@@ -2327,7 +2327,7 @@ export default function StockPage() {
                             value={movementEmployeeSearch}
                             onChange={(e) => handleMovementEmployeeSearchChange(e.target.value)}
                             placeholder="Nombre o apellido..."
-                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           />
                           {employees.length > 0 && movementEmployeeSearch.trim().length > 0 && movementEmployeeId === '' && (
                             <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
@@ -2420,7 +2420,7 @@ export default function StockPage() {
                                 }}
                                 placeholder="Escanear o escribir el código..."
                                 autoFocus
-                                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                                className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white px-4 text-base text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                             </div>
                             <div className="flex items-center gap-3">
@@ -2436,7 +2436,7 @@ export default function StockPage() {
                                   value={movementSearch}
                                   onChange={(e) => handleMovementSearchChange(e.target.value)}
                                   placeholder="Escribí el nombre de la materia prima..."
-                                  className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                                  className="h-14 w-full rounded-md border-2 border-zinc-200 bg-white py-2 pl-12 pr-4 text-base text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                                 />
                               </div>
                               {movementSearch.trim().length > 0 && (
@@ -2451,7 +2451,7 @@ export default function StockPage() {
                                         key={material.catalog_id}
                                         type="button"
                                         onClick={() => pickMovementMaterial(material)}
-                                        className="flex w-full items-center gap-3 rounded-md border-2 border-zinc-200 bg-white px-4 py-3 text-left transition active:scale-[0.98] hover:border-primary/40 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                                        className="flex w-full items-center gap-3 rounded-md border-2 border-zinc-200 bg-white px-4 py-3 text-left transition active:scale-[0.98] hover:border-brand/40 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
                                       >
                                         {material.foto_url ? (
                                           <img src={material.foto_url} alt={material.name} className="h-12 w-12 shrink-0 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700" />
@@ -2533,7 +2533,7 @@ export default function StockPage() {
                               value={quantity}
                               onChange={(e) => setQuantity(e.target.value.replace(',', '.'))}
                               placeholder="0"
-                              className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white px-0 text-center text-3xl font-bold text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                              className="h-16 w-full rounded-md border-2 border-zinc-200 bg-white px-0 text-center text-3xl font-bold text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                             />
                             <button
                               type="button"
@@ -2690,7 +2690,7 @@ export default function StockPage() {
                           onKeyDown={(e) => { if (e.key === 'Enter') void saveBarcodeAssign(); }}
                           autoFocus
                           placeholder="Escanea o escribe el código"
-                          className="h-12 min-w-0 flex-1 rounded-md border-2 border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                          className="h-12 min-w-0 flex-1 rounded-md border-2 border-zinc-200 bg-zinc-50 px-4 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                         <button
                           type="button"
@@ -2741,7 +2741,7 @@ export default function StockPage() {
                         type="button"
                         disabled={!hasCode || savingBarcodeAssign}
                         onClick={() => void saveBarcodeAssign()}
-                        className="h-12 flex-1 rounded-md border border-primary bg-primary text-sm font-bold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="h-12 flex-1 rounded-md border border-brand bg-brand text-sm font-bold text-white transition hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {savingBarcodeAssign ? 'Guardando...' : 'Guardar'}
                       </button>
@@ -2772,7 +2772,7 @@ export default function StockPage() {
                       onChange={(e) => setCatalogDraftName(e.target.value)}
                       placeholder="Ej: Harina 000"
                       autoFocus
-                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -2785,7 +2785,7 @@ export default function StockPage() {
                       value={catalogDraftCodigoBarras}
                       onChange={(e) => setCatalogDraftCodigoBarras(e.target.value)}
                       placeholder="Escanea o ingresa el código"
-                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -2841,7 +2841,7 @@ export default function StockPage() {
                         onFocus={() => setShowEnvaseDropdown(true)}
                         onBlur={() => setTimeout(() => setShowEnvaseDropdown(false), 150)}
                         placeholder="Ej: Botella, Bolsa, Tacho"
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                        className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                       />
                       {showEnvaseDropdown && envaseOptions.filter((o) => !catalogDraftEnvase || normalizeText(o).includes(normalizeText(catalogDraftEnvase))).length > 0 && (
                         <ul className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
@@ -2869,7 +2869,7 @@ export default function StockPage() {
                           value={catalogDraftPesoTamano}
                           onChange={(e) => setCatalogDraftPesoTamano(e.target.value)}
                           placeholder="Ej: 5"
-                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         />
                       </div>
                       <div>
@@ -2877,7 +2877,7 @@ export default function StockPage() {
                         <select
                           value={catalogDraftUnidad}
                           onChange={(e) => setCatalogDraftUnidad(e.target.value as StockUnidadMedida)}
-                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                         >
                           <option value="un">Unidades (un)</option>
                           <option value="kg">Kilogramos (kg)</option>
@@ -2902,7 +2902,7 @@ export default function StockPage() {
                   <button
                     type="submit"
                     disabled={savingCatalogDraft}
-                    className="h-10 flex-1 rounded-xl border border-primary bg-primary text-sm font-bold text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-10 flex-1 rounded-xl border border-brand bg-brand text-sm font-bold text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {savingCatalogDraft ? 'Guardando...' : catalogDraftMode === 'CREATE' ? 'Agregar producto' : 'Guardar cambios'}
                   </button>

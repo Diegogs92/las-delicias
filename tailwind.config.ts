@@ -14,13 +14,13 @@ const config: Config = {
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
-        primary: {
+        brand: {
           DEFAULT: '#c77a1f',   // Brand Orange (logo)
           light: '#fef7ed',     // Very light warm bg
           medium: '#fde8cd',    // Subtle warm bg
           dark: '#a0620f',      // Darker for hover
           darker: '#7a4a0b',    // Deep contrast
-          'dark-light': '#e0a85c', // Light variant for dark mode
+          tint: '#e0a85c',      // Light variant for dark mode
         },
         dark: {
           bg: '#0a0a0a',

@@ -89,7 +89,7 @@ export default function ConfiguracionPage() {
     <div className="app-module max-w-screen-2xl mx-auto space-y-6">
       <header className="module-hero space-y-1">
         <div className="flex items-center gap-2">
-          <Settings className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <Settings className="h-5 w-5 text-brand dark:text-dark-accent" />
           <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Configuración</h1>
         </div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">Selecciona una subseccion para administrar.</p>
@@ -102,10 +102,10 @@ export default function ConfiguracionPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group rounded-lg border border-zinc-200 bg-white p-4 transition-all hover:border-primary hover:bg-primary hover:shadow-md hover:-translate-y-0.5 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-primary dark:hover:bg-primary"
+              className="group rounded-lg border border-zinc-200 bg-white p-4 transition-all hover:border-brand hover:bg-brand hover:shadow-md hover:-translate-y-0.5 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-brand dark:hover:bg-brand"
             >
               <div className="flex items-center gap-2">
-                <Icon className="h-5 w-5 text-primary group-hover:text-white" />
+                <Icon className="h-5 w-5 text-brand group-hover:text-white" />
                 <h2 className="text-base font-semibold text-zinc-900 group-hover:text-white dark:text-white">{item.label}</h2>
               </div>
               <p className="mt-2 text-sm text-zinc-600 group-hover:text-orange-100 dark:text-zinc-400 dark:group-hover:text-orange-100">{item.description}</p>
@@ -119,7 +119,7 @@ export default function ConfiguracionPage() {
         <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
           <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-700">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-              <MapPin className="h-4 w-4 text-primary dark:text-dark-accent" />
+              <MapPin className="h-4 w-4 text-brand dark:text-dark-accent" />
               Restricción geolocalización
             </h2>
             <p className="text-xs text-zinc-400 dark:text-zinc-500">

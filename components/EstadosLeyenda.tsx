@@ -66,13 +66,13 @@ export default function EstadosLeyenda() {
         <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="bg-white dark:bg-dark-card rounded-xl shadow-xl max-w-2xl w-full mx-4 overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b dark:border-dark-border bg-zinc-50 dark:bg-zinc-800/50">
-              <h3 className="text-2xl font-bold text-primary-dark dark:text-white flex items-center gap-2">
+              <h3 className="text-2xl font-bold text-brand-dark dark:text-white flex items-center gap-2">
                 <Info className="w-6 h-6" />
                 Estados de Pedidos
               </h3>
               <button
                 onClick={() => setIsOpen(false)}
-                className="text-primary-dark dark:text-white hover:opacity-70 transition-opacity"
+                className="text-brand-dark dark:text-white hover:opacity-70 transition-opacity"
               >
                 <X className="w-6 h-6" />
               </button>

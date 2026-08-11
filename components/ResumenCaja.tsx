@@ -203,9 +203,9 @@ export default function ResumenCaja() {
       <div className="border-t border-zinc-200 dark:border-zinc-800 my-4" />
 
       {/* Grand Total */}
-      <div className="flex items-center justify-between rounded-md bg-primary/5 border border-primary/15 px-4 py-3 dark:bg-primary/10">
+      <div className="flex items-center justify-between rounded-md bg-brand/5 border border-brand/15 px-4 py-3 dark:bg-brand/10">
         <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">Total del día</p>
-        <p className="text-xl font-semibold tabular-nums text-primary-dark dark:text-primary-dark-light">{formatCurrency(grandTotal)}</p>
+        <p className="text-xl font-semibold tabular-nums text-brand-dark dark:text-brand-tint">{formatCurrency(grandTotal)}</p>
       </div>
     </div>
   );

@@ -52,7 +52,7 @@ export function AccionesRapidas({
           onClick={() => setShowAjusteMasivo(true)}
           className="btn-secondary btn-sm flex items-center gap-2"
         >
-          <Percent className="h-4 w-4 text-primary" />
+          <Percent className="h-4 w-4 text-brand" />
           Ajuste masivo
         </button>
         <button
@@ -60,7 +60,7 @@ export function AccionesRapidas({
           onClick={() => setShowRenombrar(true)}
           className="btn-secondary btn-sm flex items-center gap-2"
         >
-          <Tag className="h-4 w-4 text-primary" />
+          <Tag className="h-4 w-4 text-brand" />
           Renombrar categoría
         </button>
         {onOpenImportExport && (
@@ -69,7 +69,7 @@ export function AccionesRapidas({
             onClick={onOpenImportExport}
             className="btn-secondary btn-sm flex items-center gap-2"
           >
-            <Download className="h-4 w-4 text-primary" />
+            <Download className="h-4 w-4 text-brand" />
             Importar/Exportar
           </button>
         )}

@@ -58,14 +58,14 @@ export function CadeteDetalleModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 hover:bg-primary/10 dark:hover:bg-dark-border"
+            className="rounded p-1 hover:bg-brand/10 dark:hover:bg-dark-border"
           >
             <X size={18} />
           </button>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
+          <div className="rounded-md border border-brand/15 bg-brand/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-zinc-900 dark:text-white">
               <span>Entregas</span>
               <span>{formatCurrency(totalEntregas)}</span>
@@ -86,7 +86,7 @@ export function CadeteDetalleModal({
             )}
           </div>
 
-          <div className="rounded-md border border-primary/15 bg-primary/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
+          <div className="rounded-md border border-brand/15 bg-brand/5 p-2.5 dark:border-dark-border dark:bg-dark-bg">
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-zinc-900 dark:text-white">
               <span>Egresos</span>
               <span>-{formatCurrency(totalEgresos)}</span>
@@ -115,7 +115,7 @@ export function CadeteDetalleModal({
           </div>
         </div>
 
-        <div className="mt-3 rounded-md border border-primary/15 bg-white p-2.5 dark:border-dark-border dark:bg-dark-card">
+        <div className="mt-3 rounded-md border border-brand/15 bg-white p-2.5 dark:border-dark-border dark:bg-dark-card">
           <div className="flex items-center justify-between text-sm font-semibold text-zinc-900 dark:text-white">
             <span>Total a rendir</span>
             <span>{formatCurrency(totalARendir)}</span>

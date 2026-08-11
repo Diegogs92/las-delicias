@@ -46,7 +46,7 @@ function BloqueUnidad({ datos, destacado = false }: { datos: BloqueDatos; destac
     <div
       className={`overflow-hidden rounded-lg border-2 ${
         destacado
-          ? 'border-primary dark:border-primary-dark-light'
+          ? 'border-brand dark:border-brand-tint'
           : sinDatos
             ? 'border-dashed border-zinc-300 dark:border-zinc-700'
             : 'border-zinc-300 dark:border-zinc-600'
@@ -55,7 +55,7 @@ function BloqueUnidad({ datos, destacado = false }: { datos: BloqueDatos; destac
       <div
         className={`px-2 py-1 text-center text-xs font-bold uppercase tracking-[0.08em] ${
           destacado
-            ? 'bg-primary-light text-primary-darker dark:bg-primary/20 dark:text-primary-dark-light'
+            ? 'bg-brand-light text-brand-darker dark:bg-brand/20 dark:text-brand-tint'
             : 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-white'
         }`}
       >

@@ -615,7 +615,7 @@ export default function GastosPage() {
       <header className="module-hero flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-primary dark:text-dark-accent" />
+            <DollarSign className="h-5 w-5 text-brand dark:text-dark-accent" />
             <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Contabilidad</h1>
           </div>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Registro diario y control mensual de gastos.</p>

@@ -20,13 +20,13 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center animate-fade-in">
-      <div className="rounded-full bg-primary/10 dark:bg-primary/15 p-8 mb-6 shadow-inner">
-        <Icon className="w-24 h-24 text-primary/30 dark:text-primary/40" />
+      <div className="rounded-full bg-brand/10 dark:bg-brand/15 p-8 mb-6 shadow-inner">
+        <Icon className="w-24 h-24 text-brand/30 dark:text-brand/40" />
       </div>
-      <h3 className="text-2xl font-semibold text-primary-dark/70 dark:text-dark-text mb-3">
+      <h3 className="text-2xl font-semibold text-brand-dark/70 dark:text-dark-text mb-3">
         {title}
       </h3>
-      <p className="text-primary-dark/50 dark:text-dark-text-secondary max-w-md mb-8 leading-relaxed">
+      <p className="text-brand-dark/50 dark:text-dark-text-secondary max-w-md mb-8 leading-relaxed">
         {description}
       </p>
       {actionLabel && (actionHref || onAction) && (

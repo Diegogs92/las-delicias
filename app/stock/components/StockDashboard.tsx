@@ -109,7 +109,7 @@ export default function StockDashboard({ materials }: StockDashboardProps) {
                                                     </div>
                                                     <div className="h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                                                         <div
-                                                            className="h-full rounded-full bg-primary transition-all duration-500"
+                                                            className="h-full rounded-full bg-brand transition-all duration-500"
                                                             style={{ width: `${(value / stats.maxVal) * 100}%` }}
                                                         />
                                                     </div>

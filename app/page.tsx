@@ -340,8 +340,8 @@ function DomainSection({
   return (
     <section className={`flex flex-col rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40 ${className}`.trim()}>
       <div className="mb-2.5 flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 dark:bg-primary/15">
-          <Icon className="h-3.5 w-3.5 text-primary dark:text-primary-dark-light" />
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand/10 dark:bg-brand/15">
+          <Icon className="h-3.5 w-3.5 text-brand dark:text-brand-tint" />
         </span>
         <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{title}</h2>
       </div>

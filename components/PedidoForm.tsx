@@ -1326,7 +1326,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                       {pedido ? 'Confirmar actualización' : 'Confirmar nuevo pedido'}
                     </h3>
                     {codigoPedidoDisplay && (
-                      <p className="text-base font-semibold text-primary dark:text-primary-dark-light mt-1">
+                      <p className="text-base font-semibold text-brand dark:text-brand-tint mt-1">
                         Pedido {codigoPedidoDisplay}
                       </p>
                     )}

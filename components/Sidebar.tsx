@@ -130,14 +130,14 @@ export default function Sidebar() {
           item.subItem && isExpanded ? 'ml-6 py-1.5 text-xs' : ''
         } ${
           active
-            ? 'bg-primary/10 text-primary font-semibold dark:bg-amber-950/40 dark:text-amber-300'
+            ? 'bg-brand/10 text-brand font-semibold dark:bg-amber-950/40 dark:text-amber-300'
             : 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
         }`}
       >
         <Icon
           className={`h-[18px] w-[18px] shrink-0 ${
             active
-              ? 'text-primary dark:text-amber-400'
+              ? 'text-brand dark:text-amber-400'
               : 'text-zinc-500 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'
           }`}
         />
@@ -201,7 +201,7 @@ export default function Sidebar() {
       <div className="border-t border-zinc-200 dark:border-zinc-700">
         {isExpanded ? (
           <div className="flex items-center gap-2 px-3 py-2.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary dark:bg-amber-950/50 dark:text-amber-400">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand dark:bg-amber-950/50 dark:text-amber-400">
               {displayName.charAt(0).toUpperCase()}
             </div>
             <span className="flex-1 truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{displayName}</span>

@@ -73,8 +73,8 @@ export default function ContadorSandwiches() {
     <div className="mb-8">
       <div className="card">
         <div className="flex items-center mb-4">
-          <Sandwich className="w-8 h-8 text-primary dark:text-dark-accent mr-3" />
-          <h2 className="text-2xl font-bold text-primary-dark dark:text-white">
+          <Sandwich className="w-8 h-8 text-brand dark:text-dark-accent mr-3" />
+          <h2 className="text-2xl font-bold text-brand-dark dark:text-white">
             Capacidad de Producción {new Date().getFullYear()}
           </h2>
         </div>
@@ -91,7 +91,7 @@ export default function ContadorSandwiches() {
         ) : (
           <div>
             <div className="flex justify-between items-center mb-2">
-              <span className="text-sm font-semibold text-primary-dark dark:text-dark-text-secondary">
+              <span className="text-sm font-semibold text-brand-dark dark:text-dark-text-secondary">
                 Sandwiches pedidos
               </span>
               <span className={`text-2xl font-bold ${getTextColor()} dark:opacity-90`}>
@@ -124,7 +124,7 @@ export default function ContadorSandwiches() {
                   ⚠️ Acercándose al límite: {(LIMITE_SANDWICHES - totalSandwiches).toLocaleString('es-AR')} sandwiches disponibles
                 </p>
               ) : (
-                <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+                <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">
                   Quedan {(LIMITE_SANDWICHES - totalSandwiches).toLocaleString('es-AR')} sandwiches disponibles hasta el 31/12/2025
                 </p>
               )}

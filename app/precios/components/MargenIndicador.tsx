@@ -7,7 +7,7 @@ interface MargenIndicadorProps {
 
 export function MargenIndicador({ porcentaje, className }: MargenIndicadorProps) {
   if (porcentaje === null || porcentaje === undefined) {
-    return <span className={`text-xs text-primary-dark/40 dark:text-dark-text-secondary ${className ?? ''}`}>-</span>;
+    return <span className={`text-xs text-brand-dark/40 dark:text-dark-text-secondary ${className ?? ''}`}>-</span>;
   }
 
   const clampedPorcentaje = Math.min(Math.max(porcentaje, -50), 100);
@@ -32,7 +32,7 @@ export function MargenIndicador({ porcentaje, className }: MargenIndicadorProps)
 
   return (
     <div className={`flex items-center gap-2 ${className ?? ''}`}>
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-primary/10 dark:bg-dark-border">
+      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-brand/10 dark:bg-dark-border">
         <div
           className={`h-full rounded-full transition-all ${colorBarra}`}
           style={{ width: `${normalizado}%` }}

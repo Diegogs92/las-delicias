@@ -102,7 +102,7 @@ export function EntregasDiaPanel({
   const tituloFecha = fecha ? formatDateDisplay(fecha) : 'Todas las fechas';
 
   return (
-    <div className="rounded-lg border border-primary/20 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
+    <div className="rounded-lg border border-brand/20 bg-white p-4 shadow-sm dark:border-dark-border dark:bg-dark-card">
       <div className="mb-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-dark-text">
@@ -128,7 +128,7 @@ export function EntregasDiaPanel({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary dark:bg-primary/30 dark:text-primary-light">
+          <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand dark:bg-brand/30 dark:text-brand-light">
             Total ({totalCompletados})
           </span>
         </div>

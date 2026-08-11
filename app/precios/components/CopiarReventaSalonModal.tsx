@@ -107,7 +107,7 @@ export function CopiarReventaSalonModal({
             <button
               type="button"
               onClick={() => setShowConfirm(false)}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Volver
             </button>
@@ -115,7 +115,7 @@ export function CopiarReventaSalonModal({
               type="button"
               onClick={() => void handleSubmit()}
               disabled={saving}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               {saving ? 'Copiando...' : 'Confirmar copia'}
             </button>
@@ -123,12 +123,12 @@ export function CopiarReventaSalonModal({
         </div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+          <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">
             Esta acción copiará todos los precios de Reventa a Salón, aplicando el margen que especifiques.
           </p>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-primary-dark dark:text-white">
+            <label className="mb-1 block text-xs font-medium text-brand-dark dark:text-white">
               Margen sobre precio Reventa
             </label>
             <div className="flex items-center gap-2">
@@ -137,9 +137,9 @@ export function CopiarReventaSalonModal({
                 value={margen}
                 onChange={(e) => setMargen(e.target.value)}
                 placeholder="25"
-                className="w-24 rounded-lg border border-primary/20 bg-white px-3 py-2 text-sm text-primary-dark focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-dark-border dark:bg-dark-card dark:text-white"
+                className="w-24 rounded-lg border border-brand/20 bg-white px-3 py-2 text-sm text-brand-dark focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-dark-border dark:bg-dark-card dark:text-white"
               />
-              <span className="text-sm text-primary-dark dark:text-white">%</span>
+              <span className="text-sm text-brand-dark dark:text-white">%</span>
               <div className="flex gap-1">
                 {[10, 20, 25, 30, 35].map((p) => (
                   <button
@@ -148,8 +148,8 @@ export function CopiarReventaSalonModal({
                     onClick={() => setMargen(String(p))}
                     className={`rounded px-2 py-1 text-xs font-medium transition-colors ${
                       margen === String(p)
-                        ? 'bg-primary text-white'
-                        : 'text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover'
+                        ? 'bg-brand text-white'
+                        : 'text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover'
                     }`}
                   >
                     +{p}%
@@ -159,48 +159,48 @@ export function CopiarReventaSalonModal({
             </div>
           </div>
 
-          <div className="rounded-lg bg-primary/5 p-3 dark:bg-dark-hover">
+          <div className="rounded-lg bg-brand/5 p-3 dark:bg-dark-hover">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-primary-dark/70 dark:text-dark-text-secondary">
+              <span className="text-brand-dark/70 dark:text-dark-text-secondary">
                 Productos a procesar:
               </span>
-              <span className="font-medium text-primary-dark dark:text-white">{preciosReventa.length}</span>
+              <span className="font-medium text-brand-dark dark:text-white">{preciosReventa.length}</span>
             </div>
             <div className="mt-1 flex items-center justify-between text-sm">
-              <span className="text-primary-dark/70 dark:text-dark-text-secondary">Serán actualizados:</span>
+              <span className="text-brand-dark/70 dark:text-dark-text-secondary">Serán actualizados:</span>
               <span className="font-medium text-blue-600 dark:text-blue-400">{productosActualizados}</span>
             </div>
             <div className="mt-1 flex items-center justify-between text-sm">
-              <span className="text-primary-dark/70 dark:text-dark-text-secondary">Serán creados:</span>
+              <span className="text-brand-dark/70 dark:text-dark-text-secondary">Serán creados:</span>
               <span className="font-medium text-green-600 dark:text-green-400">{productosNuevos}</span>
             </div>
           </div>
 
           {preview.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-primary-dark dark:text-white">Vista previa</p>
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-primary/10 dark:border-dark-border">
+              <p className="mb-2 text-xs font-medium text-brand-dark dark:text-white">Vista previa</p>
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-brand/10 dark:border-dark-border">
                 <table className="min-w-full text-xs">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <thead className="bg-brand/5 dark:bg-dark-hover">
                     <tr>
-                      <th className="px-2 py-1.5 text-left font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-left font-medium text-brand-dark dark:text-white">
                         Producto
                       </th>
-                      <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                         Reventa
                       </th>
-                      <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                         Salón Actual
                       </th>
-                      <th className="px-2 py-1.5 text-right font-medium text-primary-dark dark:text-white">
+                      <th className="px-2 py-1.5 text-right font-medium text-brand-dark dark:text-white">
                         Salón Nuevo
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.slice(0, 10).map((p) => (
-                      <tr key={p.nombre} className="border-t border-primary/10 dark:border-dark-border">
-                        <td className="px-2 py-1.5 text-primary-dark dark:text-white">
+                      <tr key={p.nombre} className="border-t border-brand/10 dark:border-dark-border">
+                        <td className="px-2 py-1.5 text-brand-dark dark:text-white">
                           {p.nombre}
                           {p.esNuevo && (
                             <span className="ml-1 inline-block rounded bg-green-100 px-1 text-[10px] font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
@@ -211,7 +211,7 @@ export function CopiarReventaSalonModal({
                         <td className="px-2 py-1.5 text-right text-blue-600 dark:text-blue-400">
                           {formatCurrency(p.precioReventa)}
                         </td>
-                        <td className="px-2 py-1.5 text-right text-primary-dark/60 dark:text-dark-text-secondary">
+                        <td className="px-2 py-1.5 text-right text-brand-dark/60 dark:text-dark-text-secondary">
                           {p.precioSalonActual ? formatCurrency(p.precioSalonActual) : '-'}
                         </td>
                         <td className="px-2 py-1.5 text-right font-medium text-purple-600 dark:text-purple-400">
@@ -222,7 +222,7 @@ export function CopiarReventaSalonModal({
                   </tbody>
                 </table>
                 {preview.length > 10 && (
-                  <p className="px-2 py-1.5 text-center text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+                  <p className="px-2 py-1.5 text-center text-xs text-brand-dark/60 dark:text-dark-text-secondary">
                     ... y {preview.length - 10} más
                   </p>
                 )}
@@ -234,7 +234,7 @@ export function CopiarReventaSalonModal({
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/10 dark:text-white dark:hover:bg-dark-hover"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/10 dark:text-white dark:hover:bg-dark-hover"
             >
               Cancelar
             </button>
@@ -242,7 +242,7 @@ export function CopiarReventaSalonModal({
               type="button"
               onClick={() => void handleSubmit()}
               disabled={saving || preciosReventa.length === 0}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-50"
             >
               Copiar precios
             </button>

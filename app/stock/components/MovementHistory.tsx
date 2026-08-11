@@ -76,7 +76,7 @@ export default function MovementHistory({ materialId, materialName, onClose }: M
                 <div className="flex-1 overflow-y-auto">
                     {loading ? (
                         <div className="flex justify-center p-8">
-                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand border-t-transparent"></div>
                         </div>
                     ) : movements.length === 0 ? (
                         <div className="py-12 text-center text-zinc-500">

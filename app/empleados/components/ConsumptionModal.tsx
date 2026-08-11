@@ -173,7 +173,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                 required
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             />
                         </div>
                         {isEditing ? (
@@ -187,7 +187,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                         required
                                         value={editDescripcion}
                                         onChange={(e) => setEditDescripcion(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
@@ -203,7 +203,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                             step="1"
                                             value={editMonto}
                                             onChange={(e) => setEditMonto(e.target.value)}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 pl-7 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 pl-7 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="0"
                                         />
                                     </div>
@@ -220,7 +220,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                         options={productosActivos}
                                         onChange={handleProductoChange}
                                         placeholder="Buscar producto..."
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
 
@@ -236,7 +236,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                             step="any"
                                             value={cantidad}
                                             onChange={(e) => setCantidad(e.target.value)}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="1"
                                         />
                                     </div>
@@ -247,7 +247,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                                         <select
                                             value={unidad}
                                             onChange={(e) => setUnidad(e.target.value as Unidad)}
-                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         >
                                             {unidadesPermitidas.map((u) => (
                                                 <option key={u} value={u}>{UNIDAD_LABELS[u]}</option>
@@ -282,7 +282,7 @@ export default function ConsumptionModal({ isOpen, onClose, onSuccess, empleadoI
                             <button
                                 type="submit"
                                 disabled={loading || (!isEditing && (!productoId || cantidadNum <= 0))}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                             >
                                 {loading ? 'Guardando...' : 'Guardar'}
                             </button>

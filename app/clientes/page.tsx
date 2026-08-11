@@ -240,7 +240,7 @@ export default function ClientesPage() {
               <div key={letra} className="space-y-4">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between rounded-lg bg-primary/5 px-4 py-2 text-xs font-semibold tracking-[0.3em] text-zinc-500 transition-colors duration-150 hover:bg-primary/10 dark:bg-dark-hover dark:text-dark-text-secondary"
+                  className="flex w-full items-center justify-between rounded-lg bg-brand/5 px-4 py-2 text-xs font-semibold tracking-[0.3em] text-zinc-500 transition-colors duration-150 hover:bg-brand/10 dark:bg-dark-hover dark:text-dark-text-secondary"
                   onClick={() => handleToggleGrupo(letra)}
                   aria-expanded={isExpanded}
                 >
@@ -321,7 +321,7 @@ export default function ClientesPage() {
                               </h3>
                               <button
                                 onClick={() => handleEdit(cliente)}
-                                className="btn-icon btn-icon-sm btn-icon-ghost text-primary dark:text-dark-accent"
+                                className="btn-icon btn-icon-sm btn-icon-ghost text-brand dark:text-dark-accent"
                                 title="Editar cliente"
                               >
                                 <Edit className="w-4 h-4" />
@@ -337,7 +337,7 @@ export default function ClientesPage() {
                                   href={`https://wa.me/${cliente.telefono.replace(/\D/g, '')}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="btn-icon btn-icon-sm btn-icon-ghost text-primary dark:text-dark-accent"
+                                  className="btn-icon btn-icon-sm btn-icon-ghost text-brand dark:text-dark-accent"
                                   title="Abrir WhatsApp"
                                 >
                                   <Phone className="w-4 h-4" />
@@ -345,10 +345,10 @@ export default function ClientesPage() {
                               </div>
                             </div>
 
-                            <div className="pt-3 border-t border-primary-darker dark:border-dark-border">
+                            <div className="pt-3 border-t border-brand-darker dark:border-dark-border">
                               <div className="flex justify-between items-center text-sm text-zinc-600 dark:text-dark-text-secondary">
                                 <span>Pedidos realizados:</span>
-                                <span className="font-bold text-base text-primary dark:text-dark-accent">
+                                <span className="font-bold text-base text-brand dark:text-dark-accent">
                                   {formatNumber(pedidosCounts[cliente.id] || 0)}
                                 </span>
                               </div>
@@ -392,7 +392,7 @@ export default function ClientesPage() {
               <button
                 type="button"
                 onClick={() => !deleting && setDeleteTarget(null)}
-                className="rounded-full p-1 text-zinc-600 transition-all duration-200 hover:bg-primary/10 hover:text-primary dark:text-dark-text-secondary"
+                className="rounded-full p-1 text-zinc-600 transition-all duration-200 hover:bg-brand/10 hover:text-brand dark:text-dark-text-secondary"
                 aria-label="Cerrar confirmación"
                 disabled={deleting}
               >
@@ -427,17 +427,17 @@ export default function ClientesPage() {
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-dark-text mb-4">Estadísticas</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="text-center">
-            <p className="text-xl font-bold text-primary dark:text-amber-300">{formatNumber(clientes.length)}</p>
+            <p className="text-xl font-bold text-brand dark:text-amber-300">{formatNumber(clientes.length)}</p>
             <p className="text-zinc-600 dark:text-dark-text-secondary mt-2">Total de Clientes</p>
           </div>
           <div className="text-center">
-            <p className="text-xl font-bold text-primary dark:text-amber-300">
+            <p className="text-xl font-bold text-brand dark:text-amber-300">
               {formatNumber(Object.values(pedidosCounts).reduce((a, b) => a + b, 0))}
             </p>
             <p className="text-zinc-600 dark:text-dark-text-secondary mt-2">Total de Pedidos</p>
           </div>
           <div className="text-center">
-            <p className="text-xl font-bold text-primary dark:text-amber-300">
+            <p className="text-xl font-bold text-brand dark:text-amber-300">
               {clientes.length > 0
                 ? (Object.values(pedidosCounts).reduce((a, b) => a + b, 0) / clientes.length).toLocaleString(
                   'es-AR',

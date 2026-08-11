@@ -361,7 +361,7 @@ export default function TiendaVirtualOrdersFloating() {
         onClick={abrirModal}
         title="Ver pedidos de tienda virtual"
         className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] ${
-          alerting ? 'animate-pulse bg-blue-600 hover:bg-blue-700' : 'bg-primary hover:bg-primary/90'
+          alerting ? 'animate-pulse bg-blue-600 hover:bg-blue-700' : 'bg-brand hover:bg-brand/90'
         }`}
       >
         <ShoppingBag size={18} />
@@ -383,9 +383,9 @@ export default function TiendaVirtualOrdersFloating() {
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between bg-orange-50 px-5 py-4 dark:bg-zinc-900">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="h-6 w-6 text-primary dark:text-primary-light" />
+                <ShoppingBag className="h-6 w-6 text-brand dark:text-brand-light" />
                 <div>
-                  <h2 className="text-lg font-bold text-primary dark:text-primary-light">
+                  <h2 className="text-lg font-bold text-brand dark:text-brand-light">
                     PEDIDOS
                   </h2>
                   <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">

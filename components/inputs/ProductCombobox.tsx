@@ -237,17 +237,17 @@ export function ProductCombobox({
                 left: dropdownStyle.left,
                 width: dropdownStyle.width,
               }}
-              className="z-[100000] max-h-64 overflow-auto rounded-lg border border-primary/20 bg-white shadow-lg dark:border-dark-border dark:bg-dark-card"
+              className="z-[100000] max-h-64 overflow-auto rounded-lg border border-brand/20 bg-white shadow-lg dark:border-dark-border dark:bg-dark-card"
             >
               <ul role="listbox" className="py-1 text-sm">
                 {filteredOptions.map((option, index) => {
                   const active = index === activeIndex;
                   const activeClasses = forceDarkText
                     ? 'bg-zinc-100 text-zinc-900'
-                    : 'bg-primary/10 text-primary-dark dark:bg-dark-hover dark:text-white';
+                    : 'bg-brand/10 text-brand-dark dark:bg-dark-hover dark:text-white';
                   const baseClasses = forceDarkText
                     ? 'text-zinc-900 hover:bg-zinc-100'
-                    : 'text-primary-dark hover:bg-primary/5 dark:text-dark-text';
+                    : 'text-brand-dark hover:bg-brand/5 dark:text-dark-text';
                   return (
                     <li key={option.id}>
                       <button

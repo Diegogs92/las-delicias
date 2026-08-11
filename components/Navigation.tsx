@@ -95,7 +95,7 @@ export default function Navigation() {
                   href={href}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
                     active
-                      ? 'bg-primary text-white shadow-sm'
+                      ? 'bg-brand text-white shadow-sm'
                       : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text'
                   }`}
                 >
@@ -230,7 +230,7 @@ export default function Navigation() {
                   onClick={closeMenus}
                   className={`inline-flex w-full items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                     active
-                      ? 'bg-primary text-white'
+                      ? 'bg-brand text-white'
                       : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)] dark:text-dark-text-secondary dark:hover:bg-dark-hover dark:hover:text-dark-text'
                   }`}
                 >

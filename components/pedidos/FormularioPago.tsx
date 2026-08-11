@@ -146,7 +146,7 @@ export default function FormularioPago({
           </select>
         </div>
 
-        <p className="text-xs text-primary-dark/60 dark:text-dark-text-secondary">
+        <p className="text-xs text-brand-dark/60 dark:text-dark-text-secondary">
           La fecha de pago se registrarÃ¡ automÃ¡ticamente al guardar.
         </p>
       </div>
@@ -158,13 +158,13 @@ export default function FormularioPago({
     <div className="card space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Detalle del pago</h3>
-        <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
+        <label className="flex shrink-0 items-center gap-2 font-semibold text-brand-dark dark:text-dark-text">
           <input
             type="checkbox"
             checked={sinSena}
             onChange={(e) => onSinSenaChange?.(e.target.checked)}
             disabled={disabled}
-            className="h-5 w-5 rounded border-primary-darker text-primary focus:ring-primary"
+            className="h-5 w-5 rounded border-brand-darker text-brand focus:ring-brand"
           />
           Sin seña
         </label>
@@ -224,13 +224,13 @@ export default function FormularioPago({
           <h4 className="text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-50">
             Pago de saldo restante
           </h4>
-          <label className="flex shrink-0 items-center gap-2 font-semibold text-primary-dark dark:text-dark-text">
+          <label className="flex shrink-0 items-center gap-2 font-semibold text-brand-dark dark:text-dark-text">
             <input
               type="checkbox"
               checked={saldoRestantePagado}
               onChange={(e) => onSaldoRestantePagadoChange(e.target.checked)}
               disabled={disabled}
-              className="h-5 w-5 rounded border-primary-darker text-primary focus:ring-primary"
+              className="h-5 w-5 rounded border-brand-darker text-brand focus:ring-brand"
             />
             Saldo pagado
           </label>

@@ -50,22 +50,22 @@ export default function LoginForm() {
       <button
         type="button"
         onClick={toggleTheme}
-        className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-primary/30 bg-white text-primary shadow hover:bg-primary-light/40 dark:border-dark-border dark:bg-dark-card dark:text-yellow-200"
+        className="absolute right-4 top-4 inline-flex items-center justify-center rounded-full border border-brand/30 bg-white text-brand shadow hover:bg-brand-light/40 dark:border-dark-border dark:bg-dark-card dark:text-yellow-200"
         aria-label="Cambiar tema"
       >
         {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
       </button>
-      <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-primary-dark/80 dark:text-dark-text/80 space-y-1">
+      <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-brand-dark/80 dark:text-dark-text/80 space-y-1">
         <p>
           Desarrollado por DGS Solutions.
         </p>
-        <p className="text-[10px] sm:text-xs text-primary-dark/60 dark:text-dark-text/60 mt-1">
+        <p className="text-[10px] sm:text-xs text-brand-dark/60 dark:text-dark-text/60 mt-1">
           Todos los derechos reservados (c) {new Date().getFullYear()}
         </p>
       </div>
       <div className="w-full max-w-md relative">
         <div
-          className={`bg-white/95 dark:bg-dark-card/90 rounded-lg shadow-xl p-8 transition-all duration-300 border border-primary/15 dark:border-dark-border ${
+          className={`bg-white/95 dark:bg-dark-card/90 rounded-lg shadow-xl p-8 transition-all duration-300 border border-brand/15 dark:border-dark-border ${
             isShaking ? 'animate-shake' : 'animate-fade-in'
           }`}
         >
@@ -99,7 +99,7 @@ export default function LoginForm() {
                   id="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-brand/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
                   placeholder="Ingresa tu usuario"
                   autoFocus
                   required
@@ -119,7 +119,7 @@ export default function LoginForm() {
                   id="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full px-4 pr-12 py-3 rounded-xl border border-primary/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-primary focus:ring-2 focus:ring-primary/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
+                  className="w-full px-4 pr-12 py-3 rounded-xl border border-brand/20 bg-white/95 text-black placeholder:text-black/60 shadow-inner focus:border-brand focus:ring-2 focus:ring-brand/40 dark:border-dark-border dark:bg-dark-bg/80 dark:text-white dark:placeholder:text-zinc-400 transition-all duration-200"
                   placeholder="Ingresa tu contraseña"
                   required
                 />

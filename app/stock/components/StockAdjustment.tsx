@@ -141,7 +141,7 @@ export default function StockAdjustment({ material, onClose, onSuccess, onError 
                                 required
                                 value={quantity}
                                 onChange={(e) => setQuantity(e.target.value)}
-                                className="w-full rounded-lg border border-zinc-200 py-2.5 pl-4 pr-12 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                className="w-full rounded-lg border border-zinc-200 py-2.5 pl-4 pr-12 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 placeholder="0.00"
                             />
                             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 font-medium">
@@ -162,7 +162,7 @@ export default function StockAdjustment({ material, onClose, onSuccess, onError 
                         <textarea
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            className="w-full rounded-lg border border-zinc-200 p-2.5 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                            className="w-full rounded-lg border border-zinc-200 p-2.5 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                             rows={2}
                             placeholder={type === 'IN' ? 'Ej: Compra Coto' : type === 'OUT' ? 'Ej: Producción lunes' : 'Ej: Inventario mensual'}
                         />
@@ -179,7 +179,7 @@ export default function StockAdjustment({ material, onClose, onSuccess, onError 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark disabled:opacity-50"
                         >
                             <Save className="h-4 w-4" />
                             {loading ? 'Guardando...' : 'Confirmar'}

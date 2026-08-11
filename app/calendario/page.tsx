@@ -289,9 +289,9 @@ export default function CalendarioPage() {
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-zinc-100 pb-6 dark:border-dark-border">
         {/* ... Header content ...*/}
         <div>
-          <div className="flex items-center gap-2 text-primary">
+          <div className="flex items-center gap-2 text-brand">
             <CalendarDays className="h-6 w-6" />
-            <p className="font-bold text-primary/80 text-xs">Gestión de Tiempos</p>
+            <p className="font-bold text-brand/80 text-xs">Gestión de Tiempos</p>
           </div>
           <h1 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Calendario y Turnos</h1>
           <p className="mt-1 text-zinc-500 dark:text-zinc-400">
@@ -303,7 +303,7 @@ export default function CalendarioPage() {
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-primary transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-brand transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
             aria-label="Mes anterior"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -318,7 +318,7 @@ export default function CalendarioPage() {
           <button
             type="button"
             onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-primary transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-50 hover:text-brand transition-colors dark:text-zinc-400 dark:hover:bg-white/5"
             aria-label="Mes siguiente"
           >
             <ChevronRight className="h-5 w-5" />
@@ -357,7 +357,7 @@ export default function CalendarioPage() {
 
         {loading ? (
           <div className="flex h-96 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand border-t-transparent" />
           </div>
         ) : (
           <div className="grid grid-cols-7 auto-rows-[140px] divide-x divide-y divide-zinc-100 dark:divide-dark-border bg-zinc-100 dark:bg-dark-border gap-[1px]">
@@ -387,13 +387,13 @@ export default function CalendarioPage() {
                   className={`relative group bg-white dark:bg-dark-card p-3 transition-all hover:z-10 cursor-pointer
                      ${inhabil ? 'bg-amber-50/60 dark:bg-amber-500/10' : ''} 
                      ${feriado ? 'bg-rose-50/60 dark:bg-rose-500/10' : ''}
-                     ${isToday ? 'ring-2 ring-inset ring-primary z-10' : 'hover:shadow-md'}
+                     ${isToday ? 'ring-2 ring-inset ring-brand z-10' : 'hover:shadow-md'}
                      ${isSelected ? 'ring-2 ring-inset ring-zinc-400 z-20 shadow-lg scale-[1.02]' : ''}
                    `}
                 >
                   <div className="flex justify-between items-start">
                     <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
-                       ${isToday ? 'bg-primary text-white' :
+                       ${isToday ? 'bg-brand text-white' :
                         isWeekend ? 'text-zinc-400 bg-zinc-100 dark:bg-white/10' : 'text-zinc-700 dark:text-zinc-200'}
                      `}>
                       {date.getDate()}
@@ -471,7 +471,7 @@ export default function CalendarioPage() {
 
                         <button
                           onClick={(e) => { e.stopPropagation(); openTurnoModal(key); }}
-                          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-primary rounded-lg shadow-sm hover:brightness-110 active:scale-95 transition-all"
+                          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-brand rounded-lg shadow-sm hover:brightness-110 active:scale-95 transition-all"
                         >
                           <Users className="w-3.5 h-3.5" /> Gestionar Turnos
                         </button>

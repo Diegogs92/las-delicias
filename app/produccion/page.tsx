@@ -76,13 +76,13 @@ export default function ProduccionPage() {
     <div className="max-w-screen-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <ChefHat className="w-8 h-8 text-primary dark:text-dark-accent" />
+          <ChefHat className="w-8 h-8 text-brand dark:text-dark-accent" />
           <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Producción</h1>
         </div>
         <button
           onClick={() => void fetchPedidos()}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-white hover:bg-brand-dark transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           Actualizar
@@ -94,8 +94,8 @@ export default function ProduccionPage() {
       {/* Selector de fecha */}
       <div className="card mb-6">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-primary-dark dark:text-dark-text" />
-          <label className="font-semibold text-primary-dark dark:text-white">Fecha:</label>
+          <Calendar className="w-5 h-5 text-brand-dark dark:text-dark-text" />
+          <label className="font-semibold text-brand-dark dark:text-white">Fecha:</label>
           <input
             type="date"
             value={fechaSeleccionada}
@@ -108,15 +108,15 @@ export default function ProduccionPage() {
       {/* Resumen total */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="card ">
-          <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
+          <p className="text-sm text-brand-dark dark:text-dark-text-secondary mb-1">Total Sandwiches</p>
           <p className="text-4xl font-bold text-blue-600 dark:text-blue-400">{formatNumber(totalSandwiches)}</p>
         </div>
         <div className="card ">
-          <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Variedades Distintas</p>
+          <p className="text-sm text-brand-dark dark:text-dark-text-secondary mb-1">Variedades Distintas</p>
           <p className="text-4xl font-bold text-green-600 dark:text-green-400">{formatNumber(resumenPorVariedad.length)}</p>
         </div>
         <div className="card ">
-          <p className="text-sm text-primary-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
+          <p className="text-sm text-brand-dark dark:text-dark-text-secondary mb-1">Pedidos Totales</p>
           <p className="text-4xl font-bold text-purple-600 dark:text-purple-400">{formatNumber(pedidos.length)}</p>
         </div>
       </div>
@@ -129,7 +129,7 @@ export default function ProduccionPage() {
             {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={`skeleton-row-${index}`}
-                className="grid grid-cols-5 gap-4 rounded border border-primary/10 bg-white/60 p-3 animate-pulse dark:border-dark-border dark:bg-dark-card/60"
+                className="grid grid-cols-5 gap-4 rounded border border-brand/10 bg-white/60 p-3 animate-pulse dark:border-dark-border dark:bg-dark-card/60"
               >
                 <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
                 <div className="h-3 rounded bg-gray-200 dark:bg-gray-700" />
@@ -142,50 +142,50 @@ export default function ProduccionPage() {
         </div>
       ) : resumenPorVariedad.length === 0 ? (
         <div className="card text-center py-12">
-          <ChefHat className="w-16 h-16 mx-auto mb-4 text-primary-dark/30 dark:text-dark-text-secondary" />
-          <p className="text-xl text-primary-dark dark:text-dark-text-secondary">
+          <ChefHat className="w-16 h-16 mx-auto mb-4 text-brand-dark/30 dark:text-dark-text-secondary" />
+          <p className="text-xl text-brand-dark dark:text-dark-text-secondary">
             No hay pedidos para esta fecha
           </p>
         </div>
       ) : (
         <div className="card overflow-hidden">
-          <h2 className="text-2xl font-bold text-primary-dark dark:text-white mb-4">
+          <h2 className="text-2xl font-bold text-brand-dark dark:text-white mb-4">
             Resumen por Variedad
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-primary-light dark:bg-dark-hover">
+              <thead className="bg-brand-light dark:bg-dark-hover">
                 <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-primary-dark dark:text-white">
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-brand-dark dark:text-white">
                     #
                   </th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-primary-dark dark:text-white">
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-brand-dark dark:text-white">
                     Variedad
                   </th>
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-primary-dark dark:text-white">
+                  <th className="px-6 py-3 text-center text-sm font-semibold text-brand-dark dark:text-white">
                     Cantidad Total
                   </th>
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-primary-dark dark:text-white">
+                  <th className="px-6 py-3 text-center text-sm font-semibold text-brand-dark dark:text-white">
                     Pedidos
                   </th>
-                  <th className="px-6 py-3 text-right text-sm font-semibold text-primary-dark dark:text-white">
+                  <th className="px-6 py-3 text-right text-sm font-semibold text-brand-dark dark:text-white">
                     % del Total
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary-light/50 dark:divide-dark-border">
+              <tbody className="divide-y divide-brand-light/50 dark:divide-dark-border">
                 {resumenPorVariedad.map((item, index) => {
                   const porcentaje = ((item.cantidad / totalSandwiches) * 100).toFixed(1);
                   return (
                     <tr 
                       key={item.variedad}
-                      className="hover:bg-primary-light/30 dark:hover:bg-dark-hover transition-colors"
+                      className="hover:bg-brand-light/30 dark:hover:bg-dark-hover transition-colors"
                     >
-                      <td className="px-6 py-4 text-sm text-primary-dark dark:text-dark-text">
+                      <td className="px-6 py-4 text-sm text-brand-dark dark:text-dark-text">
                         {index + 1}
                       </td>
                       <td className="px-6 py-4">
-                        <span className="font-semibold text-primary-dark dark:text-white">
+                        <span className="font-semibold text-brand-dark dark:text-white">
                           {item.variedad}
                         </span>
                       </td>
@@ -194,23 +194,23 @@ export default function ProduccionPage() {
                           {formatNumber(item.cantidad)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-center text-sm text-primary-dark dark:text-dark-text-secondary">
+                      <td className="px-6 py-4 text-center text-sm text-brand-dark dark:text-dark-text-secondary">
                         {formatNumber(item.pedidos)}
                       </td>
-                      <td className="px-6 py-4 text-right text-sm font-medium text-primary-dark dark:text-white">
+                      <td className="px-6 py-4 text-right text-sm font-medium text-brand-dark dark:text-white">
                         {porcentaje}%
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
-              <tfoot className="bg-primary-light dark:bg-dark-hover border-t-2 border-primary dark:border-dark-accent">
+              <tfoot className="bg-brand-light dark:bg-dark-hover border-t-2 border-brand dark:border-dark-accent">
                 <tr>
-                  <td className="px-6 py-4 font-bold text-primary-dark dark:text-white" colSpan={2}>
+                  <td className="px-6 py-4 font-bold text-brand-dark dark:text-white" colSpan={2}>
                     TOTAL
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-primary text-white font-bold text-xl">
+                    <span className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-brand text-white font-bold text-xl">
                       {formatNumber(totalSandwiches)}
                     </span>
                   </td>

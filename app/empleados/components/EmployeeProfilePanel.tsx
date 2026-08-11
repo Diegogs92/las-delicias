@@ -1255,7 +1255,7 @@ export default function EmployeeProfilePanel({
                         aria-label="Editar empleado"
                         onClick={() => onEdit?.(empleado)}
                         disabled={!onEdit}
-                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-brand/5 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                         title={onEdit ? 'Editar' : 'Sin permiso para editar'}
                     >
                         <Pencil className="h-4 w-4" />
@@ -1272,7 +1272,7 @@ export default function EmployeeProfilePanel({
                     <button
                         aria-label="Cerrar perfil de empleado"
                         onClick={onClose}
-                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                        className="rounded-lg border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -1305,7 +1305,7 @@ export default function EmployeeProfilePanel({
                                     <select
                                         value={periodMonth}
                                         onChange={(e) => setPeriodMonth(Number(e.target.value))}
-                                        className="h-9 min-w-[8.75rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                                        className="h-9 min-w-[8.75rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
                                         aria-label="Mes del periodo"
                                     >
                                         {MONTH_NAMES.map((name, idx) => (
@@ -1317,7 +1317,7 @@ export default function EmployeeProfilePanel({
                                     <select
                                         value={periodYear}
                                         onChange={(e) => setPeriodYear(Number(e.target.value))}
-                                        className="h-9 min-w-[6.25rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
+                                        className="h-9 min-w-[6.25rem] rounded-lg border border-zinc-200 bg-white px-3 py-1 text-sm font-semibold text-zinc-700 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"
                                         aria-label="Anio del periodo"
                                     >
                                         {Array.from({ length: 9 }, (_, i) => new Date().getFullYear() - 4 + i).map((year) => (
@@ -1379,7 +1379,7 @@ export default function EmployeeProfilePanel({
                                     <button
                                         type="button"
                                         onClick={() => setShowAsistenciasModal(true)}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                     >
                                         <CalendarClock className="h-3.5 w-3.5" />
                                         Asistencias
@@ -1387,7 +1387,7 @@ export default function EmployeeProfilePanel({
                                     <button
                                         type="button"
                                         onClick={() => setShowTimelineModal(true)}
-                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                     >
                                         Ver historial
                                     </button>
@@ -1439,7 +1439,7 @@ export default function EmployeeProfilePanel({
                                             if (Number.isNaN(next)) return;
                                             setDescontadoInput(String(next));
                                         }}
-                                        className="w-full rounded-lg border border-zinc-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-zinc-900 focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 bg-white py-1 pl-6 pr-2.5 text-sm font-semibold text-zinc-900 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Monto a descontar"
                                         aria-label="Monto a descontar"
                                     />
@@ -1448,7 +1448,7 @@ export default function EmployeeProfilePanel({
                                         type="button"
                                         onClick={handleOpenLiquidarConfirm}
                                     disabled={planillaSaving || pendienteDescontar <= 0}
-                                    className="rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-lg bg-brand px-2.5 py-1 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {planillaSaving ? 'Liquidando...' : 'Registrar'}
                                 </button>
@@ -1461,7 +1461,7 @@ export default function EmployeeProfilePanel({
                                     <button
                                         type="button"
                                         onClick={() => setShowLiquidarVacacionesModal(true)}
-                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                        className="rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                     >
                                         Liquidar vacaciones
                                     </button>
@@ -1481,14 +1481,14 @@ export default function EmployeeProfilePanel({
                                         type="button"
                                         onClick={card.onAdd}
                                         aria-label={card.ariaLabel}
-                                        className="group rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 py-1 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-zinc-700 dark:bg-zinc-900/60 dark:hover:border-primary/40 dark:hover:bg-primary/10"
+                                        className="group rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 py-1 text-left transition-colors hover:border-brand/40 hover:bg-brand/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-55 dark:border-zinc-700 dark:bg-zinc-900/60 dark:hover:border-brand/40 dark:hover:bg-brand/10"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <p className="text-[10px] font-semibold tracking-[0.08em] text-zinc-500 dark:text-zinc-400">{card.title}</p>
                                                 <p className="mt-0.5 text-sm font-bold leading-tight text-zinc-900 dark:text-white">{card.value}</p>
                                             </div>
-                                            <span className="rounded-md border border-zinc-200 bg-white px-1 py-0 text-sm font-semibold text-zinc-700 transition-colors group-hover:border-primary/30 group-hover:text-primary dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
+                                            <span className="rounded-md border border-zinc-200 bg-white px-1 py-0 text-sm font-semibold text-zinc-700 transition-colors group-hover:border-brand/30 group-hover:text-brand dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
                                                 +
                                             </span>
                                         </div>
@@ -1525,7 +1525,7 @@ export default function EmployeeProfilePanel({
                                 <button
                                     type="button"
                                     onClick={handleOpenPrintPeriodModal}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-700"
                                 >
                                     <Printer className="h-3.5 w-3.5" />
                                     Imprimir reporte
@@ -1565,7 +1565,7 @@ export default function EmployeeProfilePanel({
                                                 <button
                                                     aria-label={`Editar ${item.type}`}
                                                     onClick={() => handleEditItem(item)}
-                                                    className="rounded-md border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                                                    className="rounded-md border border-zinc-200 bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                                                     title="Editar"
                                                 >
                                                     <Pencil className="h-3.5 w-3.5" />
@@ -1646,7 +1646,7 @@ export default function EmployeeProfilePanel({
                             <div className="flex items-center justify-between border-b border-zinc-100 p-5 dark:border-zinc-800">
                                 <div>
                                     <h2 className="flex items-center gap-2 text-xl font-bold text-zinc-900 dark:text-white">
-                                        <CalendarClock className="h-5 w-5 text-primary" />
+                                        <CalendarClock className="h-5 w-5 text-brand" />
                                         Asistencias
                                     </h2>
                                     <p className="mt-0.5 text-sm text-zinc-500">{periodoSeleccionadoLabel} — {formatNombreCompleto(empleado)}</p>
@@ -1934,14 +1934,14 @@ export default function EmployeeProfilePanel({
                                                         </p>
                                                         <p className="mt-0.5 truncate pr-2 text-xs text-zinc-500">
                                                             {item.type === 'falta' && item.certificado_url
-                                                                ? <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">Certificado</a>
+                                                                ? <a href={item.certificado_url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline font-medium">Certificado</a>
                                                                 : (item.descripcion || item.observaciones || (item.type === 'falta' ? 'Sin observaciones' : '-'))
                                                             }
                                                         </p>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-xs text-zinc-400 font-mono">{getHistoryDateLabel(item)}</span>
-                                                        <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-zinc-400 hover:text-primary transition-colors" title="Editar">
+                                                        <button aria-label={`Editar ${item.type}`} onClick={() => handleEditItem(item)} className="p-1 text-zinc-400 hover:text-brand transition-colors" title="Editar">
                                                             <Pencil className="h-3.5 w-3.5" />
                                                         </button>
                                                         <button aria-label={`Eliminar ${item.type}`} onClick={() => handleDeleteClick(item)} className="p-1 text-zinc-400 hover:text-red-500 transition-colors" title="Eliminar">
@@ -1991,7 +1991,7 @@ export default function EmployeeProfilePanel({
                                     type="date"
                                     value={feriadoFecha}
                                     onChange={(e) => setFeriadoFecha(e.target.value)}
-                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                    className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                 />
                             </div>
                         </div>
@@ -2007,7 +2007,7 @@ export default function EmployeeProfilePanel({
                                 type="button"
                                 onClick={handleRegistrarFeriado}
                                 disabled={feriadoSaving}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                             >
                                 {feriadoSaving ? 'Guardando...' : editingItem?.type === 'feriado' ? 'Guardar' : 'Registrar'}
                             </button>
@@ -2043,7 +2043,7 @@ export default function EmployeeProfilePanel({
                                         type="date"
                                         value={vacacionesDesde}
                                         onChange={(e) => setVacacionesDesde(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                                 <div>
@@ -2054,7 +2054,7 @@ export default function EmployeeProfilePanel({
                                         type="date"
                                         value={vacacionesHasta}
                                         onChange={(e) => setVacacionesHasta(e.target.value)}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     />
                                 </div>
                             </div>
@@ -2079,14 +2079,14 @@ export default function EmployeeProfilePanel({
                                                 min={0}
                                                 value={diasDisponiblesInput}
                                                 onChange={(e) => setDiasDisponiblesInput(e.target.value)}
-                                                className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                                className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             />
                                         </div>
                                         <button
                                             type="button"
                                             onClick={handleGuardarDiasDisponibles}
                                             disabled={diasDisponiblesSaving}
-                                            className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50"
+                                            className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand/10 disabled:opacity-50"
                                         >
                                             {diasDisponiblesSaving ? 'Guardando...' : 'Guardar cupo'}
                                         </button>
@@ -2106,7 +2106,7 @@ export default function EmployeeProfilePanel({
                                 type="button"
                                 onClick={handleRegistrarVacaciones}
                                 disabled={vacacionesSaving}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                             >
                                 {vacacionesSaving ? 'Guardando...' : editingItem?.type === 'vacaciones' ? 'Guardar' : 'Registrar'}
                             </button>
@@ -2140,7 +2140,7 @@ export default function EmployeeProfilePanel({
                                         value={liquidarVacacionesSeleccionKey}
                                         onChange={(e) => setLiquidarVacacionesSeleccionKey(e.target.value)}
                                         disabled={editingItem?.type === 'liquidacion_vacaciones' || vacacionesPendientesLiquidar.length === 0}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                     >
                                         {(editingItem?.type === 'liquidacion_vacaciones' ? vacacionesCreadasOpciones : vacacionesPendientesLiquidar).length === 0 ? (
                                             <option value="">No hay vacaciones pendientes</option>
@@ -2168,7 +2168,7 @@ export default function EmployeeProfilePanel({
                                             step="1"
                                             value={liquidarVacacionesMonto}
                                             onChange={(e) => setLiquidarVacacionesMonto(e.target.value)}
-                                            className="w-full rounded-lg border border-zinc-200 py-2.5 pl-8 pr-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                            className="w-full rounded-lg border border-zinc-200 py-2.5 pl-8 pr-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                             placeholder="0"
                                         />
                                     </div>
@@ -2179,7 +2179,7 @@ export default function EmployeeProfilePanel({
                                         value={liquidarVacacionesObs}
                                         onChange={(e) => setLiquidarVacacionesObs(e.target.value)}
                                         rows={3}
-                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                                         placeholder="Detalle adicional"
                                     />
                                 </div>
@@ -2199,7 +2199,7 @@ export default function EmployeeProfilePanel({
                                     type="button"
                                     onClick={() => void handleLiquidarVacaciones()}
                                     disabled={liquidarVacacionesSaving}
-                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
+                                    className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
                                 >
                                     {liquidarVacacionesSaving ? 'Guardando...' : editingItem?.type === 'liquidacion_vacaciones' ? 'Guardar cambios' : 'Liquidar vacaciones'}
                                 </button>
@@ -2276,7 +2276,7 @@ export default function EmployeeProfilePanel({
                                 <button
                                     type="button"
                                     onClick={handlePrintHistoryPdf}
-                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark"
                                 >
                                     Imprimir reporte
                                 </button>
@@ -2319,7 +2319,7 @@ export default function EmployeeProfilePanel({
                                         setShowLiquidarConfirm(false);
                                         await handleDescontar();
                                     }}
-                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+                                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark"
                                 >
                                     Continuar liquidacion
                                 </button>
@@ -2340,7 +2340,7 @@ export default function EmployeeProfilePanel({
                                 <button
                                     type="button"
                                     onClick={() => setDescuentoFeedback(null)}
-                                    className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
                                 >
                                     Aceptar
                                 </button>

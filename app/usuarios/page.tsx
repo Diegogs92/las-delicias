@@ -240,13 +240,13 @@ export default function UsuariosPage() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar usuario..."
-              className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-zinc-50 pl-9 pr-4 text-sm text-zinc-700 focus:border-primary focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-zinc-50 pl-9 pr-4 text-sm text-zinc-700 focus:border-brand focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
           </div>
           <button
             type="button"
             onClick={openCreate}
-            className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-700 active:scale-[0.98]"
+            className="flex shrink-0 items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-700 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Nuevo usuario
@@ -261,7 +261,7 @@ export default function UsuariosPage() {
         ) : empleados.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-20 dark:border-zinc-700">
             <p className="text-sm text-zinc-400">No hay usuarios registrados.</p>
-            <button type="button" onClick={openCreate} className="mt-4 rounded-xl bg-primary px-5 py-2 text-sm font-bold text-white hover:bg-orange-700">
+            <button type="button" onClick={openCreate} className="mt-4 rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white hover:bg-orange-700">
               Crear el primero
             </button>
           </div>
@@ -286,7 +286,7 @@ export default function UsuariosPage() {
                 return (
                   <div key={emp.id} className="flex items-start gap-4 rounded-md border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-800">
                     {/* Avatar */}
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-bold text-primary dark:bg-primary/20">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand/10 text-base font-bold text-brand dark:bg-brand/20">
                       {initials(emp.nombre ?? '', emp.apellido ?? '')}
                     </div>
 
@@ -394,7 +394,7 @@ export default function UsuariosPage() {
                       type="text" required placeholder="Ana"
                       value={form.nombre}
                       onChange={(e) => setForm((p) => ({ ...p, nombre: e.target.value }))}
-                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -403,7 +403,7 @@ export default function UsuariosPage() {
                       type="text" required placeholder="García"
                       value={form.apellido}
                       onChange={(e) => setForm((p) => ({ ...p, apellido: e.target.value }))}
-                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -416,7 +416,7 @@ export default function UsuariosPage() {
                       type="text" required placeholder="agarcia"
                       value={form.usuario}
                       onChange={(e) => setForm((p) => ({ ...p, usuario: e.target.value }))}
-                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 font-mono text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 font-mono text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                   <div>
@@ -428,7 +428,7 @@ export default function UsuariosPage() {
                       type="tel" inputMode="numeric" placeholder="12345678"
                       value={form.dni}
                       onChange={(e) => setForm((p) => ({ ...p, dni: e.target.value.replace(/\D/g, '') }))}
-                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 font-mono text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 font-mono text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -447,7 +447,7 @@ export default function UsuariosPage() {
                       minLength={6}
                       value={form.password}
                       onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 pr-10 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                      className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 pr-10 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     />
                     <button
                       type="button"
@@ -473,11 +473,11 @@ export default function UsuariosPage() {
                           onClick={() => setForm((p) => ({ ...p, rol, sucursal: '' }))}
                           className={`rounded-xl border-2 px-3 py-2 text-left transition ${
                             form.rol === rol
-                              ? 'border-primary bg-primary/5 dark:border-primary dark:bg-primary/10'
+                              ? 'border-brand bg-brand/5 dark:border-brand dark:bg-brand/10'
                               : 'border-zinc-200 bg-zinc-50 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/50'
                           }`}
                         >
-                          <p className={`text-sm font-bold ${form.rol === rol ? 'text-primary' : 'text-zinc-700 dark:text-zinc-200'}`}>{meta.label}</p>
+                          <p className={`text-sm font-bold ${form.rol === rol ? 'text-brand' : 'text-zinc-700 dark:text-zinc-200'}`}>{meta.label}</p>
                           <p className="mt-0.5 text-[10px] leading-tight text-zinc-400">{meta.description}</p>
                         </button>
                       );
@@ -500,7 +500,7 @@ export default function UsuariosPage() {
                           onClick={() => setForm((p) => ({ ...p, sucursal: s }))}
                           className={`rounded-xl border-2 px-2 py-2 text-center text-sm font-bold transition ${
                             form.sucursal === s
-                              ? 'border-primary bg-primary/5 text-primary dark:border-primary dark:bg-primary/10'
+                              ? 'border-brand bg-brand/5 text-brand dark:border-brand dark:bg-brand/10'
                               : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-200'
                           }`}
                         >
@@ -517,7 +517,7 @@ export default function UsuariosPage() {
                   <select
                     value={form.lugar_trabajo}
                     onChange={(e) => setForm((p) => ({ ...p, lugar_trabajo: e.target.value }))}
-                    className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-primary focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                    className="h-10 w-full rounded-xl border-2 border-zinc-200 bg-white px-3 text-sm text-zinc-800 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   >
                     <option value="">— Sin asignar —</option>
                     {puestos.map((p) => (
@@ -532,7 +532,7 @@ export default function UsuariosPage() {
                     type="checkbox"
                     checked={!form.requiere_fichaje}
                     onChange={(e) => setForm((p) => ({ ...p, requiere_fichaje: !e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 text-primary focus:ring-primary"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-300 text-brand focus:ring-brand"
                   />
                   <span>
                     <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-200">No debe marcar asistencia</span>
@@ -547,7 +547,7 @@ export default function UsuariosPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+                    className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-50"
                   >
                     {saving ? 'Guardando...' : editTarget ? 'Guardar cambios' : 'Crear usuario'}
                   </button>

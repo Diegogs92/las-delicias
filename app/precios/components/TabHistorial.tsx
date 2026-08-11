@@ -67,14 +67,14 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
       <div className="card">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-dark-text-secondary">
               Historial
             </p>
-            <h2 className="text-xl font-semibold text-primary-dark dark:text-white">
+            <h2 className="text-xl font-semibold text-brand-dark dark:text-white">
               Últimos cambios de precio
             </h2>
           </div>
-          <Clock className="h-6 w-6 text-primary" />
+          <Clock className="h-6 w-6 text-brand" />
         </div>
       </div>
 
@@ -87,8 +87,8 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
               onClick={() => setFiltroTipo(tipo)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 filtroTipo === tipo
-                  ? 'bg-primary text-white'
-                  : 'bg-primary/10 text-primary-dark hover:bg-primary/20 dark:bg-dark-hover dark:text-white'
+                  ? 'bg-brand text-white'
+                  : 'bg-brand/10 text-brand-dark hover:bg-brand/20 dark:bg-dark-hover dark:text-white'
               }`}
             >
               {tipo === 'todos'
@@ -109,25 +109,25 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
 
         {historialFiltrado.length === 0 ? (
           <div className="py-8 text-center">
-            <p className="text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-brand-dark/60 dark:text-dark-text-secondary">
               {busqueda ? 'No se encontraron cambios que coincidan' : 'No hay cambios registrados'}
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
+              <thead className="bg-brand/5 dark:bg-dark-hover">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold text-primary-dark dark:text-white">
+                  <th className="px-4 py-3 text-left font-semibold text-brand-dark dark:text-white">
                     Fecha
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-primary-dark dark:text-white">
+                  <th className="px-4 py-3 text-left font-semibold text-brand-dark dark:text-white">
                     Tipo
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold text-primary-dark dark:text-white">
+                  <th className="px-4 py-3 text-left font-semibold text-brand-dark dark:text-white">
                     Producto
                   </th>
-                  <th className="px-4 py-3 text-right font-semibold text-primary-dark dark:text-white">
+                  <th className="px-4 py-3 text-right font-semibold text-brand-dark dark:text-white">
                     Precio
                   </th>
                 </tr>
@@ -136,9 +136,9 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
                 {historialFiltrado.map((cambio) => (
                   <tr
                     key={cambio.id}
-                    className="border-t border-primary/10 transition-colors hover:bg-primary/5 dark:border-dark-border dark:hover:bg-dark-hover"
+                    className="border-t border-brand/10 transition-colors hover:bg-brand/5 dark:border-dark-border dark:hover:bg-dark-hover"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 text-primary-dark/70 dark:text-dark-text-secondary">
+                    <td className="whitespace-nowrap px-4 py-3 text-brand-dark/70 dark:text-dark-text-secondary">
                       {formatearFecha(cambio.fecha)}
                     </td>
                     <td className="px-4 py-3">
@@ -154,7 +154,7 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
                         {cambio.tipo === 'fiestas' ? 'Fiestas' : cambio.tipo === 'reventa' ? 'Reventa' : 'Empleados'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-medium text-primary-dark dark:text-white">
+                    <td className="px-4 py-3 font-medium text-brand-dark dark:text-white">
                       {cambio.producto}
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-green-600 dark:text-green-400">
@@ -167,7 +167,7 @@ export function TabHistorial({ historial, busqueda }: TabHistorialProps) {
           </div>
         )}
 
-        <div className="mt-4 text-center text-xs text-primary-dark/50 dark:text-dark-text-secondary">
+        <div className="mt-4 text-center text-xs text-brand-dark/50 dark:text-dark-text-secondary">
           Mostrando {historialFiltrado.length} de {historial.length} cambios
         </div>
       </div>

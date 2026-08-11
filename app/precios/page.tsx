@@ -1741,7 +1741,7 @@ export default function PreciosPage() {
 
           <div className="card space-y-4">
             <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-              <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+              <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
@@ -1761,7 +1761,7 @@ export default function PreciosPage() {
                   Crea productos para fiestas, salón, reventa o empleados con categoría y precio.
                 </p>
               </div>
-              <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+              <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3">
                   <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
                     Buscar productos
@@ -1834,15 +1834,15 @@ export default function PreciosPage() {
               </div>
 
               {loadingVariedad ? (
-                <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+                <div className="rounded-xl border border-brand/20 p-4 dark:border-dark-border">
                   <SkeletonLoader type="table" />
                 </div>
               ) : filtradosVariedad.length === 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay precios configurados.</p>
                 </div>
               ) : seccionesVariedadFiltradas.length === 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     No hay productos en la categoría seleccionada.
                   </p>
@@ -1850,8 +1850,8 @@ export default function PreciosPage() {
               ) : (
                 <div className="space-y-4">
                   {seccionesVariedadFiltradas.map((seccion) => (
-                    <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
-                      <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
+                    <div key={seccion.categoria} className="rounded-xl border border-brand/20 dark:border-dark-border">
+                      <div className="border-b border-brand/10 bg-brand/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
                         <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                           Categoria
                         </p>
@@ -1859,7 +1859,7 @@ export default function PreciosPage() {
                       </div>
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <thead className="bg-brand/5 dark:bg-dark-hover">
                             <tr className="text-left text-zinc-900 dark:text-white">
                               <th className="px-4 py-2 font-semibold">Variedad</th>
                               <th className="px-4 py-2 font-semibold">Precio actual</th>
@@ -1869,7 +1869,7 @@ export default function PreciosPage() {
                           </thead>
                           <tbody>
                             {seccion.rows.map((row) => (
-                              <tr key={row.variedad} className="border-t border-primary/10 dark:border-dark-border">
+                              <tr key={row.variedad} className="border-t border-brand/10 dark:border-dark-border">
                                 <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{row.variedad}</td>
                                 <td className="px-4 py-2 text-zinc-900 dark:text-white">{formatCurrency(row.precio)}</td>
                                 <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary">
@@ -1958,15 +1958,15 @@ export default function PreciosPage() {
               </div>
 
               {loadingReventa || loadingSalon || loadingEmpleados ? (
-                <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+                <div className="rounded-xl border border-brand/20 p-4 dark:border-dark-border">
                   <SkeletonLoader type="table" />
                 </div>
               ) : filtradosUnificados.length === 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay productos configurados.</p>
                 </div>
               ) : seccionesUnificadasFiltradas.length === 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
                     No hay productos en la categoría seleccionada.
                   </p>
@@ -1974,8 +1974,8 @@ export default function PreciosPage() {
               ) : (
                 <div className="space-y-4">
                   {seccionesUnificadasFiltradas.map((seccion) => (
-                    <div key={seccion.categoria} className="rounded-xl border border-primary/20 dark:border-dark-border">
-                      <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
+                    <div key={seccion.categoria} className="rounded-xl border border-brand/20 dark:border-dark-border">
+                      <div className="border-b border-brand/10 bg-brand/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
                         <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                           Categoria
                         </p>
@@ -1983,7 +1983,7 @@ export default function PreciosPage() {
                       </div>
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-primary/5 dark:bg-dark-hover">
+                          <thead className="bg-brand/5 dark:bg-dark-hover">
                             <tr className="text-left text-zinc-900 dark:text-white">
                               <th className="px-4 py-2 font-semibold">Producto</th>
                               <th className="px-4 py-2 font-semibold">Precio Reventa</th>
@@ -1995,7 +1995,7 @@ export default function PreciosPage() {
                           </thead>
                           <tbody>
                             {seccion.rows.map((row) => (
-                              <tr key={row.nombre} className="border-t border-primary/10 dark:border-dark-border">
+                              <tr key={row.nombre} className="border-t border-brand/10 dark:border-dark-border">
                                 <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{row.nombre}</td>
                                 <td className="px-4 py-2 text-zinc-900 dark:text-white">
                                   {row.reventa ? formatCurrency(row.reventa.precio) : '-'}
@@ -2019,7 +2019,7 @@ export default function PreciosPage() {
                                         {unidades.map((unidad) => (
                                           <span
                                             key={unidad}
-                                            className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
+                                            className="rounded-full border border-brand/20 bg-brand/5 px-2.5 py-1 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
                                           >
                                             {unidad === 'paq' ? 'Paquetes' : unidad}
                                           </span>
@@ -2137,7 +2137,7 @@ export default function PreciosPage() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+              <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover">
                 <div className="mb-3">
                   <p className="text-xs tracking-[0.35em] text-zinc-500 dark:text-dark-text-secondary">
                     Crear promoción
@@ -2202,7 +2202,7 @@ export default function PreciosPage() {
                   <div className="space-y-1 md:col-span-2">
                     <label className="label-field">Destino</label>
                     <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-zinc-900 dark:border-dark-accent dark:text-dark-text">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-sm font-semibold text-zinc-900 dark:border-dark-accent dark:text-dark-text">
                         Reventa
                       </span>
                       <span className="text-xs text-zinc-500 dark:text-dark-text-secondary self-center">
@@ -2224,17 +2224,17 @@ export default function PreciosPage() {
               </div>
 
               {loadingPromociones ? (
-                <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+                <div className="rounded-xl border border-brand/20 p-4 dark:border-dark-border">
                   <SkeletonLoader type="table" />
                 </div>
               ) : promocionesFiltradas.length === 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">No hay promociones configuradas.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+                <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
                   <table className="min-w-full text-sm">
-                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <thead className="bg-brand/5 dark:bg-dark-hover">
                       <tr className="text-left text-zinc-900 dark:text-white">
                         <th className="px-4 py-2 font-semibold">Producto</th>
                         <th className="px-4 py-2 font-semibold">Cantidad</th>
@@ -2247,7 +2247,7 @@ export default function PreciosPage() {
                     </thead>
                     <tbody>
                       {promocionesFiltradas.map((promo) => (
-                        <tr key={promo.id} className="border-t border-primary/10 dark:border-dark-border">
+                        <tr key={promo.id} className="border-t border-brand/10 dark:border-dark-border">
                           <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{promo.producto}</td>
                           <td className="px-4 py-2 text-zinc-900 dark:text-white">{promo.cantidad}</td>
                           <td className="px-4 py-2 text-zinc-900 dark:text-white">
@@ -2291,7 +2291,7 @@ export default function PreciosPage() {
 
           <section className="card space-y-3">
             <div className="flex items-center gap-2">
-              <Clock3 className="h-5 w-5 text-primary dark:text-dark-accent" />
+              <Clock3 className="h-5 w-5 text-brand dark:text-dark-accent" />
               <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Cambios recientes</h3>
             </div>
             {historialReciente.length === 0 ? (
@@ -2301,13 +2301,13 @@ export default function PreciosPage() {
                 {historialReciente.map((item, idx) => (
                   <div
                     key={`${item.etiqueta}-${idx}`}
-                    className="rounded-xl border border-primary/15 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover"
+                    className="rounded-xl border border-brand/15 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover"
                   >
                     <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">
                       {item.tipo}
                     </p>
                     <p className="text-base font-semibold text-zinc-900 dark:text-white">{item.etiqueta}</p>
-                    <p className="text-sm font-bold text-primary dark:text-dark-accent">{formatCurrency(item.precio)}</p>
+                    <p className="text-sm font-bold text-brand dark:text-dark-accent">{formatCurrency(item.precio)}</p>
                     <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
                       {formatDateTime(item.fecha)}
                     </p>
@@ -2402,8 +2402,8 @@ export default function PreciosPage() {
                             <label
                               key={destino.key}
                               className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${checked
-                                ? 'border-primary bg-primary/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
-                                : 'border-primary/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
+                                ? 'border-brand bg-brand/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
+                                : 'border-brand/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
                                 }`}
                             >
                               <input
@@ -2476,8 +2476,8 @@ export default function PreciosPage() {
                           <label
                             key={destino.key}
                             className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold transition ${destino.checked
-                              ? 'border-primary bg-primary/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
-                              : 'border-primary/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
+                              ? 'border-brand bg-brand/10 text-zinc-900 dark:border-dark-accent dark:text-dark-text'
+                              : 'border-brand/20 text-zinc-600 dark:border-dark-border dark:text-dark-text-secondary'
                               }`}
                           >
                             <input
@@ -2826,7 +2826,7 @@ export default function PreciosPage() {
                   className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                   onClick={() => setConfirmDelete(null)}
                 />
-                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                <div className="relative w-full max-w-md rounded-lg border border-brand/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
                       <p className="text-xs tracking-[0.25em] text-zinc-600 dark:text-dark-text-secondary">Confirmar</p>
@@ -2835,7 +2835,7 @@ export default function PreciosPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(null)}
-                      className="rounded-full p-1 text-zinc-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                      className="rounded-full p-1 text-zinc-600 transition hover:bg-brand/10 hover:text-brand dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -2937,7 +2937,7 @@ export default function PreciosPage() {
                   className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                   onClick={() => setConfirmCategoria(null)}
                 />
-                <div className="relative w-full max-w-md rounded-lg border border-primary/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+                <div className="relative w-full max-w-md rounded-lg border border-brand/10 bg-white p-5 text-zinc-900 shadow-xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs tracking-[0.25em] text-zinc-600 dark:text-dark-text-secondary">
@@ -2948,7 +2948,7 @@ export default function PreciosPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmCategoria(null)}
-                      className="rounded-full p-1 text-zinc-600 transition hover:bg-primary/10 hover:text-primary dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
+                      className="rounded-full p-1 text-zinc-600 transition hover:bg-brand/10 hover:text-brand dark:text-dark-text/70 dark:hover:bg-dark-hover dark:hover:text-dark-text"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -2958,7 +2958,7 @@ export default function PreciosPage() {
                       Estás editando <span className="font-semibold text-zinc-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.18em] text-zinc-500 dark:text-dark-text-secondary">
-                      <span className="rounded-full border border-primary/20 px-2 py-1 dark:border-dark-border">
+                      <span className="rounded-full border border-brand/20 px-2 py-1 dark:border-dark-border">
                         {confirmCategoria.destino === 'fiestas'
                           ? 'Fiestas'
                           : confirmCategoria.destino === 'salon'

@@ -146,7 +146,7 @@ export default function AgenteChat() {
           onSubmit={enviarPregunta}
           className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 dark:border-dark-border"
         >
-          <Bot size={20} className="shrink-0 text-primary dark:text-primary-dark-light" />
+          <Bot size={20} className="shrink-0 text-brand dark:text-brand-tint" />
           <input
             ref={inputRef}
             type="text"
@@ -158,7 +158,7 @@ export default function AgenteChat() {
           <button
             type="submit"
             disabled={cargando || !pregunta.trim()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-dark disabled:opacity-40"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-dark disabled:opacity-40"
             title="Enviar"
           >
             <Send size={14} />
@@ -181,7 +181,7 @@ export default function AgenteChat() {
               type="button"
               onClick={() => enviarChip(chip)}
               disabled={cargando}
-              className="rounded-full border border-primary/40 px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary-light disabled:opacity-50 dark:text-primary-dark-light dark:hover:bg-dark-hover"
+              className="rounded-full border border-brand/40 px-2.5 py-1 text-xs font-medium text-brand transition hover:bg-brand-light disabled:opacity-50 dark:text-brand-tint dark:hover:bg-dark-hover"
             >
               {chip.label}
             </button>
@@ -195,7 +195,7 @@ export default function AgenteChat() {
               <div
                 className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
                   m.rol === 'user'
-                    ? 'bg-primary text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-gray-100 text-gray-800 dark:bg-dark-hover dark:text-dark-text'
                 }`}
               >

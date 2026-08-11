@@ -16,8 +16,8 @@
    jerarquía por peso/espacio, bordes hairline, sin texturas.
    ============================================ */
 :root {
-  --color-primary: #c77a1f;
-  --color-primary-hover: #a0620f;
+  --color-brand: #c77a1f;
+  --color-brand-hover: #a0620f;
   /* Canvas y superficies — neutro frío (zinc) */
   --color-bg: #fafafa;
   --color-surface: #ffffff;
@@ -58,8 +58,8 @@
   --color-text: #ededed;
   --color-text-secondary: #a1a1aa;
   --color-text-tertiary: #71717a;
-  --color-primary: #e0a85c;
-  --color-primary-hover: #c77a1f;
+  --color-brand: #e0a85c;
+  --color-brand-hover: #c77a1f;
 }
 
 html {
@@ -398,19 +398,19 @@ table,
   }
 
   .module-tab-active {
-    @apply bg-primary font-semibold text-white shadow-none;
+    @apply bg-brand font-semibold text-white shadow-none;
   }
 
   .module-tab-active:hover {
-    @apply bg-primary-dark text-white;
+    @apply bg-brand-dark text-white;
   }
 
   .dark .module-tab-active {
-    @apply bg-primary-dark-light text-zinc-950 shadow-none;
+    @apply bg-brand-tint text-zinc-950 shadow-none;
   }
 
   .dark .module-tab-active:hover {
-    @apply bg-primary text-zinc-950;
+    @apply bg-brand text-zinc-950;
   }
 
   /* ── Stat Chips ── */
@@ -483,7 +483,7 @@ table,
   }
 
   .btn-primary {
-    @apply rounded-md bg-primary px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-primary-dark active:bg-primary-darker dark:text-zinc-950;
+    @apply rounded-md bg-brand px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-dark active:bg-brand-darker dark:text-zinc-950;
   }
 
   .btn-secondary {
@@ -542,7 +542,7 @@ table,
   }
 
   .btn-outline-primary {
-    @apply rounded-lg border border-primary/30 bg-transparent px-4 py-2 font-semibold text-primary transition-colors duration-150 hover:bg-primary-light dark:border-primary-dark-light/30 dark:text-primary-dark-light dark:hover:bg-primary/10;
+    @apply rounded-lg border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand transition-colors duration-150 hover:bg-brand-light dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
   }
 
   /* Contextual action buttons — neutralizados a hairline neutro (sin color decorativo) */
@@ -626,7 +626,7 @@ table,
 
   /* ── Form Elements ── */
   .input-field {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
   }
 
   .label-field {
@@ -651,7 +651,7 @@ table,
   }
 
   .alert-info {
-    @apply rounded-md border border-primary/20 bg-primary-light p-3.5 text-primary-darker dark:border-primary-dark-light/20 dark:bg-primary/10 dark:text-primary-dark-light;
+    @apply rounded-md border border-brand/20 bg-brand-light p-3.5 text-brand-darker dark:border-brand-tint/20 dark:bg-brand/10 dark:text-brand-tint;
   }
 
   /* ── Status Badges (punto + texto, sin bloque de color) ── */
@@ -691,9 +691,9 @@ table,
   .badge-danger::before { background-color: #dc2626; }
 
   .badge-info {
-    @apply text-primary dark:text-primary-dark-light;
+    @apply text-brand dark:text-brand-tint;
   }
-  .badge-info::before { background-color: var(--color-primary); }
+  .badge-info::before { background-color: var(--color-brand); }
 
   .badge-neutral {
     @apply text-zinc-600 dark:text-zinc-300;

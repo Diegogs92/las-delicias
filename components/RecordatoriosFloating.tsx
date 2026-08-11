@@ -331,20 +331,20 @@ export default function RecordatoriosFloating({ inline = false }: { inline?: boo
               role="dialog"
               aria-modal="true"
             >
-              <p className="text-xs font-semibold tracking-[0.35em] text-primary-dark/60 dark:text-dark-text-secondary">
+              <p className="text-xs font-semibold tracking-[0.35em] text-brand-dark/60 dark:text-dark-text-secondary">
                 Recordatorio
               </p>
-              <h3 className="mt-2 text-lg font-bold text-primary-dark dark:text-white">
+              <h3 className="mt-2 text-lg font-bold text-brand-dark dark:text-white">
                 Marcar como listo
               </h3>
-              <p className="mt-2 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mt-2 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
                 Esto eliminará el recordatorio de la lista.
               </p>
               <div className="mt-5 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmarId(null)}
-                  className="rounded-full border border-primary/20 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-primary-dark transition hover:bg-primary/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                  className="rounded-full border border-brand/20 px-4 py-1.5 text-xs font-bold tracking-[0.25em] text-brand-dark transition hover:bg-brand/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
                 >
                   Cancelar
                 </button>

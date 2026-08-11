@@ -341,11 +341,11 @@ export function TabFanzolato() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-primary/20 p-4 dark:border-dark-border">
+        <div className="rounded-xl border border-brand/20 p-4 dark:border-dark-border">
           <SkeletonLoader type="table" />
         </div>
       ) : secciones.length === 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-primary/20 dark:border-dark-border">
+        <div className="overflow-x-auto rounded-xl border border-brand/20 dark:border-dark-border">
           <p className="p-4 text-sm text-zinc-600 dark:text-dark-text-secondary">
             {busqueda || filtroCategoria !== 'Todas'
               ? 'No hay productos que coincidan con los filtros.'
@@ -355,14 +355,14 @@ export function TabFanzolato() {
       ) : (
         <div className="space-y-4">
           {secciones.map(([cat, items]) => (
-            <div key={cat} className="rounded-xl border border-primary/20 dark:border-dark-border">
-              <div className="border-b border-primary/10 bg-primary/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
+            <div key={cat} className="rounded-xl border border-brand/20 dark:border-dark-border">
+              <div className="border-b border-brand/10 bg-brand/5 px-4 py-2 dark:border-dark-border dark:bg-dark-hover">
                 <p className="text-xs tracking-[0.3em] text-zinc-500 dark:text-dark-text-secondary">Categoría</p>
                 <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{cat}</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <thead className="bg-brand/5 dark:bg-dark-hover">
                     <tr className="text-left text-zinc-900 dark:text-white">
                       <th className="px-4 py-2 font-semibold">Producto</th>
                       <th className="px-4 py-2 font-semibold">Precio</th>
@@ -373,7 +373,7 @@ export function TabFanzolato() {
                   </thead>
                   <tbody>
                     {items.map((p) => (
-                      <tr key={p.id} className="border-t border-primary/10 dark:border-dark-border">
+                      <tr key={p.id} className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-900 dark:text-white">{p.nombre}</td>
                         <td className="px-4 py-2 text-zinc-900 dark:text-white">{formatCurrency(p.precio)}</td>
                         <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary text-sm">
@@ -384,7 +384,7 @@ export function TabFanzolato() {
                             {unidadesLabel(p).map((u) => (
                               <span
                                 key={u}
-                                className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
+                                className="rounded-full border border-brand/20 bg-brand/5 px-2.5 py-0.5 text-xs font-semibold text-zinc-900 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text"
                               >
                                 {u}
                               </span>
@@ -540,7 +540,7 @@ export function TabFanzolato() {
                           type="checkbox"
                           checked={value}
                           onChange={(e) => set(e.target.checked)}
-                          className="h-4 w-4 rounded border-zinc-300 accent-primary"
+                          className="h-4 w-4 rounded border-zinc-300 accent-brand"
                         />
                         {label}
                       </label>
@@ -567,7 +567,7 @@ export function TabFanzolato() {
                     </button>
                   </div>
                   {formCodigoBarras.trim() && (
-                    <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-primary/20 p-3 dark:border-dark-border">
+                    <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-brand/20 p-3 dark:border-dark-border">
                       <BarcodeDisplay code={formCodigoBarras.trim()} />
                       <button
                         type="button"

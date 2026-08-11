@@ -84,7 +84,7 @@ export function CadeteCard({
               <button
                 type="button"
                 onClick={onVerDetalle}
-                className="text-primary hover:underline dark:text-primary-light"
+                className="text-brand hover:underline dark:text-brand-light"
               >
                 Ver todas...
               </button>
@@ -138,10 +138,10 @@ export function CadeteCard({
         </div>
       )}
 
-      <div className="mb-3 rounded-md border border-primary/20 bg-primary/5 p-2 dark:border-dark-border dark:bg-dark-bg">
+      <div className="mb-3 rounded-md border border-brand/20 bg-brand/5 p-2 dark:border-dark-border dark:bg-dark-bg">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-zinc-900 dark:text-dark-text">Total a rendir:</span>
-          <span className="text-lg font-bold text-primary dark:text-primary-light">
+          <span className="text-lg font-bold text-brand dark:text-brand-light">
             {formatCurrency(totalARendir)}
           </span>
         </div>

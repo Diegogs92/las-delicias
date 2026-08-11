@@ -238,7 +238,7 @@ export default function PedidosEnEsperaPage() {
         <div className="min-h-[420px]">
           {displayedPedidos.length === 0 ? (
             <div className="rounded-lg bg-white/90 p-10 text-center shadow-lg dark:bg-dark-card">
-              <ChefHat className="mx-auto h-16 w-16 text-primary dark:text-dark-accent" />
+              <ChefHat className="mx-auto h-16 w-16 text-brand dark:text-dark-accent" />
               <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white">
                 Sin pedidos en espera
               </h2>
@@ -253,7 +253,7 @@ export default function PedidosEnEsperaPage() {
                 return (
                   <article
                     key={pedido.id}
-                    className={`rounded-lg border border-primary/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${removingIds.has(pedido.id)
+                    className={`rounded-lg border border-brand/20 bg-white/95 p-5 shadow-xl transition dark:border-dark-border dark:bg-dark-card ${removingIds.has(pedido.id)
                         ? 'animate-fade-out opacity-0'
                         : highlightIds.has(pedido.id)
                           ? 'animate-green-pulse'
@@ -280,8 +280,8 @@ export default function PedidosEnEsperaPage() {
                     <div className="mt-3 text-sm text-zinc-600 dark:text-dark-text-secondary">
                       <p>{formatFecha(pedido.fecha_retiro)} · {formatTime(pedido.hora_retiro)}</p>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-primary-light/30 px-4 py-3 text-zinc-900 dark:bg-dark-hover dark:text-white">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-primary dark:bg-dark-card">
+                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-brand-light/30 px-4 py-3 text-zinc-900 dark:bg-dark-hover dark:text-white">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-brand dark:bg-dark-card">
                         <Sandwich className="h-7 w-7" />
                       </div>
                       <p className="text-4xl font-bold leading-tight">{formatNumber(totalSandwiches)}</p>

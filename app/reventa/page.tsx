@@ -790,7 +790,7 @@ export default function ReventaPage() {
     return (
       <div className="app-module module-reventa max-w-3xl mx-auto py-12">
         <div className="card text-center animate-fade-in">
-          <X className="w-12 h-12 mx-auto text-primary mb-4" />
+          <X className="w-12 h-12 mx-auto text-brand mb-4" />
           <h1 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">
             Acceso restringido
           </h1>
@@ -808,7 +808,7 @@ export default function ReventaPage() {
       {/* Header con pestañas */}
       <div className="module-hero space-y-2">
         <div className="flex items-center gap-2">
-          <Repeat className="h-5 w-5 text-primary dark:text-dark-accent" />
+          <Repeat className="h-5 w-5 text-brand dark:text-dark-accent" />
           <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">
             Reventa
           </h1>
@@ -857,7 +857,7 @@ export default function ReventaPage() {
                             }}
                             className={`w-full px-3 py-2 text-left text-sm transition ${
                               reportesVista === opt.key
-                                ? 'bg-primary/10 font-semibold text-primary'
+                                ? 'bg-brand/10 font-semibold text-brand'
                                 : 'text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800'
                             }`}
                           >
@@ -907,7 +907,7 @@ export default function ReventaPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <button
                   type="button"
-                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-brand/15 bg-brand/5 p-4 text-left transition-colors duration-150 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'prearmados', titulo: 'Prearmados de hoy' })
                   }
@@ -921,7 +921,7 @@ export default function ReventaPage() {
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-brand/15 bg-brand/5 p-4 text-left transition-colors duration-150 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'pedidos', titulo: 'Pedidos creados hoy' })
                   }
@@ -935,7 +935,7 @@ export default function ReventaPage() {
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-brand/15 bg-brand/5 p-4 text-left transition-colors duration-150 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'entregados', titulo: 'Pedidos entregados hoy' })
                   }
@@ -949,7 +949,7 @@ export default function ReventaPage() {
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg border border-primary/15 bg-primary/5 p-4 text-left transition-colors duration-150 hover:bg-primary/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
+                  className="rounded-lg border border-brand/15 bg-brand/5 p-4 text-left transition-colors duration-150 hover:bg-brand/10 dark:border-dark-border dark:bg-dark-hover dark:hover:bg-dark-card"
                   onClick={() =>
                     setResumenDetalle({ tipo: 'deudas', titulo: 'Clientes con deuda' })
                   }
@@ -973,8 +973,8 @@ export default function ReventaPage() {
               </div>
             )}
 
-            <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-              <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+            <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+              <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                 Clientes con deuda (top 5)
               </div>
               {clientesConDeuda.length === 0 ? (
@@ -983,7 +983,7 @@ export default function ReventaPage() {
                 </p>
               ) : (
                 <table className="min-w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <thead className="bg-brand/5 dark:bg-dark-hover">
                     <tr className="text-left text-zinc-700 dark:text-white">
                       <th className="px-4 py-2 font-semibold">Cliente</th>
                       <th className="px-4 py-2 font-semibold text-right">Deuda</th>
@@ -991,7 +991,7 @@ export default function ReventaPage() {
                   </thead>
                   <tbody>
                     {topDeudas.map((cliente) => (
-                      <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                      <tr key={cliente.id} className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{cliente.nombre}</td>
                         <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
                           {formatCurrency(Math.abs(cliente.saldo))}
@@ -1018,7 +1018,7 @@ export default function ReventaPage() {
                   type="week"
                   value={reportesSemanaSeleccion}
                   onChange={(e) => setReportesSemanaSeleccion(e.target.value)}
-                  className="rounded-full border border-primary/30 bg-white px-3 py-1 text-xs font-semibold text-zinc-600 transition focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                  className="rounded-full border border-brand/30 bg-white px-3 py-1 text-xs font-semibold text-zinc-600 transition focus:border-brand focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
                   aria-label="Seleccionar semana"
                 />
                 <button
@@ -1042,7 +1042,7 @@ export default function ReventaPage() {
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-sm font-semibold text-zinc-500 dark:text-dark-text-secondary">
                     Ventas en local
                   </p>
@@ -1050,7 +1050,7 @@ export default function ReventaPage() {
                     {formatCurrency(reportesSemana.ventasLocal)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-sm font-semibold text-zinc-500 dark:text-dark-text-secondary">
                     Ventas por cadete
                   </p>
@@ -1061,7 +1061,7 @@ export default function ReventaPage() {
                     {reportesSemana.ventasPorCadete.length} cadetes con ventas
                   </p>
                 </div>
-                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-sm font-semibold text-zinc-500 dark:text-dark-text-secondary">
                     Egresos cadetes
                   </p>
@@ -1069,7 +1069,7 @@ export default function ReventaPage() {
                     {formatCurrency(reportesSemana.egresosCadetes)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
+                <div className="rounded-xl border border-brand/15 bg-brand/5 p-4 text-left dark:border-dark-border dark:bg-dark-hover">
                   <p className="text-sm font-semibold text-zinc-500 dark:text-dark-text-secondary">
                     Deudores
                   </p>
@@ -1089,8 +1089,8 @@ export default function ReventaPage() {
 
             {!reportesLoading && !reportesError && (
               <div className="grid gap-4 lg:grid-cols-3">
-                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+                  <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Ventas por cadete
                   </div>
                   {reportesSemana.ventasPorCadete.length === 0 ? (
@@ -1099,7 +1099,7 @@ export default function ReventaPage() {
                     </p>
                   ) : (
                     <table className="min-w-full text-sm">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-4 py-2 font-semibold">Cadete</th>
                           <th className="px-4 py-2 font-semibold">Pedidos</th>
@@ -1108,7 +1108,7 @@ export default function ReventaPage() {
                       </thead>
                       <tbody>
                         {reportesSemana.ventasPorCadete.map((cadete) => (
-                          <tr key={cadete.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={cadete.id} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{cadete.nombre}</td>
                             <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary">{cadete.pedidos}</td>
                             <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">
@@ -1121,8 +1121,8 @@ export default function ReventaPage() {
                   )}
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+                  <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Egresos por cadete
                   </div>
                   {reportesSemana.egresosPorCadete.length === 0 ? (
@@ -1131,7 +1131,7 @@ export default function ReventaPage() {
                     </p>
                   ) : (
                     <table className="min-w-full text-sm">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-4 py-2 font-semibold">Cadete</th>
                           <th className="px-4 py-2 font-semibold">Movimientos</th>
@@ -1140,7 +1140,7 @@ export default function ReventaPage() {
                       </thead>
                       <tbody>
                         {reportesSemana.egresosPorCadete.map((cadete) => (
-                          <tr key={cadete.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={cadete.id} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{cadete.nombre}</td>
                             <td className="px-4 py-2 text-zinc-600 dark:text-dark-text-secondary">{cadete.movimientos}</td>
                             <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">
@@ -1153,8 +1153,8 @@ export default function ReventaPage() {
                   )}
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+                  <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Deudores
                   </div>
                   {topDeudasReporte.length === 0 ? (
@@ -1163,7 +1163,7 @@ export default function ReventaPage() {
                     </p>
                   ) : (
                     <table className="min-w-full text-sm">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-4 py-2 font-semibold">Cliente</th>
                           <th className="px-4 py-2 text-right font-semibold">Deuda</th>
@@ -1171,7 +1171,7 @@ export default function ReventaPage() {
                       </thead>
                       <tbody>
                         {topDeudasReporte.map((cliente) => (
-                          <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={cliente.id} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{cliente.nombre}</td>
                             <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
                               {formatCurrency(Math.abs(cliente.saldo))}
@@ -1197,7 +1197,7 @@ export default function ReventaPage() {
                 <select
                   value={printMonth}
                   onChange={(e) => setPrintMonth(Number(e.target.value))}
-                  className="rounded-lg border border-primary/30 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                  className="rounded-lg border border-brand/30 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
                 >
                   {MONTH_NAMES.map((name, idx) => (
                     <option key={`reportes-month-${name}`} value={idx}>{name}</option>
@@ -1206,7 +1206,7 @@ export default function ReventaPage() {
                 <select
                   value={printYear}
                   onChange={(e) => setPrintYear(Number(e.target.value))}
-                  className="rounded-lg border border-primary/30 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
+                  className="rounded-lg border border-brand/30 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:border-brand focus:outline-none dark:border-dark-border dark:bg-dark-card dark:text-white"
                 >
                   {Array.from({ length: 8 }, (_, idx) => new Date().getFullYear() - 3 + idx).map((year) => (
                     <option key={`reportes-year-${year}`} value={year}>{year}</option>
@@ -1233,12 +1233,12 @@ export default function ReventaPage() {
               </div>
             ) : (
               <>
-                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+                  <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Reventa
                   </div>
                   <table className="min-w-full text-sm">
-                    <thead className="bg-primary/5 dark:bg-dark-hover">
+                    <thead className="bg-brand/5 dark:bg-dark-hover">
                       <tr className="text-left text-zinc-700 dark:text-white">
                         <th className="px-4 py-2 font-semibold">Concepto</th>
                         <th className="px-4 py-2 font-semibold text-right">Productos</th>
@@ -1246,22 +1246,22 @@ export default function ReventaPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr className="border-t border-primary/10 dark:border-dark-border">
+                      <tr className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">Total vendido</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{Math.ceil(Number(reporteMensualResumen.totalVendidoProductos || 0)).toLocaleString('es-AR')}</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(reporteMensualResumen.totalVendidoDinero)}</td>
                       </tr>
-                      <tr className="border-t border-primary/10 dark:border-dark-border">
+                      <tr className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">Egresos totales</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">-</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(reporteMensualResumen.egresosTotales)}</td>
                       </tr>
-                      <tr className="border-t border-primary/10 dark:border-dark-border">
+                      <tr className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">Mercaderia entregada</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{Math.ceil(Number(reporteMensualResumen.mercaderiaEntregadaProductos || 0)).toLocaleString('es-AR')}</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(reporteMensualResumen.mercaderiaEntregadaDinero)}</td>
                       </tr>
-                      <tr className="border-t border-primary/10 dark:border-dark-border">
+                      <tr className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">Mercaderia devuelta</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{Math.ceil(Number(reporteMensualResumen.mercaderiaDevueltaProductos || 0)).toLocaleString('es-AR')}</td>
                         <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(reporteMensualResumen.mercaderiaDevueltaDinero)}</td>
@@ -1270,8 +1270,8 @@ export default function ReventaPage() {
                   </table>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
-                  <div className="bg-primary/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
+                <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
+                  <div className="bg-brand/5 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-dark-hover dark:text-dark-text-secondary">
                     Egresos
                   </div>
                   {reporteMensualResumen.egresosPorConcepto.length === 0 ? (
@@ -1280,7 +1280,7 @@ export default function ReventaPage() {
                     </p>
                   ) : (
                     <table className="min-w-full text-sm">
-                      <thead className="bg-primary/5 dark:bg-dark-hover">
+                      <thead className="bg-brand/5 dark:bg-dark-hover">
                         <tr className="text-left text-zinc-700 dark:text-white">
                           <th className="px-4 py-2 font-semibold">Concepto</th>
                           <th className="px-4 py-2 text-right font-semibold">Total</th>
@@ -1288,7 +1288,7 @@ export default function ReventaPage() {
                       </thead>
                       <tbody>
                         {reporteMensualResumen.egresosPorConcepto.map((item) => (
-                          <tr key={`reportes-egreso-${item.concepto}`} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={`reportes-egreso-${item.concepto}`} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{item.concepto}</td>
                             <td className="px-4 py-2 text-right font-semibold text-zinc-700 dark:text-white">{formatCurrency(item.total)}</td>
                           </tr>
@@ -1400,14 +1400,14 @@ export default function ReventaPage() {
               <button
                 type="button"
                 onClick={() => setResumenDetalle(null)}
-                className="rounded-md p-2 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-2 text-zinc-500 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
             </div>
 
             {resumenDetalle.tipo === 'prearmados' && (
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-brand/20 dark:border-dark-border">
                 {resumenListas.prearmados.length === 0 ? (
                   <p className="p-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay prearmados para hoy.
@@ -1422,11 +1422,11 @@ export default function ReventaPage() {
                     </thead>
                     <tbody>
                       {resumenListas.prearmados.map((item) => (
-                        <tr key={item.clienteId} className="border-t border-primary/10 dark:border-dark-border">
+                        <tr key={item.clienteId} className="border-t border-brand/10 dark:border-dark-border">
                           <td className="px-4 py-2">
                             <button
                               type="button"
-                              className="text-left font-medium text-zinc-700 transition hover:text-primary dark:text-white"
+                              className="text-left font-medium text-zinc-700 transition hover:text-brand dark:text-white"
                               onClick={() => void openDetallePrearmado(item.clienteId, item.nombre)}
                             >
                               {item.nombre}
@@ -1436,14 +1436,14 @@ export default function ReventaPage() {
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
-                                className="rounded-md border border-primary/20 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 transition hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                className="rounded-md border border-brand/20 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 transition hover:border-brand/50 hover:bg-brand/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
                                 onClick={() => triggerClientesAction({ tipo: 'prearmado-editar', clienteId: item.clienteId })}
                               >
                                 Editar
                               </button>
                               <button
                                 type="button"
-                                className="rounded-md border border-primary/20 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 transition hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
+                                className="rounded-md border border-brand/20 bg-white px-2 py-1 text-xs font-semibold text-zinc-700 transition hover:border-brand/50 hover:bg-brand/5 dark:border-dark-border dark:bg-dark-card dark:text-white"
                                 onClick={() => triggerClientesAction({ tipo: 'prearmado-entregar', clienteId: item.clienteId })}
                               >
                                 Entregar
@@ -1466,7 +1466,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'pedidos' && (
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-brand/20 dark:border-dark-border">
                 {resumenListas.pedidos.length === 0 ? (
                   <p className="p-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay pedidos creados hoy.
@@ -1491,11 +1491,11 @@ export default function ReventaPage() {
                             : 'Sin definir';
                         const entregaDisabled = item.entregado;
                         return (
-                          <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={item.id} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2">
                               <button
                                 type="button"
-                                className="font-semibold text-zinc-700 transition hover:text-primary dark:text-white"
+                                className="font-semibold text-zinc-700 transition hover:text-brand dark:text-white"
                                 onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
                               >
                                 {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
@@ -1504,7 +1504,7 @@ export default function ReventaPage() {
                             <td className="px-4 py-2 text-zinc-700 dark:text-white">
                               <button
                                 type="button"
-                                className="text-left text-zinc-700 transition hover:text-primary dark:text-white"
+                                className="text-left text-zinc-700 transition hover:text-brand dark:text-white"
                                 onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
                               >
                                 {item.nombre}
@@ -1521,8 +1521,8 @@ export default function ReventaPage() {
                                 <button
                                   type="button"
                                   className={`rounded-md border px-2 py-1 text-xs font-semibold transition ${entregaDisabled
-                                    ? 'border-primary/10 bg-primary/5 text-zinc-400 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text-secondary'
-                                    : 'border-primary/20 bg-white text-zinc-700 hover:border-primary/50 hover:bg-primary/5 dark:border-dark-border dark:bg-dark-card dark:text-white'
+                                    ? 'border-brand/10 bg-brand/5 text-zinc-400 dark:border-dark-border dark:bg-dark-hover dark:text-dark-text-secondary'
+                                    : 'border-brand/20 bg-white text-zinc-700 hover:border-brand/50 hover:bg-brand/5 dark:border-dark-border dark:bg-dark-card dark:text-white'
                                     }`}
                                   onClick={() => triggerClientesAction({ tipo: 'pedido-entregar', clienteId: item.clienteId })}
                                   disabled={entregaDisabled}
@@ -1541,7 +1541,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'entregados' && (
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-brand/20 dark:border-dark-border">
                 {resumenListas.entregados.length === 0 ? (
                   <p className="p-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay pedidos entregados hoy.
@@ -1561,11 +1561,11 @@ export default function ReventaPage() {
                           ? cadetesHook.cadetes.find((cadete) => cadete.id === item.cadeteId)?.nombre ?? 'Cadete'
                           : 'Local';
                         return (
-                          <tr key={item.id} className="border-t border-primary/10 dark:border-dark-border">
+                          <tr key={item.id} className="border-t border-brand/10 dark:border-dark-border">
                             <td className="px-4 py-2">
                               <button
                                 type="button"
-                                className="font-semibold text-zinc-700 transition hover:text-primary dark:text-white"
+                                className="font-semibold text-zinc-700 transition hover:text-brand dark:text-white"
                                 onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
                               >
                                 {item.pedidoReventa ? `R${item.pedidoReventa}` : item.id.slice(0, 6).toUpperCase()}
@@ -1574,7 +1574,7 @@ export default function ReventaPage() {
                             <td className="px-4 py-2 text-zinc-700 dark:text-white">
                               <button
                                 type="button"
-                                className="text-left text-zinc-700 transition hover:text-primary dark:text-white"
+                                className="text-left text-zinc-700 transition hover:text-brand dark:text-white"
                                 onClick={() => void openDetallePedido(item.id, item.nombre, item.pedidoReventa)}
                               >
                                 {item.nombre}
@@ -1593,7 +1593,7 @@ export default function ReventaPage() {
             )}
 
             {resumenDetalle.tipo === 'deudas' && (
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-brand/20 dark:border-dark-border">
                 {clientesConDeuda.length === 0 ? (
                   <p className="p-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
                     No hay clientes con deuda registrada.
@@ -1608,7 +1608,7 @@ export default function ReventaPage() {
                     </thead>
                     <tbody>
                       {clientesConDeuda.map((cliente) => (
-                        <tr key={cliente.id} className="border-t border-primary/10 dark:border-dark-border">
+                        <tr key={cliente.id} className="border-t border-brand/10 dark:border-dark-border">
                           <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{cliente.nombre}</td>
                           <td className="px-4 py-2 text-right font-semibold text-red-600 dark:text-red-300">
                             {formatCurrency(Math.abs(cliente.saldo))}
@@ -1636,7 +1636,7 @@ export default function ReventaPage() {
               <button
                 type="button"
                 onClick={() => setDetallePedido(null)}
-                className="rounded-md p-2 text-zinc-500 hover:bg-primary/10 dark:text-white dark:hover:bg-white/10"
+                className="rounded-md p-2 text-zinc-500 hover:bg-brand/10 dark:text-white dark:hover:bg-white/10"
               >
                 X
               </button>
@@ -1649,9 +1649,9 @@ export default function ReventaPage() {
             ) : detallePedido.items.length === 0 ? (
               <p className="text-sm text-zinc-500 dark:text-dark-text-secondary">Sin productos.</p>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-primary/20 dark:border-dark-border">
+              <div className="overflow-hidden rounded-xl border border-brand/20 dark:border-dark-border">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-primary/5 dark:bg-dark-hover">
+                  <thead className="bg-brand/5 dark:bg-dark-hover">
                     <tr className="text-left text-zinc-700 dark:text-white">
                       <th className="px-4 py-2 font-semibold">Producto</th>
                       <th className="px-4 py-2 font-semibold">Cantidad</th>
@@ -1660,7 +1660,7 @@ export default function ReventaPage() {
                   </thead>
                   <tbody>
                     {detallePedido.items.map((item, index) => (
-                      <tr key={`${item.nombre}-${index}`} className="border-t border-primary/10 dark:border-dark-border">
+                      <tr key={`${item.nombre}-${index}`} className="border-t border-brand/10 dark:border-dark-border">
                         <td className="px-4 py-2 font-medium text-zinc-700 dark:text-white">{item.nombre}</td>
                         <td className="px-4 py-2 text-zinc-700 dark:text-white">{item.cantidad}</td>
                         <td className="px-4 py-2 text-zinc-700 dark:text-white">

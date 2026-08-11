@@ -37,7 +37,7 @@ export default function EmployeeCompactList({
             placeholder="Buscar por nombre, legajo…"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-10 pr-4 py-2.5 text-sm focus:border-brand focus:ring-1 focus:ring-brand dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
             aria-label="Buscar empleado"
           />
         </div>
@@ -70,7 +70,7 @@ export default function EmployeeCompactList({
       <div>
         {loading ? (
           <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-primary" />
+            <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-brand" />
           </div>
         ) : empleados.length === 0 ? (
           <p className="text-center text-sm text-zinc-500 py-12">No se encontraron empleados.</p>
@@ -91,9 +91,9 @@ export default function EmployeeCompactList({
                     }
                   }}
                   className={`
-                    grid w-full grid-cols-1 items-center gap-3 px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:gap-4
+                    grid w-full grid-cols-1 items-center gap-3 px-4 py-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:grid-cols-[minmax(0,1fr)_80px_132px] sm:gap-4
                     ${isSelected
-                      ? 'bg-primary/5 border-l-[3px] border-l-primary dark:bg-primary/10'
+                      ? 'bg-brand/5 border-l-[3px] border-l-brand dark:bg-brand/10'
                       : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50 border-l-[3px] border-l-transparent'
                     }
                   `}

@@ -105,7 +105,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
   if (loading) {
     return (
       <div className="card">
-        <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">Cargando promociones...</p>
+        <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">Cargando promociones...</p>
       </div>
     );
   }
@@ -115,10 +115,10 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
       <div className="card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs tracking-[0.4em] text-primary-dark/60 dark:text-dark-text-secondary">
+            <p className="text-xs tracking-[0.4em] text-brand-dark/60 dark:text-dark-text-secondary">
               Promociones
             </p>
-            <h2 className="text-xl font-semibold text-primary-dark dark:text-white">
+            <h2 className="text-xl font-semibold text-brand-dark dark:text-white">
               Ofertas y combos especiales
             </h2>
           </div>
@@ -133,14 +133,14 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
         </div>
 
         {showForm && (
-          <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-dark-border dark:bg-dark-hover">
-            <h3 className="mb-4 text-sm font-semibold text-primary-dark dark:text-white">
+          <div className="rounded-xl border border-brand/20 bg-brand/5 p-4 dark:border-dark-border dark:bg-dark-hover">
+            <h3 className="mb-4 text-sm font-semibold text-brand-dark dark:text-white">
               Crear nueva promoción
             </h3>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-primary-dark/70 dark:text-dark-text-secondary">
+                <label className="mb-1 block text-xs font-medium text-brand-dark/70 dark:text-dark-text-secondary">
                   Destino
                 </label>
                 <select
@@ -158,7 +158,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-primary-dark/70 dark:text-dark-text-secondary">
+                <label className="mb-1 block text-xs font-medium text-brand-dark/70 dark:text-dark-text-secondary">
                   Producto
                 </label>
                 <select
@@ -176,7 +176,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-primary-dark/70 dark:text-dark-text-secondary">
+                <label className="mb-1 block text-xs font-medium text-brand-dark/70 dark:text-dark-text-secondary">
                   Cantidad
                 </label>
                 <input
@@ -190,7 +190,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-primary-dark/70 dark:text-dark-text-secondary">
+                <label className="mb-1 block text-xs font-medium text-brand-dark/70 dark:text-dark-text-secondary">
                   Precio promoción
                 </label>
                 <input
@@ -208,7 +208,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
               >
                 Cancelar
               </button>
@@ -228,8 +228,8 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
       {promocionesFiltradas.length === 0 ? (
         <div className="card">
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <Tag className="mb-3 h-12 w-12 text-primary/30 dark:text-dark-text-secondary" />
-            <p className="text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+            <Tag className="mb-3 h-12 w-12 text-brand/30 dark:text-dark-text-secondary" />
+            <p className="text-sm text-brand-dark/70 dark:text-dark-text-secondary">
               {busqueda.trim() ? 'No hay promociones que coincidan' : 'No hay promociones activas'}
             </p>
           </div>
@@ -238,8 +238,8 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
         <div className="card overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-primary/5 dark:bg-dark-hover">
-                <tr className="text-left text-primary-dark dark:text-white">
+              <thead className="bg-brand/5 dark:bg-dark-hover">
+                <tr className="text-left text-brand-dark dark:text-white">
                   <th className="px-4 py-3 font-semibold">Producto</th>
                   <th className="px-4 py-3 font-semibold text-center">Cantidad</th>
                   <th className="px-4 py-3 font-semibold">Precio promo</th>
@@ -249,12 +249,12 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
               </thead>
               <tbody>
                 {promocionesFiltradas.map((promo) => (
-                  <tr key={promo.id} className="border-t border-primary/10 dark:border-dark-border">
-                    <td className="px-4 py-3 font-medium text-primary-dark dark:text-white">
+                  <tr key={promo.id} className="border-t border-brand/10 dark:border-dark-border">
+                    <td className="px-4 py-3 font-medium text-brand-dark dark:text-white">
                       {promo.producto}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary-dark dark:bg-dark-hover dark:text-white">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-brand-dark dark:bg-dark-hover dark:text-white">
                         {promo.cantidad}
                       </span>
                     </td>
@@ -291,10 +291,10 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
         <ModalPortal>
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-dark-card">
-              <h3 className="mb-2 text-lg font-semibold text-primary-dark dark:text-white">
+              <h3 className="mb-2 text-lg font-semibold text-brand-dark dark:text-white">
                 Eliminar promoción
               </h3>
-              <p className="mb-4 text-sm text-primary-dark/70 dark:text-dark-text-secondary">
+              <p className="mb-4 text-sm text-brand-dark/70 dark:text-dark-text-secondary">
                 ¿Eliminar la promoción de <strong>{confirmDelete.cantidad} {confirmDelete.producto}</strong> por{' '}
                 <strong>{formatCurrency(confirmDelete.precio)}</strong>?
               </p>
@@ -302,7 +302,7 @@ export function TabPromociones({ busqueda, onShowToast }: TabPromocionesProps) {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(null)}
-                  className="flex-1 rounded-lg border border-primary/30 px-4 py-2 text-sm font-medium text-primary-dark hover:bg-primary/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
+                  className="flex-1 rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand-dark hover:bg-brand/5 dark:border-dark-border dark:text-white dark:hover:bg-dark-hover"
                 >
                   Cancelar
                 </button>

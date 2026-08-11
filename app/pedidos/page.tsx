@@ -115,7 +115,7 @@ const getEstadoBadgeClass = (estado?: string | null) => {
     case 'en preparacion':
       return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
     case 'listo para entregar':
-      return 'bg-primary/10 text-primary-darker dark:bg-primary/15 dark:text-primary-dark-light';
+      return 'bg-brand/10 text-brand-darker dark:bg-brand/15 dark:text-brand-tint';
     case 'entregado':
       return 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300';
     case 'cancelado':
@@ -1278,7 +1278,7 @@ export default function PedidosPage() {
               </Link>
             )}
             <div className="flex items-center gap-2">
-              <Sandwich className="h-5 w-5 text-primary dark:text-dark-accent" />
+              <Sandwich className="h-5 w-5 text-brand dark:text-dark-accent" />
               <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Sanguchitos</h1>
             </div>
           </div>
@@ -1302,7 +1302,7 @@ export default function PedidosPage() {
               <Filter className="h-4 w-4" />
               Filtros
               {appliedFiltersCount > 0 && (
-                <span className="rounded-full bg-primary/10 px-2 text-xs font-semibold text-primary-dark dark:text-white">
+                <span className="rounded-full bg-brand/10 px-2 text-xs font-semibold text-brand-dark dark:text-white">
                   {appliedFiltersCount}
                 </span>
               )}
@@ -1388,13 +1388,13 @@ export default function PedidosPage() {
                   <Filter className="h-4 w-4" />
                   <span className="hidden sm:inline">Panel</span>
                   {appliedFiltersCount > 0 && (
-                    <span className="rounded-full bg-white/60 px-2 text-xs text-primary-dark dark:bg-white/20 dark:text-white">
+                    <span className="rounded-full bg-white/60 px-2 text-xs text-brand-dark dark:bg-white/20 dark:text-white">
                       {appliedFiltersCount}
                     </span>
                   )}
                 </button>
                 {appliedFiltersCount > 0 && (
-                  <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary-dark dark:bg-primary/20 dark:text-white">
+                  <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand-dark dark:bg-brand/20 dark:text-white">
                     {appliedFiltersCount} filtro{appliedFiltersCount !== 1 ? 's' : ''} aplicados
                   </span>
                 )}
@@ -1409,14 +1409,14 @@ export default function PedidosPage() {
                       key={chip.key}
                       className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                     >
-                      <Icon className="h-3.5 w-3.5 text-primary" />
+                      <Icon className="h-3.5 w-3.5 text-brand" />
                       <span>
                         <span className="font-semibold">{chip.label}:</span> {chip.value}
                       </span>
                       <button
                         type="button"
                         onClick={chip.onClear}
-                        className="btn-icon btn-icon-sm btn-icon-ghost text-primary-dark dark:text-white"
+                        className="btn-icon btn-icon-sm btn-icon-ghost text-brand-dark dark:text-white"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -1426,7 +1426,7 @@ export default function PedidosPage() {
                 <button
                   type="button"
                   onClick={handleClearToolbarFilters}
-                  className="text-sm font-semibold text-primary underline-offset-4 transition hover:text-primary-dark hover:underline dark:text-white"
+                  className="text-sm font-semibold text-brand underline-offset-4 transition hover:text-brand-dark hover:underline dark:text-white"
                 >
                   Limpiar todo
                 </button>
@@ -1512,7 +1512,7 @@ export default function PedidosPage() {
             </div>
           ) : pedidosVisibles === 0 ? (
             <div className="card text-center py-12">
-              <p className="text-xl text-primary-dark dark:text-primary-dark-light">
+              <p className="text-xl text-brand-dark dark:text-brand-tint">
                 {activeEstado === 'todos'
                   ? 'No se encontraron pedidos con los filtros actuales.'
                   : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
@@ -1524,7 +1524,7 @@ export default function PedidosPage() {
                 <section key={section.key} className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 text-zinc-900 dark:text-dark-text">
                     <div className="flex items-center gap-2">
-                      <Tag className="w-5 h-5 text-primary" />
+                      <Tag className="w-5 h-5 text-brand" />
                       <h2 className="text-2xl font-semibold">{section.label}</h2>
                     </div>
                     <span className="text-sm text-zinc-500 dark:text-dark-text-secondary">
@@ -1614,7 +1614,7 @@ export default function PedidosPage() {
                       return (
                         <div
                           key={pedido.id}
-                          className={`card-raise rounded-md border bg-white p-4 sm:p-5 dark:bg-zinc-900 ${isSelected ? 'border-primary/50 ring-1 ring-primary/30' : 'border-zinc-200 dark:border-zinc-800'
+                          className={`card-raise rounded-md border bg-white p-4 sm:p-5 dark:bg-zinc-900 ${isSelected ? 'border-brand/50 ring-1 ring-brand/30' : 'border-zinc-200 dark:border-zinc-800'
                             }`}
                         >
                           <div className="flex flex-col gap-3">
@@ -1625,7 +1625,7 @@ export default function PedidosPage() {
                                     type="checkbox"
                                     checked={isSelected}
                                     onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                                    className="mt-1 h-5 w-5 rounded-full border-2 border-primary/40 text-primary accent-primary focus:ring-primary"
+                                    className="mt-1 h-5 w-5 rounded-full border-2 border-brand/40 text-brand accent-brand focus:ring-brand"
                                   />
                                 ) : !readOnlyPedidos ? (
                                   <span className="mt-1 h-5 w-5" aria-hidden="true" />
@@ -1664,11 +1664,11 @@ export default function PedidosPage() {
                                   </div>
                                   <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
                                     <span className="inline-flex items-center gap-1 font-semibold">
-                                      <Tag className="h-4 w-4 text-primary" />
+                                      <Tag className="h-4 w-4 text-brand" />
                                       Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
                                     </span>
                                     <span className="inline-flex items-center gap-1">
-                                      <Calendar className="h-4 w-4 text-primary" />
+                                      <Calendar className="h-4 w-4 text-brand" />
                                       Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
                                     </span >
                                     {
@@ -1796,7 +1796,7 @@ export default function PedidosPage() {
                                       <span>
                                         Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
                                       </span>
-                                      <span className="font-semibold text-primary">
+                                      <span className="font-semibold text-brand">
                                         {formatCurrency(Number(pedido.sena ?? 0))}
                                       </span>
                                     </div>
@@ -1819,7 +1819,7 @@ export default function PedidosPage() {
                               </div>
                             </div>
 
-                            <div className="mt-3 flex flex-wrap gap-2 border-t border-primary/10 pt-3">
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-brand/10 pt-3">
                               {!readOnlyPedidos && pedido.estado_pago !== 'Pagado totalmente' && (
                                 <button
                                   type="button"
@@ -1847,7 +1847,7 @@ export default function PedidosPage() {
                                   type="button"
                                   onClick={() => dynamicAction.action?.()}
                                   disabled={dynamicAction.disabled}
-                                  className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
+                                  className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
                                     } ${dynamicAction.className}`}
                                 >
                                   <dynamicAction.icon className="h-4 w-4" />
@@ -2089,7 +2089,7 @@ export default function PedidosPage() {
                   className="flex h-full w-full max-w-md flex-col bg-white shadow-xl dark:bg-dark-card"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4 dark:border-dark-border">
+                  <div className="flex items-center justify-between border-b border-brand/10 px-5 py-4 dark:border-dark-border">
                     <div>
                       <h3 className="text-xl font-semibold text-zinc-900 dark:text-white">
                         Filtros
@@ -2167,7 +2167,7 @@ export default function PedidosPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 border-t border-primary/10 px-5 py-4 dark:border-dark-border">
+                  <div className="grid grid-cols-2 gap-3 border-t border-brand/10 px-5 py-4 dark:border-dark-border">
                     <button
                       type="button"
                       onClick={handleResetFilterFields}
@@ -2216,7 +2216,7 @@ export default function PedidosPage() {
                   type="button"
                   onClick={handleImprimirComanda}
                   disabled={imprimiendoComandas}
-                  className="flex items-center gap-2 rounded-md bg-primary px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-950"
+                  className="flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-950"
                   title="Imprimir comanda de pedidos seleccionados"
                 >
                   <Printer className="w-5 h-5" />

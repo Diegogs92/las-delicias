@@ -299,8 +299,8 @@ export default function CocinaPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between rounded-xl bg-white px-5 py-4 shadow-sm border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-800">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <ChefHat className="h-5 w-5 text-primary" />
+              <div className="p-2 bg-brand/10 rounded-lg">
+                <ChefHat className="h-5 w-5 text-brand" />
               </div>
               <div>
                 <h2 className="text-xl font-bold text-zinc-900 dark:text-white">En preparación</h2>
@@ -373,7 +373,7 @@ export default function CocinaPage() {
                     aria-label={`Marcar pedido ${numeroPedido} como listo para entregar`}
                     onClick={handleCardAction}
                     onKeyDown={handleCardKeyDown}
-                    className={`group relative flex aspect-square flex-col rounded-lg border bg-white p-5 text-zinc-900 shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 hover:border-primary/40 dark:bg-zinc-900 dark:text-white dark:border-zinc-700 ${estaActualizando
+                    className={`group relative flex aspect-square flex-col rounded-lg border bg-white p-5 text-zinc-900 shadow-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 hover:border-brand/40 dark:bg-zinc-900 dark:text-white dark:border-zinc-700 ${estaActualizando
                       ? 'cursor-progress opacity-60'
                       : 'cursor-pointer'
                       } ${isEnEspera ? 'waiting-pulse border-red-200 dark:border-red-900/50' : 'border-zinc-200'
