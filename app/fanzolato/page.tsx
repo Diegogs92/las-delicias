@@ -1883,9 +1883,10 @@ export default function FanzolotoPage() {
                               onClick={() => setConfirmAnularId(facturaOp.id)}
                               title="Emitir Nota de Crédito B (anular)"
                               disabled={anulandoId === facturaOp.id}
-                              className="rounded-lg p-1.5 text-zinc-300 opacity-0 transition group-hover:opacity-100 hover:bg-zinc-100 hover:text-red-600 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-red-400 disabled:opacity-40"
+                              className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600 opacity-0 transition group-hover:opacity-100 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-400 dark:hover:bg-red-900/60 disabled:opacity-40"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="h-3.5 w-3.5" />
+                              NC
                             </button>
                           )
                         )}
