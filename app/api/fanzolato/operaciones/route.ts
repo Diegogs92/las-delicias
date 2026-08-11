@@ -129,7 +129,10 @@ export async function PATCH(request: Request) {
   const patch: Record<string, unknown> = {};
 
   if ('importe_redondeado' in body)
-    patch.importe_redondeado = body.importe_redondeado === '' ? null : Number(body.importe_redondeado);
+    patch.importe_redondeado =
+      body.importe_redondeado == null || body.importe_redondeado === ''
+        ? null
+        : Number(body.importe_redondeado);
   if ('importe' in body && body.importe != null)
     patch.importe = Number(body.importe);
   if ('medio' in body)    patch.medio  = body.medio;
