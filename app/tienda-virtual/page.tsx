@@ -326,7 +326,10 @@ export default function TiendaVirtualClientesPage() {
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [selectedSeccion, setSelectedSeccion] = useState<string | null>(null);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
-  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
+  const [saborModal, setSaborModal] = useState<{ productId: string; maxSabores: number; totalUnidades: number; panMode: 'single' | 'multi'; selected: { uid: number; sabor: string; tipoPan: string[]; cantidad: number; panCantidades?: Record<string, number> }[] } | null>(null);
+  // uid de la última selección agregada: se resalta un instante para que se vea
+  // dónde cayó, sobre todo cuando el sabor ya estaba en la lista más arriba.
+  const [saborRecienAgregado, setSaborRecienAgregado] = useState<number | null>(null);
   // Selector chico de pan, para bandejas de triples de sabor fijo.
   const [panModal, setPanModal] = useState<{ productId: string } | null>(null);
   const [fechaPedido, setFechaPedido] = useState('');
@@ -1598,50 +1601,60 @@ export default function TiendaVirtualClientesPage() {
           return s.tipoPan.length > 0;
         });
 
-        const toggleSabor = (valor: string) => {
+        // Se puede repetir el mismo sabor con otro pan: cada selección es una entrada propia.
+        const agregarSabor = (valor: string) => {
+          if (selected.length >= maxSabores) return;
+          // bundle + multi: distribuir cantidadPorSabor equitativamente entre tipos de pan
+          const panCantidades = (esBundle && panMode === 'multi')
+            ? Object.fromEntries(TIPOS_PAN.map((t, i) => [t, i === 0 ? cantidadPorSabor : 0]))
+            : undefined;
+          const uid = selected.reduce((max, s) => Math.max(max, s.uid), 0) + 1;
           setSaborModal((prev) => {
             if (!prev) return prev;
-            const idx = prev.selected.findIndex((s) => s.sabor === valor);
-            if (idx >= 0) {
-              return { ...prev, selected: prev.selected.filter((_, i) => i !== idx) };
-            }
-            if (prev.selected.length >= prev.maxSabores) return prev;
-            // bundle + multi: distribuir cantidadPorSabor equitativamente entre tipos de pan
-            const panCantidades = (esBundle && prev.panMode === 'multi')
-              ? Object.fromEntries(TIPOS_PAN.map((t, i) => [t, i === 0 ? cantidadPorSabor : 0]))
-              : undefined;
-            return { ...prev, selected: [...prev.selected, { sabor: valor, tipoPan: [], cantidad: cantidadPorSabor, panCantidades }] };
+            return { ...prev, selected: [...prev.selected, { uid, sabor: valor, tipoPan: [], cantidad: cantidadPorSabor, panCantidades }] };
+          });
+          setSaborRecienAgregado(uid);
+          window.setTimeout(() => setSaborRecienAgregado((actual) => (actual === uid ? null : actual)), 900);
+        };
+
+        const quitarSabor = (uid: number) => {
+          setSaborModal((prev) => {
+            if (!prev) return prev;
+            return { ...prev, selected: prev.selected.filter((s) => s.uid !== uid) };
           });
         };
 
-        const setPanCantidad = (saborIdx: number, tipo: string, delta: number) => {
+        const setPanCantidad = (uid: number, tipo: string, delta: number) => {
           setSaborModal((prev) => {
             if (!prev) return prev;
-            const next = [...prev.selected];
-            const entry = next[saborIdx];
-            const current = entry.panCantidades ?? {};
-            const nueva = Math.max(0, (current[tipo] ?? 0) + delta);
-            // no exceder cantidadPorSabor en total
-            const otrasTipos = TIPOS_PAN.filter((t) => t !== tipo);
-            const sumaOtras = otrasTipos.reduce((acc, t) => acc + (current[t] ?? 0), 0);
-            const clampada = Math.min(nueva, cantidadPorSabor - sumaOtras);
-            next[saborIdx] = { ...entry, panCantidades: { ...current, [tipo]: clampada } };
-            return { ...prev, selected: next };
+            return {
+              ...prev,
+              selected: prev.selected.map((entry) => {
+                if (entry.uid !== uid) return entry;
+                const current = entry.panCantidades ?? {};
+                const nueva = Math.max(0, (current[tipo] ?? 0) + delta);
+                // no exceder cantidadPorSabor en total
+                const otrasTipos = TIPOS_PAN.filter((t) => t !== tipo);
+                const sumaOtras = otrasTipos.reduce((acc, t) => acc + (current[t] ?? 0), 0);
+                const clampada = Math.min(nueva, cantidadPorSabor - sumaOtras);
+                return { ...entry, panCantidades: { ...current, [tipo]: clampada } };
+              }),
+            };
           });
         };
 
-        const setTipoPan = (saborIdx: number, tipo: string) => {
+        const setTipoPan = (uid: number, tipo: string) => {
           setSaborModal((prev) => {
             if (!prev) return prev;
-            const next = [...prev.selected];
-            const current = next[saborIdx].tipoPan;
-            if (prev.panMode === 'single') {
-              next[saborIdx] = { ...next[saborIdx], tipoPan: [tipo] };
-            } else {
-              const idx = current.indexOf(tipo);
-              next[saborIdx] = { ...next[saborIdx], tipoPan: idx >= 0 ? current.filter((t) => t !== tipo) : [...current, tipo] };
-            }
-            return { ...prev, selected: next };
+            return {
+              ...prev,
+              selected: prev.selected.map((entry) => {
+                if (entry.uid !== uid) return entry;
+                if (prev.panMode === 'single') return { ...entry, tipoPan: [tipo] };
+                const yaEsta = entry.tipoPan.includes(tipo);
+                return { ...entry, tipoPan: yaEsta ? entry.tipoPan.filter((t) => t !== tipo) : [...entry.tipoPan, tipo] };
+              }),
+            };
           });
         };
 
@@ -1700,49 +1713,62 @@ export default function TiendaVirtualClientesPage() {
                 <div className="flex-1 overflow-y-auto px-4 py-3">
                   <div className="space-y-1.5">
                     {VARIEDADES_CATEGORIZADAS.filter((g) => g.label === 'Sandwiches').flatMap((g) => g.opciones).map((opcion) => {
-                      const idx = selected.findIndex((s) => s.sabor === opcion.value);
-                      const yaElegido = idx >= 0;
-                      const s = yaElegido ? selected[idx] : null;
-                      const deshabilitado = !yaElegido && selected.length >= maxSabores;
+                      const entradas = selected.filter((s) => s.sabor === opcion.value);
+                      const yaElegido = entradas.length > 0;
+                      const sinCupo = selected.length >= maxSabores;
+                      const deshabilitado = !yaElegido && sinCupo;
                       return (
-                        <div key={opcion.value} className={`rounded-xl border transition ${
+                        <div key={opcion.value} className={`overflow-hidden rounded-xl border transition ${
                           yaElegido
                             ? 'border-brand bg-brand/5 dark:bg-brand/10'
                             : deshabilitado
                             ? 'border-zinc-100 bg-zinc-50 opacity-40 dark:border-zinc-800 dark:bg-zinc-900'
                             : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800'
                         }`}>
-                          {/* Fila principal: nombre + agregar/quitar */}
+                          {/* Fila principal: nombre + agregar */}
                           <div className="flex items-center gap-2 px-3 py-2.5">
                             {'veggie' in opcion && opcion.veggie && <span className="text-sm">🌿</span>}
                             <span className={`flex-1 text-sm font-semibold ${yaElegido ? 'text-brand' : deshabilitado ? 'text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}`}>
                               {opcion.value}
                             </span>
+                            {yaElegido && esBundle && (
+                              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">
+                                {entradas.length * cantidadPorSabor} u.
+                              </span>
+                            )}
                             {yaElegido ? (
-                              <div className="flex items-center gap-2">
-                                {esBundle && (
-                                  <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">{cantidadPorSabor} u.</span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => toggleSabor(opcion.value)}
-                                  className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
-                                >
-                                  Quitar
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => agregarSabor(opcion.value)}
+                                disabled={sinCupo}
+                                title={sinCupo ? 'Ya completaste los sabores' : 'Elegir de nuevo este sabor'}
+                                className="flex shrink-0 items-center gap-1 rounded-full border border-brand/40 bg-white px-2.5 py-1 text-xs font-bold text-brand shadow-sm transition-colors hover:border-brand hover:bg-brand-light active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-brand/40 disabled:hover:bg-white dark:border-brand-tint/40 dark:bg-zinc-900 dark:text-brand-tint dark:hover:border-brand-tint dark:hover:bg-brand/10 dark:disabled:hover:bg-zinc-900"
+                              >
+                                <span className="text-sm leading-none">+</span> Agregar más
+                              </button>
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => toggleSabor(opcion.value)}
-                                disabled={deshabilitado}
-                                className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white font-bold text-base shadow-sm transition hover:bg-brand/90 disabled:opacity-30"
+                                onClick={() => agregarSabor(opcion.value)}
+                                disabled={sinCupo}
+                                title="Agregar"
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-white font-bold text-base shadow-sm transition hover:bg-brand/90 disabled:opacity-30"
                               >+</button>
                             )}
                           </div>
-                          {/* Tipo de pan (solo si está elegido) */}
-                          {yaElegido && s && (
-                            <div className="border-t border-brand/10 px-3 py-2">
+                          {/* Una fila de pan por cada vez que se eligió el sabor */}
+                          {entradas.map((s, orden) => (
+                            <div
+                              key={s.uid}
+                              className={`border-t border-brand/10 px-3 py-2 transition-colors duration-700 ${
+                                saborRecienAgregado === s.uid ? 'bg-brand/15' : 'bg-transparent'
+                              }`}
+                            >
+                              {entradas.length > 1 && (
+                                <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-brand/70">
+                                  Selección {orden + 1}
+                                </p>
+                              )}
                               {s.panCantidades ? (
                                 // Bundle + multi: controles de cantidad por tipo de pan
                                 <div className="space-y-1.5">
@@ -1753,10 +1779,10 @@ export default function TiendaVirtualClientesPage() {
                                       <div key={tipo} className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{tipo}</span>
                                         <div className="flex items-center gap-0.5 rounded-full border border-brand/30 bg-white px-1 dark:bg-zinc-900">
-                                          <button type="button" onClick={() => setPanCantidad(idx, tipo, -1)} disabled={cant <= 0}
+                                          <button type="button" onClick={() => setPanCantidad(s.uid, tipo, -1)} disabled={cant <= 0}
                                             className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-brand hover:bg-brand/10 disabled:opacity-30">−</button>
                                           <span className="min-w-[22px] text-center text-sm font-bold text-zinc-900 dark:text-white">{cant}</span>
-                                          <button type="button" onClick={() => setPanCantidad(idx, tipo, 1)} disabled={suma >= cantidadPorSabor}
+                                          <button type="button" onClick={() => setPanCantidad(s.uid, tipo, 1)} disabled={suma >= cantidadPorSabor}
                                             className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-brand hover:bg-brand/10 disabled:opacity-30">+</button>
                                         </div>
                                       </div>
@@ -1770,27 +1796,34 @@ export default function TiendaVirtualClientesPage() {
                                 </div>
                               ) : (
                                 // Single o no-bundle: checkboxes
-                                <>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {TIPOS_PAN.map((tipo) => (
-                                      <button key={tipo} type="button" onClick={() => setTipoPan(idx, tipo)}
-                                        className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                                          s.tipoPan.includes(tipo)
-                                            ? 'border-brand bg-brand text-white'
-                                            : 'border-zinc-200 bg-white text-zinc-600 hover:border-brand hover:text-brand dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
-                                        }`}
-                                      >{tipo}</button>
-                                    ))}
-                                  </div>
-                                  {s.tipoPan.length === 0 && (
-                                    <p className="mt-1 text-[11px] font-medium text-amber-500">
-                                      {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
-                                    </p>
-                                  )}
-                                </>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {TIPOS_PAN.map((tipo) => (
+                                    <button key={tipo} type="button" onClick={() => setTipoPan(s.uid, tipo)}
+                                      className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                                        s.tipoPan.includes(tipo)
+                                          ? 'border-brand bg-brand text-white'
+                                          : 'border-zinc-200 bg-white text-zinc-600 hover:border-brand hover:text-brand dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                                      }`}
+                                    >{tipo}</button>
+                                  ))}
+                                </div>
                               )}
+                              <div className="mt-1.5 flex items-center justify-between gap-2">
+                                {!s.panCantidades && s.tipoPan.length === 0 ? (
+                                  <p className="text-[11px] font-medium text-amber-500">
+                                    {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
+                                  </p>
+                                ) : <span />}
+                                <button
+                                  type="button"
+                                  onClick={() => quitarSabor(s.uid)}
+                                  className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
+                                >
+                                  Quitar
+                                </button>
+                              </div>
                             </div>
-                          )}
+                          ))}
                         </div>
                       );
                     })}
