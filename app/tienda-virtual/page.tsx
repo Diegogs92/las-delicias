@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Banknote, Bike, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -365,6 +365,85 @@ export default function TiendaVirtualClientesPage() {
     sessionStorage.setItem(HORARIO_AVISO_KEY, '1');
     setShowHorarioModal(true);
   }, [selectedBranch, settingsLoaded, storeEnabled]);
+
+  // Alto real del banner fijo de Instagram, publicado como `--tv-banner-h`.
+  //
+  // No se puede hardcodear: depende de `env(safe-area-inset-top)` (varía entre
+  // un iPhone con notch y un Android), del tamaño de fuente raíz (la tienda lo
+  // fuerza a 15.5px) y de si el texto entra en una o dos líneas. Cualquier
+  // número fijo deja un túnel de unos píxeles entre el banner y la barra
+  // anclada, por el que se ve desfilar el catálogo. Medirlo lo resuelve exacto
+  // y se recalcula solo al rotar el teléfono o cambiar el ancho.
+  // Es un ref de CALLBACK y no un useEffect con `[]`. Antes de elegir sucursal
+  // el componente sale por un return temprano y el banner todavía no existe: un
+  // efecto de montaje encontraba el ref en null, salía, y no volvía a correr
+  // nunca, así que la variable quedaba sin publicar y el túnel reaparecía. El
+  // callback se dispara cuando el nodo se monta de verdad, sea cuando sea.
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const bannerRef = useCallback((el: HTMLAnchorElement | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!el) return;
+    const publicar = () => {
+      document.documentElement.style.setProperty('--tv-banner-h', `${el.offsetHeight}px`);
+    };
+    publicar();
+    // ResizeObserver y no un listener de `resize`: el alto también cambia
+    // cuando cambia la safe-area (la barra de URL de Safari que se esconde),
+    // sin que haya ningún resize de ventana.
+    const observer = new ResizeObserver(publicar);
+    observer.observe(el);
+    observerRef.current = observer;
+  }, []);
+
+  // Estado de desborde de la fila de categorías: si hay chips escondidos a la
+  // izquierda o a la derecha. Con esto se dibujan los degradados y las flechas.
+  // Sin ellos la fila parece completa y nadie descubre las que faltan — mucho
+  // menos con un mouse, que no desliza en horizontal.
+  const chipsRef = useRef<HTMLDivElement | null>(null);
+  const [chipsDesborde, setChipsDesborde] = useState({ izq: false, der: false });
+  const medirChips = useCallback(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    const restante = el.scrollWidth - el.clientWidth - el.scrollLeft;
+    // El margen de 4px absorbe los redondeos subpíxel: sin él la flecha derecha
+    // sigue dibujada aunque ya no quede nada que mostrar.
+    setChipsDesborde({ izq: el.scrollLeft > 4, der: restante > 4 });
+  }, []);
+  const chipsObserverRef = useRef<ResizeObserver | null>(null);
+  const asignarChipsRef = useCallback((el: HTMLDivElement | null) => {
+    chipsObserverRef.current?.disconnect();
+    chipsObserverRef.current = null;
+    chipsRef.current = el;
+    if (!el) return;
+    medirChips();
+    const observer = new ResizeObserver(medirChips);
+    observer.observe(el);
+    chipsObserverRef.current = observer;
+  }, [medirChips]);
+  const desplazarChips = useCallback((direccion: -1 | 1) => {
+    const el = chipsRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direccion * Math.max(160, el.clientWidth * 0.7), behavior: 'smooth' });
+  }, []);
+
+  // Mismo tratamiento para la cabecera anclada (buscador + chips): su alto
+  // cambia según entren o no los chips y según el ancho. El riel de categorías
+  // se cuelga justo debajo, y con un número fijo se le monta encima o le queda
+  // un hueco.
+  const cabeceraObserverRef = useRef<ResizeObserver | null>(null);
+  const cabeceraRef = useCallback((el: HTMLDivElement | null) => {
+    cabeceraObserverRef.current?.disconnect();
+    cabeceraObserverRef.current = null;
+    if (!el) return;
+    const publicar = () => {
+      document.documentElement.style.setProperty('--tv-cabecera-h', `${el.offsetHeight}px`);
+    };
+    publicar();
+    const observer = new ResizeObserver(publicar);
+    observer.observe(el);
+    cabeceraObserverRef.current = observer;
+  }, []);
 
   // Muestra el aviso del corte de envíos una sola vez por sesión y por día.
   // Si sessionStorage no está disponible (modo privado en iOS lo bloquea) se
@@ -1236,8 +1315,13 @@ export default function TiendaVirtualClientesPage() {
     );
   }
 
+  // El padding superior reserva el alto del banner fijo. Sale de la misma
+  // medida que usa la barra anclada, así los dos se mueven juntos.
   return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-3 px-0 pb-8 pt-[48px] sm:px-6 sm:pt-[48px] lg:px-8">
+    <div
+      className="app-module mx-auto w-full max-w-screen-2xl space-y-3 px-0 pb-8 sm:px-6 lg:px-8"
+      style={{ paddingTop: 'var(--tv-banner-h, 48px)' }}
+    >
       <ToastContainer />
       <style>{`
         @keyframes tv-add-bounce {
@@ -1288,73 +1372,205 @@ export default function TiendaVirtualClientesPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
-          {/* El banner de promos NO va anclado: es una invitación que se lee una
-              vez, no un control de navegación. Anclarlo se comía un tercio de la
-              pantalla en el teléfono. Scrollea y desaparece bajo la barra. */}
-          {promos.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowPromosModal(true)}
-              className="tv-promo-shimmer tv-promo-pulse mb-1 flex w-full items-center justify-between gap-3 rounded-md border border-amber-600/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
-            >
-              <p className="text-lg font-bold leading-tight tracking-wider text-amber-400">
-                🔥 ¡Promos del día!
-              </p>
-              <div className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3 font-bold text-[#3b1f0e] text-sm shadow">
-                VER <span className="text-base">→</span>
-              </div>
-            </button>
-          )}
-
           {/* Buscador y categorías quedan anclados al scrollear: son los controles
               con los que se navega el catálogo, y perderlos obliga a volver arriba
-              cada vez. El `top` compensa el banner fijo de Instagram, que es lo que
-              también justifica el pt-[48px] de la página. Los márgenes negativos
-              cancelan el p-4 de la section para que el fondo tape el catálogo de
-              borde a borde al pasar por debajo. */}
-          <div className="sticky top-[48px] z-30 -mx-4 mb-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+              cada vez. Los márgenes negativos cancelan el p-4 de la section para
+              que el fondo tape el catálogo de borde a borde al pasar por debajo.
+
+              El `top` sale de `--tv-banner-h`, que mide el banner fijo de
+              Instagram en tiempo real. Con un valor fijo quedaba un túnel de unos
+              píxeles entre ambos y se veía pasar el catálogo. El 48px es solo el
+              fallback para el primer pintado, antes de que corra la medición. */}
+          <div
+            ref={cabeceraRef}
+            className="sticky z-30 -mx-4 mb-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900"
+            style={{ top: 'var(--tv-banner-h, 48px)' }}
+          >
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
               value={query}
               onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) setSelectedSeccion(null); }}
               placeholder="Buscar producto o categoria"
-              className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-10 pr-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-3 text-sm text-zinc-700 transition-colors focus:border-brand focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-100 dark:focus:bg-zinc-900"
             />
           </div>
 
+          {/* Categorías en UNA sola fila que se desliza con el dedo. Envueltas
+              antes se apilaban en tres renglones y el encabezado se comía media
+              pantalla. Los márgenes negativos hacen que la fila arranque y
+              termine contra el borde: así se ve que hay más para el costado.
+              Promos va primero por ser la que se quiere mirar. */}
           {!query.trim() && secciones.length > 1 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="relative -mx-4 mt-2.5 lg:hidden">
+            <div
+              ref={asignarChipsRef}
+              onScroll={medirChips}
+              className="flex gap-2 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {secciones.includes(PROMOS_SECCION) && (
+                <div className="shrink-0">
+                  <PromoChip
+                    activo={selectedSeccion === PROMOS_SECCION}
+                    onClick={() => setSelectedSeccion(PROMOS_SECCION === selectedSeccion ? null : PROMOS_SECCION)}
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedSeccion(null)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
               >
                 Todo
               </button>
-              {secciones.map((s) =>
-                s === PROMOS_SECCION ? (
-                  <PromoChip
-                    key={s}
-                    activo={selectedSeccion === s}
-                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                  />
-                ) : (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-                  >
-                    {s}
-                  </button>
-                )
-              )}
+              {secciones.filter((s) => s !== PROMOS_SECCION).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            {/* Degradados: el borde difuminado dice "esto sigue" sin ocupar
+                lugar. Solo del lado donde realmente quedan chips escondidos. */}
+            {chipsDesborde.izq && (
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white to-transparent dark:from-zinc-900" />
+            )}
+            {chipsDesborde.der && (
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent dark:from-zinc-900" />
+            )}
+
+            {/* Flechas solo donde hay puntero: con el dedo se desliza y sobran,
+                pero con un mouse no hay forma de scrollear en horizontal y las
+                categorías escondidas serían inalcanzables. */}
+            {chipsDesborde.izq && (
+              <button
+                type="button"
+                onClick={() => desplazarChips(-1)}
+                aria-label="Ver categorías anteriores"
+                className="absolute left-1 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-md transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 [@media(hover:hover)]:flex"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+            {chipsDesborde.der && (
+              <button
+                type="button"
+                onClick={() => desplazarChips(1)}
+                aria-label="Ver más categorías"
+                className="absolute right-1 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-md transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 [@media(hover:hover)]:flex"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
             </div>
           )}
           </div>
 
+          <div className="lg:flex lg:items-start lg:gap-4">
+          {/* ── Paneles flotantes: promos y categorías ───────────────────────
+              Siempre visibles, sin tener que abrir nada. Van pegados con
+              `sticky` así acompañan el scroll del catálogo.
+
+              El `top` se arma con las dos medidas reales: el banner fijo de
+              Instagram más la cabecera anclada, y 12px de aire. Antes era un
+              124px calculado a mano que dejó de valer apenas cambió el alto de
+              cualquiera de los dos. */}
+          <aside
+            className="hidden lg:sticky lg:block lg:h-fit lg:w-52 lg:shrink-0 lg:space-y-3"
+            style={{ top: 'calc(var(--tv-banner-h, 48px) + var(--tv-cabecera-h, 64px) + 12px)' }}
+          >
+            {promos.length > 0 && (
+              <div className="tv-promo-shimmer overflow-hidden rounded-xl border border-amber-600/30 shadow-lg">
+                <p className="px-3 pb-1 pt-3 text-sm font-bold tracking-wide text-amber-400">
+                  🔥 Promos del día
+                </p>
+                <ul className="px-3 pb-2">
+                  {promos.slice(0, 4).map((promo) => (
+                    <li key={promo.id} className="truncate py-0.5 text-xs text-amber-100/90">
+                      · {promo.nombre}
+                    </li>
+                  ))}
+                  {promos.length > 4 && (
+                    <li className="py-0.5 text-xs text-amber-200/70">y {promos.length - 4} más…</li>
+                  )}
+                </ul>
+                <div className="px-3 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowPromosModal(true)}
+                    className="w-full rounded-lg bg-amber-400 py-2 text-xs font-bold text-[#3b1f0e] shadow transition-colors hover:bg-amber-300 active:scale-95"
+                  >
+                    VER TODAS →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {secciones.length > 1 && (
+              <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <p className="border-b border-zinc-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-zinc-400 dark:border-zinc-800">
+                  Categorías
+                </p>
+                {/* Con muchas categorías el panel no puede crecer sin fin: pasado
+                    el alto disponible scrollea solo, sin empujar el catálogo. El
+                    tope descuenta lo que ya ocupan el banner y la cabecera, más
+                    el panel de promos que va arriba. */}
+                <div
+                  className="overflow-y-auto p-1.5"
+                  style={{
+                    maxHeight:
+                      'calc(100dvh - var(--tv-banner-h, 48px) - var(--tv-cabecera-h, 64px) - 220px)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => { setSelectedSeccion(null); setQuery(''); }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition ${
+                      !selectedSeccion
+                        ? 'bg-brand/10 text-brand'
+                        : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    Todo
+                    {!selectedSeccion && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                  {secciones.map((s) => {
+                    const activo = selectedSeccion === s;
+                    const elegir = () => { setSelectedSeccion(activo ? null : s); setQuery(''); };
+                    // La sección Promos conserva su chip animado: entre categorías
+                    // iguales, la de la oferta del día tiene que ganar el ojo.
+                    return s === PROMOS_SECCION ? (
+                      <div key={s} className="px-2.5 py-1.5">
+                        <PromoChip activo={activo} onClick={elegir} />
+                      </div>
+                    ) : (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={elegir}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition ${
+                          activo
+                            ? 'bg-brand/10 text-brand'
+                            : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <span className="min-w-0 truncate">{s}</span>
+                        {activo && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </aside>
+
+          <div className="min-w-0 lg:flex-1">
           {loading ? (
             <p className="py-10 text-center text-sm text-zinc-500">Cargando productos...</p>
           ) : filteredCatalogo.length === 0 ? (
@@ -1470,7 +1686,10 @@ export default function TiendaVirtualClientesPage() {
               <div className="mt-2 space-y-4">
                 {groupedCatalogo.map(({ categoria, items }) => (
                   <div key={categoria}>
-                    <h3 className="sticky top-0 z-10 bg-white py-2 text-sm font-bold tracking-[0.08em] text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 px-4 -mx-4 border-b border-zinc-100 dark:border-zinc-800">
+                    {/* El -mx-4 sangra sobre el p-4 de la section para que la
+                        cabecera tape de borde a borde. En lg se anula: ahí el
+                        catálogo tiene el riel al lado y se le montaría encima. */}
+                    <h3 className="sticky top-0 z-10 bg-white py-2 text-sm font-bold tracking-[0.08em] text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 px-4 -mx-4 lg:mx-0 lg:px-1 border-b border-zinc-100 dark:border-zinc-800">
                       {categoria}
                     </h3>
                     <div className="divide-y divide-zinc-100 dark:divide-zinc-800 px-1">
@@ -1485,6 +1704,8 @@ export default function TiendaVirtualClientesPage() {
               </div>
             );
           })()}
+          </div>
+          </div>
         </section>
 
         <aside className="hidden xl:block xl:sticky xl:top-6 xl:h-fit">
@@ -2000,6 +2221,7 @@ export default function TiendaVirtualClientesPage() {
         href="https://www.instagram.com/lasdeliciasptucuman"
         target="_blank"
         rel="noopener noreferrer"
+        ref={bannerRef}
         className="!mt-0 fixed left-0 right-0 top-0 z-[51] flex items-center justify-center gap-3 py-2.5 text-sm font-bold text-white shadow-md transition active:opacity-90"
         style={{ background: 'linear-gradient(90deg, #f58529 0%, #dd2a7b 50%, #8134af 100%)', paddingTop: 'max(env(safe-area-inset-top, 0px), 10px)' }}
       >
