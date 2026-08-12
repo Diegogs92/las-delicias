@@ -179,7 +179,37 @@
 
 /* Mapeo a utilidades de Tailwind v4: bg-card, text-muted-foreground,
    border-border, ring-ring, bg-success, bg-destructive, bg-brand… */
+/* Escala tipográfica del panel — ~7% por encima de la default de Tailwind.
+   Se agranda ACÁ y no en `html { font-size }` a propósito: el root escala
+   cada rem (spacing, radios, alturas), y eso ya se probó y se revirtió
+   (ver el comentario en la regla `html` más abajo). Tocando solo `--text-*`
+   crece la letra y el layout queda intacto.
+   No se declaran los `--text-*--line-height`: los defaults de Tailwind son
+   ratios sin unidad, así que el interlineado acompaña solo.
+   Los valores viven en `--fs-*` para que `@theme inline` los pegue como
+   `var(--fs-*)` y sigan siendo re-escribibles en runtime — así la tienda
+   virtual pública vuelve a la escala chica desde su propio layout. */
+:root {
+  --fs-xs: 0.8125rem;    /* 13px */
+  --fs-sm: 0.9375rem;    /* 15px */
+  --fs-base: 1.0625rem;  /* 17px */
+  --fs-lg: 1.1875rem;    /* 19px */
+  --fs-xl: 1.3125rem;    /* 21px */
+  --fs-2xl: 1.5625rem;   /* 25px */
+  --fs-3xl: 2rem;        /* 32px */
+  --fs-4xl: 2.375rem;    /* 38px */
+}
+
 @theme inline {
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -320,6 +350,9 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   min-height: 100dvh;
+  /* Para el texto que no lleva ninguna utilidad `text-*`. En rem, no en el
+     root: el spacing sigue calculándose contra los 16px de `html`. */
+  font-size: var(--fs-base);
   line-height: 1.55;
   font-weight: 400;
   text-rendering: optimizeLegibility;
