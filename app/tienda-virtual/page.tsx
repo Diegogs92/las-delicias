@@ -1288,11 +1288,14 @@ export default function TiendaVirtualClientesPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
 
+          {/* El banner de promos NO va anclado: es una invitación que se lee una
+              vez, no un control de navegación. Anclarlo se comía un tercio de la
+              pantalla en el teléfono. Scrollea y desaparece bajo la barra. */}
           {promos.length > 0 && (
             <button
               type="button"
               onClick={() => setShowPromosModal(true)}
-              className="tv-promo-shimmer tv-promo-pulse mb-4 flex w-full items-center justify-between gap-3 rounded-md border border-amber-600/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
+              className="tv-promo-shimmer tv-promo-pulse mb-1 flex w-full items-center justify-between gap-3 rounded-md border border-amber-600/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
             >
               <p className="text-lg font-bold leading-tight tracking-wider text-amber-400">
                 🔥 ¡Promos del día!
@@ -1303,6 +1306,13 @@ export default function TiendaVirtualClientesPage() {
             </button>
           )}
 
+          {/* Buscador y categorías quedan anclados al scrollear: son los controles
+              con los que se navega el catálogo, y perderlos obliga a volver arriba
+              cada vez. El `top` compensa el banner fijo de Instagram, que es lo que
+              también justifica el pt-[48px] de la página. Los márgenes negativos
+              cancelan el p-4 de la section para que el fondo tape el catálogo de
+              borde a borde al pasar por debajo. */}
+          <div className="sticky top-[48px] z-30 -mx-4 mb-3 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
@@ -1343,6 +1353,7 @@ export default function TiendaVirtualClientesPage() {
               )}
             </div>
           )}
+          </div>
 
           {loading ? (
             <p className="py-10 text-center text-sm text-zinc-500">Cargando productos...</p>
