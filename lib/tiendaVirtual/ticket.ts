@@ -144,6 +144,9 @@ const TICKET_CSS = [
   'p,tr,table,.sep{break-inside:avoid;page-break-inside:avoid}',
   'p{orphans:2;widows:2}',
   '.center{text-align:center}',
+  // El encabezado ya no lleva separador debajo, asi que el aire que antes ponia
+  // la linea punteada lo pone el propio bloque.
+  '.cab{margin-bottom:8px}',
   '.muted{font-size:11px}',
   '.sep{border-top:1px dashed #000;margin:6px 0;height:0}',
   'table{width:100%;border-collapse:collapse}',
@@ -156,6 +159,10 @@ const TICKET_CSS = [
   '.detalle{font-size:11px;padding-left:8px}',
   // El dato que mas se consulta del ticket es cuando hay que entregarlo.
   '.retiro{font-size:15px;font-weight:700;line-height:1.25;margin:6px 0}',
+  // El nombre del cliente se lee de lejos al momento de entregar: va al mismo
+  // tamano que el retiro. La etiqueta queda chica para que no compita con el.
+  '.cliente{font-size:15px;font-weight:700;line-height:1.25;margin:6px 0}',
+  '.cliente .lbl{font-size:11px;font-weight:400;display:block}',
   '.retiro .dia{text-transform:capitalize}',
 ].join('');
 
@@ -225,9 +232,9 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
   const idCorto = pedido.id.replace(/-/g, '').slice(-6).toUpperCase();
   const idTicket = escapeHtml(`#${idCorto}`);
 
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${idTicket}</title><style>${TICKET_CSS}</style></head><body><div class="center"><div><strong>LAS DELICIAS</strong></div><div class="muted">${escapeHtml(
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Ticket ${idTicket}</title><style>${TICKET_CSS}</style></head><body><div class="center cab"><div><strong>LAS DELICIAS</strong></div><div class="muted">${escapeHtml(
     textos.subtitulo
-  )}</div></div><div class="sep"></div><p><strong>Pedido:</strong> ${idTicket}</p><p><strong>Cliente:</strong> ${escapeHtml(
+  )}</div></div><p><strong>Pedido:</strong> ${idTicket}</p><p class="cliente"><span class="lbl">Cliente</span>${escapeHtml(
     pedido.clienteNombre || '-'
   )}</p>${fechaPedidoHtml}<p><strong>Modalidad:</strong> ${escapeHtml(
     modalidadTexto
