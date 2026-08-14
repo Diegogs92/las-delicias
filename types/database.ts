@@ -201,6 +201,10 @@ export interface EmpleadoFichaje {
   distancia_salida_m?: number | null;
   observaciones?: string | null;
   motivo_salida_temprana?: 'enfermedad' | 'particular' | 'fin_produccion' | null;
+  /** true si un admin lo cargó a mano en vez de fichar por QR (sin geo que lo respalde). */
+  registro_manual?: boolean | null;
+  /** Usuario que cargó el fichaje manual. NULL en los fichajes por QR. */
+  registrado_por?: string | null;
   created_at: string;
   updated_at: string;
 }

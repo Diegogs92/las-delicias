@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { distanciaMetros } from '@/lib/fichaje/geo';
 import {
-  bloquesDelDia,
   estadoPorEntrada,
   estadoPorHorarioConfigurado,
   etiquetaEstado,
@@ -12,16 +11,12 @@ import {
   resolverBloqueEntrada,
   resolverTurnoPorHora,
 } from '@/lib/fichaje/turnos';
-import type { HorarioConfigurado } from '@/lib/fichaje/turnos';
+import { bloquesDelDiaEmpleado } from '@/lib/server/fichaje/horarioDia';
 import type { FichajeEstado, FichajeTurno } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_ACCURACY_METROS = 200;
-
-// Índice JS getUTCDay() (0=domingo … 6=sábado) → sufijo de columna en
-// empleados_turnos_base (hora_entrada_<dia> / hora_salida_<dia> / trabaja_<dia>).
-const DIAS_SEMANA_COL = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'] as const;
 
 type Body = {
   sucursal_codigo?: string;
@@ -133,76 +128,10 @@ export async function POST(request: Request) {
   // 4. Resolver turno / fecha / hora en zona local
   const ahora = new Date();
   const { fechaIso, totalMinutos, hora, minuto } = partesFechaLocal(ahora);
-  const [diaY, diaM, diaD] = fechaIso.split('-').map(Number);
-  const jsDay = new Date(Date.UTC(diaY, diaM - 1, diaD)).getUTCDay();
-  const diaCol = DIAS_SEMANA_COL[jsDay];
-
-  // 4b. Horario efectivo del día: excepción puntual de fecha > feriado > base
-  // semanal. La excepción (empleados_horario_excepciones) permite corregir el
-  // horario de UN día concreto sin tocar la plantilla recurrente de ese día de
-  // la semana (que afectaría todas las semanas).
-  const colEntrada = `hora_entrada_${diaCol}`;
-  const colSalida = `hora_salida_${diaCol}`;
-  const colEntrada2 = `hora_entrada_2_${diaCol}`;
-  const colSalida2 = `hora_salida_2_${diaCol}`;
-  const colTrabaja = `trabaja_${diaCol}`;
-
-  const [{ data: excepcion }, { data: feriado }, { data: horarioBase }] = await Promise.all([
-    admin
-      .from('empleados_horario_excepciones' as any)
-      .select('trabaja, hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
-      .eq('empleado_id', empleado.id)
-      .eq('fecha', fechaIso)
-      .maybeSingle(),
-    admin.from('feriados').select('id').eq('fecha', fechaIso).maybeSingle(),
-    admin
-      .from('empleados_turnos_base' as any)
-      .select(`${colEntrada}, ${colSalida}, ${colEntrada2}, ${colSalida2}, ${colTrabaja}`)
-      .eq('empleado_id', empleado.id)
-      .maybeSingle(),
-  ]);
-
-  let feriadoHorario: HorarioConfigurado | null = null;
-  if (feriado) {
-    const { data: fe } = await admin
-      .from('feriados_empleados' as any)
-      .select('hora_entrada, hora_salida, hora_entrada_2, hora_salida_2')
-      .eq('feriado_id', feriado.id)
-      .eq('empleado_id', empleado.id)
-      .maybeSingle();
-    const cfg = fe as any;
-    if (cfg) {
-      feriadoHorario = {
-        entrada: cfg.hora_entrada,
-        salida: cfg.hora_salida,
-        entrada2: cfg.hora_entrada_2,
-        salida2: cfg.hora_salida_2,
-      };
-    }
-  }
-
-  const exc = excepcion as any;
-  const base = horarioBase as any;
 
   // Horario efectivo del día como lista de bloques. Con doble turno son dos
   // (mañana + tarde); con jornada simple, uno; vacía si ese día no trabaja.
-  let horarioConfig: HorarioConfigurado | null = null;
-  if (exc) {
-    horarioConfig = exc.trabaja
-      ? { entrada: exc.hora_entrada, salida: exc.hora_salida, entrada2: exc.hora_entrada_2, salida2: exc.hora_salida_2 }
-      : null;
-  } else if (feriadoHorario) {
-    horarioConfig = feriadoHorario;
-  } else if (base && base[colTrabaja]) {
-    horarioConfig = {
-      entrada: base[colEntrada],
-      salida: base[colSalida],
-      entrada2: base[colEntrada2],
-      salida2: base[colSalida2],
-    };
-  }
-
-  const bloques = bloquesDelDia(horarioConfig);
+  const bloques = await bloquesDelDiaEmpleado(admin, empleado.id, fechaIso);
 
   // 5. Buscar fichaje abierto (entrada sin salida) de hoy para este empleado
   const { data: fichajesHoy, error: fichajeError } = await admin

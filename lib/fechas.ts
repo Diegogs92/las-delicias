@@ -47,6 +47,36 @@ export function horaAhoraLocal(): string {
   }).format(new Date());
 }
 
+/**
+ * Offset de la zona argentina (en minutos respecto de UTC) para un instante.
+ * Hoy es siempre -180, pero se lee de Intl en vez de hardcodearlo para que un
+ * eventual regreso del horario de verano no rompa las horas cargadas a mano.
+ */
+function offsetZonaMinutos(instante: Date): number {
+  const nombre = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'longOffset' })
+    .formatToParts(instante)
+    .find((p) => p.type === 'timeZoneName')?.value ?? 'GMT-03:00';
+  const m = /GMT([+-])(\d{2}):(\d{2})/.exec(nombre);
+  if (!m) return -180;
+  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+}
+
+/**
+ * Camino inverso a `hoyIsoLocal()`: toma una fecha YYYY-MM-DD y una hora HH:mm
+ * tal como las tipeó el operador (hora argentina) y devuelve el INSTANTE en
+ * UTC para guardar en una columna TIMESTAMPTZ.
+ *
+ * Sin esto, `new Date('2026-08-14T08:00')` se interpreta con la zona de la
+ * máquina — que en Vercel es UTC — y la entrada de las 8 queda guardada como
+ * las 5 de la mañana.
+ */
+export function instanteDesdeLocal(isoDate: string, hora: string): string {
+  const [y, mo, d] = isoDate.split('-').map(Number);
+  const [h, mi] = hora.split(':').map(Number);
+  const comoSiFueraUtc = Date.UTC(y, (mo ?? 1) - 1, d ?? 1, h ?? 0, mi ?? 0);
+  return new Date(comoSiFueraUtc - offsetZonaMinutos(new Date(comoSiFueraUtc)) * 60_000).toISOString();
+}
+
 /** Suma (o resta, con negativos) días a una fecha YYYY-MM-DD. */
 export function sumarDias(isoDate: string, dias: number): string {
   // Se construye a mediodía UTC a propósito: a medianoche, cualquier desfase

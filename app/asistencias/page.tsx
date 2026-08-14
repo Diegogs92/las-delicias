@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, ClipboardCheck, Clock, Contact, Factory, FileCheck2, HeartPulse, Home, Loader2, Paperclip, Pencil, Printer, Search, ShieldAlert, Sparkles, Trash2, UserX, Users, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -16,7 +16,7 @@ import {
 } from '@/lib/fichaje/turnos';
 import EmployeeProfilePanel from '@/app/empleados/components/EmployeeProfilePanel';
 import EmpleadosDashboard from '@/app/empleados/components/EmpleadosDashboard';
-import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
+import { horaAhoraLocal, hoyIsoLocal, sumarDias } from '@/lib/fechas';
 import { getPeriodoLiquidacionRange } from '@/lib/empleadosPeriodos';
 import ModalPortal from '@/components/ModalPortal';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -204,7 +204,7 @@ const normaliza = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
 
 export default function AsistenciasPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isAdmin, isDeveloper, isEstudio } = useAuth();
+  const { isAuthenticated, isLoading, isAdmin, isDeveloper, isEstudio, username } = useAuth();
   const autorizado = isAdmin || isDeveloper || isEstudio;
   const canManage = isAdmin || isDeveloper;
 
@@ -237,6 +237,8 @@ export default function AsistenciasPage() {
 
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [fichajeAEliminar, setFichajeAEliminar] = useState<string | null>(null);
+  // Carga manual de asistencia (solo admin/developer): DNI + hora de llegada.
+  const [cargaManualAbierta, setCargaManualAbierta] = useState(false);
 
   // Horario habitual por empleado (empleados_turnos_base)
   const [turnosBase, setTurnosBase] = useState<Record<string, HorarioBase>>({});
@@ -351,7 +353,7 @@ export default function AsistenciasPage() {
     ] = await Promise.all([
       supabase.from('empleados').select('id, nombre, apellido, legajo, lugar_trabajo, foto_url').eq('requiere_fichaje', true).order('nombre'),
       supabase.from('empleados_fichajes')
-        .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, motivo_salida_temprana, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
+        .select('id, empleado_id, sucursal_id, fecha, turno, estado, hora_entrada, hora_salida, distancia_entrada_m, distancia_salida_m, motivo_salida_temprana, registro_manual, registrado_por, empleado:empleados(nombre, apellido, usuario), sucursal:sucursales(codigo, nombre)')
         .eq('fecha', fecha)
         .order('hora_entrada', { ascending: true }),
       (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
@@ -860,6 +862,16 @@ export default function AsistenciasPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setCargaManualAbierta(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              Cargar asistencia
+            </button>
+          )}
           <Link
             href="/asistencias/feriados"
             className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -1201,6 +1213,14 @@ export default function AsistenciasPage() {
                                 <span className="font-mono text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                                   {formatearHora(f.hora_entrada)}
                                 </span>
+                                {f.registro_manual && (
+                                  <span
+                                    title={`Entrada cargada a mano${f.registrado_por ? ` por ${f.registrado_por}` : ''} — sin respaldo de QR`}
+                                    className="inline-flex cursor-default items-center rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300"
+                                  >
+                                    Manual
+                                  </span>
+                                )}
                                 {!f.hora_salida && (
                                   <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
                                     No marcó salida
@@ -1383,6 +1403,16 @@ export default function AsistenciasPage() {
       </ModalPortal>
     )}
 
+    {/* Carga manual de asistencia */}
+    {cargaManualAbierta && (
+      <CargaManualModal
+        usuario={username}
+        fechaSugerida={fecha}
+        onClose={() => setCargaManualAbierta(false)}
+        onCargado={() => cargarDatos(true)}
+      />
+    )}
+
     {/* Confirmación eliminar fichaje */}
     <ConfirmationModal
       isOpen={!!fichajeAEliminar}
@@ -1434,6 +1464,181 @@ function TarjetaResumen({
       </div>
       <p className={`mt-1 text-2xl font-bold ${accent}`}>{valor}</p>
     </div>
+  );
+}
+
+// ─── Carga manual de asistencia ──────────────────────────────────────────────
+// Salida de emergencia para cuando el QR no se pudo usar (celular sin batería,
+// sin señal, olvido). El servidor resuelve turno y puntualidad con las mismas
+// reglas que el fichaje real y marca el registro como manual: acá solo se
+// tipean DNI y hora de llegada.
+function CargaManualModal({
+  usuario, fechaSugerida, onClose, onCargado,
+}: {
+  usuario: string | null;
+  fechaSugerida: string;
+  onClose: () => void;
+  onCargado: () => void;
+}) {
+  useLockBodyScroll(true);
+
+  const [dni, setDni] = useState('');
+  const [fecha, setFecha] = useState(fechaSugerida > hoyIsoLocal() ? hoyIsoLocal() : fechaSugerida);
+  const [hora, setHora] = useState(() => horaAhoraLocal());
+  const [sucursales, setSucursales] = useState<{ codigo: string; nombre: string }[]>([]);
+  const [sucursalCodigo, setSucursalCodigo] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<{ empleado: string; hora: string; turnoEtiqueta: string; estadoEtiqueta: string } | null>(null);
+
+  useEffect(() => {
+    (supabase as any)
+      .from('sucursales')
+      .select('codigo, nombre')
+      .eq('activo', true)
+      .order('nombre')
+      .then(({ data }: { data: { codigo: string; nombre: string }[] | null }) => {
+        setSucursales(data ?? []);
+        setSucursalCodigo((actual) => actual || data?.[0]?.codigo || '');
+      });
+  }, []);
+
+  const enviar = async () => {
+    setGuardando(true);
+    setError(null);
+    setResultado(null);
+    try {
+      const res = await fetch('/api/fichaje/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario, dni: dni.trim(), fecha, hora, sucursal_codigo: sucursalCodigo }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error ?? 'No se pudo cargar la asistencia.');
+        return;
+      }
+      setResultado(data);
+      setDni('');
+      onCargado();
+    } catch {
+      setError('No se pudo conectar con el servidor.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const puedeEnviar = dni.trim().length > 0 && !!hora && !!sucursalCodigo && !guardando;
+
+  return (
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-6" onClick={onClose}>
+        <div
+          className="w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-zinc-900 dark:text-zinc-100">
+              <ClipboardCheck className="h-5 w-5 text-[#c77a1f]" />
+              Cargar asistencia
+            </h2>
+            <button type="button" onClick={onClose} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="space-y-4 px-5 py-4">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Para cuando el empleado no pudo fichar con el QR. El turno y la puntualidad se
+              calculan con su horario, igual que el fichaje real. Queda registrado como carga manual.
+            </p>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-500">DNI del empleado</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={dni}
+                autoFocus
+                onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
+                onKeyDown={(e) => { if (e.key === 'Enter' && puedeEnviar) enviar(); }}
+                placeholder="Ej. 30123456"
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 focus:border-[#c77a1f] focus:outline-none focus:ring-1 focus:ring-[#c77a1f] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-zinc-500">Fecha</label>
+                <input
+                  type="date"
+                  value={fecha}
+                  max={hoyIsoLocal()}
+                  onChange={(e) => setFecha(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-zinc-500">Hora de llegada</label>
+                <input
+                  type="time"
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-500">Sucursal</label>
+              <select
+                value={sucursalCodigo}
+                onChange={(e) => setSucursalCodigo(e.target.value)}
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              >
+                {sucursales.map((s) => (
+                  <option key={s.codigo} value={s.codigo}>{s.nombre}</option>
+                ))}
+              </select>
+            </div>
+
+            {error && (
+              <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                {error}
+              </div>
+            )}
+
+            {resultado && (
+              <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <p className="font-semibold">{resultado.empleado}</p>
+                <p className="text-xs">
+                  Entrada {resultado.hora} · turno {resultado.turnoEtiqueta.toLowerCase()} · {resultado.estadoEtiqueta.toLowerCase()}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-zinc-100 px-5 py-4 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              {resultado ? 'Cerrar' : 'Cancelar'}
+            </button>
+            <button
+              type="button"
+              onClick={enviar}
+              disabled={!puedeEnviar}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#c77a1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b06a16] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {guardando && <Loader2 className="h-4 w-4 animate-spin" />}
+              Registrar entrada
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
   );
 }
 
