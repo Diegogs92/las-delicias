@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
 import { playRingtone, registrarDesbloqueoRingtone } from '@/lib/tiendaVirtual/ringtone';
+import { notificarPedidosNuevos, registrarPermisoNotificaciones } from '@/lib/tiendaVirtual/notificacion';
 import { Button } from '@/components/ui/button';
 
 // Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
@@ -112,6 +113,12 @@ export default function TiendaVirtualOrdersFloating() {
   // Auto-impresion al llegar: IDs ya impresos + baseline para no reimprimir el historial.
   const printedIdsRef = useRef<Set<string>>(new Set());
   const printBaselineRef = useRef(false);
+  // Notificacion de escritorio: mismo esquema que la impresion (ids ya avisados
+  // + baseline). No se puede colgar de `triggerAlert` ni de la rama `notify`,
+  // porque el evento realtime refresca SIN notify y para el poll siguiente el
+  // pedido ya figura en `knownIdsRef`: sonaria pero no avisaria nunca.
+  const notifiedIdsRef = useRef<Set<string>>(new Set());
+  const notifyBaselineRef = useRef(false);
   // Solo imprime la misma audiencia que ve el widget (admin/oficina), no empleados
   // ni rutas publicas. Ref para no re-suscribir el realtime en cada navegacion.
   const canPrintRef = useRef(false);
@@ -154,6 +161,20 @@ export default function TiendaVirtualOrdersFloating() {
         printTicket(pedido, { subtitulo: 'Ticket de venta', leyenda: 'PEDIDO NUEVO - Pago a confirmar' });
       }
     }
+    // Aviso de escritorio, una sola vez por pedido. Corre en cualquier via de
+    // refresco (poll o realtime); el dedup garantiza una unica burbuja. En la
+    // primera carga se siembra el historial como ya avisado.
+    if (!notifyBaselineRef.current) {
+      for (const row of pending) notifiedIdsRef.current.add(row.id);
+      notifyBaselineRef.current = true;
+    } else {
+      const sinAvisar = pending.filter((row) => !notifiedIdsRef.current.has(row.id));
+      for (const row of sinAvisar) notifiedIdsRef.current.add(row.id);
+      // Misma audiencia que la impresion: admin/oficina con sesion iniciada,
+      // nunca empleados ni rutas publicas.
+      if (canPrintRef.current) notificarPedidosNuevos(sinAvisar);
+    }
+
     knownIdsRef.current = new Set(pending.map((r) => r.id));
     setPendingCount(pending.length);
   }, [triggerAlert]);
@@ -359,6 +380,15 @@ export default function TiendaVirtualOrdersFloating() {
 
   useEffect(() => {
     canPrintRef.current = isAuthenticated && !isEmpleado && !isPublicRoute;
+  }, [isAuthenticated, isEmpleado, isPublicRoute]);
+
+  // El permiso de notificaciones se pide en la misma interaccion y por la misma
+  // razon que el desbloqueo del audio: el navegador exige un gesto del usuario.
+  // Va aca abajo y no junto al del ringtone porque depende de `isPublicRoute`,
+  // que se declara recien en esta altura del componente.
+  useEffect(() => {
+    if (!isAuthenticated || isEmpleado || isPublicRoute) return;
+    return registrarPermisoNotificaciones();
   }, [isAuthenticated, isEmpleado, isPublicRoute]);
 
   if (isPublicRoute || !isAuthenticated || isEmpleado || pendingCount === 0) return null;
