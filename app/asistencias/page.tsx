@@ -1790,7 +1790,7 @@ function HorarioModal({
     onChange(next);
   };
 
-  const inputHora = 'w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900';
+  const inputHora = 'w-32 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 font-mono text-sm tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none disabled:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:disabled:bg-zinc-900';
 
   // Alta/baja del segundo bloque de un día. Al activarlo se propone un horario
   // de tarde por defecto para que el encargado no arranque de cero.
@@ -1814,7 +1814,7 @@ function HorarioModal({
         }`}
       >
         <div className="flex items-center gap-2">
-          {/* Prefijo de ancho fijo (36 + gap 8 + 56 = 100px): el bloque del 2°
+          {/* Prefijo de ancho fijo (36 + gap 8 + 64 = 108px): el bloque del 2°
               turno usa el mismo ancho para que los inputs queden alineados. */}
           <button
             type="button"
@@ -1827,7 +1827,7 @@ function HorarioModal({
           >
             <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${trabaja ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
           </button>
-          <span className={`w-14 shrink-0 text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
+          <span className={`w-16 shrink-0 whitespace-nowrap text-sm font-semibold ${trabaja ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
             {d.corto} <span className="font-normal tabular-nums text-zinc-400 dark:text-zinc-500">{numeroDia}</span>
           </span>
           <div className={`flex items-center gap-2 ${trabaja ? '' : 'opacity-50'}`}>
@@ -1865,7 +1865,7 @@ function HorarioModal({
 
         {trabaja && doble && (
           <div className="mt-1.5 flex items-center gap-2">
-            <span className="w-[100px] shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+            <span className="w-[108px] shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
               2° turno
             </span>
             <input
@@ -1897,7 +1897,7 @@ function HorarioModal({
             fijos. Sin esto, con 7 días (más los que tengan 2° turno) el modal
             excedía el viewport y se recortaba. */}
         <div
-          className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 sm:max-h-[calc(100dvh-3rem)]"
+          className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 sm:max-h-[calc(100dvh-3rem)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -1957,14 +1957,14 @@ function HorarioModal({
                 type="time"
                 value={horarioTodos.entrada}
                 onChange={(e) => setHorarioTodos((h) => ({ ...h, entrada: e.target.value }))}
-                className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="w-32 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 font-mono text-sm tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
               <span className="text-xs text-zinc-400">a</span>
               <input
                 type="time"
                 value={horarioTodos.salida}
                 onChange={(e) => setHorarioTodos((h) => ({ ...h, salida: e.target.value }))}
-                className="w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="w-32 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 font-mono text-sm tabular-nums text-zinc-700 focus:border-[#c77a1f] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               />
               <button
                 type="button"
