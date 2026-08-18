@@ -36,7 +36,16 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        // Una confirmacion siempre se dispara DESDE otro modal, asi que tiene que
+        // quedar por encima. Con el z-50 que trae shadcn quedaba tapada y el
+        // usuario no veia que le estaban preguntando algo.
+        //
+        // Capas del proyecto, de abajo hacia arriba:
+        //   9998 - 100010  modales de pagina (escalaron a mano, uno tapando al otro)
+        //   150000         este dialogo de confirmacion
+        //   200000         LoadingOverlay (bloquea mientras se guarda)
+        //   999999         Toast (avisa el resultado, siempre visible)
+        "fixed inset-0 z-150000 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -58,7 +67,8 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-popover duration-200 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg",
+          // Misma capa que el overlay: ver la nota en AlertDialogOverlay.
+          "group/alert-dialog-content fixed top-[50%] left-[50%] z-150000 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-popover duration-200 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg",
           className
         )}
         {...props}
