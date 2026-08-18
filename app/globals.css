@@ -76,13 +76,20 @@
      La regla se aplica por VARIANTE al escribir el componente, nunca
      leyendo el texto del botón en runtime: así funcionaba el viejo
      ActionButtonNormalizer y por eso se eliminó. */
-  --success: #16a34a;
+  /* #16a34a daba 3.30:1 con el texto blanco encima: por debajo del 4.5:1 que
+     pide WCAG AA para texto normal, y se notaba en el toast de exito, donde el
+     mensaje quedaba lavado sobre el verde. #15803d da 5.02:1 y ademas es el
+     valor que ya usaba `--color-success` mas abajo, asi que unifica las dos
+     escalas de verde que convivian en el archivo. */
+  --success: #15803d;
   --success-foreground: #ffffff;
   --success-muted: #f0fdf4;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --destructive-muted: #fef2f2;
-  --warning: #d97706;
+  /* Mismo caso que `--success`: #d97706 daba 3.19:1 con texto blanco. #b45309
+     da 5.02:1 y es el valor que ya usaba `--color-warning` mas abajo. */
+  --warning: #b45309;
   --warning-foreground: #ffffff;
   --warning-muted: #fffbeb;
   /* Informativo. Es un color de ESTADO, no un acento decorativo: pertenece a
@@ -155,7 +162,12 @@
   --success-foreground: #052e16;
   --success-muted: #0c2417;
   --destructive: #ef4444;
-  --destructive-foreground: #fef2f2;
+  /* Era #fef2f2 (casi blanco) y daba 3.44:1. Ademas rompia el patron del resto
+     de la paleta dark, donde el color va brillante y el texto encima va MUY
+     oscuro: success #052e16, warning #1c1207, info #0a1a2e. Este era el unico
+     con texto claro. Volviendo al patron da 5.11:1 y el rojo mantiene toda su
+     presencia, que es justo lo que un destructive necesita. */
+  --destructive-foreground: #1f0709;
   --destructive-muted: #2a1113;
   --warning: #f59e0b;
   --warning-foreground: #1c1207;
