@@ -26,7 +26,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    await discountStockForOrder(order);
+    // Falta de stock no bloquea: el pedido ya existe y tiene que poder cerrarse.
+    // Se devuelve como aviso para que el panel lo muestre.
+    const { faltantes } = await discountStockForOrder(order);
     const nowIso = new Date().toISOString();
     const updated = await updateOrderById(order.id, (prev) => ({
       ...prev,
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'No se pudo actualizar el pedido.' }, { status: 500 });
     }
 
-    return NextResponse.json({ ok: true, order: updated.order });
+    return NextResponse.json({ ok: true, order: updated.order, faltantes });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'No se pudo confirmar el pedido.';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });

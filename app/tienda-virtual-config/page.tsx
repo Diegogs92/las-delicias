@@ -543,9 +543,11 @@ export default function TiendaVirtualConfigPage() {
     } catch { showToast('No se pudo actualizar la promo.', 'error'); }
   };
 
-  const fetchCatalogo = useCallback(async () => {
+  const fetchCatalogo = useCallback(async (opts?: { silent?: boolean }) => {
     try {
-      setLoading(true);
+      // En el refetch posterior a editar no colapsamos la lista: si se desmonta,
+      // el documento se achica y el navegador manda el scroll al tope.
+      if (!opts?.silent) setLoading(true);
       const { data, error } = await supabase
         .from('tienda_virtual_productos')
         .select('id, seccion, categoria, nombre, unidad_de_venta, descripcion, precio, foto_url, stock_don_bosco, stock_fanzolato, activo')
@@ -704,11 +706,20 @@ export default function TiendaVirtualConfigPage() {
       setSelectedVenta(updated);
       // El ticket ya se imprimio al entrar el pedido; para reimprimir esta el boton manual.
       printedVentaIdsRef.current.add(updated.id);
-      showToast('Venta confirmada.', 'success');
-      await fetchCatalogo();
+      // Se confirma igual, pero el operador tiene que enterarse de que salio
+      // mercaderia que el catalogo daba por agotada.
+      const faltantes: string[] = Array.isArray(json.faltantes) ? json.faltantes : [];
+      if (faltantes.length > 0) {
+        showToast(`Venta confirmada. Sin stock registrado: ${faltantes.join(', ')}.`, 'info');
+      } else {
+        showToast('Venta confirmada.', 'success');
+      }
+      await fetchCatalogo({ silent: true });
     } catch (error) {
       console.error('Error confirmando venta pendiente:', error);
-      showToast('No se pudo confirmar la venta.', 'error');
+      // El server manda el motivo real (stock insuficiente, medio de pago invalido...).
+      // Tragarlo y mostrar un generico deja al operador sin saber que corregir.
+      showToast(error instanceof Error ? error.message : 'No se pudo confirmar la venta.', 'error');
     } finally {
       setConfirmingVenta(false);
     }
@@ -728,8 +739,9 @@ export default function TiendaVirtualConfigPage() {
       setVentas((prev) => prev.map((v) => (v.id === updated.id ? updated : v)));
       setSelectedVenta(updated);
       showToast('Venta rechazada.', 'success');
-    } catch {
-      showToast('No se pudo rechazar la venta.', 'error');
+    } catch (error) {
+      console.error('Error rechazando venta:', error);
+      showToast(error instanceof Error ? error.message : 'No se pudo rechazar la venta.', 'error');
     }
   };
 
@@ -908,7 +920,7 @@ export default function TiendaVirtualConfigPage() {
         void data;
       }
       closeFormModal();
-      await fetchCatalogo();
+      await fetchCatalogo({ silent: true });
     } catch (error) {
       console.error('Error guardando producto:', error);
       showToast('No se pudo guardar el producto.', 'error');
@@ -930,7 +942,7 @@ export default function TiendaVirtualConfigPage() {
       if (error) throw error;
 
       showToast('Producto desactivado.', 'success');
-      await fetchCatalogo();
+      await fetchCatalogo({ silent: true });
     } catch (error) {
       console.error('Error desactivando producto:', error);
       showToast('No se pudo desactivar el producto.', 'error');

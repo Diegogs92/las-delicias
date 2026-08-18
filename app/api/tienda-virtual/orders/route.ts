@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
-import { clearOrders, createOrder, listOrderIds, listOrders, type TiendaOrder } from '@/lib/tiendaVirtualOrders';
+import {
+  assertStockDisponible,
+  clearOrders,
+  createOrder,
+  listOrderIds,
+  listOrders,
+  StockNoDisponibleError,
+  type TiendaOrder,
+} from '@/lib/tiendaVirtualOrders';
 import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { franjaValidaParaFecha, getFranja } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
@@ -121,9 +129,16 @@ export async function POST(request: Request) {
       })),
     };
 
+    // Ultima linea antes de guardar: la UI ya bloquea los productos sin stock,
+    // pero el carrito pudo armarse antes de que se apagara la disponibilidad.
+    await assertStockDisponible(order);
+
     await createOrder(order);
     return NextResponse.json({ ok: true, order });
   } catch (error) {
+    if (error instanceof StockNoDisponibleError) {
+      return NextResponse.json({ ok: false, error: error.message, productos: error.productos }, { status: 409 });
+    }
     const message = error instanceof Error ? error.message : 'No se pudo guardar el pedido.';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }

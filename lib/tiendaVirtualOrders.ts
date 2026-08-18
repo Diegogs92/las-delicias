@@ -461,9 +461,80 @@ export const detectStockColumn = async () => {
   return null;
 };
 
+/** Se distingue del resto para que la ruta pueda responder 409 y no un 500. */
+export class StockNoDisponibleError extends Error {
+  readonly productos: string[];
+
+  constructor(productos: string[]) {
+    super(
+      productos.length === 1
+        ? `"${productos[0]}" ya no esta disponible. Quitalo del carrito para continuar.`
+        : `Estos productos ya no estan disponibles: ${productos.join(', ')}. Quitalos del carrito para continuar.`
+    );
+    this.name = 'StockNoDisponibleError';
+    this.productos = productos;
+  }
+}
+
+/**
+ * Corta el checkout si algun item del carrito ya no tiene stock en la sucursal.
+ *
+ * El catalogo usa `stock = 0` como "no disponible en esta sucursal", asi que un
+ * producto puede apagarse entre que el cliente arma el carrito y confirma. Sin
+ * esta validacion el pedido entraba igual y despues NO se podia confirmar:
+ * `discountStockForOrder` lo rechazaba y quedaba un pedido zombie en el panel.
+ *
+ * Misma regla que el descuento: solo se controlan ids de catalogo (UUID). Las
+ * promos y las variantes con sabor/pan no tienen stock propio.
+ */
+export const assertStockDisponible = async (order: TiendaOrder) => {
+  const stockColumn = BRANCH_STOCK_COLUMNS[order.sucursal];
+  const supabase = getSupabaseAdmin();
+
+  // Un mismo producto puede venir en varias lineas del carrito: se controla el
+  // total pedido, no cada linea por separado.
+  const pedidoPorProducto = new Map<string, number>();
+  for (const item of order.items) {
+    if (!UUID_REGEX.test(item.id)) continue;
+    pedidoPorProducto.set(item.id, (pedidoPorProducto.get(item.id) || 0) + toInt(item.cantidad));
+  }
+  if (pedidoPorProducto.size === 0) return;
+
+  const { data, error } = await (supabase as any)
+    .from('tienda_virtual_productos')
+    .select(`id, nombre, activo, ${stockColumn}`)
+    .in('id', [...pedidoPorProducto.keys()]);
+  if (error) throw new Error(error.message);
+
+  const sinStock: string[] = [];
+  for (const row of (data || []) as any[]) {
+    const pedido = pedidoPorProducto.get(String(row.id)) || 0;
+    const nombre = String(row.nombre || 'Producto');
+    if (row.activo === false) {
+      sinStock.push(nombre);
+      continue;
+    }
+    // null = sin control de stock: siempre disponible.
+    if (row[stockColumn] == null) continue;
+    if (Number(row[stockColumn]) < pedido) sinStock.push(nombre);
+  }
+
+  if (sinStock.length > 0) {
+    throw new StockNoDisponibleError(sinStock);
+  }
+};
+
+/**
+ * Descuenta el stock de un pedido que se esta confirmando.
+ *
+ * No falla por falta de stock: devuelve los nombres en `faltantes` para que el
+ * panel lo avise. Un pedido ya creado siempre se tiene que poder confirmar o
+ * rechazar; la validacion que corta esta en el checkout.
+ */
 export const discountStockForOrder = async (order: TiendaOrder) => {
   const stockColumn = BRANCH_STOCK_COLUMNS[order.sucursal];
   const supabase = getSupabaseAdmin();
+  const faltantes: string[] = [];
 
   for (const item of order.items) {
     // Los items de promo no son productos del catalogo: no tienen stock propio.
@@ -482,14 +553,23 @@ export const discountStockForOrder = async (order: TiendaOrder) => {
 
     const currentStock = Number(data[stockColumn]);
     if (currentStock < item.cantidad) {
-      throw new Error(`Stock insuficiente para ${item.nombre}.`);
+      // Falta stock, pero el pedido YA existe: el cliente compro y hay que
+      // poder cerrarlo. Antes esto tiraba y dejaba el pedido zombie, imposible
+      // de confirmar para siempre. La barrera real esta en el checkout
+      // (`assertStockDisponible`); aca solo se avisa al operador.
+      faltantes.push(item.nombre);
     }
 
+    // Nunca por debajo de 0: un stock negativo se leeria como disponible
+    // negativo y ensuciaria el catalogo.
+    const nuevoStock = Math.max(0, currentStock - item.cantidad);
     const { error: updateError } = await (supabase as any)
       .from('tienda_virtual_productos')
-      .update({ [stockColumn]: currentStock - item.cantidad })
+      .update({ [stockColumn]: nuevoStock })
       .eq('id', item.id);
 
     if (updateError) throw new Error(updateError.message);
   }
+
+  return { faltantes };
 };
