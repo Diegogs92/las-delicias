@@ -2954,7 +2954,7 @@ export default function PreciosPage() {
                     </button>
                   </div>
                   <div className="mb-4 space-y-2 text-sm text-zinc-700 dark:text-dark-text-secondary">
-                    <p>
+                    <p className="text-inherit">
                       Estás editando <span className="font-semibold text-zinc-900 dark:text-dark-text">{confirmCategoria.categoria}</span>.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.18em] text-zinc-500 dark:text-dark-text-secondary">

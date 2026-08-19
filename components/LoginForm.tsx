@@ -56,7 +56,7 @@ export default function LoginForm() {
         {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
       </button>
       <div className="absolute bottom-4 left-4 text-xs sm:text-sm text-brand-dark/80 dark:text-dark-text/80 space-y-1">
-        <p>
+        <p className="text-inherit">
           Desarrollado por DGS Solutions.
         </p>
         <p className="text-[10px] sm:text-xs text-brand-dark/60 dark:text-dark-text/60 mt-1">

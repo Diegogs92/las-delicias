@@ -516,8 +516,8 @@ export function EntregaQuickModal({
           )}
           {onRevertirEntrega && confirmRevertOpen && (
             <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-              <p className="text-sm font-semibold">Confirmar revertir entrega</p>
-              <p className="mt-1 text-xs">Esto desmarca el pedido como entregado.</p>
+              <p className="text-sm font-semibold text-inherit">Confirmar revertir entrega</p>
+              <p className="mt-1 text-xs text-inherit">Esto desmarca el pedido como entregado.</p>
               <div className="mt-3 flex gap-2">
                 <button type="button" className="btn-secondary text-xs" onClick={() => setConfirmRevertOpen(false)}>
                   Cancelar

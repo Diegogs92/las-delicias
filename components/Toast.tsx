@@ -56,7 +56,11 @@ export default function Toast({ message, type, onClose, duration = 2000 }: Toast
         )}
       >
         <Icon className="size-4 shrink-0" />
-        <p className="text-sm font-medium">{message}</p>
+        {/* `text-inherit` no es decorativo: `@layer base` pinta TODO `p` con
+            `--color-text-secondary`, y una regla directa sobre el elemento le
+            gana a la herencia del `text-*-foreground` del contenedor. Sin esto
+            el mensaje sale gris apagado sobre el verde o el rojo, ilegible. */}
+        <p className="text-sm font-medium text-inherit">{message}</p>
         <Button
           variant="ghost"
           size="icon-xs"

@@ -2726,22 +2726,22 @@ export default function TiendaVirtualClientesPage() {
               <div className="mt-6 rounded-md border border-zinc-100 bg-zinc-50 p-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
                 <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">¿Qué sigue?</p>
                 <ol className="mt-3 space-y-2.5 text-sm text-zinc-600 dark:text-zinc-400">
-                  <li className="flex items-start gap-2">
+                  <li className="flex items-start gap-2 text-inherit">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">1</span>
                     Se abrió WhatsApp con el detalle de tu pedido.
                   </li>
-                  <li className="flex items-start gap-2">
+                  <li className="flex items-start gap-2 text-inherit">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">2</span>
                     Enviá el mensaje para confirmar tu compra.
                   </li>
                   {confirmedMedioPago === 'transferencia' && (
-                    <li className="flex items-start gap-2">
+                    <li className="flex items-start gap-2 text-inherit">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">3</span>
                       Realizá la transferencia al alias <strong className="break-all text-brand">"{transferAlias}"</strong> por el monto total.
                     </li>
                   )}
                   {confirmedMedioPago === 'efectivo' && (
-                    <li className="flex items-start gap-2">
+                    <li className="flex items-start gap-2 text-inherit">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">3</span>
                       Pagás en efectivo al retirar en el local. ¡Listo!
                     </li>
@@ -2759,7 +2759,7 @@ export default function TiendaVirtualClientesPage() {
                 )}
                 <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                   {confirmedOrder.items.map((item, i) => (
-                    <li key={i} className="flex justify-between gap-2">
+                    <li key={i} className="flex justify-between gap-2 text-inherit">
                       <span>{item.cantidad} × {item.nombre}</span>
                       <span className="font-semibold text-zinc-800 dark:text-zinc-200">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(item.subtotal)}</span>
                     </li>

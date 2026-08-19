@@ -284,7 +284,7 @@ export default function PedidosEnEsperaPage() {
                       <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/80 text-brand dark:bg-dark-card">
                         <Sandwich className="h-7 w-7" />
                       </div>
-                      <p className="text-4xl font-bold leading-tight">{formatNumber(totalSandwiches)}</p>
+                      <p className="text-4xl font-bold leading-tight text-inherit">{formatNumber(totalSandwiches)}</p>
                     </div>
                   </article>
                 );
