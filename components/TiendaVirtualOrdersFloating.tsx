@@ -14,7 +14,11 @@ import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
 import { playRingtone, registrarDesbloqueoRingtone } from '@/lib/tiendaVirtual/ringtone';
-import { notificarPedidosNuevos, registrarPermisoNotificaciones } from '@/lib/tiendaVirtual/notificacion';
+import {
+  notificarPedidosNuevos,
+  registrarPermisoNotificaciones,
+  registrarServiceWorker,
+} from '@/lib/tiendaVirtual/notificacion';
 import { Button } from '@/components/ui/button';
 
 // Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
@@ -388,6 +392,10 @@ export default function TiendaVirtualOrdersFloating() {
   // que se declara recien en esta altura del componente.
   useEffect(() => {
     if (!isAuthenticated || isEmpleado || isPublicRoute) return;
+    // El service worker es el que trae la ventana al frente cuando alguien
+    // toca la burbuja. No depende de ningun gesto, asi que se registra apenas
+    // se sabe que esta es la audiencia correcta.
+    registrarServiceWorker();
     return registrarPermisoNotificaciones();
   }, [isAuthenticated, isEmpleado, isPublicRoute]);
 
