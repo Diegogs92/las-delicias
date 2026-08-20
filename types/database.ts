@@ -517,9 +517,90 @@ export interface Pedido {
   empleado_entrega_pedido?: EmpleadoSummary | null;
 }
 
+export interface DespachoCinta {
+  id: string;
+  archivo: string;
+  cuit: string;
+  punto_venta: number;
+  numero_serie: string;
+  fecha_desde: string;
+  fecha_hasta: string;
+  tipo_reporte: 'cinta' | 'auditoria';
+  tickets_leidos: number;
+  importe_total: number;
+  importado_por: string | null;
+  created_at: string;
+}
+
+export interface DespachoTicket {
+  id: number;
+  cinta_id: string | null;
+  punto_venta: number;
+  tipo_comprobante: number;
+  numero_comprobante: number;
+  fecha_hora: string;
+  fecha: string;
+  importe_total: number;
+  iva_total: number;
+  anulado: boolean;
+  codigo_forma_pago: number | null;
+  forma_pago: string | null;
+  cajero: string | null;
+  created_at: string;
+}
+
+export interface DespachoTicketItem {
+  id: number;
+  ticket_id: number;
+  linea: number;
+  codigo: string;
+  descripcion: string;
+  cantidad: number;
+  precio_unitario: number;
+  porcentaje_iva: number;
+  importe_iva: number;
+  importe: number;
+}
+
+export interface DespachoCierreZ {
+  id: number;
+  cinta_id: string | null;
+  punto_venta: number;
+  numero_z: number;
+  fecha_hora: string;
+  fecha: string;
+  cantidad_comprobantes: number;
+  total_gravado: number;
+  total_no_gravado: number;
+  total_exento: number;
+  importe_total: number;
+  cantidad_bloqueos: number;
+  created_at: string;
+}
+
 export interface Database {
   public: {
     Tables: {
+      despacho_cintas: {
+        Row: DespachoCinta;
+        Insert: Omit<DespachoCinta, 'id' | 'created_at'>;
+        Update: Partial<Omit<DespachoCinta, 'id' | 'created_at'>>;
+      };
+      despacho_tickets: {
+        Row: DespachoTicket;
+        Insert: Omit<DespachoTicket, 'id' | 'created_at'>;
+        Update: Partial<Omit<DespachoTicket, 'id' | 'created_at'>>;
+      };
+      despacho_ticket_items: {
+        Row: DespachoTicketItem;
+        Insert: Omit<DespachoTicketItem, 'id'>;
+        Update: Partial<Omit<DespachoTicketItem, 'id'>>;
+      };
+      despacho_cierres_z: {
+        Row: DespachoCierreZ;
+        Insert: Omit<DespachoCierreZ, 'id' | 'created_at'>;
+        Update: Partial<Omit<DespachoCierreZ, 'id' | 'created_at'>>;
+      };
       variedades: {
         Row: Variedad;
         Insert: Omit<Variedad, 'id' | 'created_at' | 'updated_at'>;

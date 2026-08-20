@@ -59,6 +59,7 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
       const EMPLEADO_BLOCKED = [
         '/asistencias',
         '/contabilidad',
+        '/despacho',
         '/tienda-virtual-config',
         '/sandbox',
         '/usuarios',

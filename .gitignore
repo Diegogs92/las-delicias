@@ -44,3 +44,7 @@ next-env.d.ts
 *.py
 __pycache__/
 node_modules
+
+# Exportaciones del controlador fiscal (datos fiscales, archivos de decenas de MB)
+pem/
+*.PEM
