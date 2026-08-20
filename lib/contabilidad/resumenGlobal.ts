@@ -9,7 +9,7 @@ import { PEDIDOS_TABLE } from '@/lib/tiendaVirtualOrders';
  * las demás siguen mostrándose (queda marcada con `error`).
  */
 
-export type UnidadNegocioId = 'fanzolato' | 'reventa' | 'salon' | 'tienda_virtual';
+export type UnidadNegocioId = 'fanzolato' | 'reventa' | 'despacho' | 'tienda_virtual';
 
 export interface ResumenUnidad {
   id: UnidadNegocioId;
@@ -18,7 +18,7 @@ export interface ResumenUnidad {
   egresos: number;
   /** ingresos - egresos */
   total: number;
-  /** false cuando la fuente de datos todavía no está definida (ver Salón). */
+  /** false cuando la unidad no pudo resolverse (por error o sin fuente de datos). */
   disponible: boolean;
   error?: string;
 }
@@ -31,7 +31,7 @@ export interface ResumenGlobal {
 const UNIDADES: Array<{ id: UnidadNegocioId; nombre: string }> = [
   { id: 'fanzolato', nombre: 'Fanzolato' },
   { id: 'reventa', nombre: 'Reventa' },
-  { id: 'salon', nombre: 'Salón' },
+  { id: 'despacho', nombre: 'Despacho' },
   { id: 'tienda_virtual', nombre: 'Tienda virtual' },
 ];
 
@@ -90,12 +90,25 @@ async function tiendaVirtualTotales(from: string, to: string) {
 }
 
 /**
- * Salón: la fuente de datos todavía no está definida.
- * Cuando se determine, reemplazar este stub por la consulta real; el resto del
- * resumen (tarjetas, totales, PDF) ya la contempla.
+ * Despacho: facturación fiscal del mostrador (controlador fiscal).
+ *
+ * Va por la API en vez de consultar Supabase directo porque la agregación la
+ * hace Postgres (`despacho_resumen`) y esa RPC corre con service role — la
+ * misma fuente que muestra la sección Despacho, así los números no divergen.
+ * Los anulados ya quedan fuera de `facturacion`. No tiene egresos propios.
  */
-async function salonTotales(_from: string, _to: string) {
-  return { ingresos: 0, egresos: 0, disponible: false };
+async function despachoTotales(from: string, to: string) {
+  const respuesta = await fetch(`/api/despacho/resumen?desde=${from}&hasta=${to}`);
+  const payload = await respuesta.json();
+  if (!payload?.ok) throw new Error(payload?.error ?? 'No se pudo cargar el resumen de Despacho.');
+  const kpis = payload.resumen?.kpis ?? {};
+  // Sin comprobantes en el período no es "facturó cero": es que todavía no se
+  // importó la cinta testigo. Se marca no disponible para no ensuciar el total.
+  return {
+    ingresos: toNumber(kpis.facturacion),
+    egresos: 0,
+    disponible: toNumber(kpis.tickets) > 0,
+  };
 }
 
 const CARGADORES: Record<
@@ -104,7 +117,7 @@ const CARGADORES: Record<
 > = {
   fanzolato: fanzolatoTotales,
   reventa: reventaTotales,
-  salon: salonTotales,
+  despacho: despachoTotales,
   tienda_virtual: tiendaVirtualTotales,
 };
 

@@ -111,7 +111,7 @@ const toBloque = (unidad: ResumenUnidad): BloqueDatos => ({
   egresos: unidad.egresos,
   neto: unidad.total,
   disponible: unidad.disponible,
-  aviso: unidad.error ? 'sin datos' : 'pendiente',
+  aviso: 'sin datos',
 });
 
 export default function ResumenGlobalView({ year, month }: { year: number; month: number }) {
