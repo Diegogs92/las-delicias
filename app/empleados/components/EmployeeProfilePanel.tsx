@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer, CalendarClock } from 'lucide-react';
+import { X, Pizza, Wallet, AlertCircle, Clock, Pencil, Trash2, PartyPopper, Sun, CheckCircle2, Printer, CalendarClock, HeartPulse } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { TZ } from '@/lib/fichaje/turnos';
 import { formatCurrency } from '@/lib/format';
 import { formatNombreCompleto, formatDateDisplay } from '../utils';
+import { tienePresentismo } from '@/lib/empleados/presentismo';
 import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import {
     buildAsistenciasDias,
     getCalendarMonthRange,
     type AsistenciaDia,
     type AsistenciaEstado,
+    type TipoLicencia,
+    LICENCIA_LABELS,
 } from '@/lib/empleados/asistencias';
 import ConsumptionModal from './ConsumptionModal';
 import AdvanceModal from './AdvanceModal';
@@ -116,6 +119,7 @@ const ASISTENCIA_ESTADO_META: Record<AsistenciaEstado, { label: string; badge: s
     feriado_trabajado: { label: 'Feriado trabajado', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300', dot: 'bg-violet-400' },
     feriado_libre: { label: 'Feriado libre', badge: 'bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300', dot: 'bg-violet-200' },
     vacaciones: { label: 'Vacaciones', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300', dot: 'bg-sky-400' },
+    licencia: { label: 'Licencia', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300', dot: 'bg-rose-400' },
     libre: { label: 'Libre', badge: 'bg-zinc-50 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400', dot: 'bg-zinc-200' },
 };
 
@@ -137,7 +141,7 @@ export default function EmployeeProfilePanel({
     const [dateTo, setDateTo] = useState(initialPeriodo.fecha_fin);
     const [periodMonth, setPeriodMonth] = useState(initialPeriodEnd.month);
     const [periodYear, setPeriodYear] = useState(initialPeriodEnd.year);
-    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones' | 'liquidacion_vacaciones'>('all');
+    const [typeFilter, setTypeFilter] = useState<'all' | 'consumo' | 'adelanto' | 'descuento' | 'falta' | 'llegada_tarde' | 'feriado' | 'vacaciones' | 'licencia' | 'liquidacion_vacaciones'>('all');
 
     // Modals state
     const [showConsumption, setShowConsumption] = useState(false);
@@ -153,6 +157,14 @@ export default function EmployeeProfilePanel({
     const [vacacionesDesde, setVacacionesDesde] = useState('');
     const [vacacionesHasta, setVacacionesHasta] = useState('');
     const [vacacionesSaving, setVacacionesSaving] = useState(false);
+    // Licencias programadas (enfermedad / ART / otra): mismo modelo de rango que vacaciones.
+    const [showLicenciaModal, setShowLicenciaModal] = useState(false);
+    const [licenciaDesde, setLicenciaDesde] = useState('');
+    const [licenciaHasta, setLicenciaHasta] = useState('');
+    const [licenciaTipo, setLicenciaTipo] = useState<TipoLicencia>('enfermedad');
+    const [licenciaConCertificado, setLicenciaConCertificado] = useState(true);
+    const [licenciaObs, setLicenciaObs] = useState('');
+    const [licenciaSaving, setLicenciaSaving] = useState(false);
     // Cupo de vacaciones (saldo corrido configurable por empleado).
     const [diasDisponibles, setDiasDisponibles] = useState<number>(empleado?.vacaciones_dias_disponibles ?? 0);
     const [diasDisponiblesInput, setDiasDisponiblesInput] = useState('');
@@ -224,6 +236,13 @@ export default function EmployeeProfilePanel({
                 .eq('empleado_id', empleado.id)
                 .order('fecha_inicio', { ascending: false });
 
+            // Licencias: fuente única empleados_licencias (rangos).
+            const { data: licenciasRows } = await (supabase as any)
+                .from('empleados_licencias')
+                .select('id, fecha_inicio, fecha_fin, tipo, con_certificado, observaciones, created_at')
+                .eq('empleado_id', empleado.id)
+                .order('fecha_inicio', { ascending: false });
+
             // Cupo de días disponibles del empleado.
             const { data: empRow } = await (supabase as any)
                 .from('empleados')
@@ -268,6 +287,18 @@ export default function EmployeeProfilePanel({
                 tipo: 'vacaciones',
             }));
 
+            const licencias = (licenciasRows || []).map((l: any) => ({
+                id: l.id,
+                fecha: normalizeDateOnly(l.fecha_inicio),
+                fecha_hasta: normalizeDateOnly(l.fecha_fin),
+                tipo_licencia: l.tipo || 'enfermedad',
+                con_certificado: l.con_certificado !== false,
+                observaciones: l.observaciones ?? null,
+                descripcion: l.observaciones ?? LICENCIA_LABELS[l.tipo || 'enfermedad'],
+                created_at: l.created_at,
+                tipo: 'licencia',
+            }));
+
             const planillaPeriodo = (planillaDias || []).filter((d: any) => {
                 if (periodoAbierto?.id) {
                     return d.periodo_id === periodoAbierto.id;
@@ -298,6 +329,7 @@ export default function EmployeeProfilePanel({
                 ...llegadasTarde.map((lt: any) => ({ ...lt, type: 'llegada_tarde' })),
                 ...feriados.map((f: any) => ({ ...f, type: 'feriado' })),
                 ...vacaciones.map((v: any) => ({ ...v, type: 'vacaciones' })),
+                ...licencias.map((l: any) => ({ ...l, type: 'licencia' })),
             ].sort((a, b) => sortTimestamp(b) - sortTimestamp(a));
 
             setHistory(combined);
@@ -360,6 +392,24 @@ export default function EmployeeProfilePanel({
             setDiasDisponiblesInput(String(diasDisponibles));
         }
     }, [showVacacionesModal, editingItem, diasDisponibles]);
+
+    useEffect(() => {
+        if (!showLicenciaModal) return;
+        const today = new Date().toISOString().split('T')[0];
+        if (editingItem?.type === 'licencia') {
+            setLicenciaDesde(editingItem.fecha || today);
+            setLicenciaHasta(editingItem.fecha_hasta || editingItem.fecha || today);
+            setLicenciaTipo((editingItem.tipo_licencia || 'enfermedad') as TipoLicencia);
+            setLicenciaConCertificado(editingItem.con_certificado !== false);
+            setLicenciaObs(editingItem.observaciones || '');
+        } else {
+            setLicenciaDesde(today);
+            setLicenciaHasta(today);
+            setLicenciaTipo('enfermedad');
+            setLicenciaConCertificado(true);
+            setLicenciaObs('');
+        }
+    }, [showLicenciaModal, editingItem]);
 
     useEffect(() => {
         void (async () => {
@@ -476,6 +526,7 @@ export default function EmployeeProfilePanel({
         if (itemToDelete.type === 'consumo') table = 'empleados_consumos';
         else if (itemToDelete.type === 'adelanto' || itemToDelete.type === 'descuento' || itemToDelete.type === 'liquidacion_vacaciones') table = 'empleados_vales';
         else if (itemToDelete.type === 'vacaciones') table = 'empleados_vacaciones';
+        else if (itemToDelete.type === 'licencia') table = 'empleados_licencias';
         else if (itemToDelete.type === 'falta' || itemToDelete.type === 'llegada_tarde' || itemToDelete.type === 'feriado') {
             table = 'empleados_planilla_dias';
         }
@@ -505,6 +556,7 @@ export default function EmployeeProfilePanel({
         else if (item.type === 'llegada_tarde') setShowLateArrivalConfirm(true);
         else if (item.type === 'feriado') setShowFeriadoModal(true);
         else if (item.type === 'vacaciones') setShowVacacionesModal(true);
+        else if (item.type === 'licencia') setShowLicenciaModal(true);
     };
 
     const handleCloseModal = (setter: any) => {
@@ -593,6 +645,55 @@ export default function EmployeeProfilePanel({
             showToast(error.message || 'Error al registrar vacaciones', 'error');
         } finally {
             setVacacionesSaving(false);
+        }
+    };
+
+    const handleRegistrarLicencia = async () => {
+        if (!licenciaDesde || !licenciaHasta) {
+            showToast('Selecciona el rango de fechas', 'error');
+            return;
+        }
+
+        if (licenciaDesde > licenciaHasta) {
+            showToast('La fecha desde no puede ser mayor que la fecha hasta', 'error');
+            return;
+        }
+
+        setLicenciaSaving(true);
+        try {
+            const payload = {
+                fecha_inicio: licenciaDesde,
+                fecha_fin: licenciaHasta,
+                tipo: licenciaTipo,
+                con_certificado: licenciaConCertificado,
+                observaciones: licenciaObs.trim() || null,
+            };
+
+            let error;
+            if (editingItem?.id && editingItem?.type === 'licencia') {
+                const { error: updateError } = await (supabase as any)
+                    .from('empleados_licencias')
+                    .update(payload)
+                    .eq('id', editingItem.id);
+                error = updateError;
+            } else {
+                const { error: insertError } = await (supabase as any)
+                    .from('empleados_licencias')
+                    .insert({ empleado_id: empleado.id, ...payload });
+                error = insertError;
+            }
+
+            if (error) throw error;
+
+            showToast(editingItem?.type === 'licencia' ? 'Licencia actualizada' : 'Licencia registrada', 'success');
+            setShowLicenciaModal(false);
+            setEditingItem(null);
+            handleDataSuccess();
+        } catch (error: any) {
+            console.error('Error registering licencia:', error);
+            showToast(error.message || 'Error al registrar la licencia', 'error');
+        } finally {
+            setLicenciaSaving(false);
         }
     };
 
@@ -803,12 +904,20 @@ export default function EmployeeProfilePanel({
     const totalFaltasPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'falta').length;
     }, [periodHistory]);
-    // En vacaciones no se cobra presentismo: cualquier día de vacaciones en el
-    // período lo anula, igual que las faltas y las llegadas tarde.
-    const presentismoStatus: 'con' | 'sin' =
-        totalFaltasPeriodo >= 1 || llegadasTardeQR >= 3 || periodHistory.some((i) => i.type === 'vacaciones')
-            ? 'sin'
-            : 'con';
+    // Licencias SIN certificado: anulan el presentismo igual que una falta. Con
+    // certificado no lo tocan.
+    const licenciasSinCertPeriodo = useMemo(() => {
+        return periodHistory.filter((i) => i.type === 'licencia' && i.con_certificado === false).length;
+    }, [periodHistory]);
+    // Criterio único: lib/empleados/presentismo.ts
+    const presentismoStatus: 'con' | 'sin' = tienePresentismo({
+        faltasSinCert: totalFaltasPeriodo,
+        llegadasTarde: llegadasTardeQR,
+        vacaciones: periodHistory.filter((i) => i.type === 'vacaciones').length,
+        licenciasSinCert: licenciasSinCertPeriodo,
+    })
+        ? 'con'
+        : 'sin';
     const totalFeriadosPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'feriado').length;
     }, [periodHistory]);
@@ -827,6 +936,22 @@ export default function EmployeeProfilePanel({
             }, 0);
     }, [history]);
     const diasVacacionesRestantes = diasDisponibles - diasVacacionesTomados;
+    // Licencias: días del período (la parte del rango que cae dentro de desde/hasta).
+    // No consumen cupo de vacaciones ni anulan el presentismo: valen como falta
+    // con certificado.
+    const diasLicenciaPeriodo = useMemo(() => {
+        return periodHistory
+            .filter((i) => i.type === 'licencia')
+            .reduce((acc, i) => {
+                const desde = normalizeDateOnly(i.fecha);
+                if (!desde) return acc;
+                const hasta = normalizeDateOnly(i.fecha_hasta) || desde;
+                const inicio = desde > dateFrom ? desde : dateFrom;
+                const fin = hasta < dateTo ? hasta : dateTo;
+                if (inicio > fin) return acc;
+                return acc + getInclusiveDays(inicio, fin);
+            }, 0);
+    }, [periodHistory, dateFrom, dateTo]);
     const liquidacionYaRealizada = useMemo(() => {
         return periodHistory.some((i) => i.type === 'descuento');
     }, [periodHistory]);
@@ -854,6 +979,10 @@ export default function EmployeeProfilePanel({
         if (item.type === 'llegada_tarde') return 'Llegada tarde';
         if (item.type === 'feriado') return 'Feriado trabajado';
         if (item.type === 'vacaciones') return 'Vacaciones';
+        if (item.type === 'licencia') {
+            const base = LICENCIA_LABELS[item.tipo_licencia || 'enfermedad'];
+            return item.con_certificado === false ? `${base} (sin certificado)` : base;
+        }
         if (item.type === 'falta') {
             if (item.tipo === 'falta_con_cert') return 'Falta con certificado';
             if (item.tipo === 'falta_sin_aviso') return 'Falta sin aviso';
@@ -1121,10 +1250,18 @@ export default function EmployeeProfilePanel({
         const vacacionesDetalle = vacacionesOrdenadas.length
             ? `Desde ${formatDateDisplay(vacacionesOrdenadas[0])} hasta ${formatDateDisplay(vacacionesOrdenadas[vacacionesOrdenadas.length - 1])}`
             : '-';
-        // Presentismo: solo faltas sin certificado y 3+ tardes lo rompen; las
-        // vacaciones en el período también lo anulan. Con cert y ART no afectan.
-        const presentismo: 'SI' | 'NO' =
-            faltasSinCert < 1 && llegadasTarde < 3 && vacaciones === 0 ? 'SI' : 'NO';
+        // Criterio único: lib/empleados/presentismo.ts
+        const licenciasSinCert = periodHistory.filter(
+            (item) => item.type === 'licencia' && item.con_certificado === false
+        ).length;
+        const presentismo: 'SI' | 'NO' = tienePresentismo({
+            faltasSinCert,
+            llegadasTarde,
+            vacaciones,
+            licenciasSinCert,
+        })
+            ? 'SI'
+            : 'NO';
 
         const row = {
             empleado: formatNombreCompleto(empleado),
@@ -1239,6 +1376,14 @@ export default function EmployeeProfilePanel({
             helper: `${diasDisponibles} disp · ${diasVacacionesTomados} tom`,
             onAdd: () => setShowVacacionesModal(true),
             ariaLabel: 'Vacaciones y saldo de días',
+        },
+        {
+            key: 'licencia',
+            title: 'Licencias (días)',
+            value: String(diasLicenciaPeriodo),
+            helper: 'Licencias del periodo',
+            onAdd: () => setShowLicenciaModal(true),
+            ariaLabel: 'Registrar licencia programada',
         },
     ] as const;
 
@@ -1824,6 +1969,7 @@ export default function EmployeeProfilePanel({
                                         { key: 'llegada_tarde', label: 'Llegada tarde', color: 'blue' },
                                         { key: 'feriado', label: 'Feriado', color: 'purple' },
                                         { key: 'vacaciones', label: 'Vacaciones', color: 'amber' },
+                                        { key: 'licencia', label: 'Licencia', color: 'red' },
                                     ] as const).map(({ key, label, color }) => (
                                         <button
                                             key={key}
@@ -1907,6 +2053,7 @@ export default function EmployeeProfilePanel({
                 ${item.type === 'llegada_tarde' ? 'bg-blue-100 text-blue-600' : ''}
                 ${item.type === 'feriado' ? 'bg-purple-100 text-purple-600' : ''}
                 ${item.type === 'vacaciones' ? 'bg-amber-100 text-amber-600' : ''}
+                ${item.type === 'licencia' ? 'bg-rose-100 text-rose-600' : ''}
               `}>
                                                 {item.type === 'consumo' && <Pizza className="h-5 w-5" />}
                                                 {item.type === 'adelanto' && <Wallet className="h-5 w-5" />}
@@ -1916,6 +2063,7 @@ export default function EmployeeProfilePanel({
                                                 {item.type === 'llegada_tarde' && <Clock className="h-5 w-5" />}
                                                 {item.type === 'feriado' && <PartyPopper className="h-5 w-5" />}
                                                 {item.type === 'vacaciones' && <Sun className="h-5 w-5" />}
+                                                {item.type === 'licencia' && <HeartPulse className="h-5 w-5" />}
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-start justify-between gap-2">
@@ -1928,6 +2076,7 @@ export default function EmployeeProfilePanel({
                                                             : item.type === 'llegada_tarde' ? 'Llegada tarde'
                                                                 : item.type === 'feriado' ? 'Feriado trabajado'
                                                                 : item.type === 'vacaciones' ? 'Vacaciones'
+                                                            : item.type === 'licencia' ? `${LICENCIA_LABELS[item.tipo_licencia || 'enfermedad']}${item.con_certificado === false ? ' (sin certificado)' : ''}`
                                                             : item.type === 'falta'
                                                                 ? (item.tipo === 'falta_con_cert' ? 'Falta con certificado' : item.tipo === 'falta_sin_aviso' ? 'Falta sin aviso' : item.tipo === 'falta_art' ? 'Falta ART' : 'Falta')
                                                                 : item.type}
@@ -2113,6 +2262,131 @@ export default function EmployeeProfilePanel({
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
+            )}
+
+            {showLicenciaModal && (
+                <ModalPortal>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
+                            <div className="mb-6 flex items-center justify-between">
+                                <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
+                                    {editingItem?.type === 'licencia' ? 'Editar licencia' : 'Registrar licencia'}
+                                </h2>
+                                <button
+                                    aria-label="Cerrar modal de licencia"
+                                    onClick={() => handleCloseModal(setShowLicenciaModal)}
+                                    className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                                >
+                                    <X className="h-5 w-5 text-zinc-500" />
+                                </button>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                        Motivo
+                                    </label>
+                                    <select
+                                        value={licenciaTipo}
+                                        onChange={(e) => setLicenciaTipo(e.target.value as TipoLicencia)}
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                    >
+                                        <option value="enfermedad">Enfermedad</option>
+                                        <option value="art">ART</option>
+                                        <option value="otra">Otra</option>
+                                    </select>
+                                </div>
+                                <div className="grid gap-3 md:grid-cols-2">
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                            Desde
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={licenciaDesde}
+                                            onChange={(e) => setLicenciaDesde(e.target.value)}
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                            Hasta
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={licenciaHasta}
+                                            onChange={(e) => setLicenciaHasta(e.target.value)}
+                                            className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                        Certificado
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {([
+                                            { value: true, label: 'Con certificado' },
+                                            { value: false, label: 'Sin certificado' },
+                                        ] as const).map((opcion) => (
+                                            <button
+                                                key={String(opcion.value)}
+                                                type="button"
+                                                onClick={() => setLicenciaConCertificado(opcion.value)}
+                                                aria-pressed={licenciaConCertificado === opcion.value}
+                                                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                                                    licenciaConCertificado === opcion.value
+                                                        ? 'border-brand bg-brand/10 text-brand'
+                                                        : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                                                }`}
+                                            >
+                                                {opcion.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                        Observaciones (opcional)
+                                    </label>
+                                    <textarea
+                                        value={licenciaObs}
+                                        onChange={(e) => setLicenciaObs(e.target.value)}
+                                        rows={2}
+                                        placeholder="Certificado, diagnóstico, etc."
+                                        className="w-full rounded-lg border border-zinc-200 p-2.5 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+                                    />
+                                </div>
+                                <p className={`rounded-lg border p-3 text-xs ${
+                                    licenciaConCertificado
+                                        ? 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800/40 dark:text-zinc-400'
+                                        : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300'
+                                }`}>
+                                    Los días de licencia no descuentan del cupo de vacaciones.{' '}
+                                    {licenciaConCertificado
+                                        ? 'Con certificado, el presentismo se mantiene.'
+                                        : 'Sin certificado, se pierde el presentismo del período.'}
+                                </p>
+                            </div>
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => handleCloseModal(setShowLicenciaModal)}
+                                    className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleRegistrarLicencia}
+                                    disabled={licenciaSaving}
+                                    className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
+                                >
+                                    {licenciaSaving ? 'Guardando...' : editingItem?.type === 'licencia' ? 'Guardar' : 'Registrar'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </ModalPortal>
             )}
 

@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { formatDateDisplay } from '@/app/empleados/utils';
 import { buildAsistenciasDias, resumirAsistencias } from '@/lib/empleados/asistencias';
+import { tienePresentismo } from '@/lib/empleados/presentismo';
 
 /**
  * Fuente única del resumen general de personal (mismo cálculo que el reporte PDF de empleados).
@@ -101,11 +102,13 @@ export async function buildEmpleadosResumen(from: string, to: string): Promise<E
     const montos = montosMap.get(emp.id) || { totalGenerado: 0, totalDescontado: 0 };
     const asistencia = resumirAsistencias(asistenciasPorEmpleado.get(emp.id) || []);
 
-    // Presentismo (mismo criterio que la ficha del empleado): sólo lo anulan las
-    // faltas sin certificado, 3+ llegadas tarde o tener vacaciones en el período.
-    // Las faltas con certificado y ART no lo afectan.
-    const hasPresentismo =
-      asistencia.faltasSinCert < 1 && asistencia.tardes < 3 && asistencia.vacaciones === 0;
+    // Criterio único: lib/empleados/presentismo.ts
+    const hasPresentismo = tienePresentismo({
+      faltasSinCert: asistencia.faltasSinCert,
+      llegadasTarde: asistencia.tardes,
+      vacaciones: asistencia.vacaciones,
+      licenciasSinCert: asistencia.licenciasSinCert,
+    });
 
     return {
       empleado: formatEmpleadoName(emp.nombre || '', emp.apellido || null),

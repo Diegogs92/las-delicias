@@ -37,13 +37,14 @@ type FichajeConRel = EmpleadoFichaje & {
   sucursal?: { codigo: string; nombre: string } | null;
 };
 
-type EstadoEmpleado = 'fichado' | 'vacaciones' | 'feriado_libre' | 'ausente' | 'sin_marcar' | 'dia_libre';
+type EstadoEmpleado = 'fichado' | 'vacaciones' | 'licencia' | 'feriado_libre' | 'ausente' | 'sin_marcar' | 'dia_libre';
 
 type FilaEmpleado = {
   emp: EmpleadoBase;
   status: EstadoEmpleado;
   fichajes: FichajeConRel[];
   ausencia?: EmpleadoAusencia;
+  licencia?: { tipo: string; conCertificado: boolean };
 };
 
 function formatearHora(iso?: string | null) {
@@ -219,7 +220,7 @@ export default function AsistenciasPage() {
   const [kpiDesde, setKpiDesde] = useState<string>(periodoInicial.fecha_inicio);
   const [kpiHasta, setKpiHasta] = useState<string>(periodoInicial.fecha_fin);
   const [kpiEmpleadoId, setKpiEmpleadoId] = useState<string>('todos');
-  const [resumenPeriodo, setResumenPeriodo] = useState({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+  const [resumenPeriodo, setResumenPeriodo] = useState({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, licencias: 0, feriadoLibre: 0, diaLibre: 0 });
   const [cargandoResumenPeriodo, setCargandoResumenPeriodo] = useState(false);
   const [filas, setFilas] = useState<FilaEmpleado[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -349,6 +350,7 @@ export default function AsistenciasPage() {
       { data: fichajesData, error: fichajesErr },
       { data: feriadoData },
       { data: vacData },
+      { data: licData },
       { data: ausenciasData },
     ] = await Promise.all([
       supabase.from('empleados').select('id, nombre, apellido, legajo, lugar_trabajo, foto_url').eq('requiere_fichaje', true).order('nombre'),
@@ -358,6 +360,8 @@ export default function AsistenciasPage() {
         .order('hora_entrada', { ascending: true }),
       (supabase as any).from('feriados').select('id, descripcion').eq('fecha', fecha).maybeSingle(),
       (supabase as any).from('empleados_vacaciones').select('empleado_id')
+        .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
+      (supabase as any).from('empleados_licencias').select('empleado_id, tipo, con_certificado')
         .lte('fecha_inicio', fecha).gte('fecha_fin', fecha),
       (supabase as any).from('empleados_ausencias').select('*').eq('fecha', fecha),
     ]);
@@ -381,6 +385,14 @@ export default function AsistenciasPage() {
       fichajesMap.set(f.empleado_id, arr);
     }
     const vacSet = new Set<string>((vacData || []).map((v: any) => v.empleado_id as string));
+    // Licencia vigente ese día: se muestra como tal, no como ausente.
+    const licMap = new Map<string, { tipo: string; conCertificado: boolean }>();
+    for (const l of (licData || []) as any[]) {
+      licMap.set(l.empleado_id, {
+        tipo: String(l.tipo || 'enfermedad'),
+        conCertificado: l.con_certificado !== false,
+      });
+    }
     const ausenciasMap = new Map<string, EmpleadoAusencia>();
     for (const a of (ausenciasData || []) as EmpleadoAusencia[]) ausenciasMap.set(a.empleado_id, a);
 
@@ -396,13 +408,14 @@ export default function AsistenciasPage() {
       let status: EstadoEmpleado;
       if (fichado) status = 'fichado';
       else if (vacSet.has(emp.id)) status = 'vacaciones';
+      else if (licMap.has(emp.id)) status = 'licencia';
       else if (esFeriado && !trabajaFeriado) status = 'feriado_libre';
       // La ausencia es un dato real: solo es ausente si fue marcado manualmente
       // (existe registro en empleados_ausencias). Faltar al QR NO implica ausencia.
       else if (ausenciasMap.has(emp.id)) status = 'ausente';
       else status = 'sin_marcar';
 
-      return { emp, status, fichajes: empFichajes, ausencia: ausenciasMap.get(emp.id) };
+      return { emp, status, fichajes: empFichajes, ausencia: ausenciasMap.get(emp.id), licencia: licMap.get(emp.id) };
     });
 
     setFilas(nuevasFilas);
@@ -438,7 +451,7 @@ export default function AsistenciasPage() {
   useEffect(() => {
     if (!autorizado) return;
     if (!kpiDesde || !kpiHasta || kpiDesde > kpiHasta) {
-      setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+      setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, licencias: 0, feriadoLibre: 0, diaLibre: 0 });
       return;
     }
     if (filas.length === 0) return;
@@ -454,7 +467,7 @@ export default function AsistenciasPage() {
       const empleadoIds = empleados.map((e) => e.id);
       if (empleadoIds.length === 0) {
         if (!cancelado) {
-          setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, feriadoLibre: 0, diaLibre: 0 });
+          setResumenPeriodo({ ficharon: 0, ausentes: 0, sinMarcar: 0, vacaciones: 0, licencias: 0, feriadoLibre: 0, diaLibre: 0 });
           setCargandoResumenPeriodo(false);
         }
         return;
@@ -466,16 +479,20 @@ export default function AsistenciasPage() {
         .gte('fecha', kpiDesde).lte('fecha', kpiHasta);
       let vacacionesQ = (supabase as any).from('empleados_vacaciones').select('empleado_id, fecha_inicio, fecha_fin')
         .lte('fecha_inicio', kpiHasta).gte('fecha_fin', kpiDesde);
+      let licenciasQ = (supabase as any).from('empleados_licencias').select('empleado_id, fecha_inicio, fecha_fin')
+        .lte('fecha_inicio', kpiHasta).gte('fecha_fin', kpiDesde);
       if (kpiEmpleadoId !== 'todos') {
         fichajesQ = fichajesQ.eq('empleado_id', kpiEmpleadoId);
         ausenciasQ = ausenciasQ.eq('empleado_id', kpiEmpleadoId);
         vacacionesQ = vacacionesQ.eq('empleado_id', kpiEmpleadoId);
+        licenciasQ = licenciasQ.eq('empleado_id', kpiEmpleadoId);
       }
 
-      const [{ data: fichajesData }, { data: ausenciasData }, { data: vacData }, { data: feriadosData }] = await Promise.all([
+      const [{ data: fichajesData }, { data: ausenciasData }, { data: vacData }, { data: licPeriodoData }, { data: feriadosData }] = await Promise.all([
         fichajesQ,
         ausenciasQ,
         vacacionesQ,
+        licenciasQ,
         (supabase as any).from('feriados').select('id, fecha').gte('fecha', kpiDesde).lte('fecha', kpiHasta),
       ]);
 
@@ -502,9 +519,10 @@ export default function AsistenciasPage() {
         ausenteSet.add(`${a.empleado_id}|${a.fecha}`);
       }
       const vacaciones = (vacData || []) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[];
+      const licenciasRangos = (licPeriodoData || []) as { empleado_id: string; fecha_inicio: string; fecha_fin: string }[];
 
       const fechas = enumerarFechas(kpiDesde, kpiHasta);
-      let ficharon = 0, ausentes = 0, sinMarcar = 0, vacacionesCount = 0, feriadoLibre = 0, diaLibre = 0;
+      let ficharon = 0, ausentes = 0, sinMarcar = 0, vacacionesCount = 0, licenciasCount = 0, feriadoLibre = 0, diaLibre = 0;
 
       for (const fechaDia of fechas) {
         const claveDia = TRABAJA_KEYS[diaSemanaIso(fechaDia)];
@@ -514,6 +532,8 @@ export default function AsistenciasPage() {
           if (fichadoSet.has(key)) { ficharon++; continue; }
           const enVacaciones = vacaciones.some((v) => v.empleado_id === emp.id && v.fecha_inicio <= fechaDia && v.fecha_fin >= fechaDia);
           if (enVacaciones) { vacacionesCount++; continue; }
+          const enLicencia = licenciasRangos.some((l) => l.empleado_id === emp.id && l.fecha_inicio <= fechaDia && l.fecha_fin >= fechaDia);
+          if (enLicencia) { licenciasCount++; continue; }
           if (feriadoDia && !(feriadoEmpleadosMap.get(feriadoDia.id)?.has(emp.id))) { feriadoLibre++; continue; }
           if (ausenteSet.has(key)) { ausentes++; continue; }
           const horario = turnosBase[emp.id] ?? HORARIO_DEFAULT;
@@ -523,7 +543,7 @@ export default function AsistenciasPage() {
       }
 
       if (!cancelado) {
-        setResumenPeriodo({ ficharon, ausentes, sinMarcar, vacaciones: vacacionesCount, feriadoLibre, diaLibre });
+        setResumenPeriodo({ ficharon, ausentes, sinMarcar, vacaciones: vacacionesCount, licencias: licenciasCount, feriadoLibre, diaLibre });
         setCargandoResumenPeriodo(false);
       }
     })();
@@ -785,16 +805,17 @@ export default function AsistenciasPage() {
   }, [filas, diaSemana, fecha, efectivoDelDia]);
 
   const resumen = useMemo(() => {
-    let ficharon = 0, ausentes = 0, sinMarcar = 0, vacaciones = 0, feriadoLibre = 0, diaLibre = 0;
+    let ficharon = 0, ausentes = 0, sinMarcar = 0, vacaciones = 0, licencias = 0, feriadoLibre = 0, diaLibre = 0;
     for (const f of filasEfectivas) {
       if (f.status === 'fichado') ficharon++;
       else if (f.status === 'ausente') ausentes++;
       else if (f.status === 'sin_marcar') sinMarcar++;
       else if (f.status === 'vacaciones') vacaciones++;
+      else if (f.status === 'licencia') licencias++;
       else if (f.status === 'dia_libre') diaLibre++;
       else feriadoLibre++;
     }
-    return { ficharon, ausentes, sinMarcar, vacaciones, feriadoLibre, diaLibre };
+    return { ficharon, ausentes, sinMarcar, vacaciones, licencias, feriadoLibre, diaLibre };
   }, [filasEfectivas]);
 
   const puestos = useMemo(() => {
@@ -960,6 +981,7 @@ export default function AsistenciasPage() {
         <TarjetaResumen label="Ausentes" valor={resumenPeriodo.ausentes} color="red" />
         <TarjetaResumen label="Día libre" valor={resumenPeriodo.diaLibre} color="zinc" />
         <TarjetaResumen label="Vacaciones" valor={resumenPeriodo.vacaciones} color="sky" />
+        <TarjetaResumen label="Licencias" valor={resumenPeriodo.licencias} color="red" />
         <TarjetaResumen label="Feriado libre" valor={resumenPeriodo.feriadoLibre} color="violet" />
       </div>
 
@@ -1093,7 +1115,7 @@ export default function AsistenciasPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {filasFiltradas.map(({ emp, status, fichajes, ausencia }) => {
+              {filasFiltradas.map(({ emp, status, fichajes, ausencia, licencia }) => {
                 const fichajePrincipal = fichajes.find((f) => f.hora_entrada) ?? fichajes[0];
                 const horario = turnosBase[emp.id];
 
@@ -1188,6 +1210,7 @@ export default function AsistenciasPage() {
                         </span>
                       )}
                       {status === 'vacaciones' && <span className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">Vacaciones</span>}
+                      {status === 'licencia' && <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">{licencia?.tipo === 'art' ? 'Licencia ART' : 'Licencia'}{licencia?.conCertificado === false ? ' (sin cert.)' : ''}</span>}
                       {status === 'feriado_libre' && <span className="inline-flex items-center rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">Feriado libre</span>}
                       {status === 'dia_libre' && <span className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-700/60 dark:text-zinc-300">Día libre</span>}
                       {status === 'sin_marcar' && <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin marcar</span>}
