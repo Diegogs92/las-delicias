@@ -16,6 +16,16 @@ import FanzolatoResumenView from './components/FanzolatoResumenView';
 import EmpleadosResumenView from './components/EmpleadosResumenView';
 import ResumenGlobalView from './components/ResumenGlobalView';
 
+type SucursalMovimiento = 'don_bosco' | 'fanzolato';
+
+const SUCURSALES: Array<{ value: SucursalMovimiento; label: string }> = [
+  { value: 'don_bosco', label: 'Don Bosco' },
+  { value: 'fanzolato', label: 'Fanzolato' },
+];
+
+const sucursalLabel = (valor: string | null | undefined) =>
+  SUCURSALES.find((s) => s.value === valor)?.label ?? 'Don Bosco';
+
 type SubTab = 'movimientos' | 'resumen' | 'reventa' | 'sanguchitos' | 'fanzolato' | 'empleados';
 
 type Gasto = {
@@ -28,6 +38,7 @@ type Gasto = {
   forma_pago: string;
   monto: number;
   observaciones: string | null;
+  sucursal: SucursalMovimiento;
   created_at: string;
 };
 
@@ -44,6 +55,7 @@ type GastoForm = {
   forma_pago: string;
   monto: string;
   observaciones: string;
+  sucursal: SucursalMovimiento;
 };
 
 const MESES = [
@@ -158,6 +170,7 @@ const createInitialForm = (): GastoForm => ({
   forma_pago: '',
   monto: '',
   observaciones: '',
+  sucursal: 'don_bosco',
 });
 
 export default function GastosPage() {
@@ -292,7 +305,7 @@ export default function GastosPage() {
         if (mesFiltro && mes !== mesFiltro) return false;
       }
       if (!term) return true;
-      return [item.fecha, formatDateDisplay(item.fecha), item.concepto, item.detalle, item.forma_pago, item.observaciones]
+      return [item.fecha, formatDateDisplay(item.fecha), item.concepto, item.detalle, item.forma_pago, item.observaciones, sucursalLabel(item.sucursal)]
         .map((v) => String(v ?? '').toLowerCase())
         .some((v) => v.includes(term));
     });
@@ -360,12 +373,13 @@ export default function GastosPage() {
         secciones: [
           {
             titulo: 'Detalle de movimientos',
-            columns: ['Fecha', 'Tipo', 'Concepto', 'Detalle', 'Forma de pago', 'Monto', 'Observaciones'],
-            columnWidths: [1.2, 0.9, 1.6, 1.6, 1.4, 1.1, 1.6],
+            columns: ['Fecha', 'Tipo', 'Sucursal', 'Concepto', 'Detalle', 'Forma de pago', 'Monto', 'Observaciones'],
+            columnWidths: [1.2, 0.9, 1.1, 1.5, 1.5, 1.3, 1.1, 1.4],
             emptyLabel: 'No hay movimientos con el filtro actual.',
             rows: filteredItems.map((item) => [
               formatDateDisplay(item.fecha),
               isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso',
+              sucursalLabel(item.sucursal),
               item.concepto,
               item.detalle && item.detalle !== CIERRE_Z_DETALLE ? item.detalle : '-',
               isIngresoMovimiento(item) ? '-' : item.forma_pago,
@@ -419,6 +433,8 @@ export default function GastosPage() {
         forma_pago: CIERRE_Z_FORMA_PAGO,
         monto: '',
         observaciones: '',
+        // "Cierre Z Yerba Buena" es Fanzolato; el resto arranca en Don Bosco.
+        sucursal: /yerba buena/i.test(ingresoConcepto ?? '') ? 'fanzolato' : 'don_bosco',
       });
     } else {
       setForm(createInitialForm());
@@ -440,6 +456,7 @@ export default function GastosPage() {
       forma_pago: isIngresoMovimiento(item) ? CIERRE_Z_FORMA_PAGO : item.forma_pago,
       monto: String(Number(item.monto ?? 0)),
       observaciones: item.observaciones ?? '',
+      sucursal: item.sucursal === 'fanzolato' ? 'fanzolato' : 'don_bosco',
     });
     setIsModalOpen(true);
   };
@@ -481,6 +498,7 @@ export default function GastosPage() {
         forma_pago: formaPago,
         monto: Number(monto.toFixed(2)),
         observaciones: form.observaciones.trim() || null,
+        sucursal: form.sucursal,
       };
 
       if (editingId) {
@@ -802,6 +820,7 @@ export default function GastosPage() {
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold">Fecha</th>
                   <th className="px-3 py-2 text-left font-semibold">Tipo</th>
+                  <th className="px-3 py-2 text-left font-semibold">Sucursal</th>
                   <th className="px-3 py-2 text-left font-semibold">Concepto</th>
                   <th className="px-3 py-2 text-left font-semibold">Detalle</th>
                   <th className="px-3 py-2 text-left font-semibold">Forma de pago</th>
@@ -816,6 +835,17 @@ export default function GastosPage() {
                     <td className="px-3 py-2">{formatDateDisplay(item.fecha)}</td>
                     <td className="px-3 py-2">
                       {isIngresoMovimiento(item) ? 'Ingreso' : 'Egreso'}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          item.sucursal === 'fanzolato'
+                            ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300'
+                            : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+                        }`}
+                      >
+                        {sucursalLabel(item.sucursal)}
+                      </span>
                     </td>
                     <td className="px-3 py-2">{item.concepto}</td>
                     <td className="px-3 py-2">
@@ -938,6 +968,22 @@ export default function GastosPage() {
                     onChange={(e) => setForm((prev) => ({ ...prev, fecha: e.target.value }))}
                     className="input-field"
                   />
+                </div>
+                <div className="space-y-1">
+                  <label className="label-field">Sucursal</label>
+                  <select
+                    value={form.sucursal}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, sucursal: e.target.value as SucursalMovimiento }))
+                    }
+                    className="input-field"
+                  >
+                    {SUCURSALES.map((sucursal) => (
+                      <option key={sucursal.value} value={sucursal.value}>
+                        {sucursal.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 {form.tipo === 'gasto' ? (
                   <>
