@@ -1731,3 +1731,99 @@ input[type="number"] {
     position: static !important;
   }
 }
+
+/* ── Entrada escalonada de secciones ──
+   Las pantallas de reportes cargan de golpe: sin una entrada, el salto de
+   skeleton a datos se lee como un parpadeo. Se anima solo `opacity` y
+   `transform`, que el compositor resuelve sin recalcular layout.
+   El bloque global de `prefers-reduced-motion` de mas arriba ya las apaga. */
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-shift, 10px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal-up {
+  animation: revealUp var(--motion-duration-slow) var(--motion-ease-emphasis) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Entrada en cascada de los hijos directos. Las demoras van en el CSS y no en
+   el JSX: escalonar a mano obliga a recalcular numeros magicos cada vez que se
+   agrega o saca un bloque, y siempre queda alguno desfasado.
+
+   `backwards` y no `both`: despues de terminar, el elemento vuelve a su estilo
+   propio, asi un cambio posterior de datos se aplica sin quedar pisado por el
+   fill de la animacion. */
+.stagger > *,
+.stagger-filas > * {
+  animation: revealUp var(--motion-duration-slow) var(--motion-ease-emphasis) backwards;
+}
+
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(n + 5) { animation-delay: 200ms; }
+
+/* Las filas de una lista entran mas juntas y con menos recorrido: son muchas y
+   a 10px de salto la cascada se lee como un temblor. */
+.stagger-filas > * {
+  --reveal-shift: 4px;
+}
+
+.stagger-filas > *:nth-child(2) { animation-delay: 35ms; }
+.stagger-filas > *:nth-child(3) { animation-delay: 70ms; }
+.stagger-filas > *:nth-child(4) { animation-delay: 105ms; }
+.stagger-filas > *:nth-child(5) { animation-delay: 140ms; }
+.stagger-filas > *:nth-child(6) { animation-delay: 175ms; }
+.stagger-filas > *:nth-child(7) { animation-delay: 210ms; }
+/* De la septima fila en adelante entran todas juntas: escalonar veinte filas
+   deja al usuario esperando a que la lista termine de dibujarse. */
+.stagger-filas > *:nth-child(n + 8) { animation-delay: 245ms; }
+
+/* ── Barra de proporcion ──
+   Crece desde cero al aparecer. Se anima `transform` y no `width` porque el
+   compositor resuelve la escala sin recalcular layout en cada frame. */
+@keyframes crecerBarra {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.barra-proporcion {
+  transform-origin: left;
+  transform: scaleX(var(--barra-escala, 0));
+  animation: crecerBarra 520ms var(--motion-ease-emphasis) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+  /* Al cambiar de periodo la barra ya existe: ahi no reanima, transiciona. */
+  transition: transform 400ms var(--motion-ease-standard);
+}
+
+/* Despliegue de detalle dentro de una tabla: no se puede animar la altura de
+   un <tr>, pero si el `grid-template-rows` del contenedor de adentro. */
+@keyframes revealRows {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.reveal-rows {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: revealRows 200ms var(--motion-ease-emphasis) both;
+}
+
+.reveal-rows > * {
+  min-height: 0;
+  overflow: hidden;
+}

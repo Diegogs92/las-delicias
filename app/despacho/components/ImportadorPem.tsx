@@ -121,23 +121,29 @@ export default function ImportadorPem({
           if (!trabajando) void procesar([...e.dataTransfer.files]);
         }}
         onClick={() => !trabajando && inputRef.current?.click()}
-        className={`flex cursor-pointer items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-3 text-center transition-colors ${
+        className={`flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-5 text-center transition-all duration-200 ${
           arrastrando
-            ? 'border-brand bg-brand/5'
-            : 'border-zinc-300 hover:border-brand dark:border-dark-border'
+            ? 'scale-[1.005] border-brand bg-brand/5'
+            : 'border-zinc-300 hover:border-brand/50 hover:bg-zinc-50/60 dark:border-dark-border dark:hover:bg-white/2'
         } ${trabajando ? 'pointer-events-none opacity-60' : ''}`}
       >
-        {trabajando ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand" />
-        ) : (
-          <FileUp className="h-4 w-4 shrink-0 text-zinc-400" />
-        )}
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+            arrastrando ? 'bg-brand/15 text-brand' : 'bg-zinc-100 text-zinc-400 dark:bg-white/5'
+          }`}
+        >
+          {trabajando ? (
+            <Loader2 className="h-4 w-4 animate-spin text-brand" />
+          ) : (
+            <FileUp className="h-4 w-4" />
+          )}
+        </span>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">
-          <span className="font-medium text-zinc-800 dark:text-zinc-100">
-            Importar .PEM de la registradora
+          <span className="block font-medium text-zinc-800 dark:text-zinc-100">
+            {arrastrando ? 'Soltá los archivos acá' : 'Importar .PEM de la registradora'}
           </span>
-          <span className="hidden text-zinc-500 dark:text-dark-text-secondary sm:inline">
-            {' '}— arrastrá o hacé clic. Se pueden volver a subir sin duplicar nada.
+          <span className="block text-xs text-zinc-500 dark:text-dark-text-secondary">
+            Arrastrá o hacé clic. Se pueden volver a subir sin duplicar nada.
           </span>
         </p>
         <input
@@ -158,7 +164,7 @@ export default function ImportadorPem({
           {estados.map((estado) => (
             <li
               key={estado.archivo}
-              className="rounded-lg border border-zinc-200 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
+              className="reveal-up rounded-xl border border-zinc-200/80 bg-white p-3 text-sm dark:border-dark-border dark:bg-dark-card"
             >
               <div className="flex items-center gap-2">
                 {estado.fase === 'listo' ? (
@@ -175,14 +181,19 @@ export default function ImportadorPem({
 
               {estado.fase === 'subiendo' && estado.total > 0 && (
                 <div className="mt-2">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/5">
                     <div
-                      className="h-full rounded-full bg-brand transition-all"
+                      className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
                       style={{ width: `${Math.round((estado.hechos / estado.total) * 100)}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-dark-text-secondary">
-                    {formatNumber(estado.hechos)} de {formatNumber(estado.total)} comprobantes
+                  <p className="mt-1 flex items-center justify-between text-xs text-zinc-500 dark:text-dark-text-secondary">
+                    <span>
+                      {formatNumber(estado.hechos)} de {formatNumber(estado.total)} comprobantes
+                    </span>
+                    <span className="tabular-nums">
+                      {Math.round((estado.hechos / estado.total) * 100)}%
+                    </span>
                   </p>
                 </div>
               )}

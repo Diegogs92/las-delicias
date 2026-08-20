@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Info, Search, X } from 'lucide-react';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { formatearFechaAR } from '@/lib/fechas';
 
@@ -10,6 +10,11 @@ import { formatearFechaAR } from '@/lib/fechas';
  *
  * Todo el filtrado y la paginacion viven en la base: un mes son 21.000 filas.
  * Este componente solo pide la pagina que se esta mirando.
+ *
+ * La tabla es lo unico de la pantalla que se opera, asi que manda la
+ * estabilidad: mientras se recarga una pagina las filas viejas siguen ahi,
+ * atenuadas. Vaciar la tabla en cada fetch hace saltar el scroll y da la
+ * sensacion de que se rompio algo.
  */
 
 interface ItemOperacion {
@@ -119,6 +124,7 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
   const total = datos?.total ?? 0;
   const paginas = Math.max(Math.ceil(total / porPagina), 1);
   const hayFiltro = Boolean(numeroAplicado || departamento || cajero || anulados);
+  const primeraCarga = cargando && !datos;
 
   const limpiar = () => {
     setNumero('');
@@ -128,130 +134,154 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
     setAnulados('');
   };
 
-  const claseSelect =
-    'h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-dark-border dark:bg-dark-card dark:text-white';
+  const claseControl =
+    'h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm text-zinc-700 transition-colors hover:border-zinc-300 focus:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/15 dark:border-dark-border dark:bg-dark-card dark:text-zinc-100';
 
   return (
-    <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-dark-border dark:bg-dark-card">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-          Operaciones{' '}
-          <span className="font-normal text-zinc-500 dark:text-dark-text-secondary">
-            ({formatNumber(total)}
-            {datos ? ` · ${formatCurrency(datos.importe)}` : ''})
-          </span>
-        </h2>
+    <section className="overflow-hidden rounded-xl border border-zinc-200/80 bg-white dark:border-dark-border dark:bg-dark-card">
+      <header className="border-b border-zinc-100 px-4 py-3 dark:border-white/5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-baseline gap-2 text-sm font-semibold tracking-tight text-zinc-900 dark:text-white">
+            Operaciones
+            <span className="text-xs font-normal tabular-nums text-zinc-500 dark:text-dark-text-secondary">
+              {formatNumber(total)}
+              {datos ? ` · ${formatCurrency(datos.importe)}` : ''}
+            </span>
+          </h2>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setNumeroAplicado(numero.trim());
-            }}
-            className="relative"
-          >
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
-              value={numero}
-              onChange={(e) => setNumero(e.target.value.replace(/\D/g, ''))}
-              placeholder="Nº comprobante"
-              inputMode="numeric"
-              className={`${claseSelect} w-40 pl-8`}
-            />
-          </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setNumeroAplicado(numero.trim());
+              }}
+              className="relative"
+            >
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input
+                value={numero}
+                onChange={(e) => setNumero(e.target.value.replace(/\D/g, ''))}
+                placeholder="Nº comprobante"
+                inputMode="numeric"
+                aria-label="Buscar por número de comprobante"
+                className={`${claseControl} w-44 pl-8`}
+              />
+            </form>
 
-          <select
-            value={departamento}
-            onChange={(e) => setDepartamento(e.target.value)}
-            className={claseSelect}
-          >
-            <option value="">Todos los rubros</option>
-            {filtros.departamentos.map((d) => (
-              <option key={d.codigo} value={d.codigo}>
-                {d.descripcion}
-              </option>
-            ))}
-          </select>
-
-          {filtros.cajeros.length > 1 && (
-            <select value={cajero} onChange={(e) => setCajero(e.target.value)} className={claseSelect}>
-              <option value="">Todos los cajeros</option>
-              {filtros.cajeros.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+            <select
+              value={departamento}
+              onChange={(e) => setDepartamento(e.target.value)}
+              aria-label="Rubro"
+              className={claseControl}
+            >
+              <option value="">Todos los rubros</option>
+              {filtros.departamentos.map((d) => (
+                <option key={d.codigo} value={d.codigo}>
+                  {d.descripcion}
                 </option>
               ))}
             </select>
-          )}
 
-          <select value={anulados} onChange={(e) => setAnulados(e.target.value)} className={claseSelect}>
-            <option value="">Todos</option>
-            <option value="no">Sin anulados</option>
-            <option value="si">Solo anulados</option>
-          </select>
+            {filtros.cajeros.length > 1 && (
+              <select
+                value={cajero}
+                onChange={(e) => setCajero(e.target.value)}
+                aria-label="Cajero"
+                className={claseControl}
+              >
+                <option value="">Todos los cajeros</option>
+                {filtros.cajeros.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            )}
 
-          {hayFiltro && (
-            <button
-              type="button"
-              onClick={limpiar}
-              className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-zinc-600 hover:text-zinc-900 dark:text-dark-text-secondary dark:hover:text-white"
+            <select
+              value={anulados}
+              onChange={(e) => setAnulados(e.target.value)}
+              aria-label="Anulados"
+              className={claseControl}
             >
-              <X className="h-4 w-4" />
-              Limpiar
-            </button>
-          )}
+              <option value="">Todos</option>
+              <option value="no">Sin anulados</option>
+              <option value="si">Solo anulados</option>
+            </select>
+
+            {hayFiltro && (
+              <button
+                type="button"
+                onClick={limpiar}
+                className="inline-flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-dark-text-secondary dark:hover:bg-white/5 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+                Limpiar
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {numeroAplicado && (
-        <p className="mb-2 text-xs text-zinc-500 dark:text-dark-text-secondary">
-          Buscando el comprobante {numeroAplicado} en todo el historial, sin importar el período.
-        </p>
-      )}
-
-      {/*
-        El importe de arriba es el total de los COMPROBANTES que tocan el
-        rubro, no lo que ese rubro facturo. Un ticket con un sandwich y una
-        factura suma entero. Por eso no coincide con el grafico por
-        departamento, que si separa renglon por renglon.
-      */}
-      {departamento && (
-        <p className="mb-2 text-xs text-zinc-500 dark:text-dark-text-secondary">
-          El importe es el total de los comprobantes que incluyen este rubro, no lo facturado
-          por el rubro. Para eso está “Ventas por departamento”.
-        </p>
-      )}
+        {(numeroAplicado || departamento) && (
+          <div className="mt-2.5 space-y-1.5">
+            {numeroAplicado && (
+              <Aclaracion>
+                Buscando el comprobante {numeroAplicado} en todo el historial, sin importar el
+                período.
+              </Aclaracion>
+            )}
+            {/*
+              El importe de arriba es el total de los COMPROBANTES que tocan el
+              rubro, no lo que ese rubro facturo. Un ticket con un sandwich y
+              una factura suma entero. Por eso no coincide con el grafico por
+              departamento, que si separa renglon por renglon.
+            */}
+            {departamento && (
+              <Aclaracion>
+                El importe es el total de los comprobantes que incluyen este rubro, no lo facturado
+                por el rubro. Para eso está “Ventas por departamento”.
+              </Aclaracion>
+            )}
+          </div>
+        )}
+      </header>
 
       {error && (
-        <div className="mb-2 rounded-md border border-rose-300 bg-rose-50 p-2 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+        <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
           {error}
         </div>
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-zinc-500 dark:text-dark-text-secondary">
-            <tr>
-              <th className="py-2">Nº</th>
-              <th className="py-2">Fecha</th>
-              <th className="py-2">Hora</th>
-              <th className="py-2">Rubro</th>
-              <th className="py-2">Pago</th>
-              <th className="py-2">Cajero</th>
-              <th className="py-2 text-right">IVA</th>
-              <th className="py-2 text-right">Importe</th>
+        <table className="w-full min-w-190 text-sm">
+          <thead className="bg-zinc-50/60 dark:bg-white/2">
+            <tr className="text-left text-[11px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <th className="w-8 py-2.5 pl-4" />
+              <th className="py-2.5 font-medium">Nº</th>
+              <th className="py-2.5 font-medium">Fecha</th>
+              <th className="py-2.5 font-medium">Hora</th>
+              <th className="py-2.5 font-medium">Rubro</th>
+              <th className="py-2.5 font-medium">Pago</th>
+              <th className="py-2.5 font-medium">Cajero</th>
+              <th className="py-2.5 text-right font-medium">IVA</th>
+              <th className="py-2.5 pr-4 text-right font-medium">Importe</th>
             </tr>
           </thead>
-          <tbody>
-            {cargando && (
-              <tr>
-                <td colSpan={8} className="py-8 text-center">
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin text-brand" />
-                </td>
-              </tr>
-            )}
+          <tbody
+            className={`transition-opacity duration-200 ${
+              cargando && datos ? 'opacity-40' : 'opacity-100'
+            }`}
+          >
+            {primeraCarga &&
+              Array.from({ length: 8 }).map((_, i) => (
+                <tr key={`esqueleto-${i}`} className="border-t border-zinc-100 dark:border-white/5">
+                  <td colSpan={9} className="px-4 py-2.5">
+                    <span className="block h-4 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
+                  </td>
+                </tr>
+              ))}
 
-            {!cargando &&
+            {!primeraCarga &&
               datos?.filas.map((op) => (
                 <FilaOperacion
                   key={op.id}
@@ -261,11 +291,11 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
                 />
               ))}
 
-            {!cargando && datos?.filas.length === 0 && (
+            {!primeraCarga && datos?.filas.length === 0 && (
               <tr>
                 <td
-                  colSpan={8}
-                  className="py-8 text-center text-zinc-500 dark:text-dark-text-secondary"
+                  colSpan={9}
+                  className="px-4 py-12 text-center text-sm text-zinc-400 dark:text-zinc-500"
                 >
                   {hayFiltro
                     ? 'Ningún comprobante coincide con el filtro.'
@@ -278,15 +308,15 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
       </div>
 
       {total > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 px-4 py-3 text-sm dark:border-white/5">
           <div className="flex items-center gap-2 text-zinc-500 dark:text-dark-text-secondary">
-            <span>
+            <span className="tabular-nums">
               Página {pagina} de {formatNumber(paginas)}
             </span>
             <select
               value={porPagina}
               onChange={(e) => setPorPagina(Number(e.target.value))}
-              className={claseSelect}
+              className={claseControl}
               aria-label="Comprobantes por página"
             >
               {OPCIONES_POR_PAGINA.map((n) => (
@@ -296,29 +326,60 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
               ))}
             </select>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
+          <div className="flex items-center gap-1.5">
+            <BotonPagina
               disabled={pagina <= 1 || cargando}
               onClick={() => setPagina((p) => p - 1)}
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-zinc-300 px-2 disabled:opacity-40 dark:border-dark-border"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Anterior
-            </button>
-            <button
-              type="button"
+              icono={<ChevronLeft className="h-4 w-4" />}
+              etiqueta="Anterior"
+            />
+            <BotonPagina
               disabled={pagina >= paginas || cargando}
               onClick={() => setPagina((p) => p + 1)}
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-zinc-300 px-2 disabled:opacity-40 dark:border-dark-border"
-            >
-              Siguiente
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              icono={<ChevronRight className="h-4 w-4" />}
+              etiqueta="Siguiente"
+              iconoAlFinal
+            />
           </div>
         </div>
       )}
     </section>
+  );
+}
+
+function Aclaracion({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-1.5 text-xs text-zinc-500 dark:text-dark-text-secondary">
+      <Info className="mt-px h-3.5 w-3.5 shrink-0 text-zinc-400" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function BotonPagina({
+  disabled,
+  onClick,
+  icono,
+  etiqueta,
+  iconoAlFinal = false,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+  icono: React.ReactNode;
+  etiqueta: string;
+  iconoAlFinal?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="inline-flex h-9 items-center gap-1 rounded-lg border border-zinc-200 px-2.5 text-sm text-zinc-600 transition-colors hover:border-brand/40 hover:text-brand disabled:pointer-events-none disabled:opacity-40 dark:border-dark-border dark:text-dark-text-secondary"
+    >
+      {!iconoAlFinal && icono}
+      {etiqueta}
+      {iconoAlFinal && icono}
+    </button>
   );
 }
 
@@ -337,65 +398,92 @@ function FilaOperacion({
     <>
       <tr
         onClick={onToggle}
-        className={`cursor-pointer border-t border-zinc-100 hover:bg-zinc-50 dark:border-dark-border dark:hover:bg-zinc-800/40 ${
-          operacion.anulado ? 'text-zinc-400 dark:text-zinc-500' : ''
-        }`}
+        aria-expanded={abierta}
+        className={`cursor-pointer border-t border-zinc-100 transition-colors dark:border-white/5 ${
+          abierta
+            ? 'bg-zinc-50 dark:bg-white/4'
+            : 'hover:bg-zinc-50/70 dark:hover:bg-white/3'
+        } ${operacion.anulado ? 'text-zinc-400 dark:text-zinc-500' : ''}`}
       >
-        <td className="py-2 font-mono text-xs tabular-nums">
+        <td className="py-2.5 pl-4 align-middle">
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${
+              abierta ? 'rotate-0' : '-rotate-90'
+            }`}
+          />
+        </td>
+        <td className="py-2.5 font-mono text-xs tabular-nums">
           {operacion.numero}
           {operacion.anulado && (
-            <span className="ml-2 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+            <span className="ml-2 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-700 dark:bg-rose-950 dark:text-rose-300">
               anulado
             </span>
           )}
         </td>
-        <td className="py-2 whitespace-nowrap tabular-nums">{dia(operacion.fechaHora)}</td>
-        <td className="py-2 tabular-nums">{hora(operacion.fechaHora)}</td>
-        <td className="py-2">{rubros || '—'}</td>
-        <td className="py-2">{operacion.formaPago ?? '—'}</td>
-        <td className="py-2">{operacion.cajero ?? '—'}</td>
-        <td className="py-2 text-right tabular-nums">{formatCurrency(operacion.ivaTotal)}</td>
-        <td className="py-2 text-right font-medium tabular-nums">
+        <td className="whitespace-nowrap py-2.5 tabular-nums">{dia(operacion.fechaHora)}</td>
+        <td className="py-2.5 tabular-nums text-zinc-500 dark:text-dark-text-secondary">
+          {hora(operacion.fechaHora)}
+        </td>
+        <td className="max-w-[22ch] truncate py-2.5">{rubros || '—'}</td>
+        <td className="py-2.5">{operacion.formaPago ?? '—'}</td>
+        <td className="py-2.5">{operacion.cajero ?? '—'}</td>
+        <td className="py-2.5 text-right tabular-nums text-zinc-500 dark:text-dark-text-secondary">
+          {formatCurrency(operacion.ivaTotal)}
+        </td>
+        <td className="py-2.5 pr-4 text-right font-medium tabular-nums">
           {formatCurrency(operacion.importeTotal)}
         </td>
       </tr>
 
       {abierta && (
-        <tr className="border-t border-zinc-100 bg-zinc-50 dark:border-dark-border dark:bg-zinc-800/30">
-          <td colSpan={8} className="px-3 py-2">
-            {operacion.items.length === 0 ? (
-              <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
-                El comprobante no tiene renglones. Es lo normal en los anulados.
-              </p>
-            ) : (
-              <table className="w-full text-xs">
-                <thead className="text-left uppercase tracking-wide text-zinc-500 dark:text-dark-text-secondary">
-                  <tr>
-                    <th className="py-1">Rubro</th>
-                    <th className="py-1 text-right">Cant.</th>
-                    <th className="py-1 text-right">P. unitario</th>
-                    <th className="py-1 text-right">IVA</th>
-                    <th className="py-1 text-right">Importe</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {operacion.items.map((item, i) => (
-                    <tr key={`${operacion.id}-${i}`}>
-                      <td className="py-1">
-                        <span className="font-mono text-zinc-500">{item.codigo}</span>{' '}
-                        {item.descripcion}
-                      </td>
-                      <td className="py-1 text-right tabular-nums">{item.cantidad}</td>
-                      <td className="py-1 text-right tabular-nums">
-                        {formatCurrency(item.precioUnitario)}
-                      </td>
-                      <td className="py-1 text-right tabular-nums">{item.porcentajeIva}%</td>
-                      <td className="py-1 text-right tabular-nums">{formatCurrency(item.importe)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+        <tr className="bg-zinc-50 dark:bg-white/2">
+          <td colSpan={9} className="p-0">
+            <div className="reveal-rows">
+              <div>
+                <div className="px-4 pb-3 pt-1">
+                  {operacion.items.length === 0 ? (
+                    <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
+                      El comprobante no tiene renglones. Es lo normal en los anulados.
+                    </p>
+                  ) : (
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                          <th className="pb-1 font-medium">Rubro</th>
+                          <th className="pb-1 text-right font-medium">Cant.</th>
+                          <th className="pb-1 text-right font-medium">P. unitario</th>
+                          <th className="pb-1 text-right font-medium">IVA</th>
+                          <th className="pb-1 text-right font-medium">Importe</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {operacion.items.map((item, i) => (
+                          <tr
+                            key={`${operacion.id}-${i}`}
+                            className="border-t border-zinc-200/60 dark:border-white/5"
+                          >
+                            <td className="py-1.5">
+                              <span className="font-mono text-zinc-400">{item.codigo}</span>{' '}
+                              {item.descripcion}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums">{item.cantidad}</td>
+                            <td className="py-1.5 text-right tabular-nums">
+                              {formatCurrency(item.precioUnitario)}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums text-zinc-500 dark:text-dark-text-secondary">
+                              {item.porcentajeIva}%
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums">
+                              {formatCurrency(item.importe)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            </div>
           </td>
         </tr>
       )}
