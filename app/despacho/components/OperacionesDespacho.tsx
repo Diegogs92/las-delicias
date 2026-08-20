@@ -45,7 +45,9 @@ interface Filtros {
   cajeros: string[];
 }
 
-const POR_PAGINA = 50;
+// El tope de 200 lo impone la API: mas filas de una no las mira nadie y el
+// JSON se vuelve pesado al pedo.
+const OPCIONES_POR_PAGINA = [50, 100, 200];
 
 const hora = (fechaHora: string) => fechaHora.slice(11, 16);
 // La fecha del ticket viene como 'AAAA-MM-DDTHH:MM:SS' local: se corta el dia
@@ -56,6 +58,7 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [filtros, setFiltros] = useState<Filtros>({ departamentos: [], cajeros: [] });
   const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(OPCIONES_POR_PAGINA[0]);
   const [numero, setNumero] = useState('');
   const [numeroAplicado, setNumeroAplicado] = useState('');
   const [departamento, setDepartamento] = useState('');
@@ -69,7 +72,7 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
   // mostrando un resultado que ahora tiene 2 paginas es desorientador.
   useEffect(() => {
     setPagina(1);
-  }, [desde, hasta, numeroAplicado, departamento, cajero, anulados]);
+  }, [desde, hasta, numeroAplicado, departamento, cajero, anulados, porPagina]);
 
   useEffect(() => {
     let vigente = true;
@@ -92,7 +95,7 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
         desde,
         hasta,
         pagina: String(pagina),
-        porPagina: String(POR_PAGINA),
+        porPagina: String(porPagina),
       });
       if (numeroAplicado) params.set('numero', numeroAplicado);
       if (departamento) params.set('departamento', departamento);
@@ -107,14 +110,14 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
     } finally {
       setCargando(false);
     }
-  }, [desde, hasta, pagina, numeroAplicado, departamento, cajero, anulados]);
+  }, [desde, hasta, pagina, porPagina, numeroAplicado, departamento, cajero, anulados]);
 
   useEffect(() => {
     void cargar();
   }, [cargar]);
 
   const total = datos?.total ?? 0;
-  const paginas = Math.max(Math.ceil(total / POR_PAGINA), 1);
+  const paginas = Math.max(Math.ceil(total / porPagina), 1);
   const hayFiltro = Boolean(numeroAplicado || departamento || cajero || anulados);
 
   const limpiar = () => {
@@ -274,11 +277,25 @@ export default function OperacionesDespacho({ desde, hasta }: { desde: string; h
         </table>
       </div>
 
-      {paginas > 1 && (
-        <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-          <span className="text-zinc-500 dark:text-dark-text-secondary">
-            Página {pagina} de {formatNumber(paginas)}
-          </span>
+      {total > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex items-center gap-2 text-zinc-500 dark:text-dark-text-secondary">
+            <span>
+              Página {pagina} de {formatNumber(paginas)}
+            </span>
+            <select
+              value={porPagina}
+              onChange={(e) => setPorPagina(Number(e.target.value))}
+              className={claseSelect}
+              aria-label="Comprobantes por página"
+            >
+              {OPCIONES_POR_PAGINA.map((n) => (
+                <option key={n} value={n}>
+                  {n} por página
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="flex items-center gap-1">
             <button
               type="button"

@@ -30,11 +30,11 @@ interface ClienteDespacho {
     update: (cambios: Record<string, unknown>) => {
       eq: (columna: string, valor: string) => Promise<Respuesta<unknown>>;
     };
-    select: (columnas: string) => {
+    select: <T>(columnas: string) => {
       order: (
         columna: string,
         opciones: { ascending: boolean }
-      ) => { limit: (cantidad: number) => Promise<Respuesta<DespachoCinta[]>> };
+      ) => { limit: (cantidad: number) => Promise<Respuesta<T[]>> };
     };
   };
   rpc: (funcion: string, parametros: Record<string, unknown>) => Promise<Respuesta<unknown>>;
@@ -132,7 +132,7 @@ export async function listarCintas(limite = 50): Promise<DespachoCinta[]> {
     verificar(
       await cliente()
         .from('despacho_cintas')
-        .select('*')
+        .select<DespachoCinta>('*')
         .order('fecha_desde', { ascending: false })
         .limit(limite)
     ) ?? []
@@ -172,4 +172,35 @@ export async function obtenerOperaciones(filtros: FiltrosOperaciones): Promise<u
 
 export async function obtenerFiltros(desde: string, hasta: string): Promise<unknown> {
   return verificar(await cliente().rpc('despacho_filtros', { p_desde: desde, p_hasta: hasta }));
+}
+
+export interface PeriodoDisponible {
+  desde: string | null;
+  hasta: string | null;
+}
+
+/**
+ * Primer y ultimo dia con comprobantes cargados.
+ *
+ * Sirve para que la pantalla arranque mostrando TODO lo importado en vez del
+ * mes actual: entrar a Despacho y que diga "no hay operaciones" porque el
+ * filtro cayo en un mes vacio hace pensar que la importacion fallo.
+ *
+ * Van dos consultas de una fila en vez de un MIN/MAX porque PostgREST no
+ * expone agregados sin una funcion, y no vale una migracion nueva para esto.
+ */
+export async function obtenerPeriodoDisponible(): Promise<PeriodoDisponible> {
+  const extremo = async (ascending: boolean) => {
+    const filas = verificar(
+      await cliente()
+        .from('despacho_tickets')
+        .select<{ fecha: string }>('fecha')
+        .order('fecha', { ascending })
+        .limit(1)
+    );
+    return filas?.[0]?.fecha ?? null;
+  };
+
+  const [desde, hasta] = await Promise.all([extremo(true), extremo(false)]);
+  return { desde, hasta };
 }
