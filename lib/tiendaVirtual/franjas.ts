@@ -11,7 +11,11 @@
  * responden a cosas distintas:
  *
  *   1. Franja ya pasada — no se puede retirar a las 9 si son las 18. Aplica
- *      solo cuando el pedido es para HOY, y vale para retiro y para envio.
+ *      solo cuando el pedido es para HOY. El limite cambia segun la modalidad:
+ *      para RETIRO la franja EN CURSO todavia sirve (el mostrador esta abierto,
+ *      el cliente pasa y se lo lleva), asi que se ofrece hasta que termina.
+ *      Para ENVIO no: una franja empezada ya no entra en la vuelta del reparto,
+ *      asi que solo se ofrecen las que todavia no arrancaron.
  *
  *   2. Corte de las 13 hs — regla comercial, no de reloj: pasada esa hora no
  *      se toma ningun pedido de ENVIO para hoy, ni siquiera para una franja
@@ -19,7 +23,7 @@
  *      que un envio pedido a las 14 ya no entra en la vuelta del dia.
  *      El RETIRO EN EL LOCAL no tiene este corte: el mostrador sigue abierto
  *      a la tarde y se puede pedir para hoy a cualquier hora, siempre que
- *      quede alguna franja por empezar (filtro 1).
+ *      alguna franja no haya terminado todavia (filtro 1).
  * ─────────────────────────────────────────────────────────────────────────
  */
 
@@ -119,9 +123,11 @@ export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}
   // Para retiro en el local no corta: sigue mandando el filtro por hora.
   if (cierreAplicaA(modalidad) && ahoraMinutos >= min(CIERRE_PEDIDOS_HORA)) return [];
 
-  // Una franja en curso ya no se ofrece: si son las 9:30 no se promete un
-  // retiro "de 9 a 11" que en los hechos sale tarde.
-  return base.filter((f) => ahoraMinutos < f.desde);
+  // Para retiro alcanza con que la franja no haya terminado: a las 19:30 el
+  // local esta abierto y el pedido de "19 a 21" se puede pasar a buscar igual.
+  // Para envio manda el arranque: una vuelta de reparto ya salida no se alcanza.
+  const limite = cierreAplicaA(modalidad) ? (f: Franja) => f.desde : (f: Franja) => f.hasta;
+  return base.filter((f) => ahoraMinutos < limite(f));
 }
 
 /** ¿Esa franja es valida para esa fecha? Es la validacion del servidor. */
