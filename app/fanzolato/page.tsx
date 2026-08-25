@@ -27,6 +27,7 @@ import { hoyIsoLocal, sumarDias } from '@/lib/fechas';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { ArqueoSection } from './ArqueoSection';
+import { RemitosSection } from './RemitosSection';
 import type {
   FanzolotoOperacion,
   FanzolotoTipo,
@@ -258,7 +259,7 @@ export default function FanzolotoPage() {
   });
 
   // Tab activa
-  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'novedades' | 'envios_cc' | 'por_medio' | 'estadisticas'>('operaciones');
+  const [tabActiva, setTabActiva]       = useState<'operaciones' | 'arqueo' | 'remitos' | 'novedades' | 'envios_cc' | 'por_medio' | 'estadisticas'>('operaciones');
 
   // Envíos CC (leídos desde fanzolato_arqueos donde monto_enviado_cc IS NOT NULL)
   type EnvioCC = { id: string; fecha: string; turno: string; monto_enviado_cc: number; totalCaja?: number; created_at: string };
@@ -1132,14 +1133,14 @@ export default function FanzolotoPage() {
 
       {/* ── Tabs ────────────────────────────────────────────────────────────── */}
       <div className="module-subnav">
-        {(['operaciones', 'arqueo', 'novedades', 'envios_cc', 'por_medio', 'estadisticas'] as const).map((tab) => (
+        {(['operaciones', 'arqueo', 'remitos', 'novedades', 'envios_cc', 'por_medio', 'estadisticas'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setTabActiva(tab)}
             className={`module-tab ${tabActiva === tab ? 'module-tab-active' : ''}`}
           >
-            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : tab === 'por_medio' ? 'Operaciones por medio de pago' : 'Estadísticas'}
+            {tab === 'operaciones' ? 'Operaciones' : tab === 'arqueo' ? 'Arqueo de caja' : tab === 'remitos' ? 'Mercadería CC' : tab === 'novedades' ? 'Novedades del día' : tab === 'envios_cc' ? 'Envíos a CC' : tab === 'por_medio' ? 'Operaciones por medio de pago' : 'Estadísticas'}
           </button>
         ))}
       </div>
@@ -1162,6 +1163,18 @@ export default function FanzolotoPage() {
       )}
 
       {/* ── Contenido tab Novedades ──────────────────────────────────────────── */}
+      {/* ── Contenido tab Mercadería CC ──────────────────────────────────── */}
+      {tabActiva === 'remitos' && (
+        <RemitosSection
+          productos={productos}
+          turnoSesion={turnoSesion}
+          usuario={userName || username || ''}
+          canWrite={canWrite}
+          canEditDelete={canEditDelete}
+          showToast={showToast}
+        />
+      )}
+
       {tabActiva === 'novedades' && (
         <div className="p-6 space-y-6">
           {/* Selector de fecha */}

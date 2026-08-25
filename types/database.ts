@@ -472,6 +472,37 @@ export interface FanzolotoOperacion {
 
 export type FanzolotoOperacionInsert = Omit<FanzolotoOperacion, 'id' | 'created_at'>;
 
+// ── Fanzolato · Remitos de mercadería (Casa Central ↔ sucursal) ───────────────
+
+export type FanzolatoRemitoEstado = 'abierto' | 'cerrado';
+
+export interface FanzolatoRemitoItem {
+  id:                string;
+  remito_id:         string;
+  producto_id:       string | null;
+  producto_nombre:   string;
+  categoria:         string | null;
+  unidad:            string;
+  cantidad_recibida: number;
+  cantidad_devuelta: number;
+  precio_unitario:   number;
+  created_at:        string;
+}
+
+export interface FanzolatoRemito {
+  id:                 string;
+  created_at:         string;
+  updated_at:         string;
+  fecha:              string;
+  turno:              FanzolotoTurno;
+  estado:             FanzolatoRemitoEstado;
+  usuario_recepcion:  string;
+  usuario_devolucion: string | null;
+  devuelto_at:        string | null;
+  notas:              string | null;
+  items:              FanzolatoRemitoItem[];
+}
+
 // ── Stock ─────────────────────────────────────────────────────────────────────
 
 export interface StockMovement {
