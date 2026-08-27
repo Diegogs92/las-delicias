@@ -139,7 +139,9 @@ export async function POST(request: Request) {
 }
 
 // PATCH /api/fanzolato/remitos?id=<uuid>
-// Segunda etapa: carga de devoluciones y/o cierre del remito.
+// Segunda etapa: la devolución del día. Es un acto único: al guardarla el remito
+// queda cerrado, y ningún otro remito de esa misma fecha puede registrar otra
+// (el camión de Casa Central pasa una sola vez). Reabrir libera la fecha.
 // Body: { usuario?, notas?, turno?, estado?, items?: [{ id, cantidad_devuelta }], nuevos?: ItemBody[] }
 export async function PATCH(request: Request) {
   if (!supabaseAdmin) {
@@ -167,9 +169,38 @@ export async function PATCH(request: Request) {
     ((actual.items ?? []) as any[]).map((it) => [it.id, it])
   );
 
+  const items  = (body.items ?? []) as { id: string; cantidad_devuelta: number | string }[];
+  const nuevos = (body.nuevos ?? []) as ItemBody[];
+
+  // Cargar devolución es un acto único por fecha: si otro remito del mismo día
+  // ya la registró, este no puede. El índice parcial lo garantiza en la base;
+  // acá lo chequeamos antes para devolver un mensaje entendible.
+  const registraDevolucion =
+    (Array.isArray(items) && items.length > 0) ||
+    (Array.isArray(nuevos) && nuevos.length > 0);
+
+  if (registraDevolucion && !actual.devuelto_at) {
+    const { data: yaDevuelto } = await (supabaseAdmin as any)
+      .from('fanzolato_remitos')
+      .select('id, turno')
+      .eq('fecha', actual.fecha)
+      .not('devuelto_at', 'is', null)
+      .neq('id', id)
+      .maybeSingle();
+
+    if (yaDevuelto) {
+      return NextResponse.json(
+        {
+          error: `La devolución de este día ya se registró en el remito del turno ${yaDevuelto.turno}. Se carga una sola vez por día.`,
+          code:  'devolucion_ya_registrada',
+        },
+        { status: 409 }
+      );
+    }
+  }
+
   // Líneas nuevas cargadas recién en la devolución
   // (mercadería que no figuraba en la recepción original)
-  const nuevos = (body.nuevos ?? []) as ItemBody[];
   if (Array.isArray(nuevos) && nuevos.length > 0) {
     const payloadNuevos = nuevos
       .filter((it) => it.producto_nombre?.trim())
@@ -193,7 +224,6 @@ export async function PATCH(request: Request) {
   }
 
   // Actualización de devoluciones sobre líneas existentes
-  const items = (body.items ?? []) as { id: string; cantidad_devuelta: number | string }[];
   if (Array.isArray(items) && items.length > 0) {
     for (const it of items) {
       const linea = itemsActuales.get(it.id);
@@ -226,18 +256,16 @@ export async function PATCH(request: Request) {
   if ('notas' in body) patch.notas = body.notas?.trim() || null;
   if ('turno' in body && body.turno) patch.turno = body.turno;
 
-  if (body.estado === 'cerrado' || body.estado === 'abierto') {
-    patch.estado = body.estado;
-    if (body.estado === 'cerrado') {
-      patch.usuario_devolucion = body.usuario ?? actual.usuario_devolucion ?? null;
-      patch.devuelto_at        = new Date().toISOString();
-    } else {
-      patch.usuario_devolucion = null;
-      patch.devuelto_at        = null;
-    }
-  } else if (Array.isArray(items) && items.length > 0 && body.usuario) {
-    // Guardó devoluciones sin cerrar: dejamos constancia de quién las cargó
-    patch.usuario_devolucion = body.usuario;
+  if (body.estado === 'abierto') {
+    // Reapertura (solo admin): libera la fecha para volver a cargar la devolución
+    patch.estado             = 'abierto';
+    patch.usuario_devolucion = null;
+    patch.devuelto_at        = null;
+  } else if (registraDevolucion || body.estado === 'cerrado') {
+    // Registrar la devolución cierra el remito en el mismo acto
+    patch.estado             = 'cerrado';
+    patch.usuario_devolucion = body.usuario ?? actual.usuario_devolucion ?? null;
+    patch.devuelto_at        = actual.devuelto_at ?? new Date().toISOString();
   }
 
   if (Object.keys(patch).length > 0) {
@@ -245,7 +273,20 @@ export async function PATCH(request: Request) {
       .from('fanzolato_remitos')
       .update(patch)
       .eq('id', id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    if (error) {
+      // Violación del índice único parcial: otro remito del día ganó la carrera
+      if (error.code === '23505') {
+        return NextResponse.json(
+          {
+            error: 'La devolución de este día ya se registró en otro remito. Se carga una sola vez por día.',
+            code:  'devolucion_ya_registrada',
+          },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
   }
 
   const { data: full } = await (supabaseAdmin as any)

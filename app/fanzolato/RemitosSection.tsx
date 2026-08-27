@@ -144,6 +144,16 @@ export function RemitosSection({
     return { recibido, devuelto, valorVendido, valorDevuelto };
   }, [remitos]);
 
+  // La devolución se carga una sola vez por día: para cada fecha, qué remito la
+  // registró. Los demás remitos de esa fecha ya no pueden cargarla.
+  const devolucionPorFecha = useMemo(() => {
+    const mapa = new Map<string, FanzolatoRemito>();
+    for (const remito of remitos) {
+      if (remito.devuelto_at && !mapa.has(remito.fecha)) mapa.set(remito.fecha, remito);
+    }
+    return mapa;
+  }, [remitos]);
+
   // ── Recepción ───────────────────────────────────────────────────────────────
 
   const resultadosBusqueda = useMemo(() => {
@@ -251,7 +261,7 @@ export function RemitosSection({
     setDevolucionTarget(remito);
   };
 
-  const guardarDevolucion = async (cerrar: boolean) => {
+  const guardarDevolucion = async () => {
     if (!devolucionTarget) return;
 
     const items = devolucionTarget.items ?? [];
@@ -274,7 +284,7 @@ export function RemitosSection({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           usuario,
-          estado: cerrar ? 'cerrado' : undefined,
+          estado: 'cerrado',
           items: items.map((it) => ({
             id: it.id,
             cantidad_devuelta: Number(devoluciones[it.id] || 0),
@@ -284,7 +294,7 @@ export function RemitosSection({
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? 'Error al guardar');
 
-      showToast(cerrar ? 'Remito cerrado.' : 'Devolución guardada.', 'success');
+      showToast('Devolución del día registrada.', 'success');
       setDevolucionTarget(null);
       await fetchRemitos(fechas.desde, fechas.hasta);
     } catch (err) {
@@ -409,6 +419,10 @@ export function RemitosSection({
             const totalRemito = items.reduce((s, it) => s + valorizado(it), 0);
             const sinDevolucion = items.every((it) => Number(it.cantidad_devuelta) === 0);
 
+            // Otro remito del mismo día ya se llevó la devolución
+            const devolucionDelDia = devolucionPorFecha.get(remito.fecha);
+            const bloqueadoPorOtro = Boolean(devolucionDelDia) && devolucionDelDia!.id !== remito.id;
+
             return (
               <div
                 key={remito.id}
@@ -458,7 +472,7 @@ export function RemitosSection({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {canWrite && remito.estado === 'abierto' && (
+                    {canWrite && remito.estado === 'abierto' && !bloqueadoPorOtro && (
                       <button
                         type="button"
                         onClick={() => abrirDevolucion(remito)}
@@ -467,6 +481,11 @@ export function RemitosSection({
                         <PackageMinus className="h-4 w-4" />
                         Cargar devolución
                       </button>
+                    )}
+                    {remito.estado === 'abierto' && bloqueadoPorOtro && (
+                      <span className="max-w-52 text-right text-xs font-semibold text-zinc-400">
+                        La devolución del día se cargó en el turno {devolucionDelDia!.turno}
+                      </span>
                     )}
                     {canEditDelete && remito.estado === 'cerrado' && (
                       <button
@@ -748,30 +767,27 @@ export function RemitosSection({
                 })}
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-200 px-5 py-4 dark:border-zinc-700">
-                <button
-                  type="button"
-                  onClick={() => setDevolucionTarget(null)}
-                  className="rounded-xl border-2 border-zinc-200 px-4 py-2 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => guardarDevolucion(false)}
-                  disabled={guardandoDevolucion}
-                  className="rounded-xl border-2 border-zinc-200 px-4 py-2 text-sm font-bold text-zinc-700 transition hover:border-brand hover:text-brand disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200"
-                >
-                  Guardar sin cerrar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => guardarDevolucion(true)}
-                  disabled={guardandoDevolucion}
-                  className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {guardandoDevolucion ? 'Guardando...' : 'Guardar y cerrar'}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 dark:border-zinc-700">
+                <p className="max-w-xs text-xs text-zinc-400">
+                  Se carga una sola vez por día. Al guardarla, el remito queda cerrado.
+                </p>
+                <div className="ml-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDevolucionTarget(null)}
+                    className="rounded-xl border-2 border-zinc-200 px-4 py-2 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={guardarDevolucion}
+                    disabled={guardandoDevolucion}
+                    className="rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {guardandoDevolucion ? 'Guardando...' : 'Registrar devolución del día'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
