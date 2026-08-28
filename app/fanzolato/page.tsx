@@ -953,6 +953,7 @@ export default function FanzolotoPage() {
         forma_pago: '-',
         monto: Number(monto.toFixed(2)),
         observaciones: 'Registrado desde Fanzolato — Cierre Z',
+        sucursal: 'fanzolato',
       });
       if (error) throw error;
       showToast('Cierre Z registrado en Contabilidad.', 'success');
