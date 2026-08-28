@@ -39,6 +39,10 @@ const formatFechaDisplay = (iso: string) =>
   new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
     .format(new Date(`${iso}T12:00:00`));
 
+const formatFechaLarga = (iso: string) =>
+  new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: '2-digit', month: 'long' })
+    .format(new Date(`${iso}T12:00:00`));
+
 const formatHora = (iso: string) =>
   new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 
@@ -65,6 +69,30 @@ type LineaBorrador = {
   unidad:          string;
   precio_unitario: number;
   cantidad:        string;
+};
+
+/** Un producto visto a nivel del día: suma lo que entró por todos los remitos. */
+type ItemConsolidado = {
+  producto_nombre:   string;
+  categoria:         string | null;
+  unidad:            string;
+  precio_unitario:   number;
+  cantidad_recibida: number;
+  cantidad_devuelta: number;
+};
+
+/**
+ * La devolución es del día, así que la lista se agrupa por fecha: cada grupo
+ * junta los remitos de esa jornada y consolida sus productos.
+ */
+type GrupoDia = {
+  fecha:              string;
+  remitos:            FanzolatoRemito[];
+  consolidado:        ItemConsolidado[];
+  devuelta:           boolean;
+  usuarioDevolucion:  string | null;
+  devueltoAt:         string | null;
+  totalVendido:       number;
 };
 
 interface RemitosSectionProps {
@@ -101,14 +129,16 @@ export function RemitosSection({
   const [busqueda, setBusqueda] = useState('');
   const [guardandoRecepcion, setGuardandoRecepcion] = useState(false);
 
-  // Modal de devolución
-  const [devolucionTarget, setDevolucionTarget] = useState<FanzolatoRemito | null>(null);
+  // Modal de devolución del día
+  const [devolucionTarget, setDevolucionTarget] = useState<GrupoDia | null>(null);
   const [devoluciones, setDevoluciones] = useState<Record<string, string>>({});
   const [guardandoDevolucion, setGuardandoDevolucion] = useState(false);
 
-  // Eliminación
+  // Eliminación / deshacer
   const [deleteTarget, setDeleteTarget] = useState<FanzolatoRemito | null>(null);
   const [eliminando, setEliminando] = useState(false);
+  const [deshacerTarget, setDeshacerTarget] = useState<GrupoDia | null>(null);
+  const [deshaciendo, setDeshaciendo] = useState(false);
 
   // ── Datos ───────────────────────────────────────────────────────────────────
 
@@ -129,6 +159,60 @@ export function RemitosSection({
     void fetchRemitos(fechas.desde, fechas.hasta);
   }, [fechas, fetchRemitos]);
 
+  // ── Agrupación por día ──────────────────────────────────────────────────────
+
+  const dias = useMemo<GrupoDia[]>(() => {
+    const porFecha = new Map<string, FanzolatoRemito[]>();
+    for (const remito of remitos) {
+      const lista = porFecha.get(remito.fecha) ?? [];
+      lista.push(remito);
+      porFecha.set(remito.fecha, lista);
+    }
+
+    return [...porFecha.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([fecha, delDia]) => {
+        // Un mismo producto puede haber entrado en varios remitos del día
+        const acumulado = new Map<string, ItemConsolidado>();
+        for (const remito of delDia) {
+          for (const item of remito.items ?? []) {
+            const previo = acumulado.get(item.producto_nombre);
+            if (previo) {
+              previo.cantidad_recibida += Number(item.cantidad_recibida);
+              previo.cantidad_devuelta += Number(item.cantidad_devuelta);
+            } else {
+              acumulado.set(item.producto_nombre, {
+                producto_nombre:   item.producto_nombre,
+                categoria:         item.categoria,
+                unidad:            item.unidad,
+                precio_unitario:   Number(item.precio_unitario),
+                cantidad_recibida: Number(item.cantidad_recibida),
+                cantidad_devuelta: Number(item.cantidad_devuelta),
+              });
+            }
+          }
+        }
+
+        const conDevolucion = delDia.find((r) => r.devuelto_at);
+        const consolidado = [...acumulado.values()].sort((a, b) =>
+          a.producto_nombre.localeCompare(b.producto_nombre, 'es')
+        );
+
+        return {
+          fecha,
+          remitos:           delDia,
+          consolidado,
+          devuelta:          Boolean(conDevolucion),
+          usuarioDevolucion: conDevolucion?.usuario_devolucion ?? null,
+          devueltoAt:        conDevolucion?.devuelto_at ?? null,
+          totalVendido: consolidado.reduce(
+            (s, it) => s + (it.cantidad_recibida - it.cantidad_devuelta) * it.precio_unitario,
+            0
+          ),
+        };
+      });
+  }, [remitos]);
+
   // ── Totales del período ─────────────────────────────────────────────────────
 
   const totales = useMemo(() => {
@@ -142,16 +226,6 @@ export function RemitosSection({
       }
     }
     return { recibido, devuelto, valorVendido, valorDevuelto };
-  }, [remitos]);
-
-  // La devolución se carga una sola vez por día: para cada fecha, qué remito la
-  // registró. Los demás remitos de esa fecha ya no pueden cargarla.
-  const devolucionPorFecha = useMemo(() => {
-    const mapa = new Map<string, FanzolatoRemito>();
-    for (const remito of remitos) {
-      if (remito.devuelto_at && !mapa.has(remito.fecha)) mapa.set(remito.fecha, remito);
-    }
-    return mapa;
   }, [remitos]);
 
   // ── Recepción ───────────────────────────────────────────────────────────────
@@ -247,31 +321,30 @@ export function RemitosSection({
     }
   };
 
-  // ── Devolución ──────────────────────────────────────────────────────────────
+  // ── Devolución del día ──────────────────────────────────────────────────────
 
-  const abrirDevolucion = (remito: FanzolatoRemito) => {
+  const abrirDevolucion = (dia: GrupoDia) => {
     setDevoluciones(
       Object.fromEntries(
-        (remito.items ?? []).map((it) => [
-          it.id,
-          Number(it.cantidad_devuelta) > 0 ? formatCantidad(Number(it.cantidad_devuelta)) : '',
+        dia.consolidado.map((it) => [
+          it.producto_nombre,
+          it.cantidad_devuelta > 0 ? formatCantidad(it.cantidad_devuelta) : '',
         ])
       )
     );
-    setDevolucionTarget(remito);
+    setDevolucionTarget(dia);
   };
 
   const guardarDevolucion = async () => {
     if (!devolucionTarget) return;
 
-    const items = devolucionTarget.items ?? [];
-    for (const it of items) {
-      const valor = Number(devoluciones[it.id] || 0);
-      if (valor < 0 || Number.isNaN(valor)) {
+    for (const it of devolucionTarget.consolidado) {
+      const valor = Number(devoluciones[it.producto_nombre] || 0);
+      if (Number.isNaN(valor) || valor < 0) {
         showToast(`Cantidad inválida en "${it.producto_nombre}".`, 'error');
         return;
       }
-      if (valor > Number(it.cantidad_recibida)) {
+      if (valor > it.cantidad_recibida) {
         showToast(`No podés devolver más de lo recibido en "${it.producto_nombre}".`, 'error');
         return;
       }
@@ -279,15 +352,15 @@ export function RemitosSection({
 
     setGuardandoDevolucion(true);
     try {
-      const res = await fetch(`/api/fanzolato/remitos?id=${devolucionTarget.id}`, {
-        method: 'PATCH',
+      const res = await fetch('/api/fanzolato/remitos/devolucion', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          fecha:   devolucionTarget.fecha,
           usuario,
-          estado: 'cerrado',
-          items: items.map((it) => ({
-            id: it.id,
-            cantidad_devuelta: Number(devoluciones[it.id] || 0),
+          items: devolucionTarget.consolidado.map((it) => ({
+            producto_nombre:   it.producto_nombre,
+            cantidad_devuelta: Number(devoluciones[it.producto_nombre] || 0),
           })),
         }),
       });
@@ -304,18 +377,22 @@ export function RemitosSection({
     }
   };
 
-  const reabrirRemito = async (remito: FanzolatoRemito) => {
+  const deshacerDevolucion = async () => {
+    if (!deshacerTarget) return;
+    setDeshaciendo(true);
     try {
-      const res = await fetch(`/api/fanzolato/remitos?id=${remito.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado: 'abierto' }),
-      });
+      const res = await fetch(
+        `/api/fanzolato/remitos/devolucion?fecha=${deshacerTarget.fecha}`,
+        { method: 'DELETE' }
+      );
       if (!res.ok) throw new Error();
-      showToast('Remito reabierto.', 'success');
+      showToast('Devolución deshecha. El día quedó abierto para corregirla.', 'success');
+      setDeshacerTarget(null);
       await fetchRemitos(fechas.desde, fechas.hasta);
     } catch {
-      showToast('No se pudo reabrir el remito.', 'error');
+      showToast('No se pudo deshacer la devolución.', 'error');
+    } finally {
+      setDeshaciendo(false);
     }
   };
 
@@ -342,6 +419,14 @@ export function RemitosSection({
       else next.add(id);
       return next;
     });
+
+  const totalDevolucionModal = useMemo(() => {
+    if (!devolucionTarget) return 0;
+    return devolucionTarget.consolidado.reduce(
+      (s, it) => s + (Number(devoluciones[it.producto_nombre] || 0) * it.precio_unitario),
+      0
+    );
+  }, [devolucionTarget, devoluciones]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -404,164 +489,165 @@ export function RemitosSection({
         </div>
       )}
 
-      {/* Lista de remitos */}
+      {/* Lista agrupada por día */}
       {loading ? (
         <div className="flex items-center justify-center py-16 text-zinc-400">Cargando...</div>
-      ) : remitos.length === 0 ? (
+      ) : dias.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-16 text-zinc-400 dark:border-zinc-700">
           <p className="text-sm">Sin remitos registrados en este período</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {remitos.map((remito) => {
-            const abierto = expandidos.has(remito.id);
-            const items   = remito.items ?? [];
-            const totalRemito = items.reduce((s, it) => s + valorizado(it), 0);
-            const sinDevolucion = items.every((it) => Number(it.cantidad_devuelta) === 0);
+        <div className="space-y-6">
+          {dias.map((dia) => (
+            <div key={dia.fecha} className="space-y-2">
 
-            // Otro remito del mismo día ya se llevó la devolución
-            const devolucionDelDia = devolucionPorFecha.get(remito.fecha);
-            const bloqueadoPorOtro = Boolean(devolucionDelDia) && devolucionDelDia!.id !== remito.id;
+              {/* Encabezado del día — la devolución vive acá, no en el remito */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-200 pb-2 dark:border-zinc-700">
+                <h3 className="text-sm font-bold capitalize text-zinc-900 dark:text-zinc-50">
+                  {formatFechaLarga(dia.fecha)}
+                </h3>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                    dia.devuelta
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                      : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
+                  }`}
+                >
+                  {dia.devuelta ? 'Devolución cargada' : 'Falta la devolución'}
+                </span>
 
-            return (
-              <div
-                key={remito.id}
-                className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800"
-              >
-                {/* Cabecera */}
-                <div className="flex flex-wrap items-center gap-3 p-4">
+                {dia.devuelta && dia.usuarioDevolucion && dia.devueltoAt && (
+                  <span className="text-xs text-zinc-400">
+                    {dia.usuarioDevolucion} · {formatHora(dia.devueltoAt)}
+                  </span>
+                )}
+
+                <span className="ml-auto text-sm font-bold text-brand">
+                  {formatMoneda(dia.totalVendido)}
+                </span>
+
+                {canWrite && !dia.devuelta && (
                   <button
                     type="button"
-                    onClick={() => toggleExpandido(remito.id)}
-                    className="flex flex-1 items-center gap-3 text-left"
+                    onClick={() => abrirDevolucion(dia)}
+                    className="flex items-center gap-2 rounded-xl border-2 border-zinc-200 px-3 py-1.5 text-xs font-bold text-zinc-700 transition hover:border-brand hover:text-brand dark:border-zinc-700 dark:text-zinc-200"
                   >
-                    {abierto
-                      ? <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
-                      : <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />}
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-zinc-800 dark:text-zinc-100">
-                          {formatFechaDisplay(remito.fecha)}
-                        </span>
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300">
-                          {remito.turno}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                            remito.estado === 'cerrado'
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
-                          }`}
-                        >
-                          {remito.estado === 'cerrado' ? 'Cerrado' : 'Falta devolución'}
-                        </span>
-                      </div>
-                      <p className="mt-1 truncate text-xs text-zinc-400">
-                        {items.length} {items.length === 1 ? 'producto' : 'productos'}
-                        {' · recibió '}{remito.usuario_recepcion}
-                        {remito.devuelto_at && remito.usuario_devolucion
-                          ? ` · devolvió ${remito.usuario_devolucion} ${formatHora(remito.devuelto_at)}`
-                          : ''}
-                      </p>
-                    </div>
+                    <PackageMinus className="h-4 w-4" />
+                    Registrar devolución del día
                   </button>
+                )}
 
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-zinc-400">Vendido</p>
-                    <p className="text-lg font-bold text-brand">{formatMoneda(totalRemito)}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {canWrite && remito.estado === 'abierto' && !bloqueadoPorOtro && (
-                      <button
-                        type="button"
-                        onClick={() => abrirDevolucion(remito)}
-                        className="flex items-center gap-2 rounded-xl border-2 border-zinc-200 px-3 py-1.5 text-xs font-bold text-zinc-700 transition hover:border-brand hover:text-brand dark:border-zinc-700 dark:text-zinc-200"
-                      >
-                        <PackageMinus className="h-4 w-4" />
-                        Cargar devolución
-                      </button>
-                    )}
-                    {remito.estado === 'abierto' && bloqueadoPorOtro && (
-                      <span className="max-w-52 text-right text-xs font-semibold text-zinc-400">
-                        La devolución del día se cargó en el turno {devolucionDelDia!.turno}
-                      </span>
-                    )}
-                    {canEditDelete && remito.estado === 'cerrado' && (
-                      <button
-                        type="button"
-                        onClick={() => reabrirRemito(remito)}
-                        title="Reabrir remito"
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700"
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                      </button>
-                    )}
-                    {canEditDelete && (
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(remito)}
-                        title="Eliminar remito"
-                        className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Detalle */}
-                {abierto && (
-                  <div className="border-t border-zinc-100 dark:border-zinc-700">
-                    {remito.notas && (
-                      <p className="border-b border-zinc-100 px-4 py-2 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-                        {remito.notas}
-                      </p>
-                    )}
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="border-b border-zinc-100 bg-zinc-50 text-xs font-bold text-zinc-400 dark:border-zinc-800 dark:bg-zinc-800/50">
-                            <th className="px-4 py-2 text-left">Producto</th>
-                            <th className="px-4 py-2 text-right">Recibido</th>
-                            <th className="px-4 py-2 text-right">Devuelto</th>
-                            <th className="px-4 py-2 text-right">Vendido</th>
-                            <th className="px-4 py-2 text-right">Valorizado</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {items.map((it) => (
-                            <tr key={it.id} className="border-b border-zinc-50 last:border-0 dark:border-zinc-800">
-                              <td className="px-4 py-2 text-sm text-zinc-800 dark:text-zinc-100">
-                                {it.producto_nombre}
-                                {it.categoria && (
-                                  <span className="ml-2 text-xs text-zinc-400">{it.categoria}</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-2 text-right text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-                                {formatCantidad(Number(it.cantidad_recibida))} {it.unidad}
-                              </td>
-                              <td className="px-4 py-2 text-right text-sm font-semibold text-rose-600 dark:text-rose-400">
-                                {sinDevolucion && remito.estado === 'abierto'
-                                  ? <span className="text-zinc-300 dark:text-zinc-600">—</span>
-                                  : `${formatCantidad(Number(it.cantidad_devuelta))} ${it.unidad}`}
-                              </td>
-                              <td className="px-4 py-2 text-right text-sm font-bold text-zinc-900 dark:text-zinc-50">
-                                {formatCantidad(vendido(it))} {it.unidad}
-                              </td>
-                              <td className="px-4 py-2 text-right text-sm font-semibold text-brand">
-                                {formatMoneda(valorizado(it))}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                {canEditDelete && dia.devuelta && (
+                  <button
+                    type="button"
+                    onClick={() => setDeshacerTarget(dia)}
+                    title="Deshacer la devolución de este día"
+                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
                 )}
               </div>
-            );
-          })}
+
+              {/* Remitos de esa jornada */}
+              {dia.remitos.map((remito) => {
+                const abierto = expandidos.has(remito.id);
+                const items   = remito.items ?? [];
+
+                return (
+                  <div
+                    key={remito.id}
+                    className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <div className="flex flex-wrap items-center gap-3 p-4">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpandido(remito.id)}
+                        className="flex flex-1 items-center gap-3 text-left"
+                      >
+                        {abierto
+                          ? <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+                          : <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300">
+                              Turno {remito.turno}
+                            </span>
+                            <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                              {items.length} {items.length === 1 ? 'producto' : 'productos'}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-xs text-zinc-400">
+                            Recibió {remito.usuario_recepcion} · {formatHora(remito.created_at)}
+                          </p>
+                        </div>
+                      </button>
+
+                      {canEditDelete && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(remito)}
+                          title="Eliminar remito"
+                          className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {abierto && (
+                      <div className="border-t border-zinc-100 dark:border-zinc-700">
+                        {remito.notas && (
+                          <p className="border-b border-zinc-100 px-4 py-2 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                            {remito.notas}
+                          </p>
+                        )}
+                        <div className="overflow-x-auto">
+                          <table className="w-full">
+                            <thead>
+                              <tr className="border-b border-zinc-100 bg-zinc-50 text-xs font-bold text-zinc-400 dark:border-zinc-800 dark:bg-zinc-800/50">
+                                <th className="px-4 py-2 text-left">Producto</th>
+                                <th className="px-4 py-2 text-right">Recibido</th>
+                                <th className="px-4 py-2 text-right">Devuelto</th>
+                                <th className="px-4 py-2 text-right">Vendido</th>
+                                <th className="px-4 py-2 text-right">Valorizado</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {items.map((it) => (
+                                <tr key={it.id} className="border-b border-zinc-50 last:border-0 dark:border-zinc-800">
+                                  <td className="px-4 py-2 text-sm text-zinc-800 dark:text-zinc-100">
+                                    {it.producto_nombre}
+                                    {it.categoria && (
+                                      <span className="ml-2 text-xs text-zinc-400">{it.categoria}</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-2 text-right text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+                                    {formatCantidad(Number(it.cantidad_recibida))} {it.unidad}
+                                  </td>
+                                  <td className="px-4 py-2 text-right text-sm font-semibold text-rose-600 dark:text-rose-400">
+                                    {dia.devuelta
+                                      ? `${formatCantidad(Number(it.cantidad_devuelta))} ${it.unidad}`
+                                      : <span className="text-zinc-300 dark:text-zinc-600">—</span>}
+                                  </td>
+                                  <td className="px-4 py-2 text-right text-sm font-bold text-zinc-900 dark:text-zinc-50">
+                                    {formatCantidad(vendido(it))} {it.unidad}
+                                  </td>
+                                  <td className="px-4 py-2 text-right text-sm font-semibold text-brand">
+                                    {formatMoneda(valorizado(it))}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
 
@@ -597,7 +683,6 @@ export function RemitosSection({
                   />
                 </div>
 
-                {/* Buscador */}
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                   <input
@@ -626,7 +711,6 @@ export function RemitosSection({
                   )}
                 </div>
 
-                {/* Líneas */}
                 {borrador.length === 0 ? (
                   <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-zinc-300 py-10 text-zinc-400 dark:border-zinc-700">
                     <Plus className="mb-2 h-5 w-5" />
@@ -703,16 +787,22 @@ export function RemitosSection({
         </ModalPortal>
       )}
 
-      {/* ── Modal devolución ───────────────────────────────────────────────── */}
+      {/* ── Modal devolución del día ───────────────────────────────────────── */}
       {devolucionTarget && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-md bg-white shadow-xl dark:bg-zinc-900">
               <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
                 <div>
-                  <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Mercadería devuelta a Casa Central</h2>
-                  <p className="text-xs text-zinc-400">
-                    Remito del {formatFechaDisplay(devolucionTarget.fecha)} · turno {devolucionTarget.turno}
+                  <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">Devolución a Casa Central</h2>
+                  <p className="text-xs capitalize text-zinc-400">
+                    {formatFechaLarga(devolucionTarget.fecha)}
+                    <span className="normal-case">
+                      {' · '}todo lo que entró en el día
+                      {devolucionTarget.remitos.length > 1
+                        ? ` (${devolucionTarget.remitos.length} remitos)`
+                        : ''}
+                    </span>
                   </p>
                 </div>
                 <button
@@ -725,34 +815,34 @@ export function RemitosSection({
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto px-5 py-4">
-                {(devolucionTarget.items ?? []).map((it) => {
-                  const dev = Number(devoluciones[it.id] || 0);
-                  const restante = Number(it.cantidad_recibida) - dev;
-                  const excede = dev > Number(it.cantidad_recibida);
+                {devolucionTarget.consolidado.map((it) => {
+                  const dev    = Number(devoluciones[it.producto_nombre] || 0);
+                  const excede = dev > it.cantidad_recibida;
+                  const queda  = it.cantidad_recibida - dev;
                   return (
                     <div
-                      key={it.id}
+                      key={it.producto_nombre}
                       className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">{it.producto_nombre}</p>
                         <p className="text-xs text-zinc-400">
-                          Recibido {formatCantidad(Number(it.cantidad_recibida))} {it.unidad}
+                          Llegaron {formatCantidad(it.cantidad_recibida)} {it.unidad}
                           {' · vendido '}
                           <span className={excede ? 'text-rose-500' : 'font-semibold text-zinc-500 dark:text-zinc-300'}>
-                            {formatCantidad(restante)} {it.unidad}
+                            {formatCantidad(queda)} {it.unidad}
                           </span>
                         </p>
                       </div>
                       <input
                         type="number"
                         min="0"
-                        max={Number(it.cantidad_recibida)}
+                        max={it.cantidad_recibida}
                         step="any"
                         inputMode="decimal"
-                        value={devoluciones[it.id] ?? ''}
+                        value={devoluciones[it.producto_nombre] ?? ''}
                         onChange={(e) =>
-                          setDevoluciones((prev) => ({ ...prev, [it.id]: e.target.value }))
+                          setDevoluciones((prev) => ({ ...prev, [it.producto_nombre]: e.target.value }))
                         }
                         placeholder="0"
                         className={`w-24 rounded-xl border-2 bg-zinc-50 px-3 py-1.5 text-right text-sm font-bold focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 ${
@@ -768,9 +858,13 @@ export function RemitosSection({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 dark:border-zinc-700">
-                <p className="max-w-xs text-xs text-zinc-400">
-                  Se carga una sola vez por día. Al guardarla, el remito queda cerrado.
-                </p>
+                <div>
+                  <p className="text-xs font-bold text-zinc-400">Devuelto · valorizado</p>
+                  <p className="text-lg font-bold text-zinc-700 dark:text-zinc-200">{formatMoneda(totalDevolucionModal)}</p>
+                  <p className="mt-1 max-w-xs text-xs text-zinc-400">
+                    Se carga una sola vez por día. Al guardarla, la jornada queda cerrada.
+                  </p>
+                </div>
                 <div className="ml-auto flex items-center gap-2">
                   <button
                     type="button"
@@ -805,6 +899,20 @@ export function RemitosSection({
             : ''
         }
         confirmText={eliminando ? 'Eliminando...' : 'Eliminar'}
+        isDangerous
+      />
+
+      <ConfirmationModal
+        isOpen={deshacerTarget !== null}
+        onClose={() => setDeshacerTarget(null)}
+        onConfirm={deshacerDevolucion}
+        title="Deshacer la devolución del día"
+        message={
+          deshacerTarget
+            ? `Se borrarán las cantidades devueltas del ${formatFechaDisplay(deshacerTarget.fecha)} y la jornada volverá a quedar abierta para cargarla de nuevo. Lo recibido no se toca.`
+            : ''
+        }
+        confirmText={deshaciendo ? 'Deshaciendo...' : 'Deshacer'}
         isDangerous
       />
     </div>
