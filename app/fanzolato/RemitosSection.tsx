@@ -92,6 +92,30 @@ type CantidadesItem = {
   precio_unitario:   number | string;
 };
 
+/* El punto de color agrupa la lista de un vistazo: las tres pizzas comparten
+   color aunque estén separadas por otros productos. El color sale de un hash
+   del nombre de la categoría y no de su posición, así una categoría conserva
+   su color aunque cambie el surtido del día o el orden de la lista. */
+const COLORES_CATEGORIA = [
+  'bg-amber-500',
+  'bg-sky-500',
+  'bg-emerald-500',
+  'bg-violet-500',
+  'bg-rose-500',
+  'bg-teal-500',
+  'bg-orange-500',
+  'bg-indigo-500',
+];
+
+const colorCategoria = (categoria: string | null) => {
+  if (!categoria) return 'bg-zinc-300 dark:bg-zinc-600';
+  let hash = 0;
+  for (let i = 0; i < categoria.length; i += 1) {
+    hash = (hash * 31 + categoria.charCodeAt(i)) >>> 0;
+  }
+  return COLORES_CATEGORIA[hash % COLORES_CATEGORIA.length];
+};
+
 const vendido = (item: CantidadesItem) =>
   Number(item.cantidad_recibida) - Number(item.cantidad_devuelta);
 
@@ -873,14 +897,21 @@ export function RemitosSection({
                   </div>
                 )}
 
-                {/* Producto por producto. La barra de fondo es la proporción vendida:
-                    naranja lo que se vendió, rosa lo que volvió al camión. */}
+                {/* Producto por producto. La cantidad manda: va primera, en columna
+                    alineada, para que el ojo baje por los números y no por el texto.
+                    El punto de color es la categoría. En el día cerrado la fila suma
+                    la barra de proporción vendida: naranja lo vendido, rosa lo que
+                    volvió al camión. */}
                 <div className="stagger-filas border-t border-zinc-100 dark:border-white/5">
                   {dia.consolidado.map((it) => {
                     const vendidoItem = vendido(it);
                     const pctItem = it.cantidad_recibida > 0
                       ? (vendidoItem / it.cantidad_recibida) * 100
                       : 0;
+                    // El titular de la fila cambia con el estado del día: mientras la
+                    // jornada está abierta lo único que se sabe es lo que llegó; una
+                    // vez cargada la devolución, lo que importa es lo que se vendió.
+                    const cantidadTitular = dia.devuelta ? vendidoItem : it.cantidad_recibida;
 
                     return (
                       <div
@@ -901,39 +932,39 @@ export function RemitosSection({
                           </>
                         )}
 
-                        <div className="relative min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-                            {it.producto_nombre}
-                            {it.categoria && (
-                              <span className="ml-2 text-xs font-normal text-zinc-400">
-                                {it.categoria}
-                              </span>
-                            )}
-                          </p>
-                          <p className="mt-0.5 text-xs tabular-nums text-zinc-400">
-                            Llegaron {formatCantidadUnidad(it.cantidad_recibida, it.unidad)} {it.unidad}
-                            {dia.devuelta
-                              ? ` · volvieron ${formatCantidadUnidad(it.cantidad_devuelta, it.unidad)} ${it.unidad}`
-                              : ' · falta la devolución'}
-                          </p>
-                        </div>
+                        {/* Ancho fijo: es lo que alinea los números en una columna. */}
+                        <p className="relative w-24 shrink-0 text-right text-base font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+                          {formatCantidadUnidad(cantidadTitular, it.unidad)}
+                          <span className="ml-1 text-xs font-semibold text-zinc-400">
+                            {it.unidad}
+                          </span>
+                        </p>
 
-                        <div className="relative shrink-0 text-right">
-                          {dia.devuelta ? (
-                            <>
-                              <p className="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
-                                {formatCantidadUnidad(vendidoItem, it.unidad)} {it.unidad}
-                              </p>
-                              <p className="text-xs font-semibold tabular-nums text-brand">
-                                {formatMoneda(valorizado(it))}
-                              </p>
-                            </>
-                          ) : (
-                            <p className="text-sm font-bold tabular-nums text-zinc-400">
-                              {formatCantidadUnidad(it.cantidad_recibida, it.unidad)} {it.unidad}
+                        <span
+                          className={`relative h-2 w-2 shrink-0 rounded-full ${colorCategoria(it.categoria)}`}
+                          title={it.categoria || 'Sin categoría'}
+                        />
+
+                        <div className="relative min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                            {it.producto_nombre}
+                          </p>
+                          {/* Mientras la jornada está abierta no hay desglose que
+                              contar: lo que llegó ya es el número de la izquierda. */}
+                          {dia.devuelta && (
+                            <p className="mt-0.5 text-xs tabular-nums text-zinc-400">
+                              Llegaron {formatCantidadUnidad(it.cantidad_recibida, it.unidad)} {it.unidad}
+                              {' · volvieron '}
+                              {formatCantidadUnidad(it.cantidad_devuelta, it.unidad)} {it.unidad}
                             </p>
                           )}
                         </div>
+
+                        {dia.devuelta && (
+                          <p className="relative shrink-0 text-right text-xs font-semibold tabular-nums text-brand">
+                            {formatMoneda(valorizado(it))}
+                          </p>
+                        )}
                       </div>
                     );
                   })}
