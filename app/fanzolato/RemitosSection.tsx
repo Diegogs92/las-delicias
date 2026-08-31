@@ -157,6 +157,65 @@ interface RemitosSectionProps {
   showToast:    (mensaje: string, tipo?: 'success' | 'error' | 'info') => void;
 }
 
+/**
+ * Agrupa remitos por jornada y consolida sus productos. Vive fuera del
+ * componente porque se usa dos veces: sobre lo que se ve (que puede estar
+ * filtrado) y sobre el día completo, que es lo único válido para devolver.
+ */
+const agruparPorDia = (remitos: FanzolatoRemito[], fechaHoy: string): GrupoDia[] => {
+  const porFecha = new Map<string, FanzolatoRemito[]>();
+  for (const remito of remitos) {
+    const lista = porFecha.get(remito.fecha) ?? [];
+    lista.push(remito);
+    porFecha.set(remito.fecha, lista);
+  }
+
+  return [...porFecha.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([fecha, delDia]) => {
+      // Un mismo producto puede haber entrado en varios remitos del día
+      const acumulado = new Map<string, ItemConsolidado>();
+      for (const remito of delDia) {
+        for (const item of remito.items ?? []) {
+          const previo = acumulado.get(item.producto_nombre);
+          if (previo) {
+            previo.cantidad_recibida += Number(item.cantidad_recibida);
+            previo.cantidad_devuelta += Number(item.cantidad_devuelta);
+          } else {
+            acumulado.set(item.producto_nombre, {
+              producto_nombre:   item.producto_nombre,
+              categoria:         item.categoria,
+              unidad:            item.unidad,
+              precio_unitario:   Number(item.precio_unitario),
+              cantidad_recibida: Number(item.cantidad_recibida),
+              cantidad_devuelta: Number(item.cantidad_devuelta),
+            });
+          }
+        }
+      }
+
+      const conDevolucion = delDia.find((r) => r.devuelto_at);
+      const consolidado = [...acumulado.values()].sort((a, b) =>
+        a.producto_nombre.localeCompare(b.producto_nombre, 'es')
+      );
+
+      return {
+        fecha,
+        esHoy:             fecha === fechaHoy,
+        remitos:           delDia,
+        consolidado,
+        devuelta:          Boolean(conDevolucion),
+        usuarioDevolucion: conDevolucion?.usuario_devolucion ?? null,
+        devueltoAt:        conDevolucion?.devuelto_at ?? null,
+        recibidasPorUnidad: agruparPorUnidad(consolidado, (it) => it.cantidad_recibida),
+        devueltasPorUnidad: agruparPorUnidad(consolidado, (it) => it.cantidad_devuelta),
+        totalRecibido:      consolidado.reduce((s, it) => s + it.cantidad_recibida * it.precio_unitario, 0),
+        totalVendido:       consolidado.reduce((s, it) => s + valorizado(it), 0),
+        totalDevuelto:      consolidado.reduce((s, it) => s + it.cantidad_devuelta * it.precio_unitario, 0),
+      };
+    });
+};
+
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export function RemitosSection({
@@ -173,6 +232,12 @@ export function RemitosSection({
   const [loading, setLoading] = useState(false);
   const [fechas, setFechas]   = useState({ desde: fechaHoy, hasta: fechaHoy });
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
+
+  // Filtro por producto: vale para toda la sección, así que recorta los remitos
+  // antes de agruparlos y todo lo derivado (totales, barras, detalle) lo respeta.
+  const [filtroProducto, setFiltroProducto] = useState('');
+  const [busquedaFiltro, setBusquedaFiltro] = useState('');
+  const [filtroAbierto, setFiltroAbierto]   = useState(false);
 
   // Modal de recepción
   const [recepcionOpen, setRecepcionOpen] = useState(false);
@@ -212,61 +277,51 @@ export function RemitosSection({
     void fetchRemitos(fechas.desde, fechas.hasta);
   }, [fechas, fetchRemitos]);
 
+  // ── Filtro por producto ─────────────────────────────────────────────────────
+
+  const productosDelPeriodo = useMemo(() => {
+    const nombres = new Set<string>();
+    for (const remito of remitos) {
+      for (const item of remito.items ?? []) nombres.add(item.producto_nombre);
+    }
+    return [...nombres].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [remitos]);
+
+  const sugerenciasFiltro = useMemo(() => {
+    const q = normalizeStr(busquedaFiltro.trim());
+    const base = q
+      ? productosDelPeriodo.filter((n) => normalizeStr(n).includes(q))
+      : productosDelPeriodo;
+    return base.slice(0, 8);
+  }, [busquedaFiltro, productosDelPeriodo]);
+
+  const remitosVisibles = useMemo(() => {
+    if (!filtroProducto) return remitos;
+    return remitos
+      .map((remito) => ({
+        ...remito,
+        items: (remito.items ?? []).filter((it) => it.producto_nombre === filtroProducto),
+      }))
+      .filter((remito) => remito.items.length > 0);
+  }, [remitos, filtroProducto]);
+
+  const limpiarFiltroProducto = () => {
+    setFiltroProducto('');
+    setBusquedaFiltro('');
+  };
+
   // ── Agrupación por día ──────────────────────────────────────────────────────
 
-  const dias = useMemo<GrupoDia[]>(() => {
-    const porFecha = new Map<string, FanzolatoRemito[]>();
-    for (const remito of remitos) {
-      const lista = porFecha.get(remito.fecha) ?? [];
-      lista.push(remito);
-      porFecha.set(remito.fecha, lista);
-    }
+  const dias = useMemo(() => agruparPorDia(remitosVisibles, fechaHoy), [remitosVisibles, fechaHoy]);
 
-    return [...porFecha.entries()]
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([fecha, delDia]) => {
-        // Un mismo producto puede haber entrado en varios remitos del día
-        const acumulado = new Map<string, ItemConsolidado>();
-        for (const remito of delDia) {
-          for (const item of remito.items ?? []) {
-            const previo = acumulado.get(item.producto_nombre);
-            if (previo) {
-              previo.cantidad_recibida += Number(item.cantidad_recibida);
-              previo.cantidad_devuelta += Number(item.cantidad_devuelta);
-            } else {
-              acumulado.set(item.producto_nombre, {
-                producto_nombre:   item.producto_nombre,
-                categoria:         item.categoria,
-                unidad:            item.unidad,
-                precio_unitario:   Number(item.precio_unitario),
-                cantidad_recibida: Number(item.cantidad_recibida),
-                cantidad_devuelta: Number(item.cantidad_devuelta),
-              });
-            }
-          }
-        }
-
-        const conDevolucion = delDia.find((r) => r.devuelto_at);
-        const consolidado = [...acumulado.values()].sort((a, b) =>
-          a.producto_nombre.localeCompare(b.producto_nombre, 'es')
-        );
-
-        return {
-          fecha,
-          esHoy:             fecha === fechaHoy,
-          remitos:           delDia,
-          consolidado,
-          devuelta:          Boolean(conDevolucion),
-          usuarioDevolucion: conDevolucion?.usuario_devolucion ?? null,
-          devueltoAt:        conDevolucion?.devuelto_at ?? null,
-          recibidasPorUnidad: agruparPorUnidad(consolidado, (it) => it.cantidad_recibida),
-          devueltasPorUnidad: agruparPorUnidad(consolidado, (it) => it.cantidad_devuelta),
-          totalRecibido:      consolidado.reduce((s, it) => s + it.cantidad_recibida * it.precio_unitario, 0),
-          totalVendido:       consolidado.reduce((s, it) => s + valorizado(it), 0),
-          totalDevuelto:      consolidado.reduce((s, it) => s + it.cantidad_devuelta * it.precio_unitario, 0),
-        };
-      });
-  }, [remitos, fechaHoy]);
+  /**
+   * La devolución es de la jornada entera: si se carga desde una vista filtrada,
+   * los productos ocultos quedarían en cero y el día se cerraría igual.
+   */
+  const diasCompletos = useMemo(
+    () => (filtroProducto ? agruparPorDia(remitos, fechaHoy) : dias),
+    [filtroProducto, remitos, fechaHoy, dias]
+  );
 
   const diasSinDevolucion = useMemo(() => dias.filter((d) => !d.devuelta), [dias]);
 
@@ -418,7 +473,8 @@ export function RemitosSection({
 
   // ── Devolución del día ──────────────────────────────────────────────────────
 
-  const abrirDevolucion = (dia: GrupoDia) => {
+  const abrirDevolucion = (diaVisible: GrupoDia) => {
+    const dia = diasCompletos.find((d) => d.fecha === diaVisible.fecha) ?? diaVisible;
     setDevoluciones(
       Object.fromEntries(
         dia.consolidado.map((it) => [
@@ -581,6 +637,53 @@ export function RemitosSection({
           />
         </div>
 
+        {filtroProducto ? (
+          <span className="flex h-9 items-center gap-1 rounded-full border border-brand/30 bg-brand/10 pl-3 pr-1 text-xs font-bold text-brand">
+            <span className="max-w-[14rem] truncate">{filtroProducto}</span>
+            <button
+              type="button"
+              onClick={limpiarFiltroProducto}
+              title="Ver todos los productos"
+              className="rounded-full p-1 transition hover:bg-brand/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ) : (
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <input
+              type="text"
+              value={busquedaFiltro}
+              onChange={(e) => setBusquedaFiltro(e.target.value)}
+              onFocus={() => setFiltroAbierto(true)}
+              onBlur={() => setFiltroAbierto(false)}
+              placeholder="Filtrar por producto"
+              className="h-9 w-52 rounded-full border border-zinc-200 bg-white pl-8 pr-3 text-sm font-semibold text-zinc-700 placeholder:font-normal placeholder:text-zinc-400 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+            />
+            {filtroAbierto && sugerenciasFiltro.length > 0 && (
+              <div className="absolute z-20 mt-1 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
+                {sugerenciasFiltro.map((nombre) => (
+                  <button
+                    key={nombre}
+                    type="button"
+                    // onMouseDown corre antes que el blur del input, si no la
+                    // lista se cierra y el click nunca llega.
+                    onMouseDown={() => {
+                      setFiltroProducto(nombre);
+                      setBusquedaFiltro('');
+                      setFiltroAbierto(false);
+                    }}
+                    className="block w-full truncate px-3 py-1.5 text-left text-sm text-zinc-700 transition hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                  >
+                    {nombre}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {canWrite && (
           <button
             type="button"
@@ -617,7 +720,7 @@ export function RemitosSection({
       )}
 
       {/* Cuánto */}
-      {remitos.length > 0 && (
+      {remitosVisibles.length > 0 && (
         <div className="stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
           <DashboardKpi
             label="RECIBIDO"
@@ -660,12 +763,24 @@ export function RemitosSection({
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 py-14 text-center dark:border-zinc-700">
           <PackageOpen className="mb-3 h-8 w-8 text-zinc-300 dark:text-zinc-600" />
           <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-300">
-            Sin movimientos en este período
+            {filtroProducto
+              ? `"${filtroProducto}" no se movió en este período`
+              : 'Sin movimientos en este período'}
           </p>
-          <p className="mt-1 max-w-sm text-xs text-zinc-400">
-            Cada vez que llega el camión de Casa Central se registra una recepción. Al cerrar
-            el día se carga una sola devolución: la diferencia es lo que se vendió.
-          </p>
+          {filtroProducto ? (
+            <button
+              type="button"
+              onClick={limpiarFiltroProducto}
+              className="mt-3 rounded-full border border-zinc-200 px-4 py-1.5 text-xs font-bold text-zinc-500 transition hover:border-brand hover:text-brand dark:border-zinc-700 dark:text-zinc-400"
+            >
+              Ver todos los productos
+            </button>
+          ) : (
+            <p className="mt-1 max-w-sm text-xs text-zinc-400">
+              Cada vez que llega el camión de Casa Central se registra una recepción. Al cerrar
+              el día se carga una sola devolución: la diferencia es lo que se vendió.
+            </p>
+          )}
         </div>
       ) : (
         <div className="stagger space-y-4">
@@ -1044,6 +1159,7 @@ export function RemitosSection({
                       {devolucionTarget.remitos.length > 1
                         ? ` (${devolucionTarget.remitos.length} remitos)`
                         : ''}
+                      {filtroProducto ? ', no solo el producto filtrado' : ''}
                     </span>
                   </p>
                 </div>
