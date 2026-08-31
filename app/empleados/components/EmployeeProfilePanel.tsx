@@ -166,9 +166,8 @@ export default function EmployeeProfilePanel({
     const [licenciaObs, setLicenciaObs] = useState('');
     const [licenciaSaving, setLicenciaSaving] = useState(false);
     // Cupo de vacaciones (saldo corrido configurable por empleado).
-    const [diasDisponibles, setDiasDisponibles] = useState<number>(empleado?.vacaciones_dias_disponibles ?? 0);
-    const [diasDisponiblesInput, setDiasDisponiblesInput] = useState('');
-    const [diasDisponiblesSaving, setDiasDisponiblesSaving] = useState(false);
+    // null = cupo nunca cargado (distinto de un cupo real de 0 días).
+    const [diasDisponibles, setDiasDisponibles] = useState<number | null>(empleado?.vacaciones_dias_disponibles ?? null);
     const [showLiquidarVacacionesModal, setShowLiquidarVacacionesModal] = useState(false);
     const [liquidarVacacionesSeleccionKey, setLiquidarVacacionesSeleccionKey] = useState('');
     const [liquidarVacacionesMonto, setLiquidarVacacionesMonto] = useState('');
@@ -249,7 +248,8 @@ export default function EmployeeProfilePanel({
                 .select('vacaciones_dias_disponibles')
                 .eq('id', empleado.id)
                 .maybeSingle();
-            setDiasDisponibles(Number(empRow?.vacaciones_dias_disponibles ?? 0));
+            const cupoRow = empRow?.vacaciones_dias_disponibles;
+            setDiasDisponibles(cupoRow === null || cupoRow === undefined ? null : Number(cupoRow));
 
             const periodoAbierto = await getOrCreateOpenPeriodo();
 
@@ -389,9 +389,8 @@ export default function EmployeeProfilePanel({
                 setVacacionesDesde(today);
                 setVacacionesHasta(today);
             }
-            setDiasDisponiblesInput(String(diasDisponibles));
         }
-    }, [showVacacionesModal, editingItem, diasDisponibles]);
+    }, [showVacacionesModal, editingItem]);
 
     useEffect(() => {
         if (!showLicenciaModal) return;
@@ -697,30 +696,6 @@ export default function EmployeeProfilePanel({
         }
     };
 
-    // Guarda el cupo de días disponibles (saldo corrido) del empleado.
-    const handleGuardarDiasDisponibles = async () => {
-        const valor = Number(diasDisponiblesInput);
-        if (!Number.isFinite(valor) || valor < 0) {
-            showToast('Ingresá un número válido de días.', 'error');
-            return;
-        }
-        setDiasDisponiblesSaving(true);
-        try {
-            const { error } = await (supabase as any)
-                .from('empleados')
-                .update({ vacaciones_dias_disponibles: Math.floor(valor) })
-                .eq('id', empleado.id);
-            if (error) throw error;
-            setDiasDisponibles(Math.floor(valor));
-            showToast('Días disponibles actualizados', 'success');
-        } catch (error: any) {
-            console.error('Error guardando días disponibles:', error);
-            showToast(error.message || 'No se pudo guardar el cupo.', 'error');
-        } finally {
-            setDiasDisponiblesSaving(false);
-        }
-    };
-
     const handleDescontar = async () => {
         try {
             const montoDescuento = descontadoValue;
@@ -924,7 +899,25 @@ export default function EmployeeProfilePanel({
     const totalVacacionesPeriodo = useMemo(() => {
         return periodHistory.filter((i) => i.type === 'vacaciones').length;
     }, [periodHistory]);
-    // Saldo de vacaciones: GLOBAL (todo el historial), no acotado al período.
+    // Vacaciones: días del período, no un saldo. Todavía no hay política de cupo
+    // anual definida, así que restar contra un cupo inexistente sólo produce
+    // números negativos sin significado. Se cuenta lo tomado, que es un hecho.
+    // El rango se recorta al período igual que en licencias: unas vacaciones que
+    // arrancan en julio y terminan en agosto aportan sólo sus días de agosto.
+    const diasVacacionesPeriodo = useMemo(() => {
+        return periodHistory
+            .filter((i) => i.type === 'vacaciones')
+            .reduce((acc, i) => {
+                const desde = normalizeDateOnly(i.fecha);
+                if (!desde) return acc;
+                const hasta = normalizeDateOnly(i.fecha_hasta) || desde;
+                const inicio = desde > dateFrom ? desde : dateFrom;
+                const fin = hasta < dateTo ? hasta : dateTo;
+                if (inicio > fin) return acc;
+                return acc + getInclusiveDays(inicio, fin);
+            }, 0);
+    }, [periodHistory, dateFrom, dateTo]);
+    // Histórico acumulado: sirve de contexto, no de saldo.
     const diasVacacionesTomados = useMemo(() => {
         return history
             .filter((i) => i.type === 'vacaciones')
@@ -935,7 +928,6 @@ export default function EmployeeProfilePanel({
                 return acc + getInclusiveDays(desde, hasta);
             }, 0);
     }, [history]);
-    const diasVacacionesRestantes = diasDisponibles - diasVacacionesTomados;
     // Licencias: días del período (la parte del rango que cae dentro de desde/hasta).
     // No consumen cupo de vacaciones ni anulan el presentismo: valen como falta
     // con certificado.
@@ -1372,8 +1364,8 @@ export default function EmployeeProfilePanel({
         {
             key: 'vacaciones',
             title: 'Vacaciones (días)',
-            value: String(diasVacacionesRestantes),
-            helper: `${diasDisponibles} disp · ${diasVacacionesTomados} tom`,
+            value: String(diasVacacionesPeriodo),
+            helper: `Tomados en el período · ${diasVacacionesTomados} histórico`,
             onAdd: () => setShowVacacionesModal(true),
             ariaLabel: 'Vacaciones y saldo de días',
         },
@@ -2169,7 +2161,7 @@ export default function EmployeeProfilePanel({
             {showVacacionesModal && (
                 <ModalPortal>
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
+                        <div className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-md bg-white p-6 shadow-xl dark:bg-zinc-900">
                         <div className="mb-6 flex items-center justify-between">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                                 {editingItem?.type === 'vacaciones' ? 'Editar vacaciones' : 'Registrar vacaciones'}
@@ -2208,39 +2200,17 @@ export default function EmployeeProfilePanel({
                                 </div>
                             </div>
 
-                            {/* Saldo de vacaciones (global, todo el histórico) */}
+                            {/* Días tomados, no saldo: no hay política de cupo definida. */}
                             <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-zinc-500 dark:text-zinc-400">Saldo de vacaciones</span>
-                                    <span className="font-bold text-zinc-900 dark:text-white">{diasVacacionesRestantes} restantes</span>
+                                    <span className="text-zinc-500 dark:text-zinc-400">Vacaciones del período</span>
+                                    <span className="font-bold text-zinc-900 dark:text-white">
+                                        {diasVacacionesPeriodo} {diasVacacionesPeriodo === 1 ? 'día' : 'días'}
+                                    </span>
                                 </div>
                                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                    {diasDisponibles} disponibles · {diasVacacionesTomados} tomados (total histórico)
+                                    {diasVacacionesTomados} tomados en total (histórico)
                                 </p>
-                                {canLiquidarVacaciones && (
-                                    <div className="mt-3 flex items-end gap-2">
-                                        <div className="flex-1">
-                                            <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                                                Días disponibles (cupo)
-                                            </label>
-                                            <input
-                                                type="number"
-                                                min={0}
-                                                value={diasDisponiblesInput}
-                                                onChange={(e) => setDiasDisponiblesInput(e.target.value)}
-                                                className="w-full rounded-lg border border-zinc-200 p-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                                            />
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={handleGuardarDiasDisponibles}
-                                            disabled={diasDisponiblesSaving}
-                                            className="rounded-lg border border-brand/40 bg-brand/5 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand/10 disabled:opacity-50"
-                                        >
-                                            {diasDisponiblesSaving ? 'Guardando...' : 'Guardar cupo'}
-                                        </button>
-                                    </div>
-                                )}
                             </div>
                         </div>
                         <div className="mt-6 flex justify-end gap-3">

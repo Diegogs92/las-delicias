@@ -25,6 +25,8 @@ interface Empleado {
   foto_url: string | null;
   usuario_id: string | null;
   fecha_nacimiento: string | null;
+  /** Cupo anual de vacaciones. null = todavia sin definir. */
+  vacaciones_dias_disponibles: number | null;
 }
 
 // Gestión de empleados: dashboard de liquidaciones, lista, alta/edición y ficha.
@@ -143,6 +145,7 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
         legajo: isNew ? buildLegajo() : formData.legajo,
         lugar_trabajo: formData.lugar_trabajo,
         fecha_nacimiento: formData.fecha_nacimiento,
+        vacaciones_dias_disponibles: formData.vacaciones_dias_disponibles ?? null,
       };
 
       let currentId = formData.id;
@@ -277,7 +280,7 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
       {canManage && formOpen && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
+            <div className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                   {formData.id ? 'Editar Empleado' : 'Nuevo Empleado'}
@@ -342,16 +345,53 @@ export default function EmpleadosManager({ embedded = false }: { embedded?: bool
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Puesto / Lugar</label>
-                  <input
-                    name="lugar_trabajo"
-                    autoComplete="organization-title"
-                    value={formData.lugar_trabajo || ''}
-                    onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
-                    placeholder="Ej. Cocina, Caja, Salón..."
-                    className="input-field"
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Puesto / Lugar</label>
+                    <input
+                      name="lugar_trabajo"
+                      autoComplete="organization-title"
+                      value={formData.lugar_trabajo || ''}
+                      onChange={(e) => setFormData({ ...formData, lugar_trabajo: e.target.value })}
+                      placeholder="Ej. Cocina, Caja, Salón..."
+                      className="input-field"
+                    />
+                  </div>
+                  {canConfigurePeriods && (
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                        Vacaciones (cupo en días)
+                      </label>
+                      <input
+                        name="vacaciones_dias_disponibles"
+                        type="number"
+                        min={0}
+                        autoComplete="off"
+                        value={
+                          formData.vacaciones_dias_disponibles === null ||
+                          formData.vacaciones_dias_disponibles === undefined
+                            ? ''
+                            : String(formData.vacaciones_dias_disponibles)
+                        }
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const parsed = Number(raw);
+                          setFormData({
+                            ...formData,
+                            vacaciones_dias_disponibles:
+                              raw === '' || !Number.isFinite(parsed) || parsed < 0
+                                ? null
+                                : Math.floor(parsed),
+                          });
+                        }}
+                        placeholder="Ej. 14"
+                        className="input-field"
+                      />
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        Vacío = sin cupo definido.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div>
