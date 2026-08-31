@@ -7,7 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumberInput, parseNumberInput } from '@/lib/format';
 import ModalPortal from '@/components/ModalPortal';
 import type { FanzolotoTurno } from '@/types/database';
-import { hoyIsoLocal, TZ } from '@/lib/fechas';
+import { hoyIsoLocal } from '@/lib/fechas';
+import { resolverFondoInicial, type ArqueoCierre } from '@/lib/fanzolato/fondoInicial';
 
 // ── Constantes ────────────────────────────────────────────────────────────────
 
@@ -136,10 +137,6 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
     try {
       const { start, end } = getDateRange(f);
 
-      // Busca el último arqueo Tarde antes de la fecha actual para el fondo inicial
-      const fechaAnterior = new Date(new Date(`${f}T12:00:00-03:00`).getTime() - 86400000)
-        .toLocaleDateString('sv-SE', { timeZone: TZ });
-
       const [opsRes, arqueosRes] = await Promise.all([
         (supabase as any)
           .from('fanzolato_operaciones')
@@ -155,20 +152,26 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
       if (opsRes.error) throw opsRes.error;
       if (arqueosRes.error) throw arqueosRes.error;
 
-      // Fondo inicial: intenta leer monto_enviado_cc (requiere migración aplicada)
+      // Fondo inicial de la Mañana: remanente del último turno cerrado antes de
+      // ella, sea la Tarde de ayer o la Mañana de una jornada de medio día.
+      // (requiere la migración de monto_enviado_cc aplicada)
       try {
-        const tardeAnteriorRes = await (supabase as any)
+        const previosRes = await (supabase as any)
           .from('fanzolato_arqueos')
-          .select('conteos, monto_enviado_cc')
-          .eq('fecha', fechaAnterior)
-          .eq('turno', 'Tarde')
-          .maybeSingle();
+          .select('fecha, turno, conteos, monto_enviado_cc')
+          .lt('fecha', f)
+          .order('fecha', { ascending: false })
+          .order('turno', { ascending: true })
+          .limit(4);
 
-        if (tardeAnteriorRes.data && !tardeAnteriorRes.error) {
-          const ta = tardeAnteriorRes.data as any;
-          const totalCajaTardeAnt = calcularTotalCaja(ta.conteos ?? {});
-          const enviadoAnt = Number(ta.monto_enviado_cc ?? 0);
-          setFondoInicialMañana(totalCajaTardeAnt - enviadoAnt);
+        if (previosRes.data?.length && !previosRes.error) {
+          const cierresPrevios: ArqueoCierre[] = (previosRes.data as any[]).map((a: any) => ({
+            fecha: a.fecha,
+            turno: a.turno,
+            totalCaja: calcularTotalCaja(a.conteos ?? {}),
+            enviadoCC: a.monto_enviado_cc != null ? Number(a.monto_enviado_cc) : null,
+          }));
+          setFondoInicialMañana(resolverFondoInicial(cierresPrevios, f, 'Mañana'));
         } else {
           setFondoInicialMañana(null);
         }
@@ -277,37 +280,28 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
         });
       });
 
-      // Mapa fecha → remanente de la Tarde (fondo para la Mañana del día siguiente)
-      const fondoMapHist = new Map<string, number>();
-      // Mapa fecha → remanente de la Mañana (fondo con el que arranca la Tarde del mismo día)
-      const remanenteMañanaMap = new Map<string, number>();
+      // Cadena de cierres: el fondo inicial de cada turno es el remanente del
+      // turno cerrado inmediatamente anterior, aunque haya sido otro día
+      // (media jornada, feriado o cierre temprano).
+      const cierres: ArqueoCierre[] = (arqueos as any[]).map((a: any) => ({
+        fecha: a.fecha,
+        turno: a.turno,
+        totalCaja: calcularTotalCaja(a.conteos ?? {}),
+        enviadoCC: a.monto_enviado_cc != null ? Number(a.monto_enviado_cc) : null,
+      }));
       // Mapa fecha → aporte de la Mañana al sobre (para el total del día en la Tarde)
       const enviadoMañanaMap = new Map<string, number>();
       (arqueos as any[]).forEach((a: any) => {
-        if (a.turno === 'Tarde') {
-          const totalCajaTarde = calcularTotalCaja(a.conteos ?? {});
-          const enviado = Number(a.monto_enviado_cc ?? 0);
-          fondoMapHist.set(a.fecha, totalCajaTarde - enviado);
-        } else if (a.turno === 'Mañana') {
-          const totalCajaMañana = calcularTotalCaja(a.conteos ?? {});
-          const enviado = Number(a.monto_enviado_cc ?? 0);
-          remanenteMañanaMap.set(a.fecha, Math.max(0, totalCajaMañana - enviado));
-          enviadoMañanaMap.set(a.fecha, enviado);
+        if (a.turno === 'Mañana') {
+          enviadoMañanaMap.set(a.fecha, Number(a.monto_enviado_cc ?? 0));
         }
       });
-      const getPrevDate = (f: string) => {
-        const d = new Date(`${f}T12:00:00-03:00`);
-        d.setDate(d.getDate() - 1);
-        return d.toLocaleDateString('sv-SE', { timeZone: TZ });
-      };
 
       const rows: HistorialRow[] = (arqueos as any[]).map((a: any) => {
         const ops = mapa.get(`${a.fecha}|${a.turno}`) ?? { ingresos: 0, egresos: 0, balanceEfectivo: 0 };
         const balance  = ops.balanceEfectivo;
         const totalCaja = calcularTotalCaja(a.conteos ?? {});
-        const fondoInicial = a.turno === 'Mañana'
-          ? (fondoMapHist.get(getPrevDate(a.fecha)) ?? 0)
-          : (remanenteMañanaMap.get(a.fecha) ?? 0);
+        const fondoInicial = resolverFondoInicial(cierres, a.fecha, a.turno);
         return {
           id: a.id, fecha: a.fecha, turno: a.turno,
           conteos: a.conteos ?? {}, totalIngresos: ops.ingresos,
@@ -612,7 +606,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                     <div className="rounded-md border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-700/40 dark:bg-sky-900/20">
                       <p className="text-xs font-bold text-sky-600 dark:text-sky-400">Fondo inicial del turno</p>
                       <p className="mt-1 text-xl font-bold text-sky-700 dark:text-sky-300">{formatCurrency(fondoInicialMañana)}</p>
-                      <p className="mt-0.5 text-xs text-sky-500 dark:text-sky-500">Remanente del turno Tarde del día anterior</p>
+                      <p className="mt-0.5 text-xs text-sky-500 dark:text-sky-500">Remanente del último turno cerrado</p>
                     </div>
                   )}
                   {turno === 'Tarde' && remanenteMañana > 0 && (
@@ -1026,7 +1020,7 @@ export function ArqueoSection({ showToast, turnoSesion, isFanzolato, isDeveloper
                       {row.fondoInicial > 0 && (
                         <div className="mt-3 flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-800/50">
                           <span className="text-zinc-600 dark:text-zinc-400">
-                            Fondo inicial ({row.turno === 'Mañana' ? 'remanente Tarde día anterior' : 'remanente Mañana de hoy'})
+                            Fondo inicial (remanente del turno anterior)
                           </span>
                           <span className="font-bold text-zinc-700 dark:text-zinc-300">{formatCurrency(row.fondoInicial)}</span>
                         </div>
