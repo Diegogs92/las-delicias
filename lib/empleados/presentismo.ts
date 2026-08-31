@@ -7,7 +7,7 @@
  * consumidor nuevo debe usar esto y NO reescribir la condición.
  *
  * Regla vigente: se pierde el presentismo del período con
- *   - 1+ falta SIN certificado (las que tienen certificado y las de ART no cuentan),
+ *   - 1+ falta, sin importar la justificación (con certificado, sin certificado y ART),
  *   - 3+ llegadas tarde,
  *   - cualquier día de vacaciones,
  *   - cualquier día de licencia SIN certificado (con certificado no lo afecta).
@@ -16,8 +16,8 @@
 export const PRESENTISMO_MAX_LLEGADAS_TARDE = 3;
 
 export interface PresentismoInput {
-  /** Faltas sin certificado en el período. */
-  faltasSinCert?: number;
+  /** Faltas del período, con cualquier justificación (con cert., sin cert. y ART). */
+  faltas?: number;
   /** Llegadas tarde en el período (fichaje QR). */
   llegadasTarde?: number;
   /** Días (o registros) de vacaciones que caen en el período. */
@@ -33,13 +33,13 @@ export interface PresentismoResult {
 }
 
 export function evaluarPresentismo(input: PresentismoInput): PresentismoResult {
-  const faltasSinCert = input.faltasSinCert ?? 0;
+  const faltas = input.faltas ?? 0;
   const llegadasTarde = input.llegadasTarde ?? 0;
   const vacaciones = input.vacaciones ?? 0;
   const licenciasSinCert = input.licenciasSinCert ?? 0;
 
   const motivos: string[] = [];
-  if (faltasSinCert >= 1) motivos.push('Faltas sin certificado');
+  if (faltas >= 1) motivos.push('Faltas en el período');
   if (llegadasTarde >= PRESENTISMO_MAX_LLEGADAS_TARDE) motivos.push('3 o más llegadas tarde');
   if (vacaciones >= 1) motivos.push('Vacaciones en el período');
   if (licenciasSinCert >= 1) motivos.push('Licencia sin certificado');

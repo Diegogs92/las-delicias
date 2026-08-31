@@ -911,7 +911,7 @@ export default function EmployeeProfilePanel({
     }, [periodHistory]);
     // Criterio único: lib/empleados/presentismo.ts
     const presentismoStatus: 'con' | 'sin' = tienePresentismo({
-        faltasSinCert: totalFaltasPeriodo,
+        faltas: totalFaltasPeriodo,
         llegadasTarde: llegadasTardeQR,
         vacaciones: periodHistory.filter((i) => i.type === 'vacaciones').length,
         licenciasSinCert: licenciasSinCertPeriodo,
@@ -1255,7 +1255,7 @@ export default function EmployeeProfilePanel({
             (item) => item.type === 'licencia' && item.con_certificado === false
         ).length;
         const presentismo: 'SI' | 'NO' = tienePresentismo({
-            faltasSinCert,
+            faltas: faltasConCert + faltasSinCert + art,
             llegadasTarde,
             vacaciones,
             licenciasSinCert,

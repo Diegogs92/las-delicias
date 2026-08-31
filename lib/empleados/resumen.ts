@@ -104,7 +104,7 @@ export async function buildEmpleadosResumen(from: string, to: string): Promise<E
 
     // Criterio único: lib/empleados/presentismo.ts
     const hasPresentismo = tienePresentismo({
-      faltasSinCert: asistencia.faltasSinCert,
+      faltas: asistencia.faltas,
       llegadasTarde: asistencia.tardes,
       vacaciones: asistencia.vacaciones,
       licenciasSinCert: asistencia.licenciasSinCert,

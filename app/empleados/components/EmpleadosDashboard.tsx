@@ -276,12 +276,11 @@ export default function EmpleadosDashboard({
           .eq('estado', 'tarde')
           .gte('fecha', dateFrom)
           .lte('fecha', dateTo),
-        // Presentismo (sistema de asistencias): ausencias SIN certificado.
-        // Con certificado y ART no rompen el presentismo.
+        // Presentismo (sistema de asistencias): cualquier ausencia lo rompe,
+        // sin importar la justificación (con certificado, sin certificado o ART).
         supabaseAny
           .from('empleados_ausencias')
           .select('empleado_id, justificacion')
-          .eq('justificacion', 'sin_certificado')
           .gte('fecha', dateFrom)
           .lte('fecha', dateTo),
         // En vacaciones no se cobra presentismo: rangos que solapan el período.
@@ -319,14 +318,14 @@ export default function EmpleadosDashboard({
       setConsumosData(consumos);
       setAdelantosData(vales);
 
-      // Presentismo por empleado: pierde si tiene >= 1 ausencia sin certificado,
+      // Presentismo por empleado: pierde si tiene >= 1 ausencia (cualquier justificación),
       // >= 3 llegadas tarde, o cualquier día de vacaciones en el período.
       const presentismoMap = new Map<
         string,
-        { sinCert: number; tarde: number; vac: number; licSinCert: number }
+        { faltas: number; tarde: number; vac: number; licSinCert: number }
       >();
       const getPresentismo = (id: string) =>
-        presentismoMap.get(id) || { sinCert: 0, tarde: 0, vac: 0, licSinCert: 0 };
+        presentismoMap.get(id) || { faltas: 0, tarde: 0, vac: 0, licSinCert: 0 };
       (tardesRes.data || []).forEach((f: any) => {
         if (!f.empleado_id) return;
         const cur = getPresentismo(f.empleado_id);
@@ -336,7 +335,7 @@ export default function EmpleadosDashboard({
       (ausenciasRes.data || []).forEach((a: any) => {
         if (!a.empleado_id) return;
         const cur = getPresentismo(a.empleado_id);
-        cur.sinCert += 1;
+        cur.faltas += 1;
         presentismoMap.set(a.empleado_id, cur);
       });
       (vacacionesRes.data || []).forEach((v: any) => {
@@ -355,7 +354,7 @@ export default function EmpleadosDashboard({
       let presentismoPierden = 0;
       presentismoMap.forEach((v) => {
         const mantiene = tienePresentismo({
-          faltasSinCert: v.sinCert,
+          faltas: v.faltas,
           llegadasTarde: v.tarde,
           vacaciones: v.vac,
           licenciasSinCert: v.licSinCert,
@@ -464,7 +463,7 @@ export default function EmpleadosDashboard({
       <DashboardKpi
         label="Presentismo"
         value={String(stats.presentismoMantienen)}
-        meta={`${stats.presentismoPierden} lo pierden (1 falta sin certificado, 3 tardes, vacaciones o licencia sin certificado)`}
+        meta={`${stats.presentismoPierden} lo pierden (1 falta de cualquier tipo, 3 tardes, vacaciones o licencia sin certificado)`}
         icon={ShieldCheck}
         accent="emerald"
       />
@@ -725,7 +724,7 @@ export default function EmpleadosDashboard({
       const rows = Array.from(rowsMap.values()).map((row) => {
         // Criterio único: lib/empleados/presentismo.ts
         const hasPresentismo = tienePresentismo({
-          faltasSinCert: row.faltasSinCert,
+          faltas: row.faltasConCert + row.faltasSinCert + row.art,
           llegadasTarde: row.llegadasTarde,
           vacaciones: row.vacaciones,
           licenciasSinCert: row.licenciasSinCert,
