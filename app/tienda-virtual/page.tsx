@@ -349,6 +349,9 @@ export default function TiendaVirtualClientesPage() {
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
   const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
+  // El resumen queda guardado despues de confirmar: si el navegador bloquea la
+  // apertura automatica de WhatsApp, el cliente todavia tiene el link a mano.
+  const [confirmedWhatsappUrl, setConfirmedWhatsappUrl] = useState<string | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
   const [detalleItem, setDetalleItem] = useState<CatalogItem | null>(null);
@@ -889,11 +892,14 @@ export default function TiendaVirtualClientesPage() {
     return json.order as VentaRegistro;
   };
 
+  const buildWhatsappUrl = (message: string) =>
+    `https://wa.me/${whatsappPhone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+
   const openWhatsApp = (message: string) => {
     const phone = whatsappPhone.replace(/\D/g, '');
     const text = encodeURIComponent(message);
     const appUrl = `whatsapp://send?phone=${phone}&text=${text}`;
-    const webUrl = `https://wa.me/${phone}?text=${text}`;
+    const webUrl = buildWhatsappUrl(message);
     const isMobile = /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
 
     if (isMobile) {
@@ -1113,6 +1119,7 @@ export default function TiendaVirtualClientesPage() {
       setFechaPedido('');
       setConfirmedOrder(pedido);
       setConfirmedMedioPago(pagoActual);
+      setConfirmedWhatsappUrl(buildWhatsappUrl(message));
       openWhatsApp(message);
     } catch (error) {
       console.error('Error generando pedido de tienda virtual:', error);
@@ -2728,7 +2735,7 @@ export default function TiendaVirtualClientesPage() {
                 <ol className="mt-3 space-y-2.5 text-sm text-zinc-600 dark:text-zinc-400">
                   <li className="flex items-start gap-2 text-inherit">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">1</span>
-                    Se abrió WhatsApp con el detalle de tu pedido.
+                    Abrí WhatsApp con el resumen de tu pedido (debería haberse abierto solo).
                   </li>
                   <li className="flex items-start gap-2 text-inherit">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">2</span>
@@ -2748,6 +2755,20 @@ export default function TiendaVirtualClientesPage() {
                   )}
                 </ol>
               </div>
+
+              {/* Un <a> con la apertura disparada por el click del cliente: no
+                  depende de window.open despues de un await, que es lo que el
+                  navegador bloquea en silencio y deja el pedido sin resumen. */}
+              {confirmedWhatsappUrl && (
+                <a
+                  href={confirmedWhatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-500 active:scale-95"
+                >
+                  Enviar el resumen por WhatsApp
+                </a>
+              )}
 
               <div className="mt-4 rounded-md border border-zinc-100 bg-zinc-50 p-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
                 <p className="mb-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">Detalle del pedido</p>
@@ -2784,7 +2805,10 @@ export default function TiendaVirtualClientesPage() {
 
               <button
                 type="button"
-                onClick={() => setConfirmedOrder(null)}
+                onClick={() => {
+                  setConfirmedOrder(null);
+                  setConfirmedWhatsappUrl(null);
+                }}
                 className="mt-6 w-full rounded-full bg-brand py-3 text-base font-bold text-white shadow-lg transition hover:bg-brand/90 active:scale-95"
               >
                 Hacer otro pedido
