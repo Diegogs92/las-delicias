@@ -9,20 +9,25 @@
  * Regla vigente: se pierde el presentismo del período con
  *   - 1+ falta, sin importar la justificación (con certificado, sin certificado y ART),
  *   - 3+ llegadas tarde,
- *   - cualquier día de vacaciones,
- *   - cualquier día de licencia SIN certificado (con certificado no lo afecta).
+ *   - cualquier día de vacaciones.
+ *
+ * Una licencia ES una falta: el certificado sólo decide en qué columna del
+ * resumen cae, no si anula el presentismo. Los días de licencia ya vienen
+ * sumados dentro de `faltas` (ver resumirAsistencias en lib/empleados/asistencias.ts).
+ * `licenciasSinCert` queda sólo para los consumidores viejos que todavía cuentan
+ * las licencias aparte; no agrega nada cuando `faltas` ya las incluye.
  */
 
 export const PRESENTISMO_MAX_LLEGADAS_TARDE = 3;
 
 export interface PresentismoInput {
-  /** Faltas del período, con cualquier justificación (con cert., sin cert. y ART). */
+  /** Faltas del período, con cualquier justificación (con cert., sin cert. y ART), licencias incluidas. */
   faltas?: number;
   /** Llegadas tarde en el período (fichaje QR). */
   llegadasTarde?: number;
   /** Días (o registros) de vacaciones que caen en el período. */
   vacaciones?: number;
-  /** Días (o registros) de licencia SIN certificado en el período. */
+  /** Legacy: días de licencia SIN certificado contados aparte de `faltas`. */
   licenciasSinCert?: number;
 }
 

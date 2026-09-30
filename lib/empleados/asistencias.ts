@@ -58,6 +58,7 @@ export interface AsistenciaDia {
 export interface ResumenAsistencias {
   presentes: number;
   tardes: number;
+  /** Faltas del período. Incluye los días de licencia: una licencia ES una falta. */
   faltas: number;
   faltasConCert: number;
   faltasSinCert: number;
@@ -65,7 +66,7 @@ export interface ResumenAsistencias {
   feriadosTrabajados: number;
   vacaciones: number;
   licencias: number;
-  /** Días de licencia SIN certificado: anulan el presentismo. */
+  /** Días de licencia SIN certificado. Ya contados dentro de `faltasSinCert`. */
   licenciasSinCert: number;
   sinMarcar: number;
   extraMin: number;
@@ -76,6 +77,19 @@ export interface ResumenAsistencias {
 }
 
 const JORNADA_MIN = 7 * 60;
+
+/**
+ * Una licencia ES una falta; el tipo y el certificado sólo deciden en qué
+ * columna del resumen cae. Regla de negocio confirmada: falta y licencia son lo
+ * mismo, y por eso ambas anulan el presentismo (ver lib/empleados/presentismo.ts).
+ */
+export function clasificarLicenciaComoFalta(
+  tipo: TipoLicencia | null,
+  conCertificado: boolean | null,
+): JustificacionAusencia {
+  if (tipo === 'art') return 'con_art';
+  return conCertificado === false ? 'sin_certificado' : 'con_certificado';
+}
 
 const TRABAJA_KEY_POR_JSDAY: Record<number, string> = {
   0: 'trabaja_domingo',
@@ -364,6 +378,12 @@ export function resumirAsistencias(dias: AsistenciaDia[]): ResumenAsistencias {
       r.licencias += 1;
       r.licenciasFechas.push(d.fecha);
       if (d.licenciaConCertificado === false) r.licenciasSinCert += 1;
+      // Una licencia cuenta como falta, igual que una ausencia cargada a mano.
+      r.faltas += 1;
+      const justificacion = clasificarLicenciaComoFalta(d.tipoLicencia, d.licenciaConCertificado);
+      if (justificacion === 'con_certificado') r.faltasConCert += 1;
+      else if (justificacion === 'con_art') r.faltasArt += 1;
+      else r.faltasSinCert += 1;
     }
     if (d.estado === 'sin_marcar') r.sinMarcar += 1;
     r.extraMin += d.extraMin;

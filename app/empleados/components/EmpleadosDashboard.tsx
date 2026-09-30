@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Pizza, ShieldCheck, Wallet, X, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { tienePresentismo } from '@/lib/empleados/presentismo';
+import { clasificarLicenciaComoFalta, type TipoLicencia } from '@/lib/empleados/asistencias';
 import { formatCurrency } from '@/lib/format';
 import { DashboardKpi } from '@/components/DashboardKpi';
 import { formatDateDisplay } from '../utils';
@@ -249,7 +250,7 @@ export default function EmpleadosDashboard({
         return;
       }
 
-      const [faltasRes, consumosRes, valesRes, tardesRes, ausenciasRes, vacacionesRes, licenciasSinCertRes] = await Promise.all([
+      const [faltasRes, consumosRes, valesRes, tardesRes, ausenciasRes, vacacionesRes, licenciasRes] = await Promise.all([
         supabaseAny
           .from('empleados_planilla_dias')
           .select('id, tipo, fecha, observaciones, empleado:empleados(nombre, apellido)')
@@ -289,11 +290,10 @@ export default function EmpleadosDashboard({
           .select('empleado_id')
           .lte('fecha_inicio', dateTo)
           .gte('fecha_fin', dateFrom),
-        // Licencias SIN certificado: también rompen el presentismo.
+        // Licencias: son faltas y rompen el presentismo, con o sin certificado.
         supabaseAny
           .from('empleados_licencias')
           .select('empleado_id')
-          .eq('con_certificado', false)
           .lte('fecha_inicio', dateTo)
           .gte('fecha_fin', dateFrom),
       ]);
@@ -318,14 +318,11 @@ export default function EmpleadosDashboard({
       setConsumosData(consumos);
       setAdelantosData(vales);
 
-      // Presentismo por empleado: pierde si tiene >= 1 ausencia (cualquier justificación),
-      // >= 3 llegadas tarde, o cualquier día de vacaciones en el período.
-      const presentismoMap = new Map<
-        string,
-        { faltas: number; tarde: number; vac: number; licSinCert: number }
-      >();
+      // Presentismo por empleado: pierde si tiene >= 1 falta (ausencia o licencia,
+      // cualquier justificación), >= 3 llegadas tarde, o cualquier día de vacaciones.
+      const presentismoMap = new Map<string, { faltas: number; tarde: number; vac: number }>();
       const getPresentismo = (id: string) =>
-        presentismoMap.get(id) || { faltas: 0, tarde: 0, vac: 0, licSinCert: 0 };
+        presentismoMap.get(id) || { faltas: 0, tarde: 0, vac: 0 };
       (tardesRes.data || []).forEach((f: any) => {
         if (!f.empleado_id) return;
         const cur = getPresentismo(f.empleado_id);
@@ -344,10 +341,10 @@ export default function EmpleadosDashboard({
         cur.vac += 1;
         presentismoMap.set(v.empleado_id, cur);
       });
-      (licenciasSinCertRes.data || []).forEach((l: any) => {
+      (licenciasRes.data || []).forEach((l: any) => {
         if (!l.empleado_id) return;
         const cur = getPresentismo(l.empleado_id);
-        cur.licSinCert += 1;
+        cur.faltas += 1;
         presentismoMap.set(l.empleado_id, cur);
       });
       // Criterio único: lib/empleados/presentismo.ts
@@ -357,7 +354,6 @@ export default function EmpleadosDashboard({
           faltas: v.faltas,
           llegadasTarde: v.tarde,
           vacaciones: v.vac,
-          licenciasSinCert: v.licSinCert,
         });
         if (!mantiene) presentismoPierden += 1;
       });
@@ -588,11 +584,11 @@ export default function EmpleadosDashboard({
         // Sistema QR: llegadas tarde reales.
         scoped(supabaseAny.from('empleados_fichajes').select('empleado_id, estado').eq('estado', 'tarde').gte('fecha', from).lte('fecha', to)),
         // Sistema de asistencias: ausencias por justificación (sin/con cert, ART).
-        scoped(supabaseAny.from('empleados_ausencias').select('empleado_id, justificacion').gte('fecha', from).lte('fecha', to)),
+        scoped(supabaseAny.from('empleados_ausencias').select('empleado_id, fecha, justificacion').gte('fecha', from).lte('fecha', to)),
         // Vacaciones: rangos que se solapan con el período.
         scoped(supabaseAny.from('empleados_vacaciones').select('empleado_id, fecha_inicio, fecha_fin').lte('fecha_inicio', to).gte('fecha_fin', from)),
-        // Licencias SIN certificado: rompen el presentismo igual que una falta.
-        scoped(supabaseAny.from('empleados_licencias').select('empleado_id, fecha_inicio, fecha_fin').eq('con_certificado', false).lte('fecha_inicio', to).gte('fecha_fin', from)),
+        // Licencias: cuentan como faltas, con o sin certificado.
+        scoped(supabaseAny.from('empleados_licencias').select('empleado_id, fecha_inicio, fecha_fin, tipo, con_certificado').lte('fecha_inicio', to).gte('fecha_fin', from)),
         // Feriados del período (sus fechas) para detectar trabajo real.
         supabaseAny.from('feriados').select('fecha').gte('fecha', from).lte('fecha', to),
         // Fichajes con horario real (incluye la víspera) para intersectar feriados.
@@ -664,9 +660,15 @@ export default function EmpleadosDashboard({
         row.llegadasTarde += 1;
       });
 
+      // Fechas ya contadas como ausencia: una licencia sobre el mismo día no suma otra falta.
+      const ausenciaFechasPorEmpleado = new Map<string, Set<string>>();
       (ausenciasRes.data || []).forEach((a: any) => {
         const row = rowsMap.get(a.empleado_id);
         if (!row) return;
+        const fecha = String(a.fecha || '').slice(0, 10);
+        let set = ausenciaFechasPorEmpleado.get(a.empleado_id);
+        if (!set) { set = new Set(); ausenciaFechasPorEmpleado.set(a.empleado_id, set); }
+        set.add(fecha);
         const j = String(a.justificacion || '');
         if (j === 'con_certificado') row.faltasConCert += 1;
         else if (j === 'con_art') row.art += 1;
@@ -711,14 +713,27 @@ export default function EmpleadosDashboard({
         row.vacacionesFechas.push(ini, fin);
       });
 
-      // Licencias sin certificado: días del rango que caen dentro del período.
+      // Licencias: cada día del rango dentro del período cuenta como falta, y el
+      // tipo/certificado decide la columna (ver lib/empleados/asistencias.ts).
       (licenciasRes.data || []).forEach((l: any) => {
         const row = rowsMap.get(l.empleado_id);
         if (!row) return;
-        const ini = clampFecha(String(l.fecha_inicio));
-        const fin = clampFecha(String(l.fecha_fin));
-        const dias = Math.floor((Date.parse(fin) - Date.parse(ini)) / 86400000) + 1;
-        if (dias > 0) row.licenciasSinCert += dias;
+        const ini = clampFecha(String(l.fecha_inicio).slice(0, 10));
+        const fin = clampFecha(String(l.fecha_fin).slice(0, 10));
+        if (Date.parse(fin) < Date.parse(ini)) return;
+        const yaContadas = ausenciaFechasPorEmpleado.get(l.empleado_id);
+        const justificacion = clasificarLicenciaComoFalta(
+          (l.tipo ?? null) as TipoLicencia | null,
+          l.con_certificado ?? null,
+        );
+        for (let t = Date.parse(ini); t <= Date.parse(fin); t += 86400000) {
+          const iso = new Date(t).toISOString().slice(0, 10);
+          if (yaContadas?.has(iso)) continue;
+          if (l.con_certificado === false) row.licenciasSinCert += 1;
+          if (justificacion === 'con_certificado') row.faltasConCert += 1;
+          else if (justificacion === 'con_art') row.art += 1;
+          else row.faltasSinCert += 1;
+        }
       });
 
       const rows = Array.from(rowsMap.values()).map((row) => {
@@ -727,7 +742,6 @@ export default function EmpleadosDashboard({
           faltas: row.faltasConCert + row.faltasSinCert + row.art,
           llegadasTarde: row.llegadasTarde,
           vacaciones: row.vacaciones,
-          licenciasSinCert: row.licenciasSinCert,
         });
         return {
           ...row,

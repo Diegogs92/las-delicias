@@ -8,6 +8,7 @@ import { tienePresentismo } from '@/lib/empleados/presentismo';
 import { getOrCreateOpenPeriodo, getPeriodoByRange, getPeriodoLiquidacionRange, getPeriodoRangeByMonthYearConfigured } from '@/lib/empleadosPeriodos';
 import {
     buildAsistenciasDias,
+    clasificarLicenciaComoFalta,
     getCalendarMonthRange,
     type AsistenciaDia,
     type AsistenciaEstado,
@@ -845,7 +846,8 @@ export default function EmployeeProfilePanel({
         for (const d of asistenciasDias) {
             if (d.estado === 'presente' || d.estado === 'tarde') r.presentes += 1;
             if (d.estado === 'tarde') r.tardes += 1;
-            if (d.estado === 'falta') r.faltas += 1;
+            // Una licencia cuenta como falta: ver lib/empleados/asistencias.ts.
+            if (d.estado === 'falta' || d.estado === 'licencia') r.faltas += 1;
             if (d.estado === 'feriado_trabajado') r.feriadosTrabajados += 1;
             if (d.estado === 'sin_marcar') r.sinMarcar += 1;
             r.extraMin += d.extraMin;
@@ -876,20 +878,15 @@ export default function EmployeeProfilePanel({
         () => Math.max(totalDescontar - descuentoAplicadoTotal, 0),
         [totalDescontar, descuentoAplicadoTotal]
     );
+    // Una licencia es una falta, tenga certificado o no: ver lib/empleados/presentismo.ts.
     const totalFaltasPeriodo = useMemo(() => {
-        return periodHistory.filter((i) => i.type === 'falta').length;
-    }, [periodHistory]);
-    // Licencias SIN certificado: anulan el presentismo igual que una falta. Con
-    // certificado no lo tocan.
-    const licenciasSinCertPeriodo = useMemo(() => {
-        return periodHistory.filter((i) => i.type === 'licencia' && i.con_certificado === false).length;
+        return periodHistory.filter((i) => i.type === 'falta' || i.type === 'licencia').length;
     }, [periodHistory]);
     // Criterio único: lib/empleados/presentismo.ts
     const presentismoStatus: 'con' | 'sin' = tienePresentismo({
         faltas: totalFaltasPeriodo,
         llegadasTarde: llegadasTardeQR,
         vacaciones: periodHistory.filter((i) => i.type === 'vacaciones').length,
-        licenciasSinCert: licenciasSinCertPeriodo,
     })
         ? 'con'
         : 'sin';
@@ -1219,11 +1216,20 @@ export default function EmployeeProfilePanel({
         const totalDescuento = periodHistory
             .filter((item) => item.type === 'descuento')
             .reduce((acc, item) => acc + (Number(item.monto) || 0), 0);
-        const faltasConCert = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_con_cert').length;
-        const faltasSinCert = periodHistory.filter((item) =>
-            item.type === 'falta' && (item.tipo === 'falta_sin_cert' || item.tipo === 'falta_sin_aviso')
-        ).length;
-        const art = periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_art').length;
+        // Las licencias se reparten en las mismas columnas que las faltas.
+        const licenciasPeriodo = periodHistory
+            .filter((item) => item.type === 'licencia')
+            .map((item) => clasificarLicenciaComoFalta(item.tipo ?? null, item.con_certificado ?? null));
+        const faltasConCert =
+            periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_con_cert').length +
+            licenciasPeriodo.filter((j) => j === 'con_certificado').length;
+        const faltasSinCert =
+            periodHistory.filter((item) =>
+                item.type === 'falta' && (item.tipo === 'falta_sin_cert' || item.tipo === 'falta_sin_aviso')
+            ).length + licenciasPeriodo.filter((j) => j === 'sin_certificado').length;
+        const art =
+            periodHistory.filter((item) => item.type === 'falta' && item.tipo === 'falta_art').length +
+            licenciasPeriodo.filter((j) => j === 'con_art').length;
         const { count: llegadasTardeQRCount } = await (supabase as any)
             .from('empleados_fichajes')
             .select('id', { count: 'exact', head: true })
@@ -1243,14 +1249,10 @@ export default function EmployeeProfilePanel({
             ? `Desde ${formatDateDisplay(vacacionesOrdenadas[0])} hasta ${formatDateDisplay(vacacionesOrdenadas[vacacionesOrdenadas.length - 1])}`
             : '-';
         // Criterio único: lib/empleados/presentismo.ts
-        const licenciasSinCert = periodHistory.filter(
-            (item) => item.type === 'licencia' && item.con_certificado === false
-        ).length;
         const presentismo: 'SI' | 'NO' = tienePresentismo({
             faltas: faltasConCert + faltasSinCert + art,
             llegadasTarde,
             vacaciones,
-            licenciasSinCert,
         })
             ? 'SI'
             : 'NO';
