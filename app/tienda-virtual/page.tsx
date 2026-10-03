@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -312,6 +312,10 @@ export default function TiendaVirtualClientesPage() {
   const [carrito, setCarrito] = useState<Record<string, number>>({});
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // `confirming` no alcanza para frenar un doble toque: dos taps en el mismo
+  // frame leen ambos el valor viejo y se crean dos pedidos iguales. El ref se
+  // actualiza en el acto.
+  const confirmandoRef = useRef(false);
   const [selectedBranch, setSelectedBranch] = useState<SucursalTienda | null>(null);
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [branchOptions, setBranchOptions] = useState<SucursalOption[]>([]);
@@ -348,10 +352,6 @@ export default function TiendaVirtualClientesPage() {
   const [showCorteEnvioModal, setShowCorteEnvioModal] = useState(false);
 
   const [confirmedOrder, setConfirmedOrder] = useState<VentaRegistro | null>(null);
-  const [confirmedMedioPago, setConfirmedMedioPago] = useState<'transferencia' | 'efectivo' | null>(null);
-  // El resumen queda guardado despues de confirmar: si el navegador bloquea la
-  // apertura automatica de WhatsApp, el cliente todavia tiene el link a mano.
-  const [confirmedWhatsappUrl, setConfirmedWhatsappUrl] = useState<string | null>(null);
   const [promos, setPromos] = useState<Promo[]>([]);
   const [showPromosModal, setShowPromosModal] = useState(false);
   const [detalleItem, setDetalleItem] = useState<CatalogItem | null>(null);
@@ -995,6 +995,7 @@ export default function TiendaVirtualClientesPage() {
   };
 
   const confirmarCompra = async () => {
+    if (confirmandoRef.current) return;
     if (cartItems.length === 0) {
       showToast('Tu carrito esta vacio.', 'info');
       return;
@@ -1042,6 +1043,7 @@ export default function TiendaVirtualClientesPage() {
       }
     }
 
+    confirmandoRef.current = true;
     setConfirming(true);
     try {
       const pedido = await createPendingOrder(cartItems);
@@ -1105,7 +1107,6 @@ export default function TiendaVirtualClientesPage() {
           : []),
       ].join('\n');
 
-      const pagoActual = medioPago;
       setCarrito({});
       setCarritoPromos({});
       setShowConfirmModal(false);
@@ -1118,8 +1119,6 @@ export default function TiendaVirtualClientesPage() {
       setNotaCliente('');
       setFechaPedido('');
       setConfirmedOrder(pedido);
-      setConfirmedMedioPago(pagoActual);
-      setConfirmedWhatsappUrl(buildWhatsappUrl(message));
       openWhatsApp(message);
     } catch (error) {
       console.error('Error generando pedido de tienda virtual:', error);
@@ -1130,6 +1129,7 @@ export default function TiendaVirtualClientesPage() {
       const detalle = error instanceof Error ? error.message.trim() : '';
       showToast(detalle || 'No se pudo enviar el pedido.', 'error');
     } finally {
+      confirmandoRef.current = false;
       setConfirming(false);
     }
   };
@@ -2731,46 +2731,6 @@ export default function TiendaVirtualClientesPage() {
               </p>
 
               <div className="mt-6 rounded-md border border-zinc-100 bg-zinc-50 p-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
-                <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">¿Qué sigue?</p>
-                <ol className="mt-3 space-y-2.5 text-sm text-zinc-600 dark:text-zinc-400">
-                  <li className="flex items-start gap-2 text-inherit">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">1</span>
-                    Abrí WhatsApp con el resumen de tu pedido (debería haberse abierto solo).
-                  </li>
-                  <li className="flex items-start gap-2 text-inherit">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">2</span>
-                    Enviá el mensaje para confirmar tu compra.
-                  </li>
-                  {confirmedMedioPago === 'transferencia' && (
-                    <li className="flex items-start gap-2 text-inherit">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">3</span>
-                      Realizá la transferencia al alias <strong className="break-all text-brand">"{transferAlias}"</strong> por el monto total.
-                    </li>
-                  )}
-                  {confirmedMedioPago === 'efectivo' && (
-                    <li className="flex items-start gap-2 text-inherit">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">3</span>
-                      Pagás en efectivo al retirar en el local. ¡Listo!
-                    </li>
-                  )}
-                </ol>
-              </div>
-
-              {/* Un <a> con la apertura disparada por el click del cliente: no
-                  depende de window.open despues de un await, que es lo que el
-                  navegador bloquea en silencio y deja el pedido sin resumen. */}
-              {confirmedWhatsappUrl && (
-                <a
-                  href={confirmedWhatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-500 active:scale-95"
-                >
-                  Enviar el resumen por WhatsApp
-                </a>
-              )}
-
-              <div className="mt-4 rounded-md border border-zinc-100 bg-zinc-50 p-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
                 <p className="mb-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">Detalle del pedido</p>
                 {confirmedOrder.fechaPedido && (
                   <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -2805,10 +2765,7 @@ export default function TiendaVirtualClientesPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setConfirmedOrder(null);
-                  setConfirmedWhatsappUrl(null);
-                }}
+                onClick={() => setConfirmedOrder(null)}
                 className="mt-6 w-full rounded-full bg-brand py-3 text-base font-bold text-white shadow-lg transition hover:bg-brand/90 active:scale-95"
               >
                 Hacer otro pedido
