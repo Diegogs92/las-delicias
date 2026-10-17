@@ -5,6 +5,7 @@ import {
   diaSemana,
   franjaValidaParaFecha,
   franjasDisponibles,
+  horarioDeEntregaCompleto,
   labelFranja,
   porTurno,
   soloManana,
@@ -122,22 +123,32 @@ describe('franjasDisponibles — corte de las 13 hs (envio)', () => {
 
   // El envio sigue con el criterio estricto: una franja empezada ya no entra
   // en la vuelta del reparto, aunque para el mostrador siga siendo valida.
-  it('a las 12:00 no ofrece la franja 11-13 en curso', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60, ...envio })).toEqual([
-      '1630_19',
-      '19_21',
-    ]);
+  it('a las 10:00 no ofrece la franja 9-11 en curso', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 10 * 60, ...envio })).toEqual(['11_13']);
   });
 
-  it('a las 12:59 todavia toma envios para la tarde', () => {
-    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60 + 59, ...envio })).toEqual([
-      '1630_19',
-      '19_21',
-    ]);
+  it('a las 12:00 ya no quedan franjas de envio para hoy', () => {
+    expect(ids(MIERCOLES, { hoy: MIERCOLES, ahoraMinutos: 12 * 60, ...envio })).toEqual([]);
   });
 
+  // A la tarde se puede programar un envio para otro dia, siempre a la mañana.
   it('el corte no afecta a los dias siguientes', () => {
-    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60, ...envio })).toHaveLength(4);
+    expect(ids(SABADO, { hoy: MIERCOLES, ahoraMinutos: 20 * 60, ...envio })).toEqual([
+      '09_11',
+      '11_13',
+    ]);
+  });
+});
+
+describe('franjasDisponibles — el envio es solo a la mañana', () => {
+  const envio = { modalidad: 'delivery' as const };
+
+  it('no ofrece franjas de tarde para envio en dia habil', () => {
+    expect(ids(MIERCOLES, envio)).toEqual(['09_11', '11_13']);
+  });
+
+  it('el retiro en el local sigue teniendo las franjas de tarde', () => {
+    expect(ids(MIERCOLES, { modalidad: 'takeaway' as const })).toHaveLength(4);
   });
 });
 
@@ -208,6 +219,19 @@ describe('franjaValidaParaFecha', () => {
     for (const f of FRANJAS) {
       expect(franjaValidaParaFecha(f.id, MIERCOLES, FERIADOS)).toBe(true);
     }
+  });
+
+  it('rechaza una franja de tarde para envio', () => {
+    expect(franjaValidaParaFecha('1630_19', MIERCOLES, FERIADOS, 'delivery')).toBe(false);
+    expect(franjaValidaParaFecha('19_21', MIERCOLES, FERIADOS, 'delivery')).toBe(false);
+  });
+
+  it('acepta una franja de mañana para envio', () => {
+    expect(franjaValidaParaFecha('09_11', MIERCOLES, FERIADOS, 'delivery')).toBe(true);
+  });
+
+  it('acepta una franja de tarde para retiro', () => {
+    expect(franjaValidaParaFecha('19_21', MIERCOLES, FERIADOS, 'takeaway')).toBe(true);
   });
 
   // El servidor no mira el reloj: rechazar una franja recien vencida entre que
@@ -290,5 +314,29 @@ describe('agruparPorFranja', () => {
 
   it('devuelve vacio si no hay pedidos', () => {
     expect(agruparPorFranja([], (p: { franja: string | null }) => p.franja)).toEqual([]);
+  });
+});
+
+// El envio necesita fecha y horario: sin ellos no se puede armar el reparto.
+// El retiro puede ir sin fecha, pero nunca con fecha y sin horario.
+describe('horarioDeEntregaCompleto', () => {
+  it('rechaza un envio sin fecha', () => {
+    expect(horarioDeEntregaCompleto('delivery', null, null)).toBe(false);
+  });
+
+  it('rechaza un envio con fecha pero sin horario', () => {
+    expect(horarioDeEntregaCompleto('delivery', MIERCOLES, null)).toBe(false);
+  });
+
+  it('acepta un envio con fecha y horario', () => {
+    expect(horarioDeEntregaCompleto('delivery', MIERCOLES, '09_11')).toBe(true);
+  });
+
+  it('acepta un retiro sin fecha', () => {
+    expect(horarioDeEntregaCompleto('takeaway', null, null)).toBe(true);
+  });
+
+  it('rechaza un retiro con fecha pero sin horario', () => {
+    expect(horarioDeEntregaCompleto('takeaway', MIERCOLES, null)).toBe(false);
   });
 });

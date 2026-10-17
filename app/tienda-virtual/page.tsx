@@ -16,6 +16,7 @@ import {
   FRANJAS,
   cierreAplicaA,
   franjasDisponibles,
+  horarioDeEntregaCompleto,
   labelFranja,
   porTurno,
   soloManana,
@@ -1008,10 +1009,15 @@ export default function TiendaVirtualClientesPage() {
       showToast('Selecciona una modalidad para continuar.', 'error');
       return;
     }
-    // La fecha ya era opcional y sigue siéndolo. Lo que no se admite es fecha
-    // sin horario: el pedido entraría a la agenda sin saber cuándo entregarlo.
-    if (fechaPedido && !franjaHoraria) {
-      showToast('Elegí un horario de retiro o envío.', 'error');
+    // Para retiro la fecha es opcional; para envío, fecha y horario son
+    // obligatorios. En ningún caso se admite fecha sin horario.
+    if (!horarioDeEntregaCompleto(modalidadEntrega, fechaPedido, franjaHoraria)) {
+      showToast(
+        modalidadEntrega === 'delivery' && !fechaPedido
+          ? 'Para delivery, elegí la fecha y el horario de entrega.'
+          : 'Elegí un horario de retiro o envío.',
+        'error'
+      );
       return;
     }
     if (modalidadEntrega === 'delivery' && !direccionEntrega.trim()) {
@@ -1971,10 +1977,10 @@ export default function TiendaVirtualClientesPage() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
-                  Los pedidos <strong>con envío</strong> tomados después de las <strong>13 hs</strong>{' '}
-                  se programan para el <strong>día siguiente</strong>. El <strong>retiro en el
-                  local</strong> se puede pedir para hoy a cualquier hora, mientras quede algún
-                  horario disponible.
+                  Los <strong>envíos</strong> se entregan solo <strong>a la mañana</strong>, y los
+                  pedidos con envío tomados después de las <strong>13 hs</strong> se programan para
+                  el <strong>día siguiente</strong>. El <strong>retiro en el local</strong> se puede
+                  pedir para hoy a cualquier hora, mientras quede algún horario disponible.
                 </p>
               </div>
               <div className="px-6 pb-6 pt-5">
@@ -2242,10 +2248,14 @@ export default function TiendaVirtualClientesPage() {
                         </div>
                         {/* Se explica por que faltan las franjas de tarde. Sin
                             esto el cliente ve dos botones y cree que es un error. */}
-                        {soloManana(fechaPedido, feriados) && (
+                        {soloManana(fechaPedido, feriados) ? (
                           <p className="mt-1 text-xs text-zinc-500">
                             {new Date(`${fechaPedido}T12:00:00Z`).getUTCDay() === 0 ? 'Los domingos' : 'Los feriados'}{' '}
                             entregamos solo por la mañana.
+                          </p>
+                        ) : modalidadEntrega === 'delivery' && (
+                          <p className="mt-1 text-xs text-zinc-500">
+                            Los envíos se entregan solo por la mañana.
                           </p>
                         )}
                       </>

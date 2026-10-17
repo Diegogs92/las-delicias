@@ -9,7 +9,7 @@ import {
   type TiendaOrder,
 } from '@/lib/tiendaVirtualOrders';
 import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
-import { franjaValidaParaFecha, getFranja } from '@/lib/tiendaVirtual/franjas';
+import { franjaValidaParaFecha, getFranja, horarioDeEntregaCompleto } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
@@ -71,6 +71,13 @@ export async function POST(request: Request) {
     const fechaPedido = input.fechaPedido ? String(input.fechaPedido) : null;
     const franjaHoraria = getFranja(input.franjaHoraria)?.id ?? null;
 
+    if (modalidadEntrega === 'delivery' && !horarioDeEntregaCompleto(modalidadEntrega, fechaPedido, franjaHoraria)) {
+      return NextResponse.json(
+        { ok: false, error: 'Para delivery elegi la fecha y el horario de entrega.' },
+        { status: 400 }
+      );
+    }
+
     if (franjaHoraria && !fechaPedido) {
       return NextResponse.json(
         { ok: false, error: 'Elegi una fecha para el horario seleccionado.' },
@@ -83,7 +90,7 @@ export async function POST(request: Request) {
     // necesita ir a la BD, asi que solo se consulta si hay franja que validar.
     if (franjaHoraria && fechaPedido) {
       const feriados = await fetchFeriados(getSupabaseAdmin(), fechaPedido);
-      if (!franjaValidaParaFecha(franjaHoraria, fechaPedido, feriados)) {
+      if (!franjaValidaParaFecha(franjaHoraria, fechaPedido, feriados, modalidadEntrega)) {
         return NextResponse.json(
           { ok: false, error: 'Ese horario no esta disponible para la fecha elegida.' },
           { status: 400 }

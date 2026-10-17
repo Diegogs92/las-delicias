@@ -7,6 +7,11 @@
  * De lunes a sabado hay cuatro franjas: dos a la mañana y dos a la tarde.
  * Los domingos y feriados solo se entrega a la mañana.
  *
+ * El ENVIO a domicilio es solo a la mañana, cualquier dia: el reparto sale a
+ * la mañana y a la tarde solo se atiende el mostrador. Las franjas de tarde
+ * quedan para el RETIRO EN EL LOCAL. A la tarde se puede igual programar un
+ * envio para la mañana de otro dia.
+ *
  * Sobre eso se aplican dos filtros mas, y conviene no confundirlos porque
  * responden a cosas distintas:
  *
@@ -65,6 +70,21 @@ export const CIERRE_PEDIDOS_HORA = 13;
 export const cierreAplicaA = (modalidad?: ModalidadEntrega | null): boolean =>
   modalidad === 'delivery';
 
+/**
+ * ¿El pedido tiene lo que necesita para saber cuando entregarlo?
+ * El ENVIO exige fecha y horario: sin eso no entra en la vuelta del reparto
+ * ni pasa por la regla de franjas de mañana. El RETIRO puede ir sin fecha,
+ * pero si trae fecha tiene que traer horario.
+ */
+export function horarioDeEntregaCompleto(
+  modalidad: ModalidadEntrega,
+  fecha: string | null | undefined,
+  franjaId: string | null | undefined
+): boolean {
+  if (modalidad === 'delivery') return !!fecha && !!franjaId;
+  return !fecha || !!franjaId;
+}
+
 const PorId = new Map(FRANJAS.map((f) => [f.id, f]));
 
 export const getFranja = (id: string | null | undefined): Franja | null =>
@@ -110,7 +130,7 @@ export const soloManana = (fecha: string, feriados?: Iterable<string>): boolean 
 export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}): Franja[] {
   const { feriados, hoy, ahoraMinutos, modalidad } = opciones;
 
-  const base = soloManana(fecha, feriados)
+  const base = soloManana(fecha, feriados) || modalidad === 'delivery'
     ? FRANJAS.filter((f) => f.turno === 'manana')
     : FRANJAS;
 
@@ -134,10 +154,12 @@ export function franjasDisponibles(fecha: string, opciones: OpcionesFranjas = {}
 export function franjaValidaParaFecha(
   franjaId: string,
   fecha: string,
-  feriados?: Iterable<string>
+  feriados?: Iterable<string>,
+  modalidad?: ModalidadEntrega | null
 ): boolean {
   const franja = PorId.get(franjaId);
   if (!franja) return false;
+  if (modalidad === 'delivery' && franja.turno !== 'manana') return false;
   // El servidor NO valida contra el reloj a proposito: entre que el cliente
   // arma el pedido y confirma pueden pasar minutos, y rechazarle una franja
   // recien vencida es peor que aceptarla. La hora filtra en la UI; esto solo
