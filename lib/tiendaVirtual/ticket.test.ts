@@ -210,6 +210,29 @@ describe('buildTicketHtml', () => {
     expect(html).not.toContain('class="retiro"');
   });
 
+  it('imprime el turno de retiro de un pedido de Sanguchitos junto a la fecha', () => {
+    const html = buildTicketHtml({ ...pedidoBase, horaRetiro: '12:00:00' }, textos);
+    expect(html).toContain('Mediodía');
+  });
+
+  it('para Sanguchitos imprime el modo de pago, lo transferido y el saldo a cobrar', () => {
+    const html = buildTicketHtml({ ...pedidoBase, tipo: 'sanguchitos', modoPago: 'sena', montoSena: 10000 }, textos);
+    expect(html).toContain('Seña 50%');
+    expect(html).toContain('Saldo al retirar');
+    expect(html).toContain('14.000');
+  });
+
+  it('un pedido sin seña imprime el saldo completo', () => {
+    const html = buildTicketHtml({ ...pedidoBase, tipo: 'sanguchitos', modoPago: 'sin_sena', montoSena: 0 }, textos);
+    expect(html).toContain('Sin seña');
+    expect(html).toContain('24.000');
+  });
+
+  it('un pedido de la tienda no imprime bloque de seña', () => {
+    const html = buildTicketHtml(pedidoBase, textos);
+    expect(html).not.toContain('Saldo al retirar');
+  });
+
   it('suma el costo de envio al total solo en delivery', () => {
     const conEnvio = buildTicketHtml(
       { ...pedidoBase, modalidadEntrega: 'delivery', costoEnvio: 2000 },

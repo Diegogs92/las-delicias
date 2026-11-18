@@ -10,7 +10,9 @@ import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import { printTicket, prefijoCategoria } from '@/lib/tiendaVirtual/ticket';
-import { hoyIsoLocal, sumarDias, diferenciaDias, etiquetaDiaCorta, etiquetaDiaLarga } from '@/lib/fechas';
+import { hoyIsoLocal, sumarDias, diferenciaDias, etiquetaDiaCorta, etiquetaDiaLarga, formatearFechaAR } from '@/lib/fechas';
+import { etiquetaBotonConfirmar, etiquetaModoPago, calcularMontos, type ModoPagoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { agruparPorFranja, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 
@@ -52,6 +54,7 @@ type VentaItem = {
   subtotal: number;
   unidadDeVenta?: string | null;
   categoria?: string | null;
+  tipoPan?: string | null;
 };
 
 type VentaRegistro = {
@@ -78,6 +81,12 @@ type VentaRegistro = {
   nota?: string | null;
   fechaPedido?: string | null;
   franjaHoraria?: string | null;
+  /** 'sanguchitos' = encargue por retiro; al aprobarlo se crea el pedido real. */
+  tipo?: 'tienda' | 'sanguchitos';
+  modoPago?: ModoPagoSanguchitos | null;
+  montoSena?: number | null;
+  fechaRetiro?: string | null;
+  horaRetiro?: string | null;
   items: VentaItem[];
 };
 
@@ -368,6 +377,7 @@ export default function TiendaVirtualConfigPage() {
           subtotal: Number(item?.subtotal || 0),
           unidadDeVenta: item?.unidadDeVenta || item?.unidad_de_venta || null,
           categoria: item?.categoria || null,
+          tipoPan: item?.tipoPan || null,
         }))
       : [];
 
@@ -412,6 +422,11 @@ export default function TiendaVirtualConfigPage() {
       nota: venta?.nota ? String(venta.nota).trim() : null,
       fechaPedido: venta?.fechaPedido ? String(venta.fechaPedido) : null,
       franjaHoraria: venta?.franjaHoraria ? String(venta.franjaHoraria) : null,
+      tipo: venta?.tipo === 'sanguchitos' ? 'sanguchitos' : 'tienda',
+      modoPago: venta?.modoPago === 'sena' || venta?.modoPago === 'total' || venta?.modoPago === 'sin_sena' ? venta.modoPago : null,
+      montoSena: venta?.montoSena == null ? null : Number(venta.montoSena),
+      fechaRetiro: venta?.fechaRetiro ? String(venta.fechaRetiro) : null,
+      horaRetiro: venta?.horaRetiro ? String(venta.horaRetiro) : null,
       items,
     };
   };
@@ -709,7 +724,14 @@ export default function TiendaVirtualConfigPage() {
       // Se confirma igual, pero el operador tiene que enterarse de que salio
       // mercaderia que el catalogo daba por agotada.
       const faltantes: string[] = Array.isArray(json.faltantes) ? json.faltantes : [];
-      if (faltantes.length > 0) {
+      if (updated.tipo === 'sanguchitos') {
+        showToast(
+          json.codigo
+            ? `Pedido aprobado. Quedó en cocina con el código ${json.codigo}.`
+            : 'Pedido aprobado. Ya está en cocina.',
+          'success'
+        );
+      } else if (faltantes.length > 0) {
         showToast(`Venta confirmada. Sin stock registrado: ${faltantes.join(', ')}.`, 'info');
       } else {
         showToast('Venta confirmada.', 'success');
@@ -1456,8 +1478,8 @@ export default function TiendaVirtualConfigPage() {
                   const estadoConfig = venta.estado === 'confirmada'
                     ? { label: 'Confirmada', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
                     : venta.estado === 'pendiente_comprobante'
-                    ? venta.medioPago === 'efectivo'
-                      ? { label: 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
+                    ? venta.medioPago === 'efectivo' || (venta.tipo === 'sanguchitos' && venta.modoPago === 'sin_sena')
+                      ? { label: venta.tipo === 'sanguchitos' ? 'Por aprobar' : 'Pendiente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
                       : { label: 'Sin comprobante', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
                     : { label: 'Rechazada', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' };
                   return (
@@ -1499,6 +1521,23 @@ export default function TiendaVirtualConfigPage() {
                               <>
                                 <span className="text-xs text-zinc-400">·</span>
                                 <span className="text-xs font-semibold text-blue-500">Delivery</span>
+                              </>
+                            )}
+                            {venta.tipo === 'sanguchitos' && (
+                              <>
+                                <span className="text-xs text-zinc-400">·</span>
+                                <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">Sanguchitos</span>
+                                {venta.fechaRetiro && (
+                                  <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                                    Retiro {formatearFechaAR(venta.fechaRetiro)}
+                                    {venta.horaRetiro ? ` · ${formatHoraRetiroDisplay(venta.horaRetiro)}` : ''}
+                                  </span>
+                                )}
+                                {venta.modoPago && (
+                                  <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                                    · {etiquetaModoPago(venta.modoPago)}
+                                  </span>
+                                )}
                               </>
                             )}
                           </div>
@@ -2109,7 +2148,28 @@ export default function TiendaVirtualConfigPage() {
                       { label: 'Sucursal', value: SUCURSAL_LABELS[selectedVenta.sucursal || 'fanzolato'] },
                       { label: 'Modalidad', value: selectedVenta.modalidadEntrega === 'delivery' ? '🛵 Delivery' : '🏪 Retiro por local' },
                       { label: 'Medio de pago', value: selectedVenta.medioPago === 'efectivo' ? '💵 Efectivo' : '🏦 Transferencia' },
-                      ...(selectedVenta.fechaPedido ? [{ label: 'Fecha envio/retiro', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}${labelFranja(selectedVenta.franjaHoraria) ? ` · ${labelFranja(selectedVenta.franjaHoraria)}` : ''}` }] : []),
+                      ...(selectedVenta.tipo === 'sanguchitos'
+                        ? [
+                            { label: 'Tipo', value: 'Sanguchitos' },
+                            ...(selectedVenta.fechaRetiro
+                              ? [{
+                                  label: 'Retiro',
+                                  value: `${formatearFechaAR(selectedVenta.fechaRetiro)}${selectedVenta.horaRetiro ? ` · ${formatHoraRetiroDisplay(selectedVenta.horaRetiro)}` : ''}`,
+                                }]
+                              : []),
+                            ...(selectedVenta.modoPago
+                              ? (() => {
+                                  const montos = calcularMontos(selectedVenta.total, selectedVenta.modoPago);
+                                  return [
+                                    { label: 'Modo de pago', value: etiquetaModoPago(selectedVenta.modoPago) },
+                                    { label: 'A transferir', value: formatCurrency(montos.sena) },
+                                    { label: 'Saldo al retirar', value: formatCurrency(montos.saldo) },
+                                  ];
+                                })()
+                              : []),
+                          ]
+                        : []),
+                      ...(selectedVenta.fechaPedido && selectedVenta.tipo !== 'sanguchitos' ? [{ label: 'Fecha envio/retiro', value: `${new Date(selectedVenta.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}${labelFranja(selectedVenta.franjaHoraria) ? ` · ${labelFranja(selectedVenta.franjaHoraria)}` : ''}` }] : []),
                       { label: 'ID', value: selectedVenta.id.toUpperCase() },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline gap-2">
@@ -2200,17 +2260,27 @@ export default function TiendaVirtualConfigPage() {
                       onClick={() => void confirmarVentaPendiente()}
                       className="w-full rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                     >
-                      {confirmingVenta ? 'Confirmando...' : 'Confirmar venta'}
+                      {selectedVenta.tipo === 'sanguchitos'
+                        ? confirmingVenta
+                          ? 'Aprobando...'
+                          : etiquetaBotonConfirmar(selectedVenta)
+                        : confirmingVenta
+                          ? 'Confirmando...'
+                          : 'Confirmar venta'}
                     </button>
                   )}
 
                   {selectedVenta.estado === 'confirmada' && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900/40 dark:bg-emerald-900/20">
                       <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        {selectedVenta.medioPago === 'efectivo' ? 'Venta confirmada manualmente' : 'Comprobante validado'}
+                        {selectedVenta.tipo === 'sanguchitos'
+                          ? 'Pedido aprobado'
+                          : selectedVenta.medioPago === 'efectivo' ? 'Venta confirmada manualmente' : 'Comprobante validado'}
                       </p>
                       <p className="text-emerald-700/90 dark:text-emerald-300/90">
-                        {selectedVenta.medioPago === 'efectivo'
+                        {selectedVenta.tipo === 'sanguchitos'
+                          ? 'El pedido ya está en cocina (Pedidos).'
+                          : selectedVenta.medioPago === 'efectivo'
                           ? 'Pago en efectivo al retirar'
                           : `Monto comprobante: ${selectedVenta.comprobanteMonto != null ? formatCurrency(selectedVenta.comprobanteMonto) : '-'} (esperado: ${formatCurrency(Number(selectedVenta.total || 0) + Number(selectedVenta.costoEnvio || 0))})`}
                       </p>

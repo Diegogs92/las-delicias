@@ -13,6 +13,8 @@ import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
 import { printTicket } from '@/lib/tiendaVirtual/ticket';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { etiquetaBotonConfirmar, etiquetaModoPago, type ModoPagoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
 import { playRingtone, registrarDesbloqueoRingtone } from '@/lib/tiendaVirtual/ringtone';
 import {
   notificarPedidosNuevos,
@@ -50,6 +52,11 @@ type PedidoPendiente = {
   nota: string | null;
   fechaPedido: string | null;
   franjaHoraria: string | null;
+  /** 'sanguchitos' = encargue por retiro; se aprueba y pasa a cocina. */
+  tipo: 'tienda' | 'sanguchitos';
+  modoPago: ModoPagoSanguchitos | null;
+  montoSena: number | null;
+  horaRetiro: string | null;
 };
 
 // La API ya devuelve el pedido normalizado; esto solo lo adapta a la forma que
@@ -86,6 +93,10 @@ function mapPendiente(p: any): PedidoPendiente | null {
     nota: p?.nota ? String(p.nota).trim() : null,
     fechaPedido: p?.fechaPedido ? String(p.fechaPedido) : null,
     franjaHoraria: p?.franjaHoraria ? String(p.franjaHoraria) : null,
+    tipo: p?.tipo === 'sanguchitos' ? 'sanguchitos' : 'tienda',
+    modoPago: p?.modoPago === 'sena' || p?.modoPago === 'total' || p?.modoPago === 'sin_sena' ? p.modoPago : null,
+    montoSena: p?.montoSena == null ? null : Number(p.montoSena),
+    horaRetiro: p?.horaRetiro ? String(p.horaRetiro) : null,
   };
 }
 
@@ -294,7 +305,7 @@ export default function TiendaVirtualOrdersFloating() {
               onClick={() => void handleConfirmar(pedido)}
             >
               <CheckCircle />
-              {procesando ? 'Confirmando…' : 'Confirmar'}
+              {procesando ? (pedido.tipo === 'sanguchitos' ? 'Aprobando…' : 'Confirmando…') : etiquetaBotonConfirmar(pedido)}
             </Button>
             <Button
               type="button"
@@ -316,12 +327,22 @@ export default function TiendaVirtualOrdersFloating() {
                 <p className="text-xs font-semibold text-foreground">
                   {new Date(pedido.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </p>
-                {labelFranja(pedido.franjaHoraria) && (
-                  <p className="text-[10px] text-muted-foreground">{labelFranja(pedido.franjaHoraria)}</p>
+                {(labelFranja(pedido.franjaHoraria) || formatHoraRetiroDisplay(pedido.horaRetiro)) && (
+                  <p className="text-[10px] text-muted-foreground">
+                    {labelFranja(pedido.franjaHoraria) || formatHoraRetiroDisplay(pedido.horaRetiro)}
+                  </p>
                 )}
               </div>
             )}
           </div>
+          {pedido.tipo === 'sanguchitos' && (
+            <div className="flex flex-wrap items-center gap-1.5 px-3 pt-1">
+              <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">Sanguchitos</span>
+              {pedido.modoPago && (
+                <span className="text-[10px] font-semibold text-muted-foreground">{etiquetaModoPago(pedido.modoPago)}</span>
+              )}
+            </div>
+          )}
           <div className="space-y-2 px-3 pb-2 pt-1">
             <div>
               <p className="text-[10px] font-semibold text-muted-foreground">Cliente</p>
@@ -379,6 +400,7 @@ export default function TiendaVirtualOrdersFloating() {
 
   const isPublicRoute =
     pathname === '/tienda-virtual' ||
+    Boolean(pathname?.startsWith('/tienda-virtual/')) ||
     pathname === '/tienda' ||
     pathname === '/fichar';
 

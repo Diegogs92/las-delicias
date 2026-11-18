@@ -61,7 +61,11 @@ export default function AgenteChat() {
   const listaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isPublicRoute = pathname === '/tienda-virtual' || pathname === '/tienda' || pathname === '/fichar';
+  const isPublicRoute =
+    pathname === '/tienda-virtual' ||
+    Boolean(pathname?.startsWith('/tienda-virtual/')) ||
+    pathname === '/tienda' ||
+    pathname === '/fichar';
   const habilitado = !isPublicRoute && isAuthenticated && isAdmin;
 
   const cerrar = useCallback(() => setAbierto(false), []);

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { discountStockForOrder, getOrderById, getOrderPayableTotal, updateOrderById } from '@/lib/tiendaVirtualOrders';
+import { aprobarOrdenSanguchitos } from '@/lib/server/pedidosSanguchitos';
+import { decidirAprobacion, requiereComprobante } from '@/lib/tiendaVirtual/sanguchitos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'Pedido no encontrado.' }, { status: 404 });
     }
 
+    // Un Sanguchito no toca el stock de la tienda: al aprobarlo se crea el
+    // pedido real (pedidos + sandwiches) para la cocina.
+    if (order.tipo === 'sanguchitos') {
+      const decision = decidirAprobacion(order);
+      if (decision === 'bloqueada') {
+        return NextResponse.json(
+          { ok: false, error: 'El pedido fue rechazado y no se puede aprobar.' },
+          { status: 400 }
+        );
+      }
+      if (decision === 'ya_aprobada') {
+        return NextResponse.json({ ok: true, order, pedidoId: order.pedidoRealId, faltantes: [] });
+      }
+      if (order.modoPago && requiereComprobante(order.modoPago) && !order.comprobanteRecibido) {
+        return NextResponse.json(
+          { ok: false, error: 'El pedido todavia no tiene comprobante de pago.' },
+          { status: 400 }
+        );
+      }
+      const empleadoId = String(body?.empleadoId || '').trim() || null;
+      const aprobado = await aprobarOrdenSanguchitos(order, { empleadoId });
+      return NextResponse.json({
+        ok: true,
+        order: aprobado.order,
+        pedidoId: aprobado.pedidoId,
+        codigo: aprobado.codigo,
+        faltantes: [],
+      });
+    }
     if (order.estado === 'confirmada') {
       return NextResponse.json({ ok: true, order });
     }

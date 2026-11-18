@@ -1,6 +1,8 @@
 import { formatCurrency } from '@/lib/format';
 import { formatearFechaAR } from '@/lib/fechas';
 import { labelFranja } from '@/lib/tiendaVirtual/franjas';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { calcularMontos, etiquetaModoPago, type ModoPagoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
 
 export type SucursalTienda = 'fanzolato' | 'don_bosco';
 
@@ -32,6 +34,11 @@ export type TicketPedido = {
   nota?: string | null;
   fechaPedido?: string | null;
   franjaHoraria?: string | null;
+  /** Turno de retiro de un pedido de Sanguchitos (p. ej. '12:00:00'). */
+  horaRetiro?: string | null;
+  tipo?: 'tienda' | 'sanguchitos';
+  modoPago?: ModoPagoSanguchitos | null;
+  montoSena?: number | null;
   items: TicketItem[];
 };
 
@@ -213,7 +220,7 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
   // semana en el ticket ese error pasa de sutil a evidente.
   // La franja va pegada a la fecha y con el mismo peso: son un solo dato
   // operativo ("cuando entrego esto"), no dos campos sueltos.
-  const franjaLabel = labelFranja(pedido.franjaHoraria);
+  const franjaLabel = labelFranja(pedido.franjaHoraria) || formatHoraRetiroDisplay(pedido.horaRetiro);
   const fechaPedidoHtml = pedido.fechaPedido
     ? `<p class="retiro">Retiro/envio:<br /><span class="dia">${escapeHtml(
         formatearFechaAR(pedido.fechaPedido, {
@@ -224,6 +231,19 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
         })
       )}</span>${franjaLabel ? `<br />${escapeHtml(franjaLabel)}` : ''}</p>`
     : '';
+
+  // Un pedido de Sanguchitos puede tener seña: quien entrega necesita saber
+  // cuánto cobrar al retirar.
+  const pagoHtml =
+    pedido.tipo === 'sanguchitos' && pedido.modoPago
+      ? (() => {
+          const montos = calcularMontos(totalFinal, pedido.modoPago);
+          const sena = Math.min(montos.total, Math.max(0, Number(pedido.montoSena ?? montos.sena)));
+          return `<p><strong>Pago:</strong> ${escapeHtml(etiquetaModoPago(pedido.modoPago))}</p><p><strong>Saldo al retirar:</strong> ${escapeHtml(
+            formatCurrency(montos.total - sena)
+          )}</p>`;
+        })()
+      : '';
 
   const notaHtml = pedido.nota ? `<div class="sep"></div><p><strong>Nota:</strong> ${escapeHtml(pedido.nota)}</p>` : '';
   const costoEnvioHtml = costoEnvio > 0 ? `<p><strong>Costo envio:</strong> ${escapeHtml(formatCurrency(costoEnvio))}</p>` : '';
@@ -244,7 +264,7 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
     pedido.totalUnidades
   }</p>${costoEnvioHtml}<p class="total"><strong>Total:</strong> ${escapeHtml(
     formatCurrency(totalFinal)
-  )}</p>${notaHtml}<div class="sep"></div><p class="center">${escapeHtml(textos.leyenda)}</p></body></html>`;
+  )}</p>${pagoHtml}${notaHtml}<div class="sep"></div><p class="center">${escapeHtml(textos.leyenda)}</p></body></html>`;
 }
 
 /**

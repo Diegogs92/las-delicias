@@ -10,6 +10,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isPublicStoreRoute =
     pathname === '/tienda-virtual' ||
+    pathname?.startsWith('/tienda-virtual/') ||
     pathname === '/tienda' ||
     pathname === '/fichar';
 

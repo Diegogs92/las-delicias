@@ -12,9 +12,28 @@ import { ensureSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { franjaValidaParaFecha, getFranja, horarioDeEntregaCompleto } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
+import { fetchPreciosVigentes } from '@/lib/server/pedidosSanguchitos';
+import { ordenDesdePedido, validarPedidoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+async function crearOrdenSanguchitos(entrada: unknown) {
+  // Los precios salen siempre de `variedad_precios` (activo, destino 'pedidos'):
+  // los que mande el cliente se ignoran.
+  const precios = await fetchPreciosVigentes();
+  const validado = validarPedidoSanguchitos(entrada, precios);
+  if (!validado.ok) {
+    return NextResponse.json({ ok: false, error: validado.error }, { status: 400 });
+  }
+
+  const existingIds = new Set(await listOrderIds());
+  const orderId = ensureSixDigitOrderId((entrada as { id?: string }).id, existingIds);
+  const order = ordenDesdePedido(validado.pedido, { id: orderId, creadoEn: new Date().toISOString() });
+
+  await createOrder(order);
+  return NextResponse.json({ ok: true, order });
+}
 
 export async function GET() {
   try {
@@ -29,6 +48,13 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
+
+    // Los Sanguchitos tienen su propio contrato: el cliente manda variedad, pan,
+    // cantidad, retiro y modo de pago, y el servidor recalcula todo lo demas.
+    if (body?.order?.tipo === 'sanguchitos') {
+      return await crearOrdenSanguchitos(body.order);
+    }
+
     const input = body?.order as Partial<TiendaOrder> | undefined;
 
     if (!input || !Array.isArray(input.items) || input.items.length === 0) {
@@ -125,6 +151,13 @@ export async function POST(request: Request) {
       nota: input.nota ? String(input.nota).trim() : null,
       fechaPedido,
       franjaHoraria,
+      tipo: 'tienda',
+      clienteTelefono: null,
+      pedidoRealId: null,
+      fechaRetiro: null,
+      horaRetiro: null,
+      modoPago: null,
+      montoSena: null,
       items: input.items.map((item) => ({
         id: String(item.id || ''),
         nombre: String(item.nombre || ''),

@@ -29,7 +29,15 @@ const buildBaseCategorias = (): CategoriaVariedad[] =>
     opciones: cat.opciones.map((op) => ({ ...op })),
   }));
 
-export const useVariedadesCatalogo = () => {
+type OpcionesVariedadesCatalogo = {
+  /**
+   * Filtra por `variedad_precios.destino`. Sin este valor se traen todas las
+   * filas activas, que es el comportamiento del formulario de /pedidos.
+   */
+  destino?: string;
+};
+
+export const useVariedadesCatalogo = ({ destino }: OpcionesVariedadesCatalogo = {}) => {
   const { showToast } = useToast();
   const [categorias, setCategorias] = useState<CategoriaVariedad[]>(() => buildBaseCategorias());
   const [categoriaPorVariedad, setCategoriaPorVariedad] = useState<Record<string, VariedadCategoria>>({});
@@ -73,10 +81,9 @@ export const useVariedadesCatalogo = () => {
   const fetchVariedades = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('variedad_precios')
-        .select('variedad, categoria, activo')
-        .eq('activo', true);
+      let consulta = supabase.from('variedad_precios').select('variedad, categoria, activo').eq('activo', true);
+      if (destino) consulta = consulta.eq('destino', destino);
+      const { data, error } = await consulta;
       if (error) throw error;
       if (Array.isArray(data)) {
         const { resultado, mapa } = mapear(data as VariedadRow[]);
@@ -90,7 +97,7 @@ export const useVariedadesCatalogo = () => {
     } finally {
       setLoading(false);
     }
-  }, [mapear, showToast]);
+  }, [destino, mapear, showToast]);
 
   useEffect(() => {
     void fetchVariedades();

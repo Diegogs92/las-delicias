@@ -16,7 +16,8 @@ export default function TopRightUserActions() {
   const [showOnline, setShowOnline] = useState(false);
 
   const vistaActual = searchParams.get('vista')?.toLowerCase();
-  const isPublicStoreRoute = pathname === '/tienda-virtual' || pathname === '/tienda';
+  const isPublicStoreRoute =
+    pathname === '/tienda-virtual' || Boolean(pathname?.startsWith('/tienda-virtual/')) || pathname === '/tienda';
   const isFichajeRoute = pathname === '/fichar';
   if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
   if (isPublicStoreRoute) return null;

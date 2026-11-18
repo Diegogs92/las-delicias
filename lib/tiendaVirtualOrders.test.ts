@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeOrder } from './tiendaVirtualOrders';
+import { normalizeOrder, orderToRow, rowToOrder } from './tiendaVirtualOrders';
 
 // El id de una promo tiene exactamente la misma forma que el de un producto:
 // las dos tablas usan gen_random_uuid(). Ese es el nucleo del bug que este
@@ -61,5 +61,89 @@ describe('normalizeOrder — ids de items', () => {
       items: [{ id: 'promo-legacy-3', nombre: 'Vieja', precio: 100, cantidad: 1, subtotal: 100 }],
     });
     expect(order.items[0].id).toBe('promo-legacy-3');
+  });
+});
+
+describe('normalizeOrder — pedidos de Sanguchitos', () => {
+  const sanguchitos = {
+    ...base,
+    tipo: 'sanguchitos',
+    clienteTelefono: '543815551234',
+    modoPago: 'sena',
+    montoSena: 500,
+    fechaRetiro: '2026-11-19',
+    horaRetiro: '12:00:00',
+    items: [
+      { id: 'Ternera y queso', nombre: 'Ternera y queso · Miga blanco', precio: 1300, cantidad: 16, subtotal: 20800, tipoPan: 'Miga blanco' },
+    ],
+  };
+
+  it('un pedido sin tipo es de la tienda y no lleva datos de sanguchitos', () => {
+    const order = normalizeOrder(base);
+    expect(order.tipo).toBe('tienda');
+    expect(order.clienteTelefono).toBeNull();
+    expect(order.modoPago).toBeNull();
+    expect(order.montoSena).toBeNull();
+    expect(order.fechaRetiro).toBeNull();
+    expect(order.horaRetiro).toBeNull();
+  });
+
+  it('conserva los datos de un pedido de sanguchitos', () => {
+    const order = normalizeOrder(sanguchitos);
+    expect(order.tipo).toBe('sanguchitos');
+    expect(order.clienteTelefono).toBe('543815551234');
+    expect(order.modoPago).toBe('sena');
+    expect(order.montoSena).toBe(500);
+    expect(order.fechaRetiro).toBe('2026-11-19');
+    expect(order.horaRetiro).toBe('12:00:00');
+    expect(order.items[0].tipoPan).toBe('Miga blanco');
+  });
+
+  it('descarta un modo de pago o un tipo desconocidos', () => {
+    const order = normalizeOrder({ ...sanguchitos, tipo: 'otro', modoPago: 'gratis' });
+    expect(order.tipo).toBe('tienda');
+    expect(order.modoPago).toBeNull();
+  });
+
+  it('sobrevive al viaje fila -> pedido -> fila (si no, subir el comprobante lo borraria)', () => {
+    const order = normalizeOrder({ ...sanguchitos, fechaPedido: '2026-11-19' });
+    const fila = orderToRow(order);
+    expect(fila).toMatchObject({
+      tipo: 'sanguchitos',
+      cliente_telefono: '543815551234',
+      modo_pago: 'sena',
+      monto_sena: 500,
+      fecha_retiro: '2026-11-19',
+      hora_retiro: '12:00:00',
+    });
+    const vuelta = rowToOrder({ ...fila, created_at: order.createdAt }, [
+      { item_ref: 'Ternera y queso', nombre: 'x', precio: 1300, cantidad: 16, subtotal: 20800, orden: 0, tipo_pan: 'Miga blanco' },
+    ]);
+    expect(vuelta.tipo).toBe('sanguchitos');
+    expect(vuelta.modoPago).toBe('sena');
+    expect(vuelta.items[0].tipoPan).toBe('Miga blanco');
+  });
+
+  it('un pedido de la tienda se guarda con tipo tienda y sin datos de retiro', () => {
+    expect(orderToRow(normalizeOrder(base))).toMatchObject({
+      tipo: 'tienda',
+      modo_pago: null,
+      monto_sena: null,
+      fecha_retiro: null,
+      hora_retiro: null,
+    });
+  });
+});
+
+describe('pedidoRealId', () => {
+  it('se conserva en el viaje orden -> fila -> orden', () => {
+    const order = normalizeOrder({ ...base, pedidoRealId: '11111111-2222-3333-4444-555555555555' });
+    expect(order.pedidoRealId).toBe('11111111-2222-3333-4444-555555555555');
+    expect(orderToRow(order)).toMatchObject({ pedido_real_id: '11111111-2222-3333-4444-555555555555' });
+    expect(rowToOrder({ ...orderToRow(order), created_at: order.createdAt }, []).pedidoRealId).toBe(order.pedidoRealId);
+  });
+
+  it('por defecto es null', () => {
+    expect(normalizeOrder(base).pedidoRealId).toBeNull();
   });
 });

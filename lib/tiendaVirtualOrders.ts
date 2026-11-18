@@ -1,6 +1,11 @@
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { getFranja } from '@/lib/tiendaVirtual/franjas';
+import {
+  MODOS_PAGO_SANGUCHITOS,
+  type ModoPagoSanguchitos,
+  type TipoPedidoTienda,
+} from '@/lib/tiendaVirtual/sanguchitos';
 
 export type TiendaOrderItem = {
   id: string;
@@ -11,6 +16,8 @@ export type TiendaOrderItem = {
   unidadDeVenta?: string | null;
   /** Categoria al momento de la venta (snapshot). Dice QUE es el producto. */
   categoria?: string | null;
+  /** Tipo de pan elegido. Solo en pedidos de Sanguchitos. */
+  tipoPan?: string | null;
 };
 
 export type TiendaOrderStatus = 'pendiente_comprobante' | 'confirmada' | 'rechazada';
@@ -43,6 +50,19 @@ export type TiendaOrder = {
   fechaPedido: string | null;
   /** Id de franja (ver lib/tiendaVirtual/franjas.ts). NULL en pedidos viejos. */
   franjaHoraria: string | null;
+  /** 'sanguchitos' = encargue por retiro que entra a `pedidos` al aprobarse. */
+  tipo: TipoPedidoTienda;
+  /** Telefono del cliente (solo digitos). Solo Sanguchitos: sirve para buscarlo en `clientes` al aprobar. */
+  clienteTelefono: string | null;
+  /** Id del pedido real creado al aprobar (solo Sanguchitos). Null = todavia no se creo. */
+  pedidoRealId: string | null;
+  /** Dia de retiro elegido. Solo en pedidos de Sanguchitos. */
+  fechaRetiro: string | null;
+  /** Turno de retiro (valor de RETIRO_TURNOS, p. ej. '12:00:00'). Solo Sanguchitos. */
+  horaRetiro: string | null;
+  modoPago: ModoPagoSanguchitos | null;
+  /** Lo que el cliente se compromete a transferir por adelantado. */
+  montoSena: number | null;
   items: TiendaOrderItem[];
 };
 
@@ -68,10 +88,11 @@ const PEDIDO_COLUMNS =
   'id, created_at, updated_at, total, costo_envio, total_unidades, canal, cliente_nombre, ' +
   'modalidad_entrega, medio_pago, sucursal, direccion_entrega, ubicacion_pin, estado, ' +
   'comprobante_recibido, comprobante_monto, comprobante_recibido_at, comprobante_archivo_tipo, ' +
-  'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido, franja_horaria';
+  'comprobante_archivo_id, comprobante_archivo_url, confirmado_at, nota, fecha_pedido, franja_horaria, ' +
+  'tipo, cliente_telefono, pedido_real_id, fecha_retiro, hora_retiro, modo_pago, monto_sena';
 
 const ITEM_COLUMNS =
-  'pedido_id, item_ref, nombre, categoria, unidad_de_venta, precio, cantidad, subtotal, orden';
+  'pedido_id, item_ref, nombre, categoria, unidad_de_venta, tipo_pan, precio, cantidad, subtotal, orden';
 
 const toInt = (value: unknown, fallback = 0) => {
   const parsed = Math.round(Number(value ?? fallback));
@@ -90,6 +111,7 @@ export const normalizeOrder = (input: any): TiendaOrder => {
         subtotal: Number(item?.subtotal || 0),
         ...(item?.unidadDeVenta ? { unidadDeVenta: String(item.unidadDeVenta) } : {}),
         ...(item?.categoria ? { categoria: String(item.categoria) } : {}),
+        ...(item?.tipoPan ? { tipoPan: String(item.tipoPan) } : {}),
       }))
     : [];
 
@@ -140,6 +162,15 @@ export const normalizeOrder = (input: any): TiendaOrder => {
     // desconocida que llegue por el body no tiene que terminar en la BD, donde
     // el CHECK la rechazaria con un 500 crudo de Postgres.
     franjaHoraria: getFranja(input?.franjaHoraria)?.id ?? null,
+    // Cualquier otro valor cae en 'tienda': un tipo desconocido no puede llegar
+    // a la BD, donde el CHECK lo rechazaria con un 500 crudo.
+    tipo: input?.tipo === 'sanguchitos' ? 'sanguchitos' : 'tienda',
+    pedidoRealId: input?.pedidoRealId ? String(input.pedidoRealId) : null,
+    clienteTelefono: input?.clienteTelefono ? String(input.clienteTelefono).replace(/\D/g, '') || null : null,
+    fechaRetiro: input?.fechaRetiro ? String(input.fechaRetiro) : null,
+    horaRetiro: input?.horaRetiro ? String(input.horaRetiro) : null,
+    modoPago: MODOS_PAGO_SANGUCHITOS.includes(input?.modoPago) ? input.modoPago : null,
+    montoSena: input?.montoSena == null ? null : Math.max(0, Math.round(Number(input.montoSena) || 0)),
     items,
   };
 };
@@ -151,7 +182,7 @@ export const getOrderPayableTotal = (order: Pick<TiendaOrder, 'total' | 'costoEn
 // Mapeo fila <-> dominio
 // ---------------------------------------------------------------------------
 
-const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
+export const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
   normalizeOrder({
     id: row.id,
     createdAt: row.created_at,
@@ -175,6 +206,13 @@ const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
     nota: row.nota,
     fechaPedido: row.fecha_pedido,
     franjaHoraria: row.franja_horaria,
+    tipo: row.tipo,
+    clienteTelefono: row.cliente_telefono,
+    pedidoRealId: row.pedido_real_id,
+    fechaRetiro: row.fecha_retiro,
+    horaRetiro: row.hora_retiro,
+    modoPago: row.modo_pago,
+    montoSena: row.monto_sena,
     items: itemRows
       .slice()
       .sort((a, b) => Number(a.orden || 0) - Number(b.orden || 0))
@@ -186,10 +224,11 @@ const rowToOrder = (row: any, itemRows: any[]): TiendaOrder =>
         subtotal: item.subtotal,
         ...(item.unidad_de_venta ? { unidadDeVenta: item.unidad_de_venta } : {}),
         ...(item.categoria ? { categoria: item.categoria } : {}),
+        ...(item.tipo_pan ? { tipoPan: item.tipo_pan } : {}),
       })),
   });
 
-const orderToRow = (order: TiendaOrder) => ({
+export const orderToRow =(order: TiendaOrder) => ({
   id: order.id,
   created_at: order.createdAt,
   total: toInt(order.total),
@@ -215,6 +254,13 @@ const orderToRow = (order: TiendaOrder) => ({
   nota: order.nota,
   fecha_pedido: order.fechaPedido || null,
   franja_horaria: order.franjaHoraria || null,
+  tipo: order.tipo,
+  cliente_telefono: order.clienteTelefono || null,
+  pedido_real_id: order.pedidoRealId || null,
+  fecha_retiro: order.fechaRetiro || null,
+  hora_retiro: order.horaRetiro || null,
+  modo_pago: order.modoPago,
+  monto_sena: order.montoSena == null ? null : toInt(order.montoSena),
 });
 
 /**
@@ -255,6 +301,7 @@ const itemsToRows = (order: TiendaOrder, productoIdsValidos: Set<string>) =>
     nombre: item.nombre || '(sin nombre)',
     categoria: item.categoria || null,
     unidad_de_venta: item.unidadDeVenta || null,
+    tipo_pan: item.tipoPan || null,
     precio: Math.max(0, toInt(item.precio)),
     cantidad: Math.max(0, toInt(item.cantidad)),
     subtotal: Math.max(0, toInt(item.subtotal)),
@@ -295,8 +342,8 @@ const replaceItems = async (supabase: any, order: TiendaOrder) => {
 };
 
 const sameItems = (a: TiendaOrderItem[], b: TiendaOrderItem[]) =>
-  JSON.stringify(a.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null])) ===
-  JSON.stringify(b.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null]));
+  JSON.stringify(a.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null, i.tipoPan ?? null])) ===
+  JSON.stringify(b.map((i) => [i.id, i.nombre, i.precio, i.cantidad, i.subtotal, i.unidadDeVenta ?? null, i.tipoPan ?? null]));
 
 // ---------------------------------------------------------------------------
 // API publica (mismas firmas que la version basada en `comentarios`)

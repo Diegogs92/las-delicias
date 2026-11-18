@@ -10,7 +10,16 @@ type VariedadPrecioRow = {
   precio?: number | null;
 };
 
-export const usePrecioVariedades = () => {
+type OpcionesPrecioVariedades = {
+  /**
+   * Filtra por `variedad_precios.destino` ('pedidos', 'salon', 'reventa'...).
+   * Sin este valor se traen todas las filas activas, que es el comportamiento
+   * del formulario de /pedidos y no cambia.
+   */
+  destino?: string;
+};
+
+export const usePrecioVariedades = ({ destino }: OpcionesPrecioVariedades = {}) => {
   const { showToast } = useToast();
   const [precios, setPrecios] = useState<Record<VariedadNombre, number>>(PRECIO_VARIEDAD_MAP);
   const [loading, setLoading] = useState(false);
@@ -29,10 +38,9 @@ export const usePrecioVariedades = () => {
   const fetchPrecios = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('variedad_precios')
-        .select('variedad, precio')
-        .eq('activo', true);
+      let consulta = supabase.from('variedad_precios').select('variedad, precio').eq('activo', true);
+      if (destino) consulta = consulta.eq('destino', destino);
+      const { data, error } = await consulta;
       if (error) throw error;
       if (Array.isArray(data)) {
         setPrecios(mapearPrecios(data));
@@ -43,7 +51,7 @@ export const usePrecioVariedades = () => {
     } finally {
       setLoading(false);
     }
-  }, [mapearPrecios, showToast]);
+  }, [destino, mapearPrecios, showToast]);
 
   useEffect(() => {
     void fetchPrecios();

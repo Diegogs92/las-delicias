@@ -66,6 +66,7 @@ export default function Sidebar() {
 
   const isPublicStoreRoute =
     pathname === '/tienda-virtual' ||
+    Boolean(pathname?.startsWith('/tienda-virtual/')) ||
     pathname === '/tienda' ||
     pathname === '/fichar';
 

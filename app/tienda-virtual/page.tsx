@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -1284,6 +1285,23 @@ export default function TiendaVirtualClientesPage() {
           50% { box-shadow: 0 0 0 6px rgba(251,191,36,0); }
         }
         .tv-promo-pulse { animation: tv-promo-pulse 2s ease-in-out infinite; }
+        @keyframes tv-evento-flow {
+          0% { background-position: 0% 50%; }
+          100% { background-position: 200% 50%; }
+        }
+        .tv-evento-chip {
+          background: linear-gradient(110deg, #7c3aed, #c026d3, #ec4899, #7c3aed);
+          background-size: 200% 100%;
+          animation: tv-evento-flow 4s linear infinite;
+        }
+        @keyframes tv-evento-sticker {
+          0%, 100% { transform: rotate(-8deg) scale(1); }
+          50% { transform: rotate(-3deg) scale(1.1); }
+        }
+        .tv-evento-sticker { animation: tv-evento-sticker 1.8s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .tv-evento-chip, .tv-evento-sticker { animation: none; }
+        }
       `}</style>
       <header className="module-hero flex flex-col gap-1.5 px-3 sm:px-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
@@ -1327,33 +1345,47 @@ export default function TiendaVirtualClientesPage() {
             />
           </div>
 
-          {!query.trim() && secciones.length > 1 && (
+          {!query.trim() && (
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedSeccion(null)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-              >
-                Todo
-              </button>
-              {secciones.map((s) =>
-                s === PROMOS_SECCION ? (
-                  <PromoChip
-                    key={s}
-                    activo={selectedSeccion === s}
-                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                  />
-                ) : (
+              {secciones.length > 1 && (
+                <>
                   <button
-                    key={s}
                     type="button"
-                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+                    onClick={() => setSelectedSeccion(null)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
                   >
-                    {s}
+                    Todo
                   </button>
-                )
+                  {secciones.map((s) =>
+                    s === PROMOS_SECCION ? (
+                      <PromoChip
+                        key={s}
+                        activo={selectedSeccion === s}
+                        onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                      />
+                    ) : (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
+                      >
+                        {s}
+                      </button>
+                    )
+                  )}
+                </>
               )}
+              <Link
+                href="/tienda-virtual/sanguchitos"
+                className="tv-evento-chip relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold leading-4 text-white shadow-sm transition hover:brightness-110 active:scale-[0.97]"
+              >
+                <span aria-hidden="true" className="leading-none">🥪</span>
+                <span>Pedí sanguchitos para tu evento</span>
+                <span className="tv-evento-sticker pointer-events-none absolute -right-2 -top-2.5 rounded-md bg-yellow-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-zinc-900 shadow ring-2 ring-white dark:ring-zinc-900">
+                  Nuevo!
+                </span>
+              </Link>
             </div>
           )}
 
