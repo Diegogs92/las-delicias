@@ -6,6 +6,7 @@ import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Sea
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
+import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
@@ -1345,7 +1346,7 @@ export default function TiendaVirtualClientesPage() {
             />
           </div>
 
-          {!query.trim() && (
+          {!query.trim() && (secciones.length > 1 || SANGUCHITOS_HABILITADO) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {secciones.length > 1 && (
                 <>
@@ -1376,16 +1377,18 @@ export default function TiendaVirtualClientesPage() {
                   )}
                 </>
               )}
-              <Link
-                href="/tienda-virtual/sanguchitos"
-                className="tv-evento-chip relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold leading-4 text-white shadow-sm transition hover:brightness-110 active:scale-[0.97]"
-              >
-                <span aria-hidden="true" className="leading-none">🥪</span>
-                <span>Pedí sanguchitos para tu evento</span>
-                <span className="tv-evento-sticker pointer-events-none absolute -right-2 -top-2.5 rounded-md bg-yellow-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-zinc-900 shadow ring-2 ring-white dark:ring-zinc-900">
-                  Nuevo!
-                </span>
-              </Link>
+              {SANGUCHITOS_HABILITADO && (
+                <Link
+                  href="/tienda-virtual/sanguchitos"
+                  className="tv-evento-chip relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold leading-4 text-white shadow-sm transition hover:brightness-110 active:scale-[0.97]"
+                >
+                  <span aria-hidden="true" className="leading-none">🥪</span>
+                  <span>Pedí sanguchitos para tu evento</span>
+                  <span className="tv-evento-sticker pointer-events-none absolute -right-2 -top-2.5 rounded-md bg-yellow-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-zinc-900 shadow ring-2 ring-white dark:ring-zinc-900">
+                    Nuevo!
+                  </span>
+                </Link>
+              )}
             </div>
           )}
 

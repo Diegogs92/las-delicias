@@ -13,6 +13,7 @@ import { franjaValidaParaFecha, getFranja, horarioDeEntregaCompleto } from '@/li
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { fetchPreciosVigentes } from '@/lib/server/pedidosSanguchitos';
+import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { ordenDesdePedido, validarPedidoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
 
 export const runtime = 'nodejs';
@@ -52,6 +53,9 @@ export async function POST(request: Request) {
     // Los Sanguchitos tienen su propio contrato: el cliente manda variedad, pan,
     // cantidad, retiro y modo de pago, y el servidor recalcula todo lo demas.
     if (body?.order?.tipo === 'sanguchitos') {
+      if (!SANGUCHITOS_HABILITADO) {
+        return NextResponse.json({ ok: false, error: 'Los pedidos de sanguchitos no están disponibles.' }, { status: 404 });
+      }
       return await crearOrdenSanguchitos(body.order);
     }
 
