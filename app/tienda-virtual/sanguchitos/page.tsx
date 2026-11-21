@@ -13,7 +13,6 @@ import {
   Search,
   ShoppingCart,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import ModalPortal from '@/components/ModalPortal';
@@ -47,7 +46,6 @@ import {
 
 const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
-const MAX_COMPROBANTE_BYTES = 10 * 1024 * 1024;
 
 type PedidoCreado = {
   id: string;
@@ -97,12 +95,11 @@ export default function SanguchitosPage() {
   const [clienteNombre, setClienteNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [modoPago, setModoPago] = useState<ModoPagoSanguchitos>('sena');
-  const [comprobante, setComprobante] = useState<File | null>(null);
 
   const [whatsappPhone, setWhatsappPhone] = useState(DEFAULT_WHATSAPP_PHONE);
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
   const [tiendaAbierta, setTiendaAbierta] = useState(true);
-  const [creado, setCreado] = useState<{ pedido: PedidoCreado; comprobanteFallo: boolean } | null>(null);
+  const [creado, setCreado] = useState<{ pedido: PedidoCreado } | null>(null);
 
   useLockBodyScroll(showMobileCart || showCheckout || !!panModal);
 
@@ -219,14 +216,6 @@ export default function SanguchitosPage() {
       showToast(validado.error, 'error');
       return;
     }
-    if (pideComprobante && !comprobante) {
-      showToast('Adjuntá el comprobante de la transferencia para continuar.', 'error');
-      return;
-    }
-    if (comprobante && comprobante.size > MAX_COMPROBANTE_BYTES) {
-      showToast('El comprobante supera los 10 MB.', 'error');
-      return;
-    }
 
     confirmandoRef.current = true;
     setConfirmando(true);
@@ -243,37 +232,8 @@ export default function SanguchitosPage() {
       const pedido = json.order as PedidoCreado;
       const montoSena = Number(pedido.montoSena ?? 0);
 
-      // El pedido ya existe: si el comprobante falla no se vuelve a crear, se
-      // avisa y se sigue por WhatsApp, donde el cliente puede enviarlo.
-      let comprobanteFallo = false;
-      if (pideComprobante && comprobante) {
-        try {
-          const formData = new FormData();
-          formData.append('file', comprobante);
-          formData.append('orderId', pedido.id);
-          const subida = await fetch('/api/tienda-virtual/orders/proof/upload', { method: 'POST', body: formData });
-          const subidaJson = await subida.json().catch(() => ({}));
-          if (!subida.ok || !subidaJson?.ok) throw new Error('subida');
-
-          const registro = await fetch('/api/tienda-virtual/orders/proof', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              orderId: pedido.id,
-              monto: montoSena,
-              fileUrl: String(subidaJson.fileUrl || ''),
-              fileType: subidaJson.fileType === 'pdf' ? 'pdf' : 'imagen',
-            }),
-          });
-          const registroJson = await registro.json().catch(() => ({}));
-          if (!registro.ok || !registroJson?.ok) throw new Error('registro');
-        } catch {
-          comprobanteFallo = true;
-        }
-      }
-
       setShowCheckout(false);
-      setCreado({ pedido, comprobanteFallo });
+      setCreado({ pedido });
       abrirWhatsApp(
         armarMensajeWhatsApp({
           id: pedido.id,
@@ -309,7 +269,6 @@ export default function SanguchitosPage() {
     setClienteNombre('');
     setTelefono('');
     setModoPago('sena');
-    setComprobante(null);
     setCreado(null);
   };
 
@@ -328,7 +287,8 @@ export default function SanguchitosPage() {
   }
 
   if (creado) {
-    const { pedido, comprobanteFallo } = creado;
+    const { pedido } = creado;
+    const faltaComprobante = requiereComprobante(pedido.modoPago);
     const m = calcularMontos(pedido.total, pedido.modoPago);
     return (
       <div className="app-module mx-auto w-full max-w-xl space-y-4 px-3 pb-10 pt-10 sm:px-6">
@@ -358,9 +318,9 @@ export default function SanguchitosPage() {
               <dd className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">{formatCurrency(m.saldo)}</dd>
             </div>
           </dl>
-          {comprobanteFallo && (
-            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-800">
-              No pudimos subir tu comprobante. Enviánoslo por WhatsApp junto con el número de pedido.
+          {faltaComprobante && (
+            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
+              Mandanos el comprobante de la transferencia por WhatsApp para que podamos confirmar tu pedido.
             </p>
           )}
           <button
@@ -862,7 +822,7 @@ export default function SanguchitosPage() {
                 {pideComprobante ? (
                   <div className="space-y-2 sm:col-span-2">
                     <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                      Transferí {formatCurrency(montos.sena)} a este alias y adjuntá el comprobante.
+                      Transferí {formatCurrency(montos.sena)} a este alias.
                     </p>
                     <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
                       <span className="min-w-0 truncate font-mono text-sm font-semibold text-zinc-900 dark:text-white">
@@ -876,22 +836,12 @@ export default function SanguchitosPage() {
                         <Copy className="h-3.5 w-3.5" /> Copiar
                       </button>
                     </div>
-                    <label
-                      htmlFor="comprobante"
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-zinc-300 px-3 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                    >
-                      <Upload className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate">
-                        {comprobante ? comprobante.name : 'Adjuntar comprobante (imagen o PDF)'}
+                    <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+                      <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        Al enviar el pedido se abre WhatsApp: mandanos ahí la captura o el PDF del comprobante.
                       </span>
-                    </label>
-                    <input
-                      id="comprobante"
-                      type="file"
-                      accept="image/*,application/pdf"
-                      className="sr-only"
-                      onChange={(e) => setComprobante(e.target.files?.[0] ?? null)}
-                    />
+                    </p>
                   </div>
                 ) : (
                   <p className="text-sm text-zinc-600 dark:text-zinc-300 sm:col-span-2">

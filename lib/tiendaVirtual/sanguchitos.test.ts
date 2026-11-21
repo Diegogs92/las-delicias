@@ -335,6 +335,23 @@ describe('armarMensajeWhatsApp', () => {
       lineas: PEDIDO_WEB.lineas,
     });
     expect(mensaje).toMatch(/aprobaci/i);
+    expect(mensaje).not.toMatch(/comprobante/i);
+  });
+
+  it('con seña o pago total pide adjuntar el comprobante en el mismo chat', () => {
+    for (const modoPago of ['sena', 'total'] as const) {
+      const mensaje = armarMensajeWhatsApp({
+        id: 'ped-123456',
+        clienteNombre: 'Ana',
+        fechaRetiro: '2026-11-19',
+        turno: '09:00:00',
+        modoPago,
+        total: 32000,
+        montoSena: modoPago === 'sena' ? 16000 : 32000,
+        lineas: PEDIDO_WEB.lineas,
+      });
+      expect(mensaje).toMatch(/adjunto el comprobante/i);
+    }
   });
 });
 

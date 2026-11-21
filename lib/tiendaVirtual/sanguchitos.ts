@@ -359,6 +359,9 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
           `\u{1F4B0} Total: ${formatCurrency(total)}`,
           `Transferido (${etiquetaModoPago(datos.modoPago)}): ${formatCurrency(sena)}`,
           `Saldo al retirar: ${formatCurrency(saldo)}`,
+          '',
+          // El comprobante viaja por este chat, no se sube al sitio.
+          '\u{1F4CE} Te adjunto el comprobante de la transferencia.',
         ];
 
   return [

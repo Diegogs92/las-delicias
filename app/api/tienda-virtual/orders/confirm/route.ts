@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { discountStockForOrder, getOrderById, getOrderPayableTotal, updateOrderById } from '@/lib/tiendaVirtualOrders';
 import { aprobarOrdenSanguchitos } from '@/lib/server/pedidosSanguchitos';
-import { decidirAprobacion, requiereComprobante } from '@/lib/tiendaVirtual/sanguchitos';
+import { decidirAprobacion } from '@/lib/tiendaVirtual/sanguchitos';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,12 +32,8 @@ export async function POST(request: Request) {
       if (decision === 'ya_aprobada') {
         return NextResponse.json({ ok: true, order, pedidoId: order.pedidoRealId, faltantes: [] });
       }
-      if (order.modoPago && requiereComprobante(order.modoPago) && !order.comprobanteRecibido) {
-        return NextResponse.json(
-          { ok: false, error: 'El pedido todavia no tiene comprobante de pago.' },
-          { status: 400 }
-        );
-      }
+      // El comprobante llega por WhatsApp, no al sitio: quien aprueba es quien lo
+      // verificó en el chat, así que no se exige un archivo subido.
       const empleadoId = String(body?.empleadoId || '').trim() || null;
       const aprobado = await aprobarOrdenSanguchitos(order, { empleadoId });
       return NextResponse.json({
