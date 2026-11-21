@@ -8,6 +8,8 @@ import {
   ChevronDown,
   Copy,
   MessageCircle,
+  Minus,
+  Plus,
   Search,
   ShoppingCart,
   Trash2,
@@ -21,7 +23,7 @@ import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
 import { useVariedadesCatalogo } from '@/hooks/useVariedadesCatalogo';
 import { formatCurrency } from '@/lib/format';
 import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
-import { MAX_CANTIDAD, MIN_CANTIDAD, TIPOS_PAN } from '@/lib/pedidos/form-constants';
+import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD, TIPOS_PAN } from '@/lib/pedidos/form-constants';
 import { RETIRO_TURNOS, formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import {
   MAX_LINEAS_SANGUCHITOS,
@@ -36,6 +38,7 @@ import {
   agregarUnidades,
   cambiarCantidad,
   lineasDesdeSeleccion,
+  normalizarCantidad,
   quitarLinea,
   totalesSeleccion,
   unidadesDeVariedad,
@@ -84,7 +87,7 @@ export default function SanguchitosPage() {
 
   const [seleccion, setSeleccion] = useState<SeleccionSanguchitos>({});
   const [busqueda, setBusqueda] = useState('');
-  const [panModal, setPanModal] = useState<{ variedad: string } | null>(null);
+  const [panModal, setPanModal] = useState<{ variedad: string; cantidad: number; pan: string | null } | null>(null);
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
 
@@ -148,10 +151,10 @@ export default function SanguchitosPage() {
   const pideComprobante = requiereComprobante(modoPago);
   const carritoLleno = lineas >= MAX_LINEAS_SANGUCHITOS;
 
-  const agregarConPan = (pan: string) => {
-    if (!panModal) return;
+  const agregarConPan = () => {
+    if (!panModal?.pan) return;
     const antes = seleccion;
-    const despues = agregarUnidades(antes, panModal.variedad, pan);
+    const despues = agregarUnidades(antes, panModal.variedad, panModal.pan, panModal.cantidad);
     if (despues === antes) {
       showToast(
         carritoLleno
@@ -515,7 +518,7 @@ export default function SanguchitosPage() {
                   <article key={nombre} className="flex items-center gap-3 py-3">
                     <div className="flex min-w-0 flex-1 flex-col justify-center">
                       <p className="font-bold leading-snug text-zinc-900 dark:text-white">{nombre}</p>
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Se pide de a {MIN_CANTIDAD} unidades</p>
+                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">De {MIN_CANTIDAD} a {MAX_CANTIDAD} unidades, de a {STEP_CANTIDAD}</p>
                       <p className="mt-1.5 text-base font-bold tabular-nums text-zinc-900 dark:text-white">
                         {formatCurrency(getPrecio(nombre))}
                         <span className="ml-1 text-xs font-medium text-zinc-500">c/u</span>
@@ -528,7 +531,7 @@ export default function SanguchitosPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setPanModal({ variedad: nombre })}
+                      onClick={() => setPanModal({ variedad: nombre, cantidad: MIN_CANTIDAD, pan: null })}
                       aria-label={`Agregar ${nombre}`}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-md transition hover:bg-brand/90 active:scale-90"
                     >
@@ -599,43 +602,104 @@ export default function SanguchitosPage() {
         </ModalPortal>
       )}
 
-      {/* Selector de pan: dos opciones y listo, igual que en la tienda. */}
+      {/* Armado de la línea: pan y cantidad se eligen y recién el botón final agrega. */}
       {panModal && (
         <div
           className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setPanModal(null)}
         >
           <div
-            className="w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl dark:bg-zinc-900 sm:rounded-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="armado-titulo"
+            className="reveal-up w-full max-w-sm rounded-t-2xl bg-white px-5 pb-5 pt-4 shadow-xl dark:bg-zinc-900 sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-1 flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate text-lg font-bold text-zinc-900 dark:text-white">{panModal.variedad}</h3>
-                <p className="text-xs text-zinc-500">Se agregan {MIN_CANTIDAD} unidades</p>
+                <h3 id="armado-titulo" className="truncate text-lg font-bold text-zinc-900 dark:text-white">
+                  {panModal.variedad}
+                </h3>
+                <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {formatCurrency(getPrecio(panModal.variedad))} c/u
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPanModal(null)}
-                className="shrink-0 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
+                className="-mr-1 shrink-0 rounded-full p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
                 aria-label="Cerrar"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mb-4 text-sm text-zinc-500">Elegí el pan.</p>
-            <div className="grid grid-cols-2 gap-3">
-              {TIPOS_PAN.map((tipo) => (
-                <button
-                  key={tipo}
-                  type="button"
-                  onClick={() => agregarConPan(tipo)}
-                  className="rounded-xl border-2 border-zinc-200 px-3 py-4 text-sm font-bold text-zinc-700 transition hover:border-brand hover:bg-brand/5 hover:text-brand active:scale-95 dark:border-zinc-700 dark:text-zinc-200"
-                >
-                  {tipo}
-                </button>
-              ))}
+
+            {/* Pan: control segmentado. Elegir no agrega nada. */}
+            <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Pan</p>
+            <div role="radiogroup" aria-label="Tipo de pan" className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5">
+              {TIPOS_PAN.map((tipo) => {
+                const activo = panModal.pan === tipo;
+                return (
+                  <button
+                    key={tipo}
+                    type="button"
+                    role="radio"
+                    aria-checked={activo}
+                    onClick={() => setPanModal((prev) => prev && { ...prev, pan: tipo })}
+                    className={`rounded-lg py-2.5 text-sm font-semibold transition-colors ${
+                      activo
+                        ? 'bg-white text-brand shadow-sm ring-1 ring-zinc-200/80 dark:bg-zinc-800 dark:text-dark-accent dark:ring-white/10'
+                        : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {tipo}
+                  </button>
+                );
+              })}
             </div>
+
+            {/* Cantidad: número grande con -/+ de a 8. */}
+            <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Cantidad</p>
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad - STEP_CANTIDAD) })}
+                disabled={panModal.cantidad <= MIN_CANTIDAD}
+                aria-label={`Restar ${STEP_CANTIDAD}`}
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200 text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5"
+              >
+                <Minus className="h-5 w-5" />
+              </button>
+              <div className="text-center" aria-live="polite">
+                <p className="text-4xl font-extrabold leading-none tabular-nums text-zinc-900 dark:text-white">{panModal.cantidad}</p>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">de a {STEP_CANTIDAD}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad + STEP_CANTIDAD) })}
+                disabled={panModal.cantidad >= MAX_CANTIDAD}
+                aria-label={`Sumar ${STEP_CANTIDAD}`}
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={agregarConPan}
+              disabled={!panModal.pan}
+              className="mt-5 flex h-12 w-full items-center justify-between rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:active:scale-100 dark:disabled:bg-white/10 dark:disabled:text-zinc-400"
+            >
+              {panModal.pan ? (
+                <>
+                  <span>Agregar {panModal.cantidad}</span>
+                  <span className="tabular-nums">{formatCurrency(getPrecio(panModal.variedad) * panModal.cantidad)}</span>
+                </>
+              ) : (
+                <span className="w-full text-center">Elegí el pan para agregar</span>
+              )}
+            </button>
           </div>
         </div>
       )}

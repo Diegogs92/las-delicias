@@ -12,21 +12,38 @@ export type SeleccionSanguchitos = Record<string, LineaSeleccion>;
 export const claveLinea = (variedad: string, pan: string): string => `${variedad}__${pan}`;
 
 /**
- * Agrega un paso (de a 8) a la línea de esa variedad y pan, creándola si no
- * existe. No crea líneas nuevas pasado el máximo ni pasa del máximo por línea.
- * Devuelve una selección nueva.
+ * Lleva cualquier número a una cantidad válida: múltiplo de 8 (redondeando
+ * hacia abajo) entre el mínimo y el máximo por línea.
  */
-export function agregarUnidades(seleccion: SeleccionSanguchitos, variedad: string, pan: string): SeleccionSanguchitos {
+export function normalizarCantidad(cantidad: number): number {
+  if (!Number.isFinite(cantidad)) return MIN_CANTIDAD;
+  const multiplo = Math.floor(cantidad / STEP_CANTIDAD) * STEP_CANTIDAD;
+  return Math.min(MAX_CANTIDAD, Math.max(MIN_CANTIDAD, multiplo));
+}
+
+/**
+ * Agrega `cantidad` unidades (por defecto 8) a la línea de esa variedad y pan,
+ * creándola si no existe. No crea líneas nuevas pasado el máximo de líneas, y
+ * si la suma pasa del máximo por línea la deja en el máximo. Devuelve una
+ * selección nueva, o la misma si no cambió nada.
+ */
+export function agregarUnidades(
+  seleccion: SeleccionSanguchitos,
+  variedad: string,
+  pan: string,
+  cantidad: number = MIN_CANTIDAD
+): SeleccionSanguchitos {
   const clave = claveLinea(variedad, pan);
   const actual = seleccion[clave];
+  const aAgregar = normalizarCantidad(cantidad);
 
   if (!actual) {
     if (Object.keys(seleccion).length >= MAX_LINEAS_SANGUCHITOS) return seleccion;
-    return { ...seleccion, [clave]: { variedad, pan, cantidad: MIN_CANTIDAD } };
+    return { ...seleccion, [clave]: { variedad, pan, cantidad: aAgregar } };
   }
 
-  const nueva = actual.cantidad + STEP_CANTIDAD;
-  if (nueva > MAX_CANTIDAD) return seleccion;
+  const nueva = Math.min(MAX_CANTIDAD, actual.cantidad + aAgregar);
+  if (nueva === actual.cantidad) return seleccion;
   return { ...seleccion, [clave]: { ...actual, cantidad: nueva } };
 }
 

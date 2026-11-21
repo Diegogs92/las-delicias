@@ -4,6 +4,7 @@ import {
   cambiarCantidad,
   claveLinea,
   lineasDesdeSeleccion,
+  normalizarCantidad,
   quitarLinea,
   totalesSeleccion,
   unidadesDeVariedad,
@@ -52,6 +53,41 @@ describe('agregarUnidades', () => {
     const inicial = seleccionCon(['Lomito', BLANCO, 8]);
     agregarUnidades(inicial, 'Lomito', BLANCO);
     expect(inicial[claveLinea('Lomito', BLANCO)].cantidad).toBe(8);
+  });
+
+  it('agrega la cantidad elegida de una sola vez', () => {
+    expect(agregarUnidades({}, 'Lomito', BLANCO, 48)).toEqual(seleccionCon(['Lomito', BLANCO, 48]));
+  });
+
+  it('suma la cantidad elegida a una línea existente', () => {
+    const resultado = agregarUnidades(seleccionCon(['Lomito', BLANCO, 16]), 'Lomito', BLANCO, 24);
+    expect(resultado[claveLinea('Lomito', BLANCO)].cantidad).toBe(40);
+  });
+
+  it('si la suma pasa de 96, deja la línea en 96', () => {
+    const resultado = agregarUnidades(seleccionCon(['Lomito', BLANCO, 80]), 'Lomito', BLANCO, 48);
+    expect(resultado[claveLinea('Lomito', BLANCO)].cantidad).toBe(96);
+  });
+
+  it('lleva una cantidad que no es múltiplo de 8 al múltiplo de abajo, con mínimo 8', () => {
+    expect(agregarUnidades({}, 'Lomito', BLANCO, 20)[claveLinea('Lomito', BLANCO)].cantidad).toBe(16);
+    expect(agregarUnidades({}, 'Lomito', BLANCO, 3)[claveLinea('Lomito', BLANCO)].cantidad).toBe(8);
+  });
+});
+
+describe('normalizarCantidad', () => {
+  it('deja los múltiplos de 8 entre 8 y 96 como están', () => {
+    expect(normalizarCantidad(8)).toBe(8);
+    expect(normalizarCantidad(56)).toBe(56);
+    expect(normalizarCantidad(96)).toBe(96);
+  });
+
+  it('acota a 8..96 y redondea al múltiplo de 8 de abajo', () => {
+    expect(normalizarCantidad(0)).toBe(8);
+    expect(normalizarCantidad(-16)).toBe(8);
+    expect(normalizarCantidad(31)).toBe(24);
+    expect(normalizarCantidad(200)).toBe(96);
+    expect(normalizarCantidad(Number.NaN)).toBe(8);
   });
 });
 
