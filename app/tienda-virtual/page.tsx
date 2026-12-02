@@ -1286,7 +1286,7 @@ export default function TiendaVirtualClientesPage() {
               {item.unidadDeVenta || item.descripcion}
             </span>
           )}
-          <span className={`mt-1.5 block text-lg font-extrabold tabular-nums ${esPromo ? 'text-tv-accion' : 'text-tv-tinta'}`}>
+          <span className={`mt-1.5 block text-lg font-extrabold tabular-nums ${esPromo ? 'text-tv-cafe' : 'text-tv-tinta'}`}>
             {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
           </span>
           {agotado && <span className="mt-0.5 block text-sm font-semibold text-tv-error">No disponible hoy</span>}
@@ -1317,19 +1317,19 @@ export default function TiendaVirtualClientesPage() {
     <div className="tienda mx-auto w-full max-w-screen-xl px-4 pb-32 pt-(--tv-alto-ig) sm:px-6 lg:px-8 xl:pb-12">
       <ToastContainer />
 
-      {/* Instagram: franja fina arriba, en café. Ya no compite con el pedido. */}
+      {/* Instagram: franja fina arriba con los colores de la marca de Instagram. */}
       <a
         href="https://www.instagram.com/lasdeliciasptucuman"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed inset-x-0 top-0 z-[51] flex h-(--tv-alto-ig) items-end justify-center bg-tv-cafe pb-2.5 text-sm font-semibold text-tv-sobre-cafe transition-colors hover:bg-[color-mix(in_oklab,var(--tv-cafe)_88%,black)]"
+        className="tv-ig-barra fixed inset-x-0 top-0 z-[51] flex h-(--tv-alto-ig) items-end justify-center pb-2.5 text-sm font-semibold"
       >
         <span className="inline-flex items-center gap-2">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
             <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
           </svg>
           Seguinos en Instagram
-          <span className="opacity-80">@lasdeliciasptucuman</span>
+          <span className="opacity-90">@lasdeliciasptucuman</span>
         </span>
       </a>
 
@@ -1483,7 +1483,7 @@ export default function TiendaVirtualClientesPage() {
                     addToCart(product.id, undefined, tipo);
                     setPanModal(null);
                   }}
-                  className="tv-press flex min-h-16 items-center justify-center rounded-2xl border-2 border-tv-borde bg-tv-superficie px-3 text-base font-bold text-tv-tinta transition-colors hover:border-tv-accion hover:bg-tv-accion/8"
+                  className="tv-press flex min-h-16 items-center justify-center rounded-2xl border-2 border-tv-borde bg-tv-superficie px-3 text-base font-bold text-tv-tinta transition-colors hover:border-tv-cafe hover:bg-tv-accion/8"
                 >
                   {tipo}
                 </button>
@@ -1626,7 +1626,7 @@ export default function TiendaVirtualClientesPage() {
                     key={opcion.value}
                     className={`overflow-hidden rounded-2xl border-2 transition-colors ${
                       yaElegido
-                        ? 'border-tv-accion bg-tv-accion/6'
+                        ? 'border-tv-cafe bg-tv-accion/6'
                         : deshabilitado
                         ? 'border-tv-borde bg-tv-canvas opacity-50'
                         : 'border-tv-borde bg-tv-superficie'
@@ -1650,7 +1650,7 @@ export default function TiendaVirtualClientesPage() {
                           onClick={() => agregarSabor(opcion.value)}
                           disabled={sinCupo}
                           title={sinCupo ? 'Ya completaste los sabores' : 'Elegir de nuevo este sabor'}
-                          className="tv-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-bold text-tv-accion transition-colors hover:bg-tv-accion/10 disabled:opacity-35"
+                          className="tv-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-bold text-tv-cafe transition-colors hover:bg-tv-accion/10 disabled:opacity-35"
                         >
                           <Plus className="h-4 w-4" strokeWidth={2.75} /> Repetir
                         </button>
@@ -1670,7 +1670,7 @@ export default function TiendaVirtualClientesPage() {
                     {entradas.map((s, orden) => (
                       <div
                         key={s.uid}
-                        className={`border-t border-tv-accion/15 px-4 py-3 transition-colors duration-700 ${
+                        className={`border-t border-tv-cafe/15 px-4 py-3 transition-colors duration-700 ${
                           saborRecienAgregado === s.uid ? 'bg-tv-accion/12' : 'bg-transparent'
                         }`}
                       >
@@ -1692,7 +1692,7 @@ export default function TiendaVirtualClientesPage() {
                                       onClick={() => setPanCantidad(s.uid, tipo, -1)}
                                       disabled={cant <= 0}
                                       aria-label={`Quitar uno de ${tipo}`}
-                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-accion transition-colors hover:bg-tv-manteca disabled:opacity-30"
+                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca disabled:opacity-30"
                                     >
                                       <Minus className="h-4 w-4" strokeWidth={2.75} />
                                     </button>
@@ -1702,7 +1702,7 @@ export default function TiendaVirtualClientesPage() {
                                       onClick={() => setPanCantidad(s.uid, tipo, 1)}
                                       disabled={suma >= cantidadPorSabor}
                                       aria-label={`Sumar uno de ${tipo}`}
-                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-accion transition-colors hover:bg-tv-manteca disabled:opacity-30"
+                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca disabled:opacity-30"
                                     >
                                       <Plus className="h-4 w-4" strokeWidth={2.75} />
                                     </button>
@@ -2182,7 +2182,7 @@ export default function TiendaVirtualClientesPage() {
                 type="button"
                 onClick={onRestar}
                 aria-label={`Quitar uno de ${detalleItem.nombre}`}
-                className="tv-press flex h-[3.25rem] w-12 items-center justify-center rounded-2xl text-tv-accion transition-colors hover:bg-tv-manteca"
+                className="tv-press flex h-[3.25rem] w-12 items-center justify-center rounded-2xl text-tv-cafe transition-colors hover:bg-tv-manteca"
               >
                 <Minus className="h-5 w-5" strokeWidth={2.75} />
               </button>
@@ -2264,7 +2264,7 @@ export default function TiendaVirtualClientesPage() {
               ) : (
                 <p className="mt-3 text-base text-tv-tinta-3">Este producto todavía no tiene descripción.</p>
               )}
-              <p className={`mt-4 text-3xl font-extrabold tabular-nums ${esPromo ? 'text-tv-accion' : 'text-tv-tinta'}`}>
+              <p className={`mt-4 text-3xl font-extrabold tabular-nums ${esPromo ? 'text-tv-cafe' : 'text-tv-tinta'}`}>
                 {esPromo && detalleItem.precio <= 0 ? 'Consultar' : formatCurrency(detalleItem.precio)}
               </p>
               {agotado && <p className="mt-1 text-base font-semibold text-tv-error">No disponible hoy en esta sucursal.</p>}
@@ -2306,7 +2306,7 @@ export default function TiendaVirtualClientesPage() {
                       <p className="text-lg font-extrabold leading-tight text-tv-tinta">{promo.nombre}</p>
                       {promo.descripcion && <p className="mt-1 text-sm leading-relaxed text-tv-tinta-2">{promo.descripcion}</p>}
                       {promo.precio > 0 && (
-                        <p className="mt-2 text-2xl font-extrabold tabular-nums text-tv-accion">{formatCurrency(promo.precio)}</p>
+                        <p className="mt-2 text-2xl font-extrabold tabular-nums text-tv-cafe">{formatCurrency(promo.precio)}</p>
                       )}
                     </div>
                     <div className="shrink-0">

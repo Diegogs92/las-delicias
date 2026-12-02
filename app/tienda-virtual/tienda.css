@@ -21,44 +21,8 @@
    portal lleva `.tienda` también (ver components/tiendaVirtual/Hoja).
    ═══════════════════════════════════════════════════════════════════ */
 
-/* Allo (Josh Puckett, SIL OFL 1.1, licencia en public/fonts/allo/OFL.txt).
-   Inter redondeada: misma legibilidad, trato más amable. Solo los pesos que
-   usa la tienda, servidos desde el propio sitio. */
-@font-face {
-  font-family: 'Allo';
-  src: url('/fonts/allo/Allo-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Allo';
-  src: url('/fonts/allo/Allo-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Allo';
-  src: url('/fonts/allo/Allo-SemiBold.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Allo';
-  src: url('/fonts/allo/Allo-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Allo';
-  src: url('/fonts/allo/Allo-ExtraBold.woff2') format('woff2');
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
+/* Allo (Josh Puckett, SIL OFL 1.1, licencia en public/fonts/allo/OFL.txt) se
+   carga con next/font en app/tienda-virtual/layout.tsx. */
 
 /* La tienda vive adentro del <main> del layout raíz, que trae márgenes para
    el panel. Sin esto, el patrón queda enmarcado por una franja lisa. El
@@ -108,29 +72,34 @@ body:has(.tienda-virtual-canvas) {
   /* Mismo tono base que el fondo de patrón original (.tienda-virtual-canvas, #f8fafc),
      para que las barras fijas no se despeguen del fondo. */
   --tv-canvas: oklch(0.984 0.003 247.858);
-  --tv-superficie: oklch(0.992 0.008 85);    /* miga */
-  --tv-manteca: oklch(0.95 0.035 82);        /* manteca, tinte de superficie */
-  --tv-borde: oklch(0.89 0.025 70);
-  --tv-borde-campo: oklch(0.7 0.04 62);      /* 3:1 contra la miga (WCAG 1.4.11) */
-  --tv-tinta: oklch(0.27 0.035 50);          /* corteza oscura */
-  --tv-tinta-2: oklch(0.45 0.04 55);
-  --tv-tinta-3: oklch(0.535 0.035 60);
-  --tv-marca: oklch(0.648 0.136 64);         /* #c77a1f */
-  --tv-accion: oklch(0.555 0.13 58);
-  --tv-accion-hover: oklch(0.5 0.12 55);
-  --tv-sobre-accion: oklch(0.985 0.012 85);
-  --tv-cafe: oklch(0.42 0.06 50);
-  --tv-cafe-suave: oklch(0.93 0.03 65);
-  --tv-sobre-cafe: oklch(0.985 0.012 85);
+  /* Naranja protagonista, marrón casi fuera. Los rellenos de acción
+     (botones, "+", chips activos) son naranja medio
+     con texto grafito encima: el blanco no llega a AA sobre ese tono. Para texto
+     naranja (títulos, precios, "Ver") se usa `--tv-cafe`, un naranja oscuro
+     que sí llega a AA. Contrastes medidos contra la superficie blanca. */
+  --tv-superficie: oklch(0.995 0.004 80);    /* miga */
+  --tv-manteca: oklch(0.955 0.035 68);       /* tinte naranja muy suave de superficie */
+  --tv-borde: oklch(0.9 0.02 65);
+  --tv-borde-campo: oklch(0.7 0.03 60);      /* 3:1 contra la miga (WCAG 1.4.11) */
+  --tv-tinta: oklch(0.25 0.012 50);          /* grafito cálido, 15.8:1 */
+  --tv-tinta-2: oklch(0.44 0.015 55);        /* 7.7:1 */
+  --tv-tinta-3: oklch(0.53 0.015 60);        /* 5.2:1 */
+  --tv-marca: oklch(0.648 0.136 64);         /* #c77a1f exacto, acentos gráficos */
+  --tv-accion: oklch(0.72 0.155 58);         /* naranja (#eb882e), 6.2:1 con texto grafito */
+  --tv-accion-hover: oklch(0.68 0.16 55);    /* #e1791b, 5.3:1 con texto grafito */
+  --tv-sobre-accion: oklch(0.25 0.012 50);   /* grafito sobre el naranja */
+  --tv-cafe: oklch(0.55 0.14 52);            /* naranja oscuro (#af5504) para texto y bordes elegidos, 5:1 */
+  --tv-cafe-suave: oklch(0.95 0.035 65);
+  --tv-sobre-cafe: oklch(0.995 0.004 80);
   --tv-ok: oklch(0.52 0.11 150);
   --tv-ok-suave: oklch(0.95 0.035 150);
   --tv-aviso: oklch(0.52 0.11 70);
   --tv-aviso-suave: oklch(0.955 0.045 85);
   --tv-error: oklch(0.53 0.17 27);
   --tv-error-suave: oklch(0.955 0.025 25);
-  --tv-velo: oklch(0.27 0.035 50 / 0.45);
-  --tv-sombra: 0 1px 2px oklch(0.27 0.035 50 / 0.06), 0 8px 24px oklch(0.27 0.035 50 / 0.1);
-  --tv-sombra-hoja: 0 -8px 40px oklch(0.27 0.035 50 / 0.16);
+  --tv-velo: oklch(0.25 0.012 50 / 0.45);
+  --tv-sombra: 0 1px 2px oklch(0.25 0.012 50 / 0.06), 0 8px 24px oklch(0.25 0.012 50 / 0.1);
+  --tv-sombra-hoja: 0 -8px 40px oklch(0.25 0.012 50 / 0.16);
 
   /* Alto de la franja fija de Instagram (incluye la muesca del celular). */
   --tv-alto-ig: calc(2.5rem + env(safe-area-inset-top, 0px));
@@ -146,8 +115,9 @@ body:has(.tienda-virtual-canvas) {
   --color-bg: var(--tv-canvas);
 
   /* La utilidad `font-sans` lee esta variable: redefinirla acá cambia la
-     fuente de toda la tienda (y de sus portales) sin tocar el panel. */
-  --font-sans: 'Allo', system-ui, sans-serif;
+     fuente de toda la tienda (y de sus portales) sin tocar el panel.
+     `--font-allo` lo define el layout con next/font (precarga incluida). */
+  --font-sans: var(--font-allo), system-ui, sans-serif;
   font-family: var(--font-sans);
 
   color: var(--tv-tinta);
@@ -260,7 +230,7 @@ body:has(.tienda-virtual-canvas) {
   }
 
   .tv-campo:focus {
-    border-color: var(--tv-accion);
+    border-color: var(--tv-cafe);
     outline: none;
   }
 
@@ -386,4 +356,75 @@ body:has(.tienda-virtual-canvas) {
 .tv-esqueleto {
   background-color: var(--tv-manteca);
   animation: tvLatido 1.4s ease-in-out infinite;
+}
+
+/* ───────────────────────── Piezas destacadas ─────────────────────────
+   Barra de Instagram con los colores de la marca de Instagram, y los dos
+   banners de entrada (Sanguchitos y Promos) con color y movimiento propios.
+   Solo se anima transform y opacity; el bloque global de
+   prefers-reduced-motion los apaga. */
+
+.tv-ig-barra {
+  /* El centro (donde cae el texto) es el tramo rosa-violeta: blanco 4.5 a 6.9:1.
+     La sombra leve cubre los celulares angostos, donde el texto llega al naranja. */
+  background-image: linear-gradient(90deg, #f58529 0%, #dd2a7b 32%, #c32aa3 50%, #8134af 72%, #515bd4 100%);
+  color: oklch(0.995 0.004 80);
+  text-shadow: 0 1px 2px oklch(0.25 0.05 330 / 0.45);
+  transition: opacity 200ms var(--tv-ease-quart);
+}
+.tv-ig-barra:hover {
+  opacity: 0.92;
+}
+
+.tv-banner-sanguchitos {
+  background-image: linear-gradient(120deg, oklch(0.87 0.08 66) 0%, oklch(0.8 0.11 45) 100%);
+  color: var(--tv-tinta);
+  box-shadow: 0 6px 20px oklch(0.7 0.12 45 / 0.25);
+}
+/* Brillo que cruza el banner cada 4.5 s. */
+.tv-banner-sanguchitos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: tvBrillo 4.5s var(--tv-ease-quart) 1s infinite;
+  pointer-events: none;
+}
+.tv-latido-nuevo {
+  display: inline-block;
+  animation: tvLatidoNuevo 2.4s var(--tv-ease-quart) infinite;
+}
+
+.tv-banner-promos {
+  --tv-promo: oklch(0.52 0.16 12);           /* frambuesa, 5.9:1 sobre la miga */
+  background-image: linear-gradient(120deg, oklch(0.93 0.045 20) 0%, oklch(0.88 0.07 355) 100%);
+  color: var(--tv-tinta);
+  box-shadow: 0 6px 20px oklch(0.75 0.1 355 / 0.22);
+}
+.text-tv-promo {
+  color: var(--tv-promo);
+}
+/* La etiqueta se balancea dos veces y descansa; al pasar el mouse, de nuevo. */
+.tv-balanceo {
+  transform-origin: 70% 30%;
+  animation: tvBalanceo 5s var(--tv-ease-quart) 1.5s infinite;
+}
+.tv-banner-promos:hover .tv-balanceo {
+  animation: tvBalanceo 900ms var(--tv-ease-quart);
+}
+
+@keyframes tvBrillo {
+  0% { transform: translateX(-120%); }
+  35%, 100% { transform: translateX(120%); }
+}
+@keyframes tvLatidoNuevo {
+  0%, 60%, 100% { transform: scale(1); }
+  30% { transform: scale(1.08); }
+}
+@keyframes tvBalanceo {
+  0%, 30%, 100% { transform: rotate(0deg); }
+  6% { transform: rotate(-14deg); }
+  14% { transform: rotate(10deg); }
+  22% { transform: rotate(-5deg); }
 }

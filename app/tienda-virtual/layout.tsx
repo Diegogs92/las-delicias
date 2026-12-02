@@ -1,5 +1,21 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import ForceLightTheme from '@/components/tienda-virtual/ForceLightTheme';
+
+// Allo (Josh Puckett, SIL OFL 1.1): Inter redondeada, solo para la tienda.
+// next/font la precarga y le da un nombre propio; la tienda la toma por
+// `--font-allo` (ver tienda.css).
+const allo = localFont({
+  src: [
+    { path: '../../public/fonts/allo/Allo-Regular.woff2', weight: '400', style: 'normal' },
+    { path: '../../public/fonts/allo/Allo-Medium.woff2', weight: '500', style: 'normal' },
+    { path: '../../public/fonts/allo/Allo-SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: '../../public/fonts/allo/Allo-Bold.woff2', weight: '700', style: 'normal' },
+    { path: '../../public/fonts/allo/Allo-ExtraBold.woff2', weight: '800', style: 'normal' },
+  ],
+  display: 'swap',
+  fallback: ['system-ui', 'sans-serif'],
+});
 
 export const metadata: Metadata = {
   title: 'Las Delicias - Tienda Virtual',
@@ -18,6 +34,7 @@ export default function TiendaVirtualLayout({ children }: { children: React.Reac
         html, body { overflow-x: hidden; max-width: 100vw; }
         html { font-size: 16px !important; }
         :root {
+          --font-allo: ${allo.style.fontFamily};
           --fs-xs: 0.75rem;
           --fs-sm: 0.875rem;
           --fs-base: 1rem;

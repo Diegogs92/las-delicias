@@ -552,7 +552,7 @@ export default function SanguchitosPage() {
                   onClick={() => setPanModal((prev) => prev && { ...prev, pan: tipo })}
                   className={`tv-press min-h-12 rounded-xl text-base font-bold transition-colors ${
                     activo
-                      ? 'bg-tv-superficie text-tv-accion shadow-[var(--tv-sombra)]'
+                      ? 'bg-tv-superficie text-tv-cafe shadow-[var(--tv-sombra)]'
                       : 'text-tv-tinta-2 hover:text-tv-tinta'
                   }`}
                 >
@@ -723,7 +723,7 @@ export default function SanguchitosPage() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-tv-tinta-2">Transferís ahora</dt>
-                  <dd className="font-extrabold tabular-nums text-tv-accion">{formatCurrency(montos.sena)}</dd>
+                  <dd className="font-extrabold tabular-nums text-tv-cafe">{formatCurrency(montos.sena)}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-tv-tinta-2">Pagás al retirar</dt>

@@ -67,7 +67,7 @@ export function ControlCantidad({
         type="button"
         onClick={onQuitar}
         aria-label={`Quitar ${sufijoPaso} de ${nombre}`}
-        className={`tv-press flex ${lado} items-center justify-center rounded-full text-tv-accion transition-colors hover:bg-tv-manteca`}
+        className={`tv-press flex ${lado} items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca`}
       >
         <Minus className={icono} strokeWidth={2.75} />
       </button>
@@ -151,7 +151,7 @@ export function Opcion({
         compacta ? 'min-h-12 px-3 py-2' : 'min-h-14 px-4 py-3'
       } ${
         seleccionada
-          ? 'border-tv-accion bg-tv-accion/8'
+          ? 'border-tv-cafe bg-tv-accion/8'
           : 'border-tv-borde bg-tv-superficie hover:border-tv-borde-campo enabled:hover:bg-tv-manteca/60'
       }`}
     >
