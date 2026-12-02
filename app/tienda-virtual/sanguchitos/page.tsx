@@ -2,20 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  Copy,
-  MessageCircle,
-  Minus,
-  Plus,
-  Search,
-  ShoppingCart,
-  Trash2,
-  X,
-} from 'lucide-react';
-import ModalPortal from '@/components/ModalPortal';
+import { ArrowLeft, Check, Copy, LoaderCircle, MessageCircle, Minus, Plus, Search, X } from 'lucide-react';
+import Hoja from '@/components/tiendaVirtual/Hoja';
+import { ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
+import { BarraCarrito, CarritoVacio, FilaCarrito, PieCarrito } from '@/components/tiendaVirtual/Carrito';
+import { Aviso, EsqueletoCatalogo, EstadoCentral, Paso } from '@/components/tiendaVirtual/Piezas';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useToast } from '@/hooks/useToast';
 import { usePrecioVariedades } from '@/hooks/usePrecioVariedades';
@@ -63,13 +54,6 @@ const MODOS: Array<{ value: ModoPagoSanguchitos; titulo: string; detalle: string
   { value: 'total', titulo: 'Pago total', detalle: 'Transferís todo ahora y retirás sin pagar.' },
   { value: 'sin_sena', titulo: 'Sin seña', detalle: 'Pagás todo al retirar. Un empleado confirma tu pedido.' },
 ];
-
-// Mismos estilos de campo que el checkout de la tienda. En móvil el texto es de
-// 16px: por debajo, iOS hace zoom al enfocar el campo.
-const inputClass =
-  'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-base text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 sm:text-sm';
-const labelClass = 'mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500';
-const cardClass = 'rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
 
 const sinTildes = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -274,14 +258,15 @@ export default function SanguchitosPage() {
 
   if (!tiendaAbierta) {
     return (
-      <div className="app-module mx-auto flex min-h-[80vh] w-full max-w-2xl items-center px-4">
-        <section className="module-hero w-full p-8 text-center">
-          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-40 w-40 object-contain" />
-          <h1 className="mt-4 text-2xl font-extrabold text-brand dark:text-dark-accent">Tienda cerrada</h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+      <div className="tienda flex min-h-[85dvh] items-center py-12">
+        <EstadoCentral titulo="La tienda está cerrada por ahora">
+          <p className="mt-2 text-base text-tv-tinta-2">
             En este momento no estamos recibiendo pedidos. Volvé a intentarlo más tarde.
           </p>
-        </section>
+          <Link href="/tienda-virtual" className="tv-btn-secundario tv-press mt-6">
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.25} /> Volver a la tienda
+          </Link>
+        </EstadoCentral>
       </div>
     );
   }
@@ -291,428 +276,376 @@ export default function SanguchitosPage() {
     const faltaComprobante = requiereComprobante(pedido.modoPago);
     const m = calcularMontos(pedido.total, pedido.modoPago);
     return (
-      <div className="app-module mx-auto w-full max-w-xl space-y-4 px-3 pb-10 pt-10 sm:px-6">
+      <div className="tienda flex min-h-[100dvh] items-center py-10">
         <ToastContainer />
-        <section className={`${cardClass} text-center`}>
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <Check className="h-7 w-7" />
-          </div>
-          <h1 className="mt-3 text-xl font-extrabold text-brand dark:text-dark-accent">Pedido registrado</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-            Tu pedido <span className="font-bold text-brand">#{pedido.id.toUpperCase()}</span> quedó a la espera de
-            confirmación. Te avisamos por WhatsApp.
+        <EstadoCentral
+          ilustracion={
+            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-tv-ok-suave text-tv-ok">
+              <Check className="h-12 w-12" strokeWidth={2.5} />
+            </span>
+          }
+          titulo="Pedido registrado"
+        >
+          <p className="mt-2 text-base text-tv-tinta-2">
+            Tu pedido <span className="font-extrabold tabular-nums text-tv-tinta">#{pedido.id.toUpperCase()}</span> quedó a la
+            espera de confirmación. Te avisamos por WhatsApp.
           </p>
-          <dl className="mt-4 space-y-1 text-left text-sm">
+
+          <dl className="mt-6 w-full space-y-3 rounded-3xl border border-tv-borde bg-tv-superficie p-5 text-left">
             <div className="flex justify-between gap-3">
-              <dt className="text-zinc-500">Retiro</dt>
-              <dd className="font-semibold text-zinc-800 dark:text-zinc-100">
+              <dt className="text-base text-tv-tinta-2">Retiro</dt>
+              <dd className="text-right text-base font-bold text-tv-tinta">
                 {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatHoraRetiroDisplay(pedido.horaRetiro)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-zinc-500">Total</dt>
-              <dd className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">{formatCurrency(m.total)}</dd>
+            <div className="flex justify-between gap-3 border-t border-tv-borde pt-3">
+              <dt className="text-base text-tv-tinta-2">Total</dt>
+              <dd className="text-base font-bold tabular-nums text-tv-tinta">{formatCurrency(m.total)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-zinc-500">Saldo al retirar</dt>
-              <dd className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">{formatCurrency(m.saldo)}</dd>
+              <dt className="text-base text-tv-tinta-2">Saldo al retirar</dt>
+              <dd className="text-lg font-extrabold tabular-nums text-tv-tinta">{formatCurrency(m.saldo)}</dd>
             </div>
           </dl>
+
           {faltaComprobante && (
-            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
-              Mandanos el comprobante de la transferencia por WhatsApp para que podamos confirmar tu pedido.
-            </p>
+            <div className="mt-4 w-full text-left">
+              <Aviso tono="aviso" icono={<MessageCircle className="h-[1.1rem] w-[1.1rem]" />}>
+                Mandanos el comprobante de la transferencia por WhatsApp para que podamos confirmar tu pedido.
+              </Aviso>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={nuevoPedido}
-            className="mt-5 h-11 w-full rounded-lg bg-brand text-sm font-semibold text-white transition hover:bg-brand/90 active:scale-[0.98]"
-          >
+
+          <button type="button" onClick={nuevoPedido} className="tv-btn-primario tv-press mt-6 h-14 w-full">
             Hacer otro pedido
           </button>
-        </section>
+          <Link
+            href="/tienda-virtual"
+            className="mt-2 inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-base font-semibold text-tv-tinta-2 transition-colors hover:bg-tv-manteca hover:text-tv-tinta"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.25} /> Volver a la tienda
+          </Link>
+        </EstadoCentral>
       </div>
     );
   }
 
-  // Contenido del carrito: es el mismo en la columna de escritorio y en el
-  // panel del celular, igual que en la tienda.
-  const contenidoCarrito = (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.14em] text-zinc-500">
-            <ShoppingCart className="h-4 w-4" />
-            Tu carrito
-          </h2>
-          <p className="text-sm text-zinc-500">Revisa tu pedido antes de enviarlo.</p>
-        </div>
-        <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-          {unidades} sanguchitos
-        </span>
-      </div>
+  // Contenido del carrito: es el mismo en la columna de escritorio y en la
+  // hoja del celular, igual que en la tienda.
+  const listaCarrito =
+    items.length === 0 ? (
+      <CarritoVacio texto="Tocá el + de una variedad, elegí el pan y la cantidad." />
+    ) : (
+      <ul className="divide-y divide-tv-borde">
+        {items.map(([clave, linea]) => (
+          <FilaCarrito
+            key={clave}
+            nombre={linea.variedad}
+            detalles={[linea.pan]}
+            cantidad={linea.cantidad}
+            subtotal={formatCurrency((preciosVigentes[linea.variedad] ?? 0) * linea.cantidad)}
+            onEliminar={() => setSeleccion((prev) => quitarLinea(prev, clave))}
+            onSumar={() => setSeleccion((prev) => cambiarCantidad(prev, clave, 1))}
+            onRestar={() => setSeleccion((prev) => cambiarCantidad(prev, clave, -1))}
+            deshabilitarSumar={linea.cantidad >= MAX_CANTIDAD}
+            paso={STEP_CANTIDAD}
+          />
+        ))}
+      </ul>
+    );
 
-      {items.length === 0 ? (
-        <p className="mt-4 text-sm text-zinc-500">Todavia no agregaste productos a tu carrito.</p>
-      ) : (
-        <div className="mt-4 space-y-2">
-          {items.map(([clave, linea]) => (
-            <div
-              key={clave}
-              className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{linea.variedad}</p>
-                  <p className="text-xs font-medium text-brand dark:text-dark-accent">{linea.pan}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSeleccion((prev) => quitarLinea(prev, clave))}
-                  aria-label={`Quitar ${linea.variedad} (${linea.pan})`}
-                  className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between">
-                <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-                  <button
-                    type="button"
-                    onClick={() => setSeleccion((prev) => cambiarCantidad(prev, clave, -1))}
-                    aria-label={`Restar ${MIN_CANTIDAD} de ${linea.variedad}`}
-                    className="px-2.5 py-1 text-sm font-bold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                  >
-                    -
-                  </button>
-                  <span className="min-w-6 text-center text-xs font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
-                    {linea.cantidad}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSeleccion((prev) => cambiarCantidad(prev, clave, 1))}
-                    disabled={linea.cantidad >= MAX_CANTIDAD}
-                    aria-label={`Sumar ${MIN_CANTIDAD} de ${linea.variedad}`}
-                    className="px-2.5 py-1 text-sm font-bold text-zinc-600 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                  >
-                    +
-                  </button>
-                </div>
-                <p className="text-sm font-bold tabular-nums text-brand">
-                  {formatCurrency((preciosVigentes[linea.variedad] ?? 0) * linea.cantidad)}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-3 flex items-center justify-between rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
-        <span className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Total</span>
-        <span className="text-base font-bold tabular-nums text-zinc-900 dark:text-white">{formatCurrency(total)}</span>
-      </div>
-
-      <button
-        type="button"
-        onClick={abrirCheckout}
-        disabled={items.length === 0}
-        className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Check className="h-4 w-4" />
-        Finalizar pedido
-      </button>
-    </>
+  const pieCarrito = (
+    <PieCarrito
+      total={formatCurrency(total)}
+      onContinuar={abrirCheckout}
+      deshabilitado={items.length === 0}
+      etiqueta="Finalizar pedido"
+      siguiente="Después elegís el día de retiro y cómo pagás."
+    />
   );
 
-  const pasoCheckout = !clienteNombre.trim() || !telefono.trim() ? 1 : !fechaRetiro || !turno ? 2 : 3;
-  const etiquetasPaso = ['Tus datos', 'Retiro y pago', 'Listo'];
+  const pasoDatos = Boolean(clienteNombre.trim() && telefono.trim());
+  const pasoRetiro = Boolean(fechaRetiro && turno);
+  const queSigue = !pasoDatos
+    ? 'Completá tu nombre y tu teléfono.'
+    : !pasoRetiro
+    ? 'Elegí el día y el horario de retiro.'
+    : pideComprobante
+    ? 'Se abre WhatsApp: mandá ahí el comprobante de la transferencia.'
+    : 'Se abre WhatsApp con tu pedido listo para mandar.';
 
   return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-3 px-0 pb-28 pt-5 sm:px-6 sm:pt-10 lg:px-8 xl:pb-8">
+    <div className="tienda mx-auto w-full max-w-screen-xl px-4 pb-32 pt-4 sm:px-6 sm:pt-8 lg:px-8 xl:pb-12">
       <ToastContainer />
 
-      <header className="module-hero flex flex-col gap-1.5 px-3 sm:px-0">
-        <Link
-          href="/tienda-virtual"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-brand"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Volver a la tienda
-        </Link>
-        <h1 className="text-lg font-extrabold leading-tight text-brand dark:text-dark-accent sm:text-2xl md:text-3xl">
-          Pedí tus sanguchitos
-        </h1>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">
-          Se piden de a {MIN_CANTIDAD} por variedad. Retirás en el local desde mañana.
-        </p>
+      <header className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <Link
+            href="/tienda-virtual"
+            className="-ml-3 inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-base font-semibold text-tv-tinta-2 transition-colors hover:bg-tv-manteca hover:text-tv-tinta"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.25} /> Volver a la tienda
+          </Link>
+          <p className="mt-3 text-sm font-semibold text-tv-cafe">Para tu evento</p>
+          <h1 className="mt-0.5 text-[1.75rem] font-extrabold leading-tight tracking-tight text-tv-tinta sm:text-4xl">
+            Pedí tus sanguchitos
+          </h1>
+          <p className="mt-1 max-w-[60ch] text-base text-tv-tinta-2">
+            Se piden de a {MIN_CANTIDAD} por variedad. Retirás en el local desde mañana.
+          </p>
+        </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className={cardClass}>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar variedad"
-              className={`${inputClass} pl-10`}
-            />
+      <div className="mt-2 xl:grid xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:items-start xl:gap-10">
+        <main className="min-w-0">
+          <div className="sticky top-0 z-20 -mx-4 bg-tv-canvas px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:mx-0 xl:px-0">
+            <label className="relative block">
+              <span className="sr-only">Buscar variedad</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-tv-tinta-3" strokeWidth={2.25} />
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscá una variedad"
+                className="tv-campo rounded-full pl-12 pr-12 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {busqueda && (
+                <button
+                  type="button"
+                  onClick={() => setBusqueda('')}
+                  aria-label="Borrar búsqueda"
+                  className="tv-press absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-tv-tinta-2 transition-colors hover:bg-tv-manteca hover:text-tv-tinta"
+                >
+                  <X className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+              )}
+            </label>
           </div>
 
           {carritoLleno && (
-            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
-              Llegaste al máximo de {MAX_LINEAS_SANGUCHITOS} líneas por pedido.
-            </p>
+            <div className="mb-2">
+              <Aviso tono="aviso">Llegaste al máximo de {MAX_LINEAS_SANGUCHITOS} líneas por pedido.</Aviso>
+            </div>
           )}
 
           {opcionesVariedad.length === 0 ? (
-            <p className="py-10 text-center text-sm text-zinc-500">Cargando productos...</p>
+            <div className="mt-2">
+              <EsqueletoCatalogo />
+            </div>
           ) : variedadesVisibles.length === 0 ? (
-            <p className="py-10 text-center text-sm text-zinc-500">No encontramos productos con esa busqueda.</p>
+            <div className="flex flex-col items-center py-14 text-center">
+              <p className="text-lg font-bold text-tv-tinta">No encontramos esa variedad</p>
+              <p className="mt-1 text-base text-tv-tinta-2">Probá con otra palabra.</p>
+              <button type="button" onClick={() => setBusqueda('')} className="tv-btn-secundario tv-press mt-5">
+                Ver todas las variedades
+              </button>
+            </div>
           ) : (
-            <div className="mt-2 divide-y divide-zinc-100 px-1 dark:divide-zinc-800">
+            <div className="mt-3 divide-y divide-tv-borde rounded-3xl border border-tv-borde bg-tv-superficie px-4 shadow-(--tv-sombra) sm:px-5">
               {variedadesVisibles.map((opcion) => {
                 const nombre = opcion.value;
                 const enCarrito = unidadesDeVariedad(seleccion, nombre);
                 return (
-                  <article key={nombre} className="flex items-center gap-3 py-3">
-                    <div className="flex min-w-0 flex-1 flex-col justify-center">
-                      <p className="font-bold leading-snug text-zinc-900 dark:text-white">{nombre}</p>
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">De {MIN_CANTIDAD} a {MAX_CANTIDAD} unidades, de a {STEP_CANTIDAD}</p>
-                      <p className="mt-1.5 text-base font-bold tabular-nums text-zinc-900 dark:text-white">
-                        {formatCurrency(getPrecio(nombre))}
-                        <span className="ml-1 text-xs font-medium text-zinc-500">c/u</span>
-                      </p>
-                      {enCarrito > 0 && (
-                        <p className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Check className="h-2.5 w-2.5" /> En tu carrito · {enCarrito}
-                        </p>
-                      )}
-                    </div>
+                  <article key={nombre} className="flex items-center gap-4 py-4">
                     <button
                       type="button"
                       onClick={() => setPanModal({ variedad: nombre, cantidad: MIN_CANTIDAD, pan: null })}
-                      aria-label={`Agregar ${nombre}`}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-md transition hover:bg-brand/90 active:scale-90"
+                      className="-my-2 -ml-2 min-w-0 flex-1 rounded-2xl py-2 pl-2 pr-1 text-left transition-colors hover:bg-tv-manteca/70"
                     >
-                      +
+                      <span className="block text-[1.0625rem] font-bold leading-snug text-tv-tinta">{nombre}</span>
+                      <span className="mt-0.5 block text-sm text-tv-tinta-2">
+                        De {MIN_CANTIDAD} a {MAX_CANTIDAD}, de a {STEP_CANTIDAD}
+                      </span>
+                      <span className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className="text-lg font-extrabold tabular-nums text-tv-tinta">
+                          {formatCurrency(getPrecio(nombre))}
+                          <span className="ml-1 text-sm font-semibold text-tv-tinta-2">c/u</span>
+                        </span>
+                        {enCarrito > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-tv-ok-suave px-2 py-0.5 text-xs font-bold tabular-nums text-tv-ok">
+                            <Check className="h-3 w-3" strokeWidth={3} /> {enCarrito} en tu pedido
+                          </span>
+                        )}
+                      </span>
                     </button>
+                    <ControlCantidad
+                      cantidad={0}
+                      nombre={nombre}
+                      onAgregar={() => setPanModal({ variedad: nombre, cantidad: MIN_CANTIDAD, pan: null })}
+                    />
                   </article>
                 );
               })}
             </div>
           )}
-        </section>
+        </main>
 
-        <aside className="hidden xl:sticky xl:top-6 xl:block xl:h-fit">
-          <section className={cardClass}>{contenidoCarrito}</section>
+        <aside className="hidden xl:sticky xl:top-4 xl:block">
+          <section className="flex max-h-[calc(100dvh-2rem)] flex-col rounded-3xl border border-tv-borde bg-tv-superficie p-5 shadow-[var(--tv-sombra)]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-extrabold text-tv-tinta">Tu pedido</h2>
+              {unidades > 0 && (
+                <span className="rounded-full bg-tv-manteca px-3 py-1 text-sm font-bold tabular-nums text-tv-cafe">
+                  {unidades} sanguchitos
+                </span>
+              )}
+            </div>
+            <div className="-mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1">{listaCarrito}</div>
+            <div className="mt-2 border-t border-tv-borde pt-4">{pieCarrito}</div>
+          </section>
         </aside>
       </div>
 
-      {/* Barra del carrito - móvil */}
-      <div className="fixed bottom-0 left-0 right-0 z-[80] xl:hidden">
-        {items.length > 0 ? (
-          <div className="bg-white/95 px-3 py-3 shadow-xl backdrop-blur-sm dark:bg-zinc-900/95">
-            <button
-              type="button"
-              onClick={() => setShowMobileCart(true)}
-              className="relative flex w-full items-center justify-between rounded-md bg-emerald-500 px-5 py-3.5 shadow-lg transition hover:bg-emerald-600 active:scale-[0.98]"
-            >
-              <div className="relative">
-                <ShoppingCart className="h-5 w-5 text-white" />
-                <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-emerald-600">
-                  {unidades}
-                </span>
-              </div>
-              <span className="text-xl font-bold tabular-nums text-white">{formatCurrency(total)}</span>
-              <span className="w-5" />
-            </button>
-          </div>
-        ) : null}
-      </div>
+      {items.length > 0 && <BarraCarrito unidades={unidades} total={formatCurrency(total)} onVer={() => setShowMobileCart(true)} />}
 
       {showMobileCart && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm xl:hidden" onClick={() => setShowMobileCart(false)}>
-            <div
-              className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 flex flex-col rounded-t-2xl bg-white px-4 pt-2 dark:bg-zinc-900">
-                <button
-                  type="button"
-                  onClick={() => setShowMobileCart(false)}
-                  aria-label="Volver a la tienda"
-                  className="-mx-4 flex w-[calc(100%+2rem)] justify-center pb-1 text-zinc-300 transition hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400"
-                >
-                  <ChevronDown className="h-6 w-10" strokeWidth={2.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowMobileCart(false)}
-                  aria-label="Cerrar carrito"
-                  className="absolute right-4 top-7 shrink-0 rounded-full border border-zinc-200 p-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {contenidoCarrito}
-            </div>
-          </div>
-        </ModalPortal>
+        <Hoja
+          onCerrar={() => setShowMobileCart(false)}
+          titulo="Tu pedido"
+          subtitulo={unidades > 0 ? `${unidades} sanguchitos` : undefined}
+          etiquetaCerrar="Volver a la tienda"
+          pie={pieCarrito}
+        >
+          {listaCarrito}
+        </Hoja>
       )}
 
       {/* Armado de la línea: pan y cantidad se eligen y recién el botón final agrega. */}
       {panModal && (
-        <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setPanModal(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="armado-titulo"
-            className="reveal-up w-full max-w-sm rounded-t-2xl bg-white px-5 pb-5 pt-4 shadow-xl dark:bg-zinc-900 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 id="armado-titulo" className="truncate text-lg font-bold text-zinc-900 dark:text-white">
-                  {panModal.variedad}
-                </h3>
-                <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                  {formatCurrency(getPrecio(panModal.variedad))} c/u
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPanModal(null)}
-                className="-mr-1 shrink-0 rounded-full p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
-                aria-label="Cerrar"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Pan: control segmentado. Elegir no agrega nada. */}
-            <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Pan</p>
-            <div role="radiogroup" aria-label="Tipo de pan" className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-white/5">
-              {TIPOS_PAN.map((tipo) => {
-                const activo = panModal.pan === tipo;
-                return (
-                  <button
-                    key={tipo}
-                    type="button"
-                    role="radio"
-                    aria-checked={activo}
-                    onClick={() => setPanModal((prev) => prev && { ...prev, pan: tipo })}
-                    className={`rounded-lg py-2.5 text-sm font-semibold transition-colors ${
-                      activo
-                        ? 'bg-white text-brand shadow-sm ring-1 ring-zinc-200/80 dark:bg-zinc-800 dark:text-dark-accent dark:ring-white/10'
-                        : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100'
-                    }`}
-                  >
-                    {tipo}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Cantidad: número grande con -/+ de a 8. */}
-            <p className="mb-2 mt-5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Cantidad</p>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad - STEP_CANTIDAD) })}
-                disabled={panModal.cantidad <= MIN_CANTIDAD}
-                aria-label={`Restar ${STEP_CANTIDAD}`}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200 text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/5"
-              >
-                <Minus className="h-5 w-5" />
-              </button>
-              <div className="text-center" aria-live="polite">
-                <p className="text-4xl font-extrabold leading-none tabular-nums text-zinc-900 dark:text-white">{panModal.cantidad}</p>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">de a {STEP_CANTIDAD}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad + STEP_CANTIDAD) })}
-                disabled={panModal.cantidad >= MAX_CANTIDAD}
-                aria-label={`Sumar ${STEP_CANTIDAD}`}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100"
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-            </div>
-
+        <Hoja
+          onCerrar={() => setPanModal(null)}
+          ancho="sm"
+          titulo={panModal.variedad}
+          subtitulo={<span className="tabular-nums">{formatCurrency(getPrecio(panModal.variedad))} c/u</span>}
+          pie={
             <button
               type="button"
               onClick={agregarConPan}
               disabled={!panModal.pan}
-              className="mt-5 flex h-12 w-full items-center justify-between rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500 disabled:active:scale-100 dark:disabled:bg-white/10 dark:disabled:text-zinc-400"
+              className="tv-btn-primario tv-press h-14 w-full"
             >
               {panModal.pan ? (
-                <>
-                  <span>Agregar {panModal.cantidad}</span>
-                  <span className="tabular-nums">{formatCurrency(getPrecio(panModal.variedad) * panModal.cantidad)}</span>
-                </>
+                <span className="tabular-nums">
+                  Agregar {panModal.cantidad} · {formatCurrency(getPrecio(panModal.variedad) * panModal.cantidad)}
+                </span>
               ) : (
-                <span className="w-full text-center">Elegí el pan para agregar</span>
+                'Elegí el pan para agregar'
               )}
             </button>
+          }
+        >
+          {/* Pan: control segmentado sin opción por defecto. Elegir no agrega nada. */}
+          <p id="armado-pan" className="text-base font-bold text-tv-tinta">Pan</p>
+          <div
+            role="radiogroup"
+            aria-labelledby="armado-pan"
+            className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-tv-manteca p-1"
+          >
+            {TIPOS_PAN.map((tipo) => {
+              const activo = panModal.pan === tipo;
+              return (
+                <button
+                  key={tipo}
+                  type="button"
+                  role="radio"
+                  aria-checked={activo}
+                  onClick={() => setPanModal((prev) => prev && { ...prev, pan: tipo })}
+                  className={`tv-press min-h-12 rounded-xl text-base font-bold transition-colors ${
+                    activo
+                      ? 'bg-tv-superficie text-tv-accion shadow-[var(--tv-sombra)]'
+                      : 'text-tv-tinta-2 hover:text-tv-tinta'
+                  }`}
+                >
+                  {tipo}
+                </button>
+              );
+            })}
           </div>
-        </div>
+
+          {/* Cantidad: número grande con − / + de a 8. */}
+          <p className="mt-6 text-base font-bold text-tv-tinta">Cantidad</p>
+          <div className="mt-2 flex items-center justify-between rounded-2xl bg-tv-canvas px-3 py-3">
+            <button
+              type="button"
+              onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad - STEP_CANTIDAD) })}
+              disabled={panModal.cantidad <= MIN_CANTIDAD}
+              aria-label={`Restar ${STEP_CANTIDAD}`}
+              className="tv-press flex h-14 w-14 items-center justify-center rounded-full border-2 border-tv-borde bg-tv-superficie text-tv-tinta transition-colors hover:border-tv-borde-campo disabled:opacity-35"
+            >
+              <Minus className="h-6 w-6" strokeWidth={2.5} />
+            </button>
+            <div className="text-center" aria-live="polite">
+              <p className="text-5xl font-extrabold leading-none tabular-nums text-tv-tinta">
+                <span key={panModal.cantidad} className="tv-cuenta">{panModal.cantidad}</span>
+              </p>
+              <p className="mt-1.5 text-sm text-tv-tinta-2">sanguchitos · de a {STEP_CANTIDAD}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPanModal((prev) => prev && { ...prev, cantidad: normalizarCantidad(prev.cantidad + STEP_CANTIDAD) })}
+              disabled={panModal.cantidad >= MAX_CANTIDAD}
+              aria-label={`Sumar ${STEP_CANTIDAD}`}
+              className="tv-press flex h-14 w-14 items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion transition-colors hover:bg-tv-accion-hover disabled:opacity-35"
+            >
+              <Plus className="h-6 w-6" strokeWidth={2.5} />
+            </button>
+          </div>
+        </Hoja>
       )}
 
       {showCheckout && (
-        <ModalPortal>
-          <div
-            className="fixed inset-x-0 bottom-0 top-0 z-[9999] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => (confirmando ? null : setShowCheckout(false))}
-          >
-            <div
-              className="w-full max-w-xl overflow-y-auto overflow-x-hidden rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-md sm:p-6"
-              style={{ maxHeight: '92dvh' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Finalizar pedido</h3>
-
-              <div className="mt-3 flex items-center gap-1.5">
-                {[1, 2, 3].map((s) => (
-                  <div key={s} className="flex items-center gap-1.5">
-                    <div
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${pasoCheckout >= s ? 'bg-brand text-white' : 'bg-zinc-200 text-zinc-400 dark:bg-zinc-700'}`}
-                    >
-                      {pasoCheckout > s ? <Check className="h-3.5 w-3.5" /> : s}
-                    </div>
-                    {s < 3 && (
-                      <div className={`h-0.5 w-6 rounded transition ${pasoCheckout > s ? 'bg-brand' : 'bg-zinc-200 dark:bg-zinc-700'}`} />
-                    )}
-                  </div>
-                ))}
-                <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400">{etiquetasPaso[pasoCheckout - 1]}</span>
+        <Hoja
+          onCerrar={() => setShowCheckout(false)}
+          bloqueada={confirmando}
+          ancho="lg"
+          titulo="Finalizar pedido"
+          subtitulo={<span className="tabular-nums">{unidades} sanguchitos · {formatCurrency(total)}</span>}
+          etiquetaCerrar="Volver al pedido"
+          pie={
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-base font-semibold text-tv-tinta-2">{pideComprobante ? 'Transferís ahora' : 'Pagás al retirar'}</span>
+                <span className="text-2xl font-extrabold tabular-nums text-tv-tinta">
+                  {formatCurrency(pideComprobante ? montos.sena : montos.saldo)}
+                </span>
               </div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor="cliente-nombre">
-                    ¿Cómo es tu nombre?
-                  </label>
+              <button
+                type="button"
+                disabled={confirmando}
+                onClick={() => void enviarPedido()}
+                className="tv-btn-primario tv-press mt-3 w-full"
+              >
+                {confirmando ? (
+                  <>
+                    <LoaderCircle className="h-5 w-5 animate-spin" /> Enviando pedido
+                  </>
+                ) : (
+                  <>
+                    <MessageCircle className="h-5 w-5" strokeWidth={2.25} /> Enviar pedido por WhatsApp
+                  </>
+                )}
+              </button>
+              <p className="mt-2 text-center text-sm text-tv-tinta-2" aria-live="polite">{queSigue}</p>
+            </div>
+          }
+        >
+          <div className="divide-y divide-tv-borde">
+            <Paso numero={1} titulo="Tus datos" completo={pasoDatos} ayuda="Te avisamos a este número cuando confirmemos.">
+              <div className="space-y-4">
+                <div>
+                  <label className="tv-etiqueta" htmlFor="cliente-nombre">¿Cómo es tu nombre?</label>
                   <input
                     id="cliente-nombre"
                     type="text"
                     value={clienteNombre}
                     onChange={(e) => setClienteNombre(e.target.value)}
                     autoComplete="name"
-                    placeholder="Escribe tu nombre"
-                    className={inputClass}
+                    placeholder="Tu nombre"
+                    className="tv-campo"
                   />
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor="cliente-telefono">
-                    ¿A qué número te avisamos?
-                  </label>
+                <div>
+                  <label className="tv-etiqueta" htmlFor="cliente-telefono">¿A qué número te avisamos?</label>
                   <input
                     id="cliente-telefono"
                     type="tel"
@@ -721,157 +654,110 @@ export default function SanguchitosPage() {
                     onChange={(e) => setTelefono(e.target.value)}
                     autoComplete="tel"
                     placeholder="Ej: 381 555 1234"
-                    className={inputClass}
+                    className="tv-campo"
                   />
                 </div>
+              </div>
+            </Paso>
 
-                <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor="fecha-retiro">
-                    ¿Qué día lo retirás?
-                  </label>
-                  <input
-                    id="fecha-retiro"
-                    type="date"
-                    min={fechaMin}
-                    value={fechaRetiro}
-                    onChange={(e) => setFechaRetiro(e.target.value)}
-                    className={inputClass}
+            <Paso numero={2} titulo="¿Cuándo lo retirás?" completo={pasoRetiro} ayuda="Se retira en el local, desde mañana.">
+              <label className="tv-etiqueta" htmlFor="fecha-retiro">Día</label>
+              <input
+                id="fecha-retiro"
+                type="date"
+                min={fechaMin}
+                value={fechaRetiro}
+                onChange={(e) => setFechaRetiro(e.target.value)}
+                className="tv-campo"
+              />
+              {fechaRetiro && (
+                <p className="mt-1.5 text-sm font-semibold capitalize text-tv-cafe">{etiquetaDiaLarga(fechaRetiro)}</p>
+              )}
+
+              <p className="tv-etiqueta mt-4">Horario</p>
+              <div className="grid grid-cols-3 gap-2">
+                {RETIRO_TURNOS.map((opcion) => {
+                  const elegido = turno === opcion.value;
+                  return (
+                    <button
+                      key={opcion.value}
+                      type="button"
+                      onClick={() => setTurno(opcion.value)}
+                      aria-pressed={elegido}
+                      className={`tv-press min-h-14 rounded-xl border-2 px-2 py-2 text-base font-bold transition-colors ${
+                        elegido
+                          ? 'border-tv-accion bg-tv-accion text-tv-sobre-accion'
+                          : 'border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo'
+                      }`}
+                    >
+                      {opcion.label}
+                      <span className="block text-sm font-medium tabular-nums opacity-80">{opcion.value.slice(0, 5)} hs</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Paso>
+
+            <Paso numero={3} titulo="¿Cómo pagás?" completo={pasoDatos && pasoRetiro}>
+              <div role="radiogroup" aria-label="Forma de pago" className="space-y-2">
+                {MODOS.map((modo) => (
+                  <Opcion
+                    key={modo.value}
+                    seleccionada={modoPago === modo.value}
+                    onClick={() => setModoPago(modo.value)}
+                    titulo={modo.titulo}
+                    detalle={modo.detalle}
+                    insignia={
+                      modo.value === 'sena' ? (
+                        <span className="rounded-full bg-tv-ok-suave px-2 py-0.5 text-xs font-bold text-tv-ok">Recomendada</span>
+                      ) : undefined
+                    }
                   />
-                  {fechaRetiro && (
-                    <p className="mt-1 text-xs font-medium capitalize text-brand">{etiquetaDiaLarga(fechaRetiro)}</p>
-                  )}
-                </div>
+                ))}
+              </div>
 
-                <div className="sm:col-span-2">
-                  <span className={labelClass}>¿En qué horario?</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {RETIRO_TURNOS.map((opcion) => {
-                      const elegido = turno === opcion.value;
-                      return (
-                        <button
-                          key={opcion.value}
-                          type="button"
-                          onClick={() => setTurno(opcion.value)}
-                          aria-pressed={elegido}
-                          className={`rounded-lg border px-2 py-2.5 text-sm font-semibold transition-colors ${
-                            elegido
-                              ? 'border-brand bg-brand/10 text-brand'
-                              : 'border-zinc-200 bg-white text-zinc-600 hover:border-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-                          }`}
-                        >
-                          {opcion.label}
-                          <span className="block text-xs font-normal opacity-70">{opcion.value.slice(0, 5)} hs</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              <dl className="mt-4 space-y-1.5 rounded-2xl bg-tv-canvas px-4 py-3 text-base">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-tv-tinta-2">Total del pedido</dt>
+                  <dd className="font-bold tabular-nums text-tv-tinta">{formatCurrency(total)}</dd>
                 </div>
-
-                <div className="sm:col-span-2">
-                  <span className={labelClass}>¿Cómo pagás?</span>
-                  <div role="radiogroup" aria-label="Forma de pago" className="space-y-2">
-                    {MODOS.map((modo) => {
-                      const activo = modoPago === modo.value;
-                      return (
-                        <button
-                          key={modo.value}
-                          type="button"
-                          role="radio"
-                          aria-checked={activo}
-                          onClick={() => setModoPago(modo.value)}
-                          className={`block w-full rounded-lg border px-3 py-2 text-left transition ${
-                            activo
-                              ? 'border-brand bg-brand/10'
-                              : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800'
-                          }`}
-                        >
-                          <span
-                            className={`flex flex-wrap items-center gap-2 text-sm font-semibold ${activo ? 'text-brand' : 'text-zinc-700 dark:text-zinc-200'}`}
-                          >
-                            {modo.titulo}
-                            {modo.value === 'sena' && (
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                                Recomendada
-                              </span>
-                            )}
-                          </span>
-                          <span className="block text-xs text-zinc-500 dark:text-zinc-400">{modo.detalle}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-tv-tinta-2">Transferís ahora</dt>
+                  <dd className="font-extrabold tabular-nums text-tv-accion">{formatCurrency(montos.sena)}</dd>
                 </div>
-
-                <div className="rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 sm:col-span-2">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-600 dark:text-zinc-300">Total del pedido</span>
-                    <span className="font-bold tabular-nums text-zinc-900 dark:text-white">{formatCurrency(total)}</span>
-                  </div>
-                  <div className="mt-1 flex justify-between">
-                    <span className="text-zinc-600 dark:text-zinc-300">Transferís ahora</span>
-                    <span className="font-bold tabular-nums text-brand">{formatCurrency(montos.sena)}</span>
-                  </div>
-                  <div className="mt-1 flex justify-between">
-                    <span className="text-zinc-600 dark:text-zinc-300">Pagás al retirar</span>
-                    <span className="font-semibold tabular-nums text-zinc-900 dark:text-white">
-                      {formatCurrency(montos.saldo)}
-                    </span>
-                  </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-tv-tinta-2">Pagás al retirar</dt>
+                  <dd className="font-bold tabular-nums text-tv-tinta">{formatCurrency(montos.saldo)}</dd>
                 </div>
+              </dl>
 
-                {pideComprobante ? (
-                  <div className="space-y-2 sm:col-span-2">
-                    <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                      Transferí {formatCurrency(montos.sena)} a este alias.
-                    </p>
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
-                      <span className="min-w-0 truncate font-mono text-sm font-semibold text-zinc-900 dark:text-white">
-                        {transferAlias}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void copiarAlias()}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-white active:scale-95 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                      >
-                        <Copy className="h-3.5 w-3.5" /> Copiar
-                      </button>
-                    </div>
-                    <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
-                      <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>
-                        Al enviar el pedido se abre WhatsApp: mandanos ahí la captura o el PDF del comprobante.
-                      </span>
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-zinc-600 dark:text-zinc-300 sm:col-span-2">
-                    No hace falta comprobante: un empleado revisa y confirma tu pedido.
+              {pideComprobante ? (
+                <div className="mt-4 space-y-3">
+                  <p className="text-base text-tv-tinta-2">
+                    Transferí <strong className="tabular-nums text-tv-tinta">{formatCurrency(montos.sena)}</strong> a este alias.
                   </p>
-                )}
-              </div>
-
-              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  disabled={confirmando}
-                  onClick={() => setShowCheckout(false)}
-                  className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:w-auto"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={confirmando}
-                  onClick={() => void enviarPedido()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  {!confirmando && <MessageCircle className="h-4 w-4" />}
-                  {confirmando ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-tv-borde bg-tv-superficie py-2 pl-4 pr-2">
+                    <span className="min-w-0 truncate font-mono text-base font-semibold text-tv-tinta">{transferAlias}</span>
+                    <button
+                      type="button"
+                      onClick={() => void copiarAlias()}
+                      className="tv-btn-secundario tv-press min-h-11 shrink-0 rounded-xl px-3 text-sm"
+                    >
+                      <Copy className="h-4 w-4" /> Copiar
+                    </button>
+                  </div>
+                  <Aviso tono="ok" icono={<MessageCircle className="h-[1.1rem] w-[1.1rem]" />}>
+                    Al enviar el pedido se abre WhatsApp: mandanos ahí la captura o el PDF del comprobante.
+                  </Aviso>
+                </div>
+              ) : (
+                <p className="mt-4 text-base text-tv-tinta-2">
+                  No hace falta comprobante: un empleado revisa y confirma tu pedido.
+                </p>
+              )}
+            </Paso>
           </div>
-        </ModalPortal>
+        </Hoja>
       )}
     </div>
   );

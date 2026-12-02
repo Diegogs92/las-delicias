@@ -1,15 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { Banknote, Bike, Check, ChevronDown, Clock, Landmark, MessageCircle, Search, ShoppingCart, Store, Tag, Trash2, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Landmark, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, Sun, Sunset, Tag, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
+import Hoja from '@/components/tiendaVirtual/Hoja';
+import { Chip, ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
+import { BarraCarrito, CarritoVacio, FilaCarrito, PieCarrito } from '@/components/tiendaVirtual/Carrito';
+import { Aviso, EsqueletoCatalogo, EstadoCentral, Paso } from '@/components/tiendaVirtual/Piezas';
+import { BannerPromos, BannerSanguchitos } from '@/components/tiendaVirtual/Banners';
 import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { generateSixDigitOrderId } from '@/lib/tiendaVirtualOrderId';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
-import { usePauseOffscreen } from '@/hooks/usePauseOffscreen';
 import { VARIEDADES_CATEGORIZADAS } from '@/lib/variedades';
 import { TIPOS_PAN } from '@/lib/pedidos/form-constants';
 import { hoyIsoLocal, horaAhoraLocal, sumarDias } from '@/lib/fechas';
@@ -25,6 +28,12 @@ import {
   type ModalidadEntrega,
 } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
+import {
+  LOCALIDAD_ENVIOS,
+  etiquetaSugerencia,
+  filtrarSugerencias,
+  type SugerenciaNominatim,
+} from '@/lib/tiendaVirtual/direcciones';
 
 type CatalogItem = {
   id: string;
@@ -100,74 +109,9 @@ type AddressSuggestion = {
 
 type BundleSabor = { sabor: string; tipoPan: string; cantidad: number };
 
-type NominatimSuggestion = {
-  display_name?: string;
-  lat?: string;
-  lon?: string;
-  address?: {
-    house_number?: string;
-    road?: string;
-    neighbourhood?: string;
-    suburb?: string;
-    city?: string;
-    town?: string;
-    village?: string;
-    state?: string;
-    country?: string;
-  };
-};
-
 const STOCK_UNLIMITED = 9999; // cuando stock es NULL = sin control
 const PROMOS_SECCION = 'Promos';
 
-/**
- * Chip de la seccion Promos. Es el unico con animacion: entre seis categorias
- * iguales, la que tiene la oferta del dia tiene que ganar el ojo primero.
- *
- * Todo el movimiento es decorativo y va en elementos `aria-hidden`. El texto y
- * el rol del boton no dependen de nada de esto, asi que un lector de pantalla
- * lo escucha igual que a los demas chips.
- */
-function PromoChip({ activo, onClick }: { activo: boolean; onClick: () => void }) {
-  const ref = usePauseOffscreen<HTMLButtonElement>();
-
-  // Las tres estrellas se posicionan a mano y no en un patron regular: puestas
-  // simetricas parecen un borde decorativo, salteadas parecen destellos.
-  const estrellas = [
-    'left-1 top-0.5 text-[9px]',
-    'right-2 bottom-0.5 text-[7px]',
-    'right-0.5 top-1 text-[8px]',
-  ];
-
-  return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onClick}
-      className={`tv-promo-chip relative isolate overflow-hidden rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] ${activo
-        ? 'bg-brand text-white'
-        : 'border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 hover:from-amber-100 hover:to-orange-100 dark:border-amber-500/40 dark:from-amber-500/10 dark:to-orange-500/10 dark:text-amber-300'
-        }`}
-    >
-      {/* Barrido de luz. -z-10 + isolate para que quede detras del texto sin
-          escaparse del stacking context del chip. */}
-      <span
-        className="tv-shimmer pointer-events-none absolute inset-y-0 -z-10 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent dark:via-white/25"
-        aria-hidden="true"
-      />
-      {estrellas.map((pos, i) => (
-        <span
-          key={i}
-          className={`tv-sparkle pointer-events-none absolute ${pos} ${activo ? 'text-white' : 'text-amber-400'}`}
-          aria-hidden="true"
-        >
-          ✦
-        </span>
-      ))}
-      {PROMOS_SECCION}
-    </button>
-  );
-}
 const PROMOS_CATEGORIA = '🔥 PROMOS DEL DIA';
 const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
   fanzolato: {
@@ -190,6 +134,10 @@ const HORARIO_AVISO_KEY = 'tv-aviso-horario-13';
 // siguiente el aviso vuelve a ser información nueva.
 const CORTE_ENVIO_AVISO_KEY = 'tv-aviso-corte-envio';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
+// Panel que separa la lista de productos del fondo de patrón: misma superficie
+// que el carrito lateral, con separadores suaves entre filas.
+const claseListaProductos =
+  'divide-y divide-tv-borde rounded-3xl border border-tv-borde bg-tv-superficie px-4 shadow-(--tv-sombra) sm:px-5';
 
 // Zona de envíos: polígono real delimitado por Av. Avellaneda, General Paz,
 // Av. América y España. Vértices en [lon, lat], recorriendo el perímetro en orden.
@@ -210,6 +158,9 @@ const DELIVERY_ZONE_BOUNDS = DELIVERY_ZONE_POLYGON.reduce(
   }),
   { minLat: Infinity, maxLat: -Infinity, minLon: Infinity, maxLon: -Infinity }
 );
+
+// Margen alrededor de la zona para buscar direcciones (~1 km).
+const MARGEN_BUSQUEDA_GRADOS = 0.01;
 
 // Ray casting: ¿el punto (lat, lon) cae dentro del polígono de la zona de envíos?
 const puntoEnPoligono = (lat: number, lon: number, poly: Array<[number, number]>) => {
@@ -288,23 +239,6 @@ const normalizeSuggestionKey = (value: string) =>
     .replace(/[^\w\s]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-const formatAddressSuggestion = (typedQuery: string, item: NominatimSuggestion) => {
-  const raw = String(item.display_name ?? '').trim();
-  const address = item.address ?? {};
-  const typedNumber = (typedQuery.match(/\b\d+[A-Za-z]?\b/) ?? [])[0] ?? '';
-  const houseNumber = String(address.house_number ?? '').trim() || typedNumber;
-  const road = String(address.road ?? '').trim();
-  const city = String(address.city ?? address.town ?? address.village ?? '').trim();
-  const state = String(address.state ?? '').trim();
-  const country = String(address.country ?? 'Argentina').trim();
-
-  if (!road && !houseNumber) return raw;
-
-  const firstLine = [road, houseNumber].filter(Boolean).join(' ');
-  const locality = [city, state || 'Tucum\u00E1n', country].filter(Boolean).join(', ');
-  const label = [firstLine, locality].filter(Boolean).join(', ');
-  return normalizeAddressLabel(label || raw);
-};
 
 export default function TiendaVirtualClientesPage() {
   const { showToast, ToastContainer } = useToast();
@@ -942,13 +876,16 @@ export default function TiendaVirtualClientesPage() {
     const timer = window.setTimeout(async () => {
       try {
         const params = new URLSearchParams({
-          q: `${query}, Tucuman, Argentina`,
+          q: `${query}, ${LOCALIDAD_ENVIOS}`,
           format: 'jsonv2',
           addressdetails: '1',
           countrycodes: 'ar',
           limit: '5',
-          // Prioriza (sin bloquear) resultados dentro de la zona de envíos ampliada.
-          viewbox: `${DELIVERY_ZONE_BOUNDS.minLon},${DELIVERY_ZONE_BOUNDS.maxLat},${DELIVERY_ZONE_BOUNDS.maxLon},${DELIVERY_ZONE_BOUNDS.minLat}`,
+          // Solo resultados dentro de la zona de envíos más un margen: así no
+          // aparece la misma calle en otras localidades, y una dirección apenas
+          // afuera igual se sugiere y se marca como fuera de zona.
+          viewbox: `${DELIVERY_ZONE_BOUNDS.minLon - MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.maxLat + MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.maxLon + MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.minLat - MARGEN_BUSQUEDA_GRADOS}`,
+          bounded: '1',
         });
         const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
           signal: controller.signal,
@@ -957,11 +894,11 @@ export default function TiendaVirtualClientesPage() {
           },
         });
         if (!response.ok) throw new Error('Error consultando sugerencias de direcciones.');
-        const data = (await response.json()) as NominatimSuggestion[];
+        const data = (await response.json()) as SugerenciaNominatim[];
         const uniqueLabels = new Set<string>();
-        const parsed = (data ?? [])
+        const parsed = filtrarSugerencias(query, data ?? [])
           .map((item) => ({
-            displayName: formatAddressSuggestion(query, item),
+            displayName: etiquetaSugerencia(query, item),
             lat: String(item.lat ?? ''),
             lon: String(item.lon ?? ''),
           }))
@@ -1149,515 +1086,411 @@ export default function TiendaVirtualClientesPage() {
     setShowConfirmModal(true);
   };
 
+  // ── Piezas del carrito: las mismas en la columna de escritorio y en la hoja del celular.
+  const encabezadoCarrito = (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-xl font-extrabold text-tv-tinta">Tu pedido</h2>
+      {totalUnidadesCarrito > 0 && (
+        <span className="rounded-full bg-tv-manteca px-3 py-1 text-sm font-bold tabular-nums text-tv-cafe">
+          {totalUnidadesCarrito} {totalUnidadesCarrito === 1 ? 'producto' : 'productos'}
+        </span>
+      )}
+    </div>
+  );
+
+  const listaCarrito =
+    cartItems.length === 0 ? (
+      <CarritoVacio />
+    ) : (
+      <ul className="divide-y divide-tv-borde">
+        {cartItems.map((item) => {
+          const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
+          const bundleSabores = extItem.bundleSabores;
+          const detalles = bundleSabores
+            ? bundleSabores.map((s) => `${s.cantidad}x ${s.sabor} · ${s.tipoPan}`)
+            : [[extItem.sabor, extItem.tipoPan].filter(Boolean).join(' · ')].filter(Boolean);
+          return (
+            <FilaCarrito
+              key={item.id}
+              nombre={item.nombre}
+              detalles={detalles}
+              cantidad={item.qty}
+              subtotal={formatCurrency(item.precio * item.qty)}
+              onEliminar={() => smartDelete(item.id)}
+              onSumar={bundleSabores ? undefined : () => smartAdd(item.id)}
+              onRestar={bundleSabores ? undefined : () => smartRemove(item.id)}
+            />
+          );
+        })}
+      </ul>
+    );
+
+  const pieCarrito = (
+    <PieCarrito
+      total={formatCurrency(totalCarrito)}
+      onContinuar={openCheckout}
+      deshabilitado={cartItems.length === 0}
+      etiqueta="Finalizar pedido"
+      siguiente="Después elegís cómo lo recibís y cómo pagás."
+    />
+  );
+
+  const logo = (clase: string) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/logo-las-delicias.svg" alt="Las Delicias" className={`object-contain ${clase}`} />
+  );
+
   if (settingsLoaded && !storeEnabled) {
     return (
-      <div className="app-module mx-auto flex min-h-[80vh] w-full max-w-2xl items-center px-4">
+      <div className="tienda flex min-h-[85dvh] items-center py-12">
         <ToastContainer />
-        <section className="module-hero w-full p-8 text-center">
-          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-40 w-40 object-contain" />
-          <h1 className="mt-4 text-2xl font-extrabold text-brand dark:text-dark-accent">Tienda cerrada</h1>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+        <EstadoCentral titulo="La tienda está cerrada por ahora">
+          <p className="mt-2 text-base text-tv-tinta-2">
             En este momento no estamos recibiendo pedidos por la tienda virtual. Volvé a intentarlo más tarde.
           </p>
-        </section>
+          {logo('mt-8 h-20 w-20 opacity-90')}
+        </EstadoCentral>
       </div>
     );
   }
 
   if (!selectedBranch) {
     return (
-      <div className="relative app-module mx-auto flex min-h-[80vh] w-full max-w-5xl items-center px-3 py-8 sm:px-6 lg:px-8 overflow-x-hidden">
-        <style>{`
-          @keyframes tv-marquee {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-          }
-          .tv-marquee { animation: tv-marquee 18s linear infinite; }
-
-        `}</style>
-        {/* Banner scrolling Yerba Buena */}
-        <div className="fixed left-0 right-0 top-0 z-50 overflow-hidden bg-brand/90 py-1.5">
-          <div className="tv-marquee flex whitespace-nowrap">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} className="mx-10 text-xs font-bold text-white">
-                📍 Próximamente en Yerba Buena
-              </span>
-            ))}
-          </div>
-        </div>
+      <div className="tienda relative mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col items-center px-4 pb-40 pt-6 text-center">
         <ToastContainer />
-        <section className="module-hero w-full p-6 text-center sm:p-8">
-          <img src="/logo-las-delicias.svg" alt="Las Delicias" className="mx-auto h-80 w-80 object-contain sm:h-96 sm:w-96" />
-          <h1 className="mt-2 text-2xl font-extrabold text-brand dark:text-dark-accent sm:text-3xl">Las Delicias, ahora desde tu casa</h1>
-          <div className="mx-auto mt-6 max-w-2xl">
-            {!branchOptionsLoaded ? (
-              <p className="text-sm text-zinc-400 dark:text-zinc-500">Cargando...</p>
-            ) : (
-              branchOptions
-                .filter((option) => option.key !== 'fanzolato')
-                .map((option) => (
-                  <p key={option.key} className="text-sm text-zinc-600 dark:text-zinc-300 sm:text-base">
-                    Estás por ingresar a la tienda virtual de la calle{' '}
-                    <span className="font-semibold text-brand dark:text-dark-accent">
-                      {normalizeAddressLabel(option.direccion)}
-                    </span>.
-                  </p>
-                ))
-            )}
-          </div>
-        </section>
-        {/* Botón ingreso (móvil y desktop) */}
-        <div className="fixed bottom-10 left-0 right-0 z-40 flex justify-center px-6">
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-tv-manteca px-3.5 text-sm font-semibold text-tv-cafe">
+          <MapPin className="h-4 w-4" strokeWidth={2.25} />
+          Próximamente en Yerba Buena
+        </span>
+        {logo('mt-4 h-56 w-56 sm:h-72 sm:w-72')}
+        <h1 className="mt-2 text-balance text-[2rem] font-extrabold leading-[1.1] tracking-tight text-tv-tinta sm:text-4xl">
+          Las Delicias, ahora desde tu casa
+        </h1>
+        <div className="mt-3 min-h-12">
+          {!branchOptionsLoaded ? (
+            <div className="tv-esqueleto mx-auto mt-2 h-4 w-64 rounded-full" aria-label="Cargando sucursal" />
+          ) : (
+            branchOptions
+              .filter((option) => option.key !== 'fanzolato')
+              .map((option) => (
+                <p key={option.key} className="text-base text-tv-tinta-2">
+                  Estás por entrar a la tienda de{' '}
+                  <span className="font-bold text-tv-tinta">{normalizeAddressLabel(option.direccion)}</span>.
+                </p>
+              ))
+          )}
+        </div>
+
+        <div className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">
           <button
             type="button"
             onClick={() => setShowZonaModal(true)}
-            className="w-full max-w-xs rounded-full bg-brand px-10 py-4 text-lg font-bold text-white shadow-lg transition hover:bg-brand/90 active:scale-95 sm:w-auto"
+            className="tv-btn-primario tv-press h-14 w-full max-w-sm text-lg"
           >
             Ingresar a la tienda
           </button>
         </div>
 
-      {/* Modal zona de envíos */}
-      {showZonaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4" onClick={() => setShowZonaModal(false)}>
-          <div className="relative w-full max-w-lg rounded-md bg-white shadow-xl dark:bg-zinc-900 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 pt-5 pb-5">
-              <h2 className="text-base font-bold text-zinc-800 dark:text-zinc-100">Zona de envíos</h2>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Realizamos envíos a domicilio dentro del área delimitada por Av. Avellaneda, General Paz, Av. América y España.
-              </p>
-            </div>
-
-            <div className="flex gap-2 px-5 pb-5">
-              <button
-                type="button"
-                onClick={() => setShowZonaModal(false)}
-                className="flex-1 rounded-xl border border-zinc-200 py-2.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => { setShowZonaModal(false); changeBranch('don_bosco'); }}
-                className="flex-1 rounded-xl bg-brand py-2.5 text-sm font-bold text-white transition hover:bg-brand/90"
-              >
-                Entrar a la tienda
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        {showZonaModal && (
+          <Hoja
+            onCerrar={() => setShowZonaModal(false)}
+            titulo="Zona de envíos"
+            ancho="sm"
+            pie={
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setShowZonaModal(false)} className="tv-btn-secundario tv-press flex-1">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowZonaModal(false);
+                    changeBranch('don_bosco');
+                  }}
+                  className="tv-btn-primario tv-press flex-[1.4]"
+                >
+                  Entrar a la tienda
+                </button>
+              </div>
+            }
+          >
+            <p className="text-base leading-relaxed text-tv-tinta-2">
+              Hacemos envíos a domicilio dentro del área delimitada por{' '}
+              <strong className="text-tv-tinta">Av. Avellaneda, General Paz, Av. América y España</strong>.
+            </p>
+            <p className="mt-3 text-base text-tv-tinta-2">Si estás fuera de esa zona, podés retirar en el local.</p>
+          </Hoja>
+        )}
       </div>
     );
   }
 
-  return (
-    <div className="app-module mx-auto w-full max-w-screen-2xl space-y-3 px-0 pb-8 pt-[48px] sm:px-6 sm:pt-[48px] lg:px-8">
-      <ToastContainer />
-      <style>{`
-        @keyframes tv-add-bounce {
-          0% { transform: scale(1); }
-          40% { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(199,122,31,0.3); }
-          100% { transform: scale(1); box-shadow: none; }
-        }
-        .tv-add-bounce { animation: tv-add-bounce 0.35s ease-out; }
-        @keyframes tv-confirm-pop {
-          0% { transform: scale(0.5); opacity: 0; }
-          70% { transform: scale(1.1); }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        .tv-confirm-pop { animation: tv-confirm-pop 0.5s ease-out forwards; }
-        @keyframes tv-suggestions-in {
-          0% { transform: translateY(100%); opacity: 0; }
-          100% { transform: translateY(0); opacity: 1; }
-        }
-        .tv-suggestions-in { animation: tv-suggestions-in 0.3s ease-out forwards; }
-        @keyframes tv-promo-shimmer {
-          0% { background-position: -200% center; }
-          100% { background-position: 200% center; }
-        }
-        .tv-promo-shimmer {
-          background: linear-gradient(105deg, #3b1f0e 40%, #6b3a1a 50%, #3b1f0e 60%);
-          background-size: 200% auto;
-          animation: tv-promo-shimmer 3s linear infinite;
-        }
-        @keyframes tv-promo-pulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.5); }
-          50% { box-shadow: 0 0 0 6px rgba(251,191,36,0); }
-        }
-        .tv-promo-pulse { animation: tv-promo-pulse 2s ease-in-out infinite; }
-        @keyframes tv-evento-flow {
-          0% { background-position: 0% 50%; }
-          100% { background-position: 200% 50%; }
-        }
-        .tv-evento-chip {
-          background: linear-gradient(110deg, #7c3aed, #c026d3, #ec4899, #7c3aed);
-          background-size: 200% 100%;
-          animation: tv-evento-flow 4s linear infinite;
-        }
-        @keyframes tv-evento-sticker {
-          0%, 100% { transform: rotate(-8deg) scale(1); }
-          50% { transform: rotate(-3deg) scale(1.1); }
-        }
-        .tv-evento-sticker { animation: tv-evento-sticker 1.8s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) {
-          .tv-evento-chip, .tv-evento-sticker { animation: none; }
-        }
-      `}</style>
-      <header className="module-hero flex flex-col gap-1.5 px-3 sm:px-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-lg font-extrabold leading-tight text-brand dark:text-dark-accent sm:text-2xl md:text-3xl">
-              Hacé tu pedido online en Las Delicias
-            </h1>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">
-              Estás comprando en la sucursal de {normalizeAddressLabel(branchAddress(currentBranch))}
-            </p>
-          </div>
-        </div>
-      </header>
+  const renderItem = (item: CatalogItem) => {
+    const esPromo = promoIds.has(item.id);
+    const promo = esPromo ? promos.find((p) => p.id === item.id) : undefined;
+    const requiereSeleccion = !esPromo && (requiereSeleccionDeSabor(item) || requiereSeleccionDePan(item));
+    const inCart = esPromo
+      ? (carritoPromos[item.id] || 0)
+      : requiereSeleccion
+      ? Object.entries(carrito)
+          .filter(([k]) => k.startsWith(`${item.id}__`))
+          .reduce((sum, [, q]) => sum + q, 0)
+      : (carrito[item.id] || 0);
+    const stockActivo = item.stockByBranch[currentBranch] ?? 0;
+    const agotado = !esPromo && stockActivo <= 0;
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    const control = esPromo ? (
+      <ControlCantidad
+        cantidad={inCart}
+        nombre={item.nombre}
+        onAgregar={() => promo && addPromoToCart(promo)}
+        onQuitar={() => removePromoFromCart(item.id)}
+      />
+    ) : requiereSeleccion ? (
+      <ControlCantidad
+        cantidad={inCart}
+        nombre={item.nombre}
+        onAgregar={() =>
+          requiereSeleccionDePan(item)
+            ? setPanModal({ productId: item.id })
+            : setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item), selected: [] })
+        }
+      />
+    ) : (
+      <ControlCantidad
+        cantidad={inCart}
+        nombre={item.nombre}
+        onAgregar={() => addToCart(item.id)}
+        onQuitar={() => removeFromCart(item.id)}
+      />
+    );
 
-          {promos.length > 0 && (
+    return (
+      <article
+        key={item.id}
+        className={`relative flex items-center gap-4 rounded-2xl py-4 ${lastAddedId === item.id ? 'tv-agregado' : ''}`}
+      >
+        <button
+          type="button"
+          onClick={() => setDetalleItem(item)}
+          className="-my-2 -ml-2 min-w-0 flex-1 rounded-2xl py-2 pl-2 pr-1 text-left transition-colors hover:bg-tv-manteca/70"
+        >
+          {item.etiqueta && (
+            <span className="mb-1 inline-flex rounded-full bg-tv-aviso-suave px-2 py-0.5 text-xs font-bold text-tv-aviso">
+              {item.etiqueta}
+            </span>
+          )}
+          <span className="block text-[1.0625rem] font-bold leading-snug text-tv-tinta">{item.nombre}</span>
+          {(item.unidadDeVenta || item.descripcion) && (
+            <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-tv-tinta-2">
+              {item.unidadDeVenta || item.descripcion}
+            </span>
+          )}
+          <span className={`mt-1.5 block text-lg font-extrabold tabular-nums ${esPromo ? 'text-tv-accion' : 'text-tv-tinta'}`}>
+            {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
+          </span>
+          {agotado && <span className="mt-0.5 block text-sm font-semibold text-tv-error">No disponible hoy</span>}
+        </button>
+
+        <div className="relative shrink-0">
+          {item.imagenUrl && (
             <button
               type="button"
-              onClick={() => setShowPromosModal(true)}
-              className="tv-promo-shimmer tv-promo-pulse mb-4 flex w-full items-center justify-between gap-3 rounded-md border border-amber-600/30 px-4 py-4 text-left shadow-lg transition active:scale-[0.98]"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={() => setDetalleItem(item)}
+              className="block h-24 w-24 overflow-hidden rounded-2xl bg-tv-manteca"
             >
-              <p className="text-lg font-bold leading-tight tracking-wider text-amber-400">
-                🔥 ¡Promos del día!
-              </p>
-              <div className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-amber-400 px-3 font-bold text-[#3b1f0e] text-sm shadow">
-                VER <span className="text-base">→</span>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.imagenUrl} alt="" className={`h-full w-full object-cover ${agotado ? 'opacity-50 grayscale' : ''}`} />
             </button>
           )}
+          {!agotado && <div className={item.imagenUrl ? 'absolute -bottom-2.5 right-0' : ''}>{control}</div>}
+        </div>
+      </article>
+    );
+  };
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) setSelectedSeccion(null); }}
-              placeholder="Buscar producto o categoria"
-              className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-10 pr-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-            />
+  const hayBusqueda = Boolean(query.trim());
+
+  return (
+    <div className="tienda mx-auto w-full max-w-screen-xl px-4 pb-32 pt-(--tv-alto-ig) sm:px-6 lg:px-8 xl:pb-12">
+      <ToastContainer />
+
+      {/* Instagram: franja fina arriba, en café. Ya no compite con el pedido. */}
+      <a
+        href="https://www.instagram.com/lasdeliciasptucuman"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed inset-x-0 top-0 z-[51] flex h-(--tv-alto-ig) items-end justify-center bg-tv-cafe pb-2.5 text-sm font-semibold text-tv-sobre-cafe transition-colors hover:bg-[color-mix(in_oklab,var(--tv-cafe)_88%,black)]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
+            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+          </svg>
+          Seguinos en Instagram
+          <span className="opacity-80">@lasdeliciasptucuman</span>
+        </span>
+      </a>
+
+      <header className="flex items-start justify-between gap-4 pb-2 pt-6">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-tv-cafe">
+            <MapPin className="h-4 w-4 shrink-0" strokeWidth={2.25} />
+            <span className="truncate">Comprás en {normalizeAddressLabel(branchAddress(currentBranch))}</span>
+          </p>
+          <h1 className="mt-1 text-[1.75rem] font-extrabold leading-tight tracking-tight text-tv-tinta sm:text-4xl">
+            ¿Qué se te antoja hoy?
+          </h1>
+        </div>
+        {logo('hidden h-16 w-16 shrink-0 sm:block')}
+      </header>
+
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22.5rem] xl:items-start xl:gap-10">
+        <main className="min-w-0">
+          {/* Buscador y secciones quedan pegados arriba: se cambia de sección desde cualquier altura. */}
+          <div className="sticky top-(--tv-alto-ig) z-20 -mx-4 bg-tv-canvas px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:mx-0 xl:px-0">
+            <label className="relative block">
+              <span className="sr-only">Buscar productos</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-tv-tinta-3" strokeWidth={2.25} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) setSelectedSeccion(null); }}
+                placeholder="Buscá un producto o categoría"
+                className="tv-campo rounded-full pl-12 pr-12 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Borrar búsqueda"
+                  className="tv-press absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-tv-tinta-2 transition-colors hover:bg-tv-manteca hover:text-tv-tinta"
+                >
+                  <X className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+              )}
+            </label>
+
+            {!hayBusqueda && secciones.length > 1 && (
+              <div className="tv-carril -mx-4 mt-3 px-4 scroll-px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+                <Chip activo={!selectedSeccion} onClick={() => setSelectedSeccion(null)}>
+                  Todo
+                </Chip>
+                {secciones.map((s) => (
+                  <Chip
+                    key={s}
+                    activo={selectedSeccion === s}
+                    onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
+                    icono={s === PROMOS_SECCION ? <Tag className="h-4 w-4" strokeWidth={2.25} /> : undefined}
+                  >
+                    {s}
+                  </Chip>
+                ))}
+              </div>
+            )}
           </div>
 
-          {!query.trim() && (secciones.length > 1 || SANGUCHITOS_HABILITADO) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {secciones.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSeccion(null)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${!selectedSeccion ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-                  >
-                    Todo
-                  </button>
-                  {secciones.map((s) =>
-                    s === PROMOS_SECCION ? (
-                      <PromoChip
-                        key={s}
-                        activo={selectedSeccion === s}
-                        onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                      />
-                    ) : (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${selectedSeccion === s ? 'bg-brand text-white' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'}`}
-                      >
-                        {s}
-                      </button>
-                    )
-                  )}
-                </>
-              )}
-              {SANGUCHITOS_HABILITADO && (
-                <Link
-                  href="/tienda-virtual/sanguchitos"
-                  className="tv-evento-chip relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold leading-4 text-white shadow-sm transition hover:brightness-110 active:scale-[0.97]"
-                >
-                  <span aria-hidden="true" className="leading-none">🥪</span>
-                  <span>Pedí sanguchitos para tu evento</span>
-                  <span className="tv-evento-sticker pointer-events-none absolute -right-2 -top-2.5 rounded-md bg-yellow-300 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-zinc-900 shadow ring-2 ring-white dark:ring-zinc-900">
-                    Nuevo!
-                  </span>
-                </Link>
-              )}
+          {(promos.length > 0 || (SANGUCHITOS_HABILITADO && !hayBusqueda)) && (
+            <div className="mb-2 mt-2 grid gap-3 lg:grid-cols-2">
+              {SANGUCHITOS_HABILITADO && !hayBusqueda && <BannerSanguchitos href="/tienda-virtual/sanguchitos" />}
+              {promos.length > 0 && <BannerPromos onClick={() => setShowPromosModal(true)} />}
             </div>
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-sm text-zinc-500">Cargando productos...</p>
+            <div className="mt-4">
+              <EsqueletoCatalogo />
+            </div>
           ) : filteredCatalogo.length === 0 ? (
-            <p className="py-10 text-center text-sm text-zinc-500">No encontramos productos con esa busqueda.</p>
-          ) : (() => {
-            const renderItem = (item: CatalogItem) => {
-              const esPromo = promoIds.has(item.id);
-              const promo = esPromo ? promos.find((p) => p.id === item.id) : undefined;
-              const requiereSeleccion =
-                !esPromo && (requiereSeleccionDeSabor(item) || requiereSeleccionDePan(item));
-              const inCart = esPromo
-                ? (carritoPromos[item.id] || 0)
-                : requiereSeleccion
-                ? Object.entries(carrito)
-                    .filter(([k]) => k.startsWith(`${item.id}__`))
-                    .reduce((sum, [, q]) => sum + q, 0)
-                : (carrito[item.id] || 0);
-              const stockActivo = item.stockByBranch[currentBranch] ?? 0;
-              const agotado = !esPromo && stockActivo <= 0;
-              return (
-                <article
-                  key={item.id}
-                  onClick={() => setDetalleItem(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetalleItem(item); } }}
-                  aria-label={`Ver detalle de ${item.nombre}`}
-                  className={`flex cursor-pointer gap-3 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40${lastAddedId === item.id ? ' tv-add-bounce' : ''}`}
+            <div className="flex flex-col items-center py-14 text-center">
+              <p className="text-lg font-bold text-tv-tinta">
+                {hayBusqueda ? 'No encontramos productos con esa búsqueda' : 'Todavía no hay productos para mostrar'}
+              </p>
+              <p className="mt-1 max-w-xs text-base text-tv-tinta-2">
+                {hayBusqueda ? 'Probá con otra palabra, o mirá todo el catálogo.' : 'Volvé a entrar en un rato.'}
+              </p>
+              {hayBusqueda && (
+                <button
+                  type="button"
+                  onClick={() => { setQuery(''); setSelectedSeccion(null); }}
+                  className="tv-btn-secundario tv-press mt-5"
                 >
-                  {/* Texto */}
-                  <div className="flex min-w-0 flex-1 flex-col justify-center">
-                    {item.etiqueta && (
-                      <p className="mb-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                        {esPromo ? '🔥' : '⭐'} · {item.etiqueta}
-                      </p>
-                    )}
-                    <p className="font-bold text-zinc-900 dark:text-white leading-snug">{item.nombre}</p>
-                    {(item.unidadDeVenta || item.descripcion) && (
-                      <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">
-                        {item.unidadDeVenta || item.descripcion}
-                      </p>
-                    )}
-                    <p className={`mt-1.5 text-base font-bold ${esPromo ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-white'}`}>
-                      {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
-                    </p>
-                    {agotado && (
-                      <p className="mt-0.5 text-xs font-semibold text-rose-500">Producto no disponible</p>
-                    )}
-                  </div>
-                  {/* Imagen + controles */}
-                  <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-800">
-                    {item.imagenUrl ? (
-                      <img src={item.imagenUrl} alt={item.nombre} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className={`flex h-full items-center justify-center ${esPromo ? 'bg-amber-50 text-amber-400 dark:bg-amber-900/20 dark:text-amber-500' : 'text-zinc-300 dark:text-zinc-600'}`}>
-                        {esPromo ? <Tag className="h-10 w-10" /> : <Store className="h-10 w-10" />}
-                      </div>
-                    )}
-                    {/* Los controles no deben abrir el detalle */}
-                    {!agotado && (
-                      <div onClick={(e) => e.stopPropagation()}>
-                      {esPromo ? (
-                        inCart > 0 ? (
-                          <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full border border-zinc-200 bg-white px-1 shadow-md dark:border-zinc-700 dark:bg-zinc-900">
-                            <button type="button" onClick={() => removePromoFromCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-amber-600 hover:bg-amber-600/10">−</button>
-                            <span className="min-w-[18px] text-center text-sm font-bold text-zinc-900 dark:text-white">{inCart}</span>
-                            <button type="button" onClick={() => promo && addPromoToCart(promo)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-amber-600 hover:bg-amber-600/10">+</button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => promo && addPromoToCart(promo)}
-                            className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-600 text-xl font-bold text-white shadow-md transition hover:bg-amber-500 active:scale-90"
-                          >
-                            +
-                          </button>
-                        )
-                      ) : requiereSeleccion ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            requiereSeleccionDePan(item)
-                              ? setPanModal({ productId: item.id })
-                              : setSaborModal({ productId: item.id, maxSabores: getSaboresCount(item.nombre), totalUnidades: getTotalUnidades(item), panMode: getPanMode(item), selected: [] })
-                          }
-                          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-md transition hover:bg-brand/90 active:scale-90"
-                        >
-                          +
-                        </button>
-                      ) : inCart > 0 ? (
-                        <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-full border border-zinc-200 bg-white px-1 shadow-md dark:border-zinc-700 dark:bg-zinc-900">
-                          <button type="button" onClick={() => removeFromCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-brand hover:bg-brand/10">−</button>
-                          <span className="min-w-[18px] text-center text-sm font-bold text-zinc-900 dark:text-white">{inCart}</span>
-                          <button type="button" onClick={() => addToCart(item.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-base font-bold text-brand hover:bg-brand/10">+</button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => addToCart(item.id)}
-                          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xl font-bold text-white shadow-md transition hover:bg-brand/90 active:scale-90"
-                        >
-                          +
-                        </button>
-                      )}
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            };
-
-            return groupedCatalogo ? (
-              <div className="mt-2 space-y-4">
-                {groupedCatalogo.map(({ categoria, items }) => (
-                  <div key={categoria}>
-                    <h3 className="sticky top-0 z-10 bg-white py-2 text-sm font-bold tracking-[0.08em] text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 px-4 -mx-4 border-b border-zinc-100 dark:border-zinc-800">
-                      {categoria}
-                    </h3>
-                    <div className="divide-y divide-zinc-100 dark:divide-zinc-800 px-1">
-                      {items.map(renderItem)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800 px-1">
-                {filteredCatalogo.map(renderItem)}
-              </div>
-            );
-          })()}
-        </section>
-
-        <aside className="hidden xl:block xl:sticky xl:top-6 xl:h-fit">
-          <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.14em] text-zinc-500">
-                  <ShoppingCart className="h-4 w-4" />
-                  Tu carrito
-                </h2>
-                <p className="text-sm text-zinc-500">Revisa tu pedido antes de enviarlo.</p>
-              </div>
-              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                {totalUnidadesCarrito} productos
-              </span>
+                  Ver todo el catálogo
+                </button>
+              )}
             </div>
+          ) : groupedCatalogo ? (
+            groupedCatalogo.map(({ categoria, items }) => (
+              <section key={categoria} className="mt-6 first:mt-3">
+                <h2 className="text-lg font-extrabold tracking-tight text-tv-cafe">{categoria}</h2>
+                <div className={`mt-2 ${claseListaProductos}`}>{items.map(renderItem)}</div>
+              </section>
+            ))
+          ) : (
+            <div className={`mt-3 ${claseListaProductos}`}>{filteredCatalogo.map(renderItem)}</div>
+          )}
+        </main>
 
-            {cartItems.length === 0 ? (
-              <p className="mt-4 text-sm text-zinc-500">Todavia no agregaste productos a tu carrito.</p>
-            ) : (
-              <div className="mt-4 space-y-2">
-                {cartItems.map((item) => {
-                  const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
-                  const saborItem = extItem.sabor;
-                  const tipoPanItem = extItem.tipoPan;
-                  const bundleSabores = extItem.bundleSabores;
-                  return (
-                    <div key={item.id} className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{item.nombre}</p>
-                          {bundleSabores ? (
-                            <div className="mt-0.5 space-y-0.5">
-                              {bundleSabores.map((s, i) => (
-                                <p key={i} className="text-xs text-brand font-medium dark:text-dark-accent">
-                                  {s.cantidad}x {s.sabor} · {s.tipoPan}
-                                </p>
-                              ))}
-                            </div>
-                          ) : (saborItem || tipoPanItem) && (
-                            <p className="text-xs text-brand font-medium dark:text-dark-accent">
-                              {[saborItem, tipoPanItem].filter(Boolean).join(' · ')}
-                            </p>
-                          )}
-                        </div>
-                        <button type="button" onClick={() => smartDelete(item.id)} className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between">
-                        {bundleSabores ? (
-                          <button type="button" onClick={() => smartDelete(item.id)} className="text-xs text-zinc-400 hover:text-rose-500">Quitar</button>
-                        ) : (
-                          <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-                            <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800">-</button>
-                            <span className="min-w-[24px] text-center text-xs font-semibold text-zinc-700 dark:text-zinc-200">{item.qty}</span>
-                            <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800">+</button>
-                          </div>
-                        )}
-                        <p className="text-sm font-bold text-brand">{formatCurrency(item.precio * item.qty)}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
-              <span className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Total</span>
-              <span className="text-base font-bold text-zinc-900 dark:text-white">{formatCurrency(totalCarrito)}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={openCheckout}
-              disabled={cartItems.length === 0}
-              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Check className="h-4 w-4" />
-              Finalizar pedido
-            </button>
+        <aside className="hidden xl:sticky xl:top-[calc(var(--tv-alto-ig)+1rem)] xl:block">
+          <section className="flex max-h-[calc(100dvh-var(--tv-alto-ig)-2rem)] flex-col rounded-3xl border border-tv-borde bg-tv-superficie p-5 shadow-[var(--tv-sombra)]">
+            {encabezadoCarrito}
+            <div className="-mx-1 mt-2 min-h-0 flex-1 overflow-y-auto px-1">{listaCarrito}</div>
+            <div className="mt-2 border-t border-tv-borde pt-4">{pieCarrito}</div>
           </section>
         </aside>
       </div>
 
-      {/* Modal selección de sabor (SANGUCHERIA) */}
-      {/* Selector de pan — bandejas de triples de sabor fijo. Dos opciones y
-          listo: el sabor ya lo define el producto. */}
+      {cartItems.length > 0 && (
+        <BarraCarrito unidades={totalUnidadesCarrito} total={formatCurrency(totalCarrito)} onVer={() => setShowMobileCart(true)} />
+      )}
+
+      {showMobileCart && (
+        <Hoja
+          onCerrar={() => setShowMobileCart(false)}
+          titulo="Tu pedido"
+          subtitulo={
+            totalUnidadesCarrito > 0
+              ? `${totalUnidadesCarrito} ${totalUnidadesCarrito === 1 ? 'producto' : 'productos'}`
+              : undefined
+          }
+          etiquetaCerrar="Volver a la tienda"
+          pie={pieCarrito}
+        >
+          {listaCarrito}
+        </Hoja>
+      )}
+
+      {/* Selector de pan: bandejas de triples de sabor fijo. Dos opciones y
+          listo: el sabor ya lo define el producto. Tocar una agrega. */}
       {panModal && (() => {
         const product = catalogo.find((p) => p.id === panModal.productId);
         if (!product) return null;
         return (
-          <div
-            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setPanModal(null)}
+          <Hoja
+            onCerrar={() => setPanModal(null)}
+            titulo={product.nombre}
+            subtitulo={product.unidadDeVenta ?? undefined}
+            ancho="sm"
           >
-            <div
-              className="w-full max-w-sm rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-1 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold text-zinc-900 dark:text-white">{product.nombre}</h3>
-                  {product.unidadDeVenta && (
-                    <p className="text-xs text-zinc-500">{product.unidadDeVenta}</p>
-                  )}
-                </div>
+            <p className="text-base text-tv-tinta-2">Elegí el pan. Toda la bandeja va de un solo tipo.</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {TIPOS_PAN.map((tipo) => (
                 <button
+                  key={tipo}
                   type="button"
-                  onClick={() => setPanModal(null)}
-                  className="shrink-0 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
-                  aria-label="Cerrar"
+                  onClick={() => {
+                    addToCart(product.id, undefined, tipo);
+                    setPanModal(null);
+                  }}
+                  className="tv-press flex min-h-16 items-center justify-center rounded-2xl border-2 border-tv-borde bg-tv-superficie px-3 text-base font-bold text-tv-tinta transition-colors hover:border-tv-accion hover:bg-tv-accion/8"
                 >
-                  <X className="h-5 w-5" />
+                  {tipo}
                 </button>
-              </div>
-              <p className="mb-4 text-sm text-zinc-500">
-                Elegí el pan. Toda la bandeja va de un solo tipo.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                {TIPOS_PAN.map((tipo) => (
-                  <button
-                    key={tipo}
-                    type="button"
-                    onClick={() => {
-                      addToCart(product.id, undefined, tipo);
-                      setPanModal(null);
-                    }}
-                    className="rounded-xl border-2 border-zinc-200 px-3 py-4 text-sm font-bold text-zinc-700 transition hover:border-brand hover:bg-brand/5 hover:text-brand active:scale-95 dark:border-zinc-700 dark:text-zinc-200"
-                  >
-                    {tipo}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
-          </div>
+            <p className="mt-3 text-center text-sm text-tv-tinta-3">Al tocar un pan, la bandeja se suma a tu pedido.</p>
+          </Hoja>
         );
       })()}
 
@@ -1757,507 +1590,395 @@ export default function TiendaVirtualClientesPage() {
         };
 
         return (
-          <ModalPortal>
-            <div
-              className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 sm:items-center"
-              onClick={() => setSaborModal(null)}
-            >
-              <div
-                className="flex w-full max-w-md flex-col rounded-t-2xl bg-white shadow-xl dark:bg-zinc-900 sm:rounded-md"
-                style={{ maxHeight: '85dvh' }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Cabecera fija */}
-                <div className="flex items-start justify-between gap-2 border-b border-zinc-100 px-5 pt-5 pb-3 dark:border-zinc-800">
-                  <div>
-                    <h2 className="text-base font-bold text-zinc-900 dark:text-white">
-                      {product?.nombre ?? 'Elegí los sabores'}
-                    </h2>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {maxSabores} sabor{maxSabores !== 1 ? 'es' : ''} · {cantidadPorSabor} unidades por sabor
-                    </p>
-                  </div>
-                  <button type="button" onClick={() => setSaborModal(null)} className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-
-                {/* Contenido scrolleable — lista completa con controles inline */}
-                <div className="flex-1 overflow-y-auto px-4 py-3">
-                  <div className="space-y-1.5">
-                    {VARIEDADES_CATEGORIZADAS.filter((g) => g.label === 'Sandwiches').flatMap((g) => g.opciones).map((opcion) => {
-                      const entradas = selected.filter((s) => s.sabor === opcion.value);
-                      const yaElegido = entradas.length > 0;
-                      const sinCupo = selected.length >= maxSabores;
-                      const deshabilitado = !yaElegido && sinCupo;
-                      return (
-                        <div key={opcion.value} className={`overflow-hidden rounded-xl border transition ${
-                          yaElegido
-                            ? 'border-brand bg-brand/5 dark:bg-brand/10'
-                            : deshabilitado
-                            ? 'border-zinc-100 bg-zinc-50 opacity-40 dark:border-zinc-800 dark:bg-zinc-900'
-                            : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800'
-                        }`}>
-                          {/* Fila principal: nombre + agregar */}
-                          <div className="flex items-center gap-2 px-3 py-2.5">
-                            {'veggie' in opcion && opcion.veggie && <span className="text-sm">🌿</span>}
-                            <span className={`flex-1 text-sm font-semibold ${yaElegido ? 'text-brand' : deshabilitado ? 'text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}`}>
-                              {opcion.value}
-                            </span>
-                            {yaElegido && esBundle && (
-                              <span className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-bold text-brand">
-                                {entradas.length * cantidadPorSabor} u.
-                              </span>
-                            )}
-                            {yaElegido ? (
-                              <button
-                                type="button"
-                                onClick={() => agregarSabor(opcion.value)}
-                                disabled={sinCupo}
-                                title={sinCupo ? 'Ya completaste los sabores' : 'Elegir de nuevo este sabor'}
-                                className="flex shrink-0 items-center gap-1 rounded-full border border-brand/40 bg-white px-2.5 py-1 text-xs font-bold text-brand shadow-sm transition-colors hover:border-brand hover:bg-brand-light active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-brand/40 disabled:hover:bg-white dark:border-brand-tint/40 dark:bg-zinc-900 dark:text-brand-tint dark:hover:border-brand-tint dark:hover:bg-brand/10 dark:disabled:hover:bg-zinc-900"
-                              >
-                                <span className="text-sm leading-none">+</span> Agregar más
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => agregarSabor(opcion.value)}
-                                disabled={sinCupo}
-                                title="Agregar"
-                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-white font-bold text-base shadow-sm transition hover:bg-brand/90 disabled:opacity-30"
-                              >+</button>
-                            )}
-                          </div>
-                          {/* Una fila de pan por cada vez que se eligió el sabor */}
-                          {entradas.map((s, orden) => (
-                            <div
-                              key={s.uid}
-                              className={`border-t border-brand/10 px-3 py-2 transition-colors duration-700 ${
-                                saborRecienAgregado === s.uid ? 'bg-brand/15' : 'bg-transparent'
-                              }`}
-                            >
-                              {entradas.length > 1 && (
-                                <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-brand/70">
-                                  Selección {orden + 1}
-                                </p>
-                              )}
-                              {s.panCantidades ? (
-                                // Bundle + multi: controles de cantidad por tipo de pan
-                                <div className="space-y-1.5">
-                                  {TIPOS_PAN.map((tipo) => {
-                                    const cant = s.panCantidades![tipo] ?? 0;
-                                    const suma = TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0);
-                                    return (
-                                      <div key={tipo} className="flex items-center justify-between gap-2">
-                                        <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{tipo}</span>
-                                        <div className="flex items-center gap-0.5 rounded-full border border-brand/30 bg-white px-1 dark:bg-zinc-900">
-                                          <button type="button" onClick={() => setPanCantidad(s.uid, tipo, -1)} disabled={cant <= 0}
-                                            className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-brand hover:bg-brand/10 disabled:opacity-30">−</button>
-                                          <span className="min-w-[22px] text-center text-sm font-bold text-zinc-900 dark:text-white">{cant}</span>
-                                          <button type="button" onClick={() => setPanCantidad(s.uid, tipo, 1)} disabled={suma >= cantidadPorSabor}
-                                            className="flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold text-brand hover:bg-brand/10 disabled:opacity-30">+</button>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                  {TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0) !== cantidadPorSabor && (
-                                    <p className="text-[11px] font-medium text-amber-500">
-                                      Distribuí las {cantidadPorSabor} unidades entre los tipos de pan
-                                    </p>
-                                  )}
-                                </div>
-                              ) : (
-                                // Single o no-bundle: checkboxes
-                                <div className="flex flex-wrap gap-1.5">
-                                  {TIPOS_PAN.map((tipo) => (
-                                    <button key={tipo} type="button" onClick={() => setTipoPan(s.uid, tipo)}
-                                      className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${
-                                        s.tipoPan.includes(tipo)
-                                          ? 'border-brand bg-brand text-white'
-                                          : 'border-zinc-200 bg-white text-zinc-600 hover:border-brand hover:text-brand dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
-                                      }`}
-                                    >{tipo}</button>
-                                  ))}
-                                </div>
-                              )}
-                              <div className="mt-1.5 flex items-center justify-between gap-2">
-                                {!s.panCantidades && s.tipoPan.length === 0 ? (
-                                  <p className="text-[11px] font-medium text-amber-500">
-                                    {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
-                                  </p>
-                                ) : <span />}
-                                <button
-                                  type="button"
-                                  onClick={() => quitarSabor(s.uid)}
-                                  className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
-                                >
-                                  Quitar
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Botón confirmar fijo abajo */}
-                <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={confirmar}
-                    disabled={!listo}
-                    className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {selected.length === 0
-                      ? 'Elegí un sabor para empezar'
-                      : selected.some((s) => s.tipoPan.length === 0)
-                      ? 'Elegí el tipo de pan'
-                      : selected.length < maxSabores
-                      ? `Elegí ${maxSabores - selected.length} sabor${maxSabores - selected.length !== 1 ? 'es' : ''} más`
-                      : 'Agregar al carrito'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </ModalPortal>
-        );
-      })()}
-
-      {/* Corte de las 13 hs: se avisa solo cuando el cliente elige envío, que es
-          la única modalidad a la que le corre. Es un pop-up y no un texto al pie
-          porque el aviso llega junto con un cambio de fecha que ya se aplicó. */}
-      {showCorteEnvioModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
-            onClick={() => setShowCorteEnvioModal(false)}
-          >
-            <div
-              className="tv-confirm-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex flex-col items-center px-6 pt-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
-                  <Clock className="h-7 w-7" />
-                </div>
-                <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
-                  Ya pasaron las 13 hs
-                </h2>
-                <p className="mt-2 text-sm leading-snug text-zinc-600 dark:text-zinc-300">
-                  Los pedidos <strong>con envío</strong> tomados después de las 13 hs se
-                  programan para el <strong>día siguiente</strong>.
-                </p>
-                <p className="mt-2 text-sm leading-snug text-zinc-500 dark:text-zinc-400">
-                  Si lo querés para hoy, elegí <strong>Retiro en sucursal</strong>.
-                </p>
-              </div>
-              <div className="px-6 pb-6 pt-5">
-                <button
-                  type="button"
-                  onClick={() => setShowCorteEnvioModal(false)}
-                  className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {showHorarioModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
-            onClick={() => setShowHorarioModal(false)}
-          >
-            <div
-              className="tv-confirm-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex flex-col items-center px-6 pt-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
-                  <Clock className="h-7 w-7" />
-                </div>
-                <h2 className="mt-3 text-lg font-extrabold text-zinc-800 dark:text-zinc-100">
-                  Horario de pedidos
-                </h2>
-                <div className="mt-3 w-full space-y-3 text-left">
-                  {[
-                    { dias: 'Lunes a sábado', franjas: FRANJAS },
-                    { dias: 'Domingos y feriados', franjas: FRANJAS.filter((f) => f.turno === 'manana') },
-                  ].map(({ dias, franjas }) => (
-                    <div key={dias} className="rounded-xl border border-zinc-200 px-4 py-3 dark:border-zinc-700">
-                      <p className="text-xs font-bold uppercase tracking-wide text-zinc-400">{dias}</p>
-                      {porTurno(franjas).map(({ turno, label, franjas: delTurno }) => (
-                        <div key={turno} className="mt-2 flex items-start gap-2.5">
-                          {/* El icono hace el trabajo de un vistazo; la palabra
-                              queda para confirmar, no para tener que leerla. */}
-                          <span className="mt-0.5 text-base leading-none" aria-hidden="true">
-                            {turno === 'manana' ? '☀️' : '🌆'}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-zinc-500">{label}</p>
-                            <p className="text-sm text-zinc-700 dark:text-zinc-200">
-                              {delTurno.map((f) => f.label.replace(' hs', '')).join('  ·  ')} hs
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs leading-snug text-zinc-500 dark:text-zinc-400">
-                  Los <strong>envíos</strong> se entregan solo <strong>a la mañana</strong>, y los
-                  pedidos con envío tomados después de las <strong>13 hs</strong> se programan para
-                  el <strong>día siguiente</strong>. El <strong>retiro en el local</strong> se puede
-                  pedir para hoy a cualquier hora, mientras quede algún horario disponible.
-                </p>
-              </div>
-              <div className="px-6 pb-6 pt-5">
-                <button
-                  type="button"
-                  onClick={() => setShowHorarioModal(false)}
-                  className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90"
-                >
-                  Entendido
-                </button>
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {/* Banner Instagram fijo - debajo del marquee */}
-      <a
-        href="https://www.instagram.com/lasdeliciasptucuman"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="!mt-0 fixed left-0 right-0 top-0 z-[51] flex items-center justify-center gap-3 py-2.5 text-sm font-bold text-white shadow-md transition active:opacity-90"
-        style={{ background: 'linear-gradient(90deg, #f58529 0%, #dd2a7b 50%, #8134af 100%)', paddingTop: 'max(env(safe-area-inset-top, 0px), 10px)' }}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0">
-          <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-        </svg>
-        <span>Seguínos en Instagram</span>
-        <span className="opacity-80">@lasdeliciasptucuman</span>
-      </a>
-
-      {/* Sticky cart bar - móvil */}
-      <div className="fixed bottom-0 left-0 right-0 z-[80] xl:hidden">
-        {cartItems.length > 0 ? (
-          <div className="bg-white/95 px-3 py-3 shadow-xl backdrop-blur-sm dark:bg-zinc-900/95">
-            <button
-              type="button"
-              onClick={() => setShowMobileCart(true)}
-              className="relative flex w-full items-center justify-between rounded-md bg-emerald-500 px-5 py-3.5 shadow-lg transition active:scale-[0.98] hover:bg-emerald-600"
-            >
-              <div className="relative">
-                <ShoppingCart className="h-5 w-5 text-white" />
-                <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold text-emerald-600">
-                  {totalUnidadesCarrito}
+          <Hoja
+            onCerrar={() => setSaborModal(null)}
+            titulo={product?.nombre ?? 'Elegí los sabores'}
+            subtitulo={
+              <span className="flex flex-wrap items-center gap-x-2">
+                <span>
+                  {maxSabores} sabor{maxSabores !== 1 ? 'es' : ''} · {cantidadPorSabor} unidades por sabor
                 </span>
-              </div>
-              <span className="text-xl font-bold text-white">{formatCurrency(totalCarrito)}</span>
-              <span className="w-5" />
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      {showMobileCart && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm xl:hidden"
-            onClick={() => setShowMobileCart(false)}
+                <span className="font-bold tabular-nums text-tv-tinta">
+                  Elegiste {selected.length} de {maxSabores}
+                </span>
+              </span>
+            }
+            pie={
+              <button type="button" onClick={confirmar} disabled={!listo} className="tv-btn-primario tv-press w-full">
+                {selected.length === 0
+                  ? 'Elegí un sabor para empezar'
+                  : selected.some((s) => s.tipoPan.length === 0 && !s.panCantidades)
+                  ? 'Elegí el tipo de pan'
+                  : selected.length < maxSabores
+                  ? `Elegí ${maxSabores - selected.length} sabor${maxSabores - selected.length !== 1 ? 'es' : ''} más`
+                  : 'Agregar al pedido'}
+              </button>
+            }
           >
-            <div
-              className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header sticky completo (handle + titulo + cerrar). Tiene que ser
-                  un solo bloque opaco: si solo el handle es sticky, el titulo se
-                  esconde a medias debajo y queda cortado al scrollear. */}
-              <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-2 rounded-t-2xl bg-white px-4 pt-2 dark:bg-zinc-900">
-                <button
-                  type="button"
-                  onClick={() => setShowMobileCart(false)}
-                  aria-label="Volver a la tienda"
-                  className="-mx-4 flex w-[calc(100%+2rem)] justify-center pb-1 text-zinc-300 transition hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400"
-                >
-                  <ChevronDown className="h-6 w-10" strokeWidth={2.5} />
-                </button>
-
-                <div className="flex items-start justify-between gap-3 pb-2">
-                  <div>
-                    <h2 className="inline-flex items-center gap-2 text-sm font-bold tracking-[0.14em] text-zinc-500">
-                      <ShoppingCart className="h-4 w-4" />
-                      Tu carrito
-                    </h2>
-                    <p className="text-sm text-zinc-500">Revisa tu pedido antes de enviarlo.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowMobileCart(false)}
-                    className="shrink-0 rounded-full border border-zinc-200 p-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-                    aria-label="Cerrar carrito"
+            <ul className="space-y-2">
+              {VARIEDADES_CATEGORIZADAS.filter((g) => g.label === 'Sandwiches').flatMap((g) => g.opciones).map((opcion) => {
+                const entradas = selected.filter((s) => s.sabor === opcion.value);
+                const yaElegido = entradas.length > 0;
+                const sinCupo = selected.length >= maxSabores;
+                const deshabilitado = !yaElegido && sinCupo;
+                return (
+                  <li
+                    key={opcion.value}
+                    className={`overflow-hidden rounded-2xl border-2 transition-colors ${
+                      yaElegido
+                        ? 'border-tv-accion bg-tv-accion/6'
+                        : deshabilitado
+                        ? 'border-tv-borde bg-tv-canvas opacity-50'
+                        : 'border-tv-borde bg-tv-superficie'
+                    }`}
                   >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {cartItems.length === 0 ? (
-                <p className="mt-4 text-sm text-zinc-500">Todavia no agregaste productos a tu carrito.</p>
-              ) : (
-                <div className="mt-4 space-y-2">
-                  {cartItems.map((item) => {
-                    const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
-                    const saborItem = extItem.sabor;
-                    const tipoPanItem = extItem.tipoPan;
-                    const bundleSabores = extItem.bundleSabores;
-                    return (
-                      <div key={item.id} className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{item.nombre}</p>
-                            {bundleSabores ? (
-                              <div className="mt-0.5 space-y-0.5">
-                                {bundleSabores.map((s, i) => (
-                                  <p key={i} className="text-xs text-brand font-medium dark:text-dark-accent">
-                                    {s.cantidad}x {s.sabor} · {s.tipoPan}
-                                  </p>
-                                ))}
-                              </div>
-                            ) : (saborItem || tipoPanItem) && (
-                              <p className="text-xs text-brand font-medium dark:text-dark-accent">
-                                {[saborItem, tipoPanItem].filter(Boolean).join(' · ')}
+                    <div className="flex min-h-14 items-center gap-2 py-1.5 pl-4 pr-1.5">
+                      <span className={`flex-1 text-base font-bold ${deshabilitado ? 'text-tv-tinta-3' : 'text-tv-tinta'}`}>
+                        {opcion.value}
+                        {'veggie' in opcion && opcion.veggie && (
+                          <span className="ml-2 rounded-full bg-tv-ok-suave px-2 py-0.5 align-middle text-xs font-bold text-tv-ok">Veggie</span>
+                        )}
+                      </span>
+                      {yaElegido && esBundle && (
+                        <span className="rounded-full bg-tv-manteca px-2 py-0.5 text-sm font-bold tabular-nums text-tv-cafe">
+                          {entradas.length * cantidadPorSabor} u.
+                        </span>
+                      )}
+                      {yaElegido ? (
+                        <button
+                          type="button"
+                          onClick={() => agregarSabor(opcion.value)}
+                          disabled={sinCupo}
+                          title={sinCupo ? 'Ya completaste los sabores' : 'Elegir de nuevo este sabor'}
+                          className="tv-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-bold text-tv-accion transition-colors hover:bg-tv-accion/10 disabled:opacity-35"
+                        >
+                          <Plus className="h-4 w-4" strokeWidth={2.75} /> Repetir
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => agregarSabor(opcion.value)}
+                          disabled={sinCupo}
+                          aria-label={`Elegir ${opcion.value}`}
+                          className="tv-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion transition-colors hover:bg-tv-accion-hover disabled:opacity-35"
+                        >
+                          <Plus className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.75} />
+                        </button>
+                      )}
+                    </div>
+                    {/* Una fila de pan por cada vez que se eligió el sabor */}
+                    {entradas.map((s, orden) => (
+                      <div
+                        key={s.uid}
+                        className={`border-t border-tv-accion/15 px-4 py-3 transition-colors duration-700 ${
+                          saborRecienAgregado === s.uid ? 'bg-tv-accion/12' : 'bg-transparent'
+                        }`}
+                      >
+                        {entradas.length > 1 && (
+                          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-tv-cafe">Selección {orden + 1}</p>
+                        )}
+                        {s.panCantidades ? (
+                          // Bundle + multi: cantidad por tipo de pan
+                          <div className="space-y-2">
+                            {TIPOS_PAN.map((tipo) => {
+                              const cant = s.panCantidades![tipo] ?? 0;
+                              const suma = TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0);
+                              return (
+                                <div key={tipo} className="flex items-center justify-between gap-2">
+                                  <span className="text-base font-semibold text-tv-tinta">{tipo}</span>
+                                  <div className="inline-flex items-center rounded-full border border-tv-borde bg-tv-superficie">
+                                    <button
+                                      type="button"
+                                      onClick={() => setPanCantidad(s.uid, tipo, -1)}
+                                      disabled={cant <= 0}
+                                      aria-label={`Quitar uno de ${tipo}`}
+                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-accion transition-colors hover:bg-tv-manteca disabled:opacity-30"
+                                    >
+                                      <Minus className="h-4 w-4" strokeWidth={2.75} />
+                                    </button>
+                                    <span className="min-w-7 text-center text-base font-extrabold tabular-nums text-tv-tinta">{cant}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPanCantidad(s.uid, tipo, 1)}
+                                      disabled={suma >= cantidadPorSabor}
+                                      aria-label={`Sumar uno de ${tipo}`}
+                                      className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-accion transition-colors hover:bg-tv-manteca disabled:opacity-30"
+                                    >
+                                      <Plus className="h-4 w-4" strokeWidth={2.75} />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {TIPOS_PAN.reduce((acc, t) => acc + (s.panCantidades![t] ?? 0), 0) !== cantidadPorSabor && (
+                              <p className="text-sm font-semibold text-tv-aviso">
+                                Repartí las {cantidadPorSabor} unidades entre los tipos de pan
                               </p>
                             )}
                           </div>
-                          <button type="button" onClick={() => smartDelete(item.id)} className="shrink-0 rounded p-0.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30">
-                            <Trash2 className="h-3.5 w-3.5" />
+                        ) : (
+                          <div className="grid grid-cols-2 gap-2">
+                            {TIPOS_PAN.map((tipo) => {
+                              const activo = s.tipoPan.includes(tipo);
+                              return (
+                                <button
+                                  key={tipo}
+                                  type="button"
+                                  onClick={() => setTipoPan(s.uid, tipo)}
+                                  aria-pressed={activo}
+                                  className={`tv-press min-h-11 rounded-xl border-2 px-3 text-sm font-bold transition-colors ${
+                                    activo
+                                      ? 'border-tv-accion bg-tv-accion text-tv-sobre-accion'
+                                      : 'border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo'
+                                  }`}
+                                >
+                                  {tipo}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          {!s.panCantidades && s.tipoPan.length === 0 ? (
+                            <p className="text-sm font-semibold text-tv-aviso">
+                              {panMode === 'multi' ? 'Podés elegir uno o ambos tipos de pan' : 'Elegí el tipo de pan'}
+                            </p>
+                          ) : <span />}
+                          <button
+                            type="button"
+                            onClick={() => quitarSabor(s.uid)}
+                            className="tv-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-tv-error transition-colors hover:bg-tv-error-suave"
+                          >
+                            <X className="h-4 w-4" strokeWidth={2.5} /> Quitar
                           </button>
                         </div>
-                        <div className="mt-1.5 flex items-center justify-between">
-                          {bundleSabores ? (
-                            <button type="button" onClick={() => smartDelete(item.id)} className="text-xs text-zinc-400 hover:text-rose-500">Quitar</button>
-                          ) : (
-                            <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-                              <button type="button" onClick={() => smartRemove(item.id)} className="px-2 py-0.5 text-sm font-bold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800">-</button>
-                              <span className="min-w-[24px] text-center text-xs font-semibold text-zinc-700 dark:text-zinc-200">{item.qty}</span>
-                              <button type="button" onClick={() => smartAdd(item.id)} className="px-2 py-0.5 text-sm font-bold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800">+</button>
-                            </div>
-                          )}
-                          <p className="text-sm font-bold text-brand">{formatCurrency(item.precio * item.qty)}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="mt-3 flex items-center justify-between rounded-lg border border-zinc-300 bg-zinc-100 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
-                <span className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Total</span>
-                <span className="text-base font-bold text-zinc-900 dark:text-white">{formatCurrency(totalCarrito)}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={openCheckout}
-                disabled={cartItems.length === 0}
-                className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Check className="h-4 w-4" />
-                Finalizar pedido
-              </button>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-      {showConfirmModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-x-0 bottom-0 top-0 z-[9999] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => (confirming ? null : setShowConfirmModal(false))}
-          >
-            <div
-              className="w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 sm:rounded-md sm:p-6"
-              style={{ maxHeight: '92dvh' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Finalizar pedido</h3>
-
-              {/* Barra de progreso */}
-              {(() => {
-                const step = !clienteNombre.trim() ? 1 : !modalidadEntrega || !medioPago ? 2 : 3;
-                const labels = ['Tu nombre', 'Modalidad y pago', 'Listo'];
-                return (
-                  <div className="mt-3 flex items-center gap-1.5">
-                    {[1, 2, 3].map((s) => (
-                      <div key={s} className="flex items-center gap-1.5">
-                        <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${step >= s ? 'bg-brand text-white' : 'bg-zinc-200 text-zinc-400 dark:bg-zinc-700'}`}>
-                          {step > s ? <Check className="h-3.5 w-3.5" /> : s}
-                        </div>
-                        {s < 3 && <div className={`h-0.5 w-6 rounded transition ${step > s ? 'bg-brand' : 'bg-zinc-200 dark:bg-zinc-700'}`} />}
                       </div>
                     ))}
-                    <span className="ml-1 text-xs text-zinc-500 dark:text-zinc-400">{labels[step - 1]}</span>
-                  </div>
+                  </li>
                 );
-              })()}
+              })}
+            </ul>
+          </Hoja>
+        );
+      })()}
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                    {'\u00BFC\u00F3mo es tu nombre?'}
-                  </label>
-                  <input
-                    type="text"
-                    value={clienteNombre}
-                    onChange={(e) => setClienteNombre(e.target.value)}
-                    placeholder="Escribe tu nombre"
-                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+      {showConfirmModal && (() => {
+        const esDelivery = modalidadEntrega === 'delivery';
+        const pasoNombre = Boolean(clienteNombre.trim());
+        const pasoEntrega = Boolean(modalidadEntrega) && (!esDelivery || (Boolean(coordsDireccion) && !direccionFueraDeZona));
+        const pasoHorario = modalidadEntrega !== null && horarioDeEntregaCompleto(modalidadEntrega, fechaPedido, franjaHoraria);
+        const pasoPago = Boolean(medioPago);
+        const bloqueadoEnvio = esDelivery && (!coordsDireccion || direccionFueraDeZona);
+        const totalConEnvio = totalCarrito + (esDelivery ? deliveryCost : 0);
+        const queSigue = !pasoNombre
+          ? 'Escribí tu nombre para empezar.'
+          : !modalidadEntrega
+          ? 'Elegí si lo retirás o te lo enviamos.'
+          : esDelivery && direccionFueraDeZona
+          ? 'Esa dirección está fuera de la zona de envío.'
+          : esDelivery && !coordsDireccion
+          ? 'Elegí tu dirección de la lista de sugerencias.'
+          : !pasoHorario
+          ? esDelivery ? 'Elegí la fecha y el horario de entrega.' : 'Si elegiste fecha, elegí también el horario.'
+          : !pasoPago
+          ? 'Elegí cómo pagás.'
+          : 'Se abre WhatsApp con tu pedido listo para mandar.';
+
+        return (
+          <Hoja
+            onCerrar={() => setShowConfirmModal(false)}
+            bloqueada={confirming}
+            ancho="lg"
+            titulo="Finalizar pedido"
+            subtitulo={`${totalUnidadesCarrito} ${totalUnidadesCarrito === 1 ? 'producto' : 'productos'} · ${formatCurrency(totalCarrito)}`}
+            etiquetaCerrar="Volver al pedido"
+            pie={
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-base font-semibold text-tv-tinta-2">
+                    {esDelivery ? 'Total con envío' : 'Total a pagar'}
+                  </span>
+                  <span className="text-2xl font-extrabold tabular-nums text-tv-tinta">{formatCurrency(totalConEnvio)}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={confirming || bloqueadoEnvio}
+                  onClick={() => void confirmarCompra()}
+                  className="tv-btn-primario tv-press mt-3 w-full"
+                >
+                  {confirming ? (
+                    <>
+                      <LoaderCircle className="h-5 w-5 animate-spin" /> Enviando pedido
+                    </>
+                  ) : (
+                    <>
+                      <MessageCircle className="h-5 w-5" strokeWidth={2.25} /> Enviar pedido por WhatsApp
+                    </>
+                  )}
+                </button>
+                <p className="mt-2 text-center text-sm text-tv-tinta-2" aria-live="polite">{queSigue}</p>
+              </div>
+            }
+          >
+            <div className="divide-y divide-tv-borde">
+              <Paso numero={1} titulo="Tu nombre" completo={pasoNombre} ayuda="Así sabemos de quién es el pedido.">
+                <label htmlFor="tv-cliente-nombre" className="sr-only">¿Cómo es tu nombre?</label>
+                <input
+                  id="tv-cliente-nombre"
+                  type="text"
+                  value={clienteNombre}
+                  onChange={(e) => setClienteNombre(e.target.value)}
+                  autoComplete="name"
+                  placeholder="Tu nombre"
+                  className="tv-campo"
+                />
+              </Paso>
+
+              <Paso
+                numero={2}
+                titulo="¿Cómo lo recibís?"
+                completo={pasoEntrega}
+                bloqueado={!pasoNombre}
+                ayuda={!pasoNombre ? 'Primero escribí tu nombre.' : undefined}
+              >
+                <div role="radiogroup" aria-label="Modalidad de entrega" className="grid gap-2 sm:grid-cols-2">
+                  <Opcion
+                    seleccionada={modalidadEntrega === 'takeaway'}
+                    onClick={() => {
+                      setModalidadEntrega('takeaway');
+                      setMedioPago(null);
+                    }}
+                    disabled={!pasoNombre}
+                    icono={<Store className="h-5 w-5" strokeWidth={2.25} />}
+                    titulo="Retiro en sucursal"
+                    detalle={branchLabel(currentBranch)}
+                  />
+                  <Opcion
+                    seleccionada={modalidadEntrega === 'delivery'}
+                    onClick={() => {
+                      setModalidadEntrega('delivery');
+                      setMedioPago('transferencia');
+                      // El corte solo corre para envíos: recién acá tiene
+                      // sentido avisarlo. El efecto de fechaPedido ya empujó
+                      // la fecha al día siguiente, esto lo explica.
+                      if (pasoElCierreDePedidos()) avisarCorteEnvio();
+                    }}
+                    disabled={!pasoNombre}
+                    icono={<Bike className="h-5 w-5" strokeWidth={2.25} />}
+                    titulo="Envío a domicilio"
+                    detalle={`Solo a la mañana · ${formatCurrency(deliveryCost)}`}
                   />
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                    ¿Para qué fecha es el pedido?
-                  </label>
-                  <input
-                    type="date"
-                    value={fechaPedido}
-                    onChange={(e) => setFechaPedido(e.target.value)}
-                    min={getFechaMinPedido(modalidadEntrega)}
-                    disabled={!clienteNombre.trim()}
-                    className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                  />
-                </div>
+                {modalidadEntrega === 'takeaway' && (
+                  <p className="mt-3 flex items-start gap-2 text-sm text-tv-tinta-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tv-cafe" strokeWidth={2.25} />
+                    {normalizeAddressLabel(branchAddress(currentBranch))}
+                  </p>
+                )}
+
+                {esDelivery && (
+                  <div className="mt-4">
+                    <label htmlFor="tv-direccion" className="tv-etiqueta">Dirección de entrega</label>
+                    <input
+                      id="tv-direccion"
+                      type="text"
+                      value={direccionEntrega}
+                      onFocus={() => setShowAddressSuggestions(true)}
+                      onChange={(e) => {
+                        setDireccionEntrega(e.target.value);
+                        setShowAddressSuggestions(true);
+                        setDireccionFueraDeZona(false);
+                        // Al editar a mano se pierde la validación: hay que reelegir de la lista.
+                        setCoordsDireccion(null);
+                      }}
+                      autoComplete="street-address"
+                      placeholder="Calle y número"
+                      className="tv-campo"
+                    />
+                    {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
+                      <div className="mt-2 max-h-56 overflow-y-auto rounded-2xl border border-tv-borde bg-tv-superficie shadow-[var(--tv-sombra)]">
+                        {addressLoading ? (
+                          <p className="flex items-center gap-2 px-4 py-3 text-sm text-tv-tinta-2">
+                            <LoaderCircle className="h-4 w-4 animate-spin" /> Buscando direcciones
+                          </p>
+                        ) : (
+                          addressSuggestions.map((suggestion, index) => (
+                            <button
+                              key={`${suggestion.lat}-${suggestion.lon}-${index}`}
+                              type="button"
+                              onClick={() => {
+                                setDireccionEntrega(suggestion.displayName);
+                                setShowAddressSuggestions(false);
+                                setCoordsDireccion({ lat: suggestion.lat, lon: suggestion.lon });
+                                setDireccionFueraDeZona(!isDentroDeZonaEnvio(suggestion.lat, suggestion.lon));
+                              }}
+                              className="flex min-h-12 w-full items-start gap-2.5 border-b border-tv-borde px-4 py-3 text-left text-sm text-tv-tinta transition-colors last:border-b-0 hover:bg-tv-manteca"
+                            >
+                              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tv-tinta-3" />
+                              {suggestion.displayName}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                    <div className="mt-3">
+                      {direccionFueraDeZona ? (
+                        <Aviso tono="error">
+                          Esta dirección está fuera de nuestra zona de envíos. No podemos entregar ahí; podés elegir retiro en el local.
+                        </Aviso>
+                      ) : coordsDireccion ? (
+                        <Aviso tono="ok">Dirección dentro de la zona de envío.</Aviso>
+                      ) : (
+                        <p className="text-sm text-tv-tinta-2">
+                          Elegí tu dirección de la lista. Solo enviamos dentro del área delimitada por{' '}
+                          <span className="font-semibold text-tv-tinta">Av. Avellaneda, General Paz, Av. América y España</span>.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </Paso>
+
+              <Paso
+                numero={3}
+                titulo="¿Para cuándo?"
+                completo={pasoHorario && (Boolean(fechaPedido) || !esDelivery)}
+                bloqueado={!pasoNombre}
+                ayuda={
+                  esDelivery
+                    ? 'Para envío, la fecha y el horario son obligatorios.'
+                    : 'Para retiro es opcional. Si elegís fecha, elegí también el horario.'
+                }
+              >
+                <label htmlFor="tv-fecha" className="sr-only">¿Para qué fecha es el pedido?</label>
+                <input
+                  id="tv-fecha"
+                  type="date"
+                  value={fechaPedido}
+                  onChange={(e) => setFechaPedido(e.target.value)}
+                  min={getFechaMinPedido(modalidadEntrega)}
+                  disabled={!pasoNombre}
+                  className="tv-campo"
+                />
 
                 {fechaPedido && (
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                      ¿En qué horario?
-                    </label>
-
+                  <div className="mt-4">
                     {franjasDelDia.length === 0 ? (
-                      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
-                        No quedan horarios para esa fecha. Elegí un día siguiente.
-                      </p>
+                      <Aviso tono="aviso">No quedan horarios para esa fecha. Elegí un día siguiente.</Aviso>
                     ) : (
                       <>
                         {/* Agrupado por turno: son dos tandas distintas del día,
                             no cuatro opciones sueltas. */}
-                        <div className="space-y-2.5">
+                        <div className="space-y-3">
                           {porTurno(franjasDelDia).map(({ turno, label, franjas: delTurno }) => (
                             <div key={turno}>
-                              <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-zinc-400">
-                                <span aria-hidden="true">{turno === 'manana' ? '☀️' : '🌆'}</span>
+                              <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-tv-cafe">
+                                {turno === 'manana' ? (
+                                  <Sun className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                                ) : (
+                                  <Sunset className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                                )}
                                 {label}
                               </p>
                               <div className="grid grid-cols-2 gap-2">
@@ -2268,10 +1989,12 @@ export default function TiendaVirtualClientesPage() {
                                       key={franja.id}
                                       type="button"
                                       onClick={() => setFranjaHoraria(franja.id)}
-                                      className={`rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${elegida
-                                        ? 'border-brand bg-brand/10 text-brand'
-                                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
-                                        }`}
+                                      aria-pressed={elegida}
+                                      className={`tv-press min-h-12 rounded-xl border-2 px-3 text-base font-bold tabular-nums transition-colors ${
+                                        elegida
+                                          ? 'border-tv-accion bg-tv-accion text-tv-sobre-accion'
+                                          : 'border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo'
+                                      }`}
                                     >
                                       {franja.label}
                                     </button>
@@ -2284,219 +2007,160 @@ export default function TiendaVirtualClientesPage() {
                         {/* Se explica por que faltan las franjas de tarde. Sin
                             esto el cliente ve dos botones y cree que es un error. */}
                         {soloManana(fechaPedido, feriados) ? (
-                          <p className="mt-1 text-xs text-zinc-500">
+                          <p className="mt-2 text-sm text-tv-tinta-2">
                             {new Date(`${fechaPedido}T12:00:00Z`).getUTCDay() === 0 ? 'Los domingos' : 'Los feriados'}{' '}
                             entregamos solo por la mañana.
                           </p>
-                        ) : modalidadEntrega === 'delivery' && (
-                          <p className="mt-1 text-xs text-zinc-500">
-                            Los envíos se entregan solo por la mañana.
-                          </p>
+                        ) : esDelivery && (
+                          <p className="mt-2 text-sm text-tv-tinta-2">Los envíos se entregan solo por la mañana.</p>
                         )}
                       </>
                     )}
                   </div>
                 )}
+              </Paso>
 
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                    Modalidad
-                  </label>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModalidadEntrega('takeaway');
-                        setMedioPago(null);
-                      }}
-                      disabled={!clienteNombre.trim()}
-                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                        modalidadEntrega === 'takeaway'
-                          ? 'border-brand bg-brand/10 text-brand'
-                          : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                      } disabled:cursor-not-allowed disabled:opacity-60`}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Store className="h-4 w-4" />
-                        <span>Retiro en sucursal</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setModalidadEntrega('delivery');
-                        setMedioPago('transferencia');
-                        // El corte solo corre para envíos: recién acá tiene
-                        // sentido avisarlo. El efecto de fechaPedido ya empujó
-                        // la fecha al día siguiente, esto lo explica.
-                        if (pasoElCierreDePedidos()) avisarCorteEnvio();
-                      }}
-                      disabled={!clienteNombre.trim()}
-                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                        modalidadEntrega === 'delivery'
-                          ? 'border-brand bg-brand/10 text-brand'
-                          : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                      } disabled:cursor-not-allowed disabled:opacity-60`}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <Bike className="h-4 w-4" />
-                        <span>Delivery</span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
+              <Paso
+                numero={4}
+                titulo="¿Cómo pagás?"
+                completo={pasoPago}
+                bloqueado={!modalidadEntrega}
+                ayuda={!modalidadEntrega ? 'Aparece cuando elegís cómo lo recibís.' : esDelivery ? 'Los envíos se pagan por transferencia.' : undefined}
+              >
                 {modalidadEntrega && (
-                  <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                      Medio de pago
-                    </label>
-                    <div className={`grid gap-2 ${modalidadEntrega === 'takeaway' ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMedioPago('transferencia');
-                      }}
-                      className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                        medioPago === 'transferencia'
-                          ? 'border-brand bg-brand/10 text-brand'
-                          : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Landmark className="h-4 w-4" />
-                          <span>Transferencia</span>
-                        </span>
-                      </button>
-                      {modalidadEntrega === 'takeaway' && (
-                        <button
-                          type="button"
-                          onClick={() => setMedioPago('efectivo')}
-                          className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                            medioPago === 'efectivo'
-                              ? 'border-brand bg-brand/10 text-brand'
-                              : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                          }`}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <Banknote className="h-4 w-4" />
-                            <span>Efectivo</span>
-                          </span>
-                      </button>
-                    )}
-                  </div>
-                  {medioPago === 'transferencia' && (
-                    <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-300">
-                      Para confirmar tu compra, realiza una transferencia al alias <strong>"{transferAlias}"</strong>.
-                    </p>
-                  )}
-                  {modalidadEntrega === 'delivery' && (
-                    <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-300">
-                      Costo de envio: <strong>{formatCurrency(deliveryCost)}</strong>
-                    </p>
-                  )}
-                </div>
-                )}
-
-                {modalidadEntrega === 'delivery' && (
                   <>
-                    <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                        Direccion
-                      </label>
-                      <input
-                        type="text"
-                        value={direccionEntrega}
-                        onFocus={() => setShowAddressSuggestions(true)}
-                        onChange={(e) => {
-                          setDireccionEntrega(e.target.value);
-                          setShowAddressSuggestions(true);
-                          setDireccionFueraDeZona(false);
-                          // Al editar a mano se pierde la validación: hay que reelegir de la lista.
-                          setCoordsDireccion(null);
-                        }}
-                        placeholder="Calle, numero, referencia"
-                        className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                    <div role="radiogroup" aria-label="Medio de pago" className={`grid gap-2 ${modalidadEntrega === 'takeaway' ? 'sm:grid-cols-2' : ''}`}>
+                      <Opcion
+                        seleccionada={medioPago === 'transferencia'}
+                        onClick={() => setMedioPago('transferencia')}
+                        icono={<Landmark className="h-5 w-5" strokeWidth={2.25} />}
+                        titulo="Transferencia"
                       />
-                      <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                        Solo realizamos envíos dentro del área delimitada por{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. Avellaneda</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">General Paz</span>,{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">Av. América</span> y{' '}
-                        <span className="font-medium text-zinc-600 dark:text-zinc-300">España</span>.
-                      </p>
-                      {direccionFueraDeZona && (
-                        <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                          Esta dirección está fuera de nuestra zona de envíos. No podemos entregar ahí; podés elegir retiro por el local.
-                        </p>
-                      )}
-                      {showAddressSuggestions && (addressLoading || addressSuggestions.length > 0) && (
-                        <div className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                          {addressLoading ? (
-                            <p className="px-3 py-2 text-xs text-zinc-500">Buscando direcciones...</p>
-                          ) : (
-                            addressSuggestions.map((suggestion, index) => (
-                              <button
-                                key={`${suggestion.lat}-${suggestion.lon}-${index}`}
-                                type="button"
-                                onClick={() => {
-                                  setDireccionEntrega(suggestion.displayName);
-                                  setShowAddressSuggestions(false);
-                                  setCoordsDireccion({ lat: suggestion.lat, lon: suggestion.lon });
-                                  setDireccionFueraDeZona(!isDentroDeZonaEnvio(suggestion.lat, suggestion.lon));
-                                }}
-                                className="block w-full border-b border-zinc-100 px-3 py-2 text-left text-xs text-zinc-700 transition hover:bg-zinc-50 last:border-b-0 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                              >
-                                {suggestion.displayName}
-                              </button>
-                            ))
-                          )}
-                        </div>
+                      {modalidadEntrega === 'takeaway' && (
+                        <Opcion
+                          seleccionada={medioPago === 'efectivo'}
+                          onClick={() => setMedioPago('efectivo')}
+                          icono={<Banknote className="h-5 w-5" strokeWidth={2.25} />}
+                          titulo="Efectivo"
+                          detalle="Pagás al retirar."
+                        />
                       )}
                     </div>
+                    {medioPago === 'transferencia' && (
+                      <div className="mt-3">
+                        <Aviso>
+                          Para confirmar tu compra, transferí al alias <strong className="font-mono">{transferAlias}</strong>.
+                        </Aviso>
+                      </div>
+                    )}
+                    {esDelivery && (
+                      <p className="mt-2 text-sm text-tv-tinta-2">
+                        Costo de envío: <strong className="tabular-nums text-tv-tinta">{formatCurrency(deliveryCost)}</strong>
+                      </p>
+                    )}
                   </>
                 )}
-              </div>
+              </Paso>
 
-              <div className="mt-4">
-                <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">
-                  Nota (opcional)
+              <div className="py-5">
+                <label htmlFor="tv-nota" className="tv-etiqueta">
+                  Nota para el local <span className="font-normal text-tv-tinta-3">(opcional)</span>
                 </label>
                 <textarea
+                  id="tv-nota"
                   value={notaCliente}
                   onChange={(e) => setNotaCliente(e.target.value)}
-                  placeholder=""
+                  placeholder="Ej: sin mayonesa, tocar timbre"
                   rows={2}
-                  className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  className="tv-campo resize-none"
                 />
               </div>
-
-              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
-                <button
-                  type="button"
-                  disabled={confirming}
-                  onClick={() => setShowConfirmModal(false)}
-                  className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-60 dark:text-zinc-300 dark:hover:bg-zinc-800 sm:w-auto"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={confirming || (modalidadEntrega === 'delivery' && (!coordsDireccion || direccionFueraDeZona))}
-                  onClick={() => void confirmarCompra()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  {!confirming && <MessageCircle className="h-4 w-4" />}
-                  {confirming ? 'Procesando...' : 'Enviar pedido por WhatsApp'}
-                </button>
-              </div>
             </div>
+          </Hoja>
+        );
+      })()}
+
+      {/* Corte de las 13 hs: se avisa solo cuando el cliente elige envío, que es
+          la única modalidad a la que le corre. Es un aviso aparte y no un texto
+          al pie porque llega junto con un cambio de fecha que ya se aplicó. */}
+      {showCorteEnvioModal && (
+        <Hoja
+          onCerrar={() => setShowCorteEnvioModal(false)}
+          ancho="sm"
+          capa="alta"
+          pie={
+            <button type="button" onClick={() => setShowCorteEnvioModal(false)} className="tv-btn-primario tv-press w-full">
+              Entendido
+            </button>
+          }
+        >
+          <div className="flex flex-col items-center text-center">
+            <span className="tv-aparece flex h-16 w-16 items-center justify-center rounded-full bg-tv-aviso-suave text-tv-aviso">
+              <Clock className="h-8 w-8" strokeWidth={2} />
+            </span>
+            <h2 className="mt-3 text-xl font-extrabold text-tv-tinta">Ya pasaron las 13 hs</h2>
+            <p className="mt-2 text-base leading-snug text-tv-tinta-2">
+              Los pedidos <strong className="text-tv-tinta">con envío</strong> tomados después de las 13 hs se programan
+              para el <strong className="text-tv-tinta">día siguiente</strong>.
+            </p>
+            <p className="mt-2 text-base leading-snug text-tv-tinta-2">
+              Si lo querés para hoy, elegí <strong className="text-tv-tinta">Retiro en sucursal</strong>.
+            </p>
           </div>
-        </ModalPortal>
+        </Hoja>
       )}
 
+      {showHorarioModal && (
+        <Hoja
+          onCerrar={() => setShowHorarioModal(false)}
+          ancho="sm"
+          pie={
+            <button type="button" onClick={() => setShowHorarioModal(false)} className="tv-btn-primario tv-press w-full">
+              Entendido
+            </button>
+          }
+        >
+          <div className="flex flex-col items-center text-center">
+            <span className="tv-aparece flex h-16 w-16 items-center justify-center rounded-full bg-tv-manteca text-tv-cafe">
+              <Clock className="h-8 w-8" strokeWidth={2} />
+            </span>
+            <h2 className="mt-3 text-xl font-extrabold text-tv-tinta">Horario de pedidos</h2>
+          </div>
+          <div className="mt-4 space-y-3">
+            {[
+              { dias: 'Lunes a sábado', franjas: FRANJAS },
+              { dias: 'Domingos y feriados', franjas: FRANJAS.filter((f) => f.turno === 'manana') },
+            ].map(({ dias, franjas }) => (
+              <div key={dias} className="rounded-2xl bg-tv-canvas px-4 py-3">
+                <p className="text-sm font-extrabold text-tv-tinta">{dias}</p>
+                {porTurno(franjas).map(({ turno, label, franjas: delTurno }) => (
+                  <div key={turno} className="mt-2 flex items-start gap-2.5">
+                    {/* El ícono hace el trabajo de un vistazo; la palabra
+                        queda para confirmar, no para tener que leerla. */}
+                    <span className="mt-0.5 text-tv-cafe" aria-hidden="true">
+                      {turno === 'manana' ? <Sun className="h-4 w-4" strokeWidth={2.25} /> : <Sunset className="h-4 w-4" strokeWidth={2.25} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-tv-tinta-2">{label}</p>
+                      <p className="text-base tabular-nums text-tv-tinta">
+                        {delTurno.map((f) => f.label.replace(' hs', '')).join('  ·  ')} hs
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm leading-snug text-tv-tinta-2">
+            Los <strong className="text-tv-tinta">envíos</strong> se entregan solo <strong className="text-tv-tinta">a la mañana</strong>, y los
+            pedidos con envío tomados después de las <strong className="text-tv-tinta">13 hs</strong> se programan para
+            el <strong className="text-tv-tinta">día siguiente</strong>. El <strong className="text-tv-tinta">retiro en el local</strong> se puede
+            pedir para hoy a cualquier hora, mientras quede algún horario disponible.
+          </p>
+        </Hoja>
+      )}
 
-      {/* Modal de detalle del producto */}
+      {/* Detalle del producto */}
       {detalleItem && (() => {
         const esPromo = promoIds.has(detalleItem.id);
         const promo = esPromo ? promos.find((p) => p.id === detalleItem.id) : undefined;
@@ -2511,310 +2175,213 @@ export default function TiendaVirtualClientesPage() {
               .reduce((sum, [, q]) => sum + q, 0)
           : (carrito[detalleItem.id] || 0);
 
-        return (
-          <ModalPortal>
-            <div
-              className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
-              onClick={() => setDetalleItem(null)}
-            >
-              <div
-                className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl dark:bg-zinc-900 sm:rounded-2xl"
-                onClick={(e) => e.stopPropagation()}
+        const restar = (onRestar: () => void) =>
+          inCart > 0 && (
+            <div className="inline-flex shrink-0 items-center rounded-2xl border border-tv-borde">
+              <button
+                type="button"
+                onClick={onRestar}
+                aria-label={`Quitar uno de ${detalleItem.nombre}`}
+                className="tv-press flex h-[3.25rem] w-12 items-center justify-center rounded-2xl text-tv-accion transition-colors hover:bg-tv-manteca"
               >
-                <div className="flex-1 overflow-y-auto">
-                  {/* Foto grande */}
-                  <div className="relative aspect-[4/3] w-full bg-zinc-100 dark:bg-zinc-800">
-                    {detalleItem.imagenUrl ? (
-                      <img src={detalleItem.imagenUrl} alt={detalleItem.nombre} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className={`flex h-full w-full items-center justify-center ${esPromo ? 'bg-amber-50 text-amber-300 dark:bg-amber-900/20 dark:text-amber-600' : 'text-zinc-300 dark:text-zinc-600'}`}>
-                        {esPromo ? <Tag className="h-16 w-16" /> : <Store className="h-16 w-16" />}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setDetalleItem(null)}
-                      aria-label="Cerrar"
-                      className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/70"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <div className="p-5">
-                    {detalleItem.etiqueta && (
-                      <p className="mb-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                        {esPromo ? '🔥' : '⭐'} · {detalleItem.etiqueta}
-                      </p>
-                    )}
-                    <p className="text-[11px] font-bold tracking-[0.12em] text-zinc-400">{detalleItem.categoria}</p>
-                    <h3 className="mt-0.5 text-2xl font-bold leading-tight text-zinc-900 dark:text-white">
-                      {detalleItem.nombre}
-                    </h3>
-
-                    {detalleItem.unidadDeVenta && (
-                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{detalleItem.unidadDeVenta}</p>
-                    )}
-
-                    {detalleItem.descripcion ? (
-                      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-                        {detalleItem.descripcion}
-                      </p>
-                    ) : (
-                      <p className="mt-3 text-sm italic text-zinc-400 dark:text-zinc-500">
-                        Este producto todavía no tiene descripción.
-                      </p>
-                    )}
-
-                    <p className={`mt-4 text-3xl font-bold ${esPromo ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-white'}`}>
-                      {esPromo && detalleItem.precio <= 0 ? 'Consultar' : formatCurrency(detalleItem.precio)}
-                    </p>
-                    {agotado && (
-                      <p className="mt-1 text-sm font-semibold text-rose-500">Producto no disponible</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Acciones */}
-                <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
-                  {agotado ? (
-                    <button
-                      type="button"
-                      onClick={() => setDetalleItem(null)}
-                      className="w-full rounded-xl border border-zinc-200 py-3 text-sm font-bold text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                    >
-                      Volver a la tienda
-                    </button>
-                  ) : esPromo ? (
-                    <div className="flex items-center gap-3">
-                      {inCart > 0 && (
-                        <div className="flex items-center gap-0.5 rounded-xl border border-zinc-200 px-1 dark:border-zinc-700">
-                          <button type="button" onClick={() => removePromoFromCart(detalleItem.id)} className="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-bold text-amber-600 hover:bg-amber-600/10">−</button>
-                          <span className="min-w-[24px] text-center text-base font-bold text-zinc-900 dark:text-white">{inCart}</span>
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => promo && addPromoToCart(promo)}
-                        className="flex-1 rounded-xl bg-amber-600 py-3 text-sm font-bold text-white transition hover:bg-amber-500 active:scale-[0.98]"
-                      >
-                        {inCart > 0 ? 'Agregar otra' : 'Agregar al carrito'}
-                      </button>
-                    </div>
-                  ) : requiereSeleccion ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (requiereSeleccionDePan(detalleItem)) {
-                          setPanModal({ productId: detalleItem.id });
-                        } else {
-                          setSaborModal({ productId: detalleItem.id, maxSabores: getSaboresCount(detalleItem.nombre), totalUnidades: getTotalUnidades(detalleItem), panMode: getPanMode(detalleItem), selected: [] });
-                        }
-                        setDetalleItem(null);
-                      }}
-                      className="w-full rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90 active:scale-[0.98]"
-                    >
-                      Elegir sabores
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      {inCart > 0 && (
-                        <div className="flex items-center gap-0.5 rounded-xl border border-zinc-200 px-1 dark:border-zinc-700">
-                          <button type="button" onClick={() => removeFromCart(detalleItem.id)} className="flex h-10 w-10 items-center justify-center rounded-lg text-xl font-bold text-brand hover:bg-brand/10">−</button>
-                          <span className="min-w-[24px] text-center text-base font-bold text-zinc-900 dark:text-white">{inCart}</span>
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => addToCart(detalleItem.id)}
-                        className="flex-1 rounded-xl bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand/90 active:scale-[0.98]"
-                      >
-                        {inCart > 0 ? 'Agregar otro' : 'Agregar al carrito'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
+                <Minus className="h-5 w-5" strokeWidth={2.75} />
+              </button>
+              <span className="min-w-8 pr-3 text-center text-lg font-extrabold tabular-nums text-tv-tinta">
+                <span key={inCart} className="tv-cuenta">{inCart}</span>
+              </span>
             </div>
-          </ModalPortal>
+          );
+
+        return (
+          <Hoja
+            onCerrar={() => setDetalleItem(null)}
+            sinEncabezado
+            pie={
+              agotado ? (
+                <button type="button" onClick={() => setDetalleItem(null)} className="tv-btn-secundario tv-press w-full">
+                  Volver a la tienda
+                </button>
+              ) : esPromo ? (
+                <div className="flex items-center gap-3">
+                  {restar(() => removePromoFromCart(detalleItem.id))}
+                  <button type="button" onClick={() => promo && addPromoToCart(promo)} className="tv-btn-primario tv-press flex-1">
+                    {inCart > 0 ? 'Agregar otra' : 'Agregar al pedido'}
+                  </button>
+                </div>
+              ) : requiereSeleccion ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (requiereSeleccionDePan(detalleItem)) {
+                      setPanModal({ productId: detalleItem.id });
+                    } else {
+                      setSaborModal({ productId: detalleItem.id, maxSabores: getSaboresCount(detalleItem.nombre), totalUnidades: getTotalUnidades(detalleItem), panMode: getPanMode(detalleItem), selected: [] });
+                    }
+                    setDetalleItem(null);
+                  }}
+                  className="tv-btn-primario tv-press w-full"
+                >
+                  {requiereSeleccionDePan(detalleItem) ? 'Elegir el pan' : 'Elegir sabores'}
+                </button>
+              ) : (
+                <div className="flex items-center gap-3">
+                  {restar(() => removeFromCart(detalleItem.id))}
+                  <button type="button" onClick={() => addToCart(detalleItem.id)} className="tv-btn-primario tv-press flex-1">
+                    {inCart > 0 ? 'Agregar otro' : 'Agregar al pedido'}
+                  </button>
+                </div>
+              )
+            }
+          >
+            <div className="relative aspect-[4/3] w-full bg-tv-manteca">
+              {detalleItem.imagenUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={detalleItem.imagenUrl} alt={detalleItem.nombre} className="h-full w-full object-cover" />
+              ) : (
+                <div className="h-full w-full" />
+              )}
+              <button
+                type="button"
+                onClick={() => setDetalleItem(null)}
+                aria-label="Cerrar"
+                className="tv-press absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-tv-superficie text-tv-tinta shadow-[var(--tv-sombra)] transition-colors hover:bg-tv-manteca"
+              >
+                <X className="h-5 w-5" strokeWidth={2.25} />
+              </button>
+            </div>
+
+            <div className="p-5">
+              {detalleItem.etiqueta && (
+                <span className="mb-2 inline-flex rounded-full bg-tv-aviso-suave px-2.5 py-0.5 text-sm font-bold text-tv-aviso">
+                  {detalleItem.etiqueta}
+                </span>
+              )}
+              <p className="text-sm font-semibold text-tv-cafe">{detalleItem.categoria}</p>
+              <h2 className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight text-tv-tinta">{detalleItem.nombre}</h2>
+              {detalleItem.unidadDeVenta && <p className="mt-1 text-base text-tv-tinta-2">{detalleItem.unidadDeVenta}</p>}
+              {detalleItem.descripcion ? (
+                <p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-tv-tinta-2">{detalleItem.descripcion}</p>
+              ) : (
+                <p className="mt-3 text-base text-tv-tinta-3">Este producto todavía no tiene descripción.</p>
+              )}
+              <p className={`mt-4 text-3xl font-extrabold tabular-nums ${esPromo ? 'text-tv-accion' : 'text-tv-tinta'}`}>
+                {esPromo && detalleItem.precio <= 0 ? 'Consultar' : formatCurrency(detalleItem.precio)}
+              </p>
+              {agotado && <p className="mt-1 text-base font-semibold text-tv-error">No disponible hoy en esta sucursal.</p>}
+            </div>
+          </Hoja>
         );
       })()}
 
-      {/* Modal de promos */}
+      {/* Promos del día */}
       {showPromosModal && (
-        <ModalPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setShowPromosModal(false)}
-          >
-            <div
-              className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-xl dark:bg-zinc-900 sm:rounded-lg"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex-1 overflow-y-auto p-5">
-              {/* Header del modal */}
-              <div className="mb-5 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Tag className="h-3.5 w-3.5 text-amber-600" />
-                    <p className="text-[11px] font-bold tracking-[0.15em] text-amber-600">Las Delicias</p>
-                  </div>
-                  <h3 className="mt-0.5 text-2xl font-bold text-zinc-900 dark:text-white">
-                    🔥 Promos del día
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPromosModal(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:border-zinc-700 dark:hover:bg-zinc-800"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Cards */}
-              <div className="space-y-3">
-                {promos.map((promo) => {
-                  const qty = carritoPromos[promo.id] || 0;
-                  return (
-                    <div
-                      key={promo.id}
-                      className={`relative overflow-hidden rounded-md border-2 p-4 transition ${qty > 0 ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/10' : 'border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-800/50'}`}
-                    >
-                      {/* Badge */}
-                      {qty === 0 ? (
-                        <span className="absolute right-3 top-3 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                          OFERTA
-                        </span>
-                      ) : (
-                        <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Check className="h-2.5 w-2.5" /> En tu carrito
+        <Hoja
+          onCerrar={() => setShowPromosModal(false)}
+          titulo="Promos del día"
+          subtitulo="Precios especiales de Las Delicias. Sujeto a disponibilidad."
+          pie={
+            Object.values(carritoPromos).some((q) => q > 0) ? (
+              <button type="button" onClick={() => setShowPromosModal(false)} className="tv-btn-primario tv-press w-full">
+                Seguir comprando
+              </button>
+            ) : undefined
+          }
+        >
+          <ul className="divide-y divide-tv-borde">
+            {promos.map((promo) => {
+              const qty = carritoPromos[promo.id] || 0;
+              return (
+                <li key={promo.id} className="py-4 first:pt-0">
+                  {promo.foto_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={promo.foto_url} alt={promo.nombre} className="mb-3 h-40 w-full rounded-2xl object-cover" />
+                  )}
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="min-w-0">
+                      {qty > 0 && (
+                        <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-tv-ok-suave px-2 py-0.5 text-xs font-bold text-tv-ok">
+                          <Check className="h-3 w-3" strokeWidth={3} /> En tu pedido
                         </span>
                       )}
-
-                      {promo.foto_url && (
-                        <img
-                          src={promo.foto_url}
-                          alt={promo.nombre}
-                          className="mb-3 h-36 w-full rounded-lg object-cover"
-                        />
+                      <p className="text-lg font-extrabold leading-tight text-tv-tinta">{promo.nombre}</p>
+                      {promo.descripcion && <p className="mt-1 text-sm leading-relaxed text-tv-tinta-2">{promo.descripcion}</p>}
+                      {promo.precio > 0 && (
+                        <p className="mt-2 text-2xl font-extrabold tabular-nums text-tv-accion">{formatCurrency(promo.precio)}</p>
                       )}
-                      <p className="pr-24 text-base font-bold leading-tight tracking-wide text-zinc-900 dark:text-white">
-                        {promo.nombre}
-                      </p>
-                      {promo.descripcion && (
-                        <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">{promo.descripcion}</p>
-                      )}
-
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        {promo.precio > 0 ? (
-                          <div>
-                            <p className="text-[10px] font-semibold text-zinc-400">Precio especial</p>
-                            <p className="text-3xl font-bold leading-none text-amber-600">
-                              {new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(promo.precio)}
-                            </p>
-                          </div>
-                        ) : <span />}
-
-                        {qty > 0 ? (
-                          <div className="flex items-center gap-0.5 rounded-md border-2 border-zinc-200 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
-                            <button
-                              type="button"
-                              onClick={() => removePromoFromCart(promo.id)}
-                              className="flex h-9 w-9 items-center justify-center rounded-xl text-xl font-bold text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                            >−</button>
-                            <span className="min-w-[28px] text-center text-base font-bold text-zinc-900 dark:text-white">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => addPromoToCart(promo)}
-                              className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-600 text-xl font-bold text-white transition hover:bg-amber-400"
-                            >+</button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => addPromoToCart(promo)}
-                            className="flex items-center gap-1.5 rounded-md bg-amber-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-400 active:scale-95"
-                          >
-                            + Agregar
-                          </button>
-                        )}
-                      </div>
                     </div>
-                  );
-                })}
-              </div>
-              <p className="mt-5 text-center text-[11px] text-zinc-300 dark:text-zinc-600">Sujeto a disponibilidad · Las Delicias</p>
-              </div>{/* fin scroll */}
-              {Object.values(carritoPromos).some((q) => q > 0) && (
-                <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={() => setShowPromosModal(false)}
-                    className="w-full rounded-xl bg-amber-600 py-3 text-sm font-bold text-white transition hover:bg-amber-500 active:scale-95"
-                  >
-                    Agregar al carrito
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </ModalPortal>
+                    <div className="shrink-0">
+                      <ControlCantidad
+                        cantidad={qty}
+                        nombre={promo.nombre}
+                        onAgregar={() => addPromoToCart(promo)}
+                        onQuitar={() => removePromoFromCart(promo.id)}
+                      />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Hoja>
       )}
 
-      {/* Pantalla de confirmación (idea #10) */}
+      {/* Pedido enviado */}
       {confirmedOrder && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center overflow-x-hidden overflow-y-auto bg-white px-4 py-8 dark:bg-zinc-950">
-            <div className="w-full max-w-sm min-w-0 text-center">
-              <div className="tv-confirm-pop mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
-                <Check className="h-12 w-12 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h2 className="text-3xl font-bold text-zinc-900 dark:text-white">¡Pedido enviado!</h2>
-              <p className="mt-1 text-zinc-500 dark:text-zinc-400">
-                Tu pedido <span className="font-bold text-brand">#{confirmedOrder.id.toUpperCase()}</span> fue registrado correctamente.
-              </p>
-
-              <div className="mt-6 rounded-md border border-zinc-100 bg-zinc-50 p-4 text-left dark:border-zinc-800 dark:bg-zinc-900">
-                <p className="mb-2 text-sm font-bold text-zinc-700 dark:text-zinc-200">Detalle del pedido</p>
-                {confirmedOrder.fechaPedido && (
-                  <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    📅 {new Date(confirmedOrder.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                    {labelFranja(confirmedOrder.franjaHoraria) ? ` · Horario: ${labelFranja(confirmedOrder.franjaHoraria)}` : ''}
-                  </p>
-                )}
-                <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  {confirmedOrder.items.map((item, i) => (
-                    <li key={i} className="flex justify-between gap-2 text-inherit">
-                      <span>{item.cantidad} × {item.nombre}</span>
-                      <span className="font-semibold text-zinc-800 dark:text-zinc-200">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(item.subtotal)}</span>
-                    </li>
-                  ))}
-                </ul>
-                {confirmedOrder.costoEnvio > 0 && (
-                  <div className="mt-2 flex justify-between gap-2 border-t border-zinc-200 pt-2 text-xs dark:border-zinc-700">
-                    <span className="text-zinc-500 dark:text-zinc-400">Costo de envío</span>
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(confirmedOrder.costoEnvio)}</span>
-                  </div>
-                )}
-                <div className="mt-1.5 flex justify-between gap-2 border-t border-zinc-200 pt-1.5 dark:border-zinc-700">
-                  <span className="text-sm font-bold text-zinc-800 dark:text-white">Total</span>
-                  <span className="text-sm font-bold text-brand">{new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(confirmedOrder.total + confirmedOrder.costoEnvio)}</span>
-                </div>
-                {confirmedOrder.nota && (
-                  <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    <span className="font-semibold">Nota:</span> {confirmedOrder.nota}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setConfirmedOrder(null)}
-                className="mt-6 w-full rounded-full bg-brand py-3 text-base font-bold text-white shadow-lg transition hover:bg-brand/90 active:scale-95"
+          <div className="tienda fixed inset-0 z-[99999] overflow-y-auto overflow-x-hidden bg-tv-canvas px-4 py-10">
+            <div className="flex min-h-full items-center">
+              <EstadoCentral
+                ilustracion={
+                  <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-tv-ok-suave text-tv-ok">
+                    <Check className="h-12 w-12" strokeWidth={2.5} />
+                  </span>
+                }
+                titulo="¡Pedido enviado!"
               >
-                Hacer otro pedido
-              </button>
+                <p className="mt-2 text-base text-tv-tinta-2">
+                  Tu pedido <span className="font-extrabold tabular-nums text-tv-tinta">#{confirmedOrder.id.toUpperCase()}</span> quedó
+                  registrado. Mandá el mensaje que se abrió en WhatsApp y te confirmamos por ahí.
+                </p>
+
+                <div className="mt-6 w-full rounded-3xl border border-tv-borde bg-tv-superficie p-5 text-left">
+                  <p className="text-base font-extrabold text-tv-tinta">Detalle del pedido</p>
+                  {confirmedOrder.fechaPedido && (
+                    <p className="mt-1 text-sm text-tv-tinta-2">
+                      {new Date(confirmedOrder.fechaPedido + 'T00:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                      {labelFranja(confirmedOrder.franjaHoraria) ? ` · Horario: ${labelFranja(confirmedOrder.franjaHoraria)}` : ''}
+                    </p>
+                  )}
+                  <ul className="mt-3 space-y-2">
+                    {confirmedOrder.items.map((item, i) => (
+                      <li key={i} className="flex justify-between gap-3 text-sm text-tv-tinta-2">
+                        <span className="min-w-0">{item.cantidad} × {item.nombre}</span>
+                        <span className="shrink-0 font-bold tabular-nums text-tv-tinta">{formatCurrency(item.subtotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {confirmedOrder.costoEnvio > 0 && (
+                    <div className="mt-3 flex justify-between gap-3 border-t border-tv-borde pt-3 text-sm">
+                      <span className="text-tv-tinta-2">Costo de envío</span>
+                      <span className="font-bold tabular-nums text-tv-tinta">{formatCurrency(confirmedOrder.costoEnvio)}</span>
+                    </div>
+                  )}
+                  <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-tv-borde pt-3">
+                    <span className="text-base font-bold text-tv-tinta">Total</span>
+                    <span className="text-xl font-extrabold tabular-nums text-tv-tinta">
+                      {formatCurrency(confirmedOrder.total + confirmedOrder.costoEnvio)}
+                    </span>
+                  </div>
+                  {confirmedOrder.nota && (
+                    <p className="mt-3 text-sm text-tv-tinta-2">
+                      <span className="font-semibold text-tv-tinta">Nota:</span> {confirmedOrder.nota}
+                    </p>
+                  )}
+                </div>
+
+                <button type="button" onClick={() => setConfirmedOrder(null)} className="tv-btn-primario tv-press mt-6 h-14 w-full">
+                  Hacer otro pedido
+                </button>
+              </EstadoCentral>
             </div>
           </div>
         </ModalPortal>
@@ -2822,7 +2389,3 @@ export default function TiendaVirtualClientesPage() {
     </div>
   );
 }
-
-
-
-

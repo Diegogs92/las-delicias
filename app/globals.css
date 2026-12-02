@@ -2,6 +2,9 @@
 
 @import 'tailwindcss';
 
+/* Tokens y piezas de la tienda pública, todo bajo `.tienda`. */
+@import './tienda-virtual/tienda.css';
+
 /* Config legacy v3: conserva la paleta `primary.*` / `dark.*` que usan los
    @apply de este archivo mientras migramos sección por sección.
    Se elimina cuando la última sección esté migrada. */

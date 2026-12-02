@@ -16,7 +16,7 @@ export default function TiendaVirtualLayout({ children }: { children: React.Reac
           El bloque solo existe mientras esta ruta está montada. */}
       <style>{`
         html, body { overflow-x: hidden; max-width: 100vw; }
-        html { font-size: 15.5px !important; }
+        html { font-size: 16px !important; }
         :root {
           --fs-xs: 0.75rem;
           --fs-sm: 0.875rem;
@@ -29,7 +29,7 @@ export default function TiendaVirtualLayout({ children }: { children: React.Reac
         }
       `}</style>
       <ForceLightTheme />
-      <div className="tienda-virtual-canvas min-h-screen" style={{ overflowX: 'hidden', maxWidth: '100vw' }}>
+      <div className="tienda tienda-virtual-canvas min-h-screen" style={{ overflowX: 'hidden', maxWidth: '100vw' }}>
         {children}
       </div>
     </>
