@@ -234,6 +234,8 @@ const PEDIDO_WEB: PedidoSanguchitosValidado = {
     { variedad: 'Ternera y queso', tipoPan: 'Miga blanco', cantidad: 16, precioUnitario: 1300, subtotal: 20800 },
     { variedad: 'Jamón cocido y queso', tipoPan: 'Miga negro', cantidad: 8, precioUnitario: 1400, subtotal: 11200 },
   ],
+  totalProductos: 32000,
+  costoEnvio: 0,
   total: 32000,
   totalUnidades: 24,
   modoPago: 'sena',
@@ -242,6 +244,9 @@ const PEDIDO_WEB: PedidoSanguchitosValidado = {
   turno: '12:00:00',
   clienteNombre: 'María Pérez',
   telefono: '543815551234',
+  modalidad: 'retiro',
+  direccion: null,
+  ubicacion: null,
 };
 
 describe('armarFilasPedido', () => {

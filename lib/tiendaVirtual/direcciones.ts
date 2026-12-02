@@ -64,3 +64,29 @@ export function filtrarSugerencias<T extends SugerenciaNominatim>(consulta: stri
 }
 
 const normalizarTucuman = (texto: string) => texto.replace(/\bTucuman\b/gi, 'Tucumán');
+
+export type SugerenciaDireccion = { displayName: string; lat: string; lon: string };
+
+const claveEtiqueta = (valor: string) =>
+  valor
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Lo que se muestra en la lista: filtrado por altura, rotulado y sin etiquetas repetidas. */
+export function sugerenciasParaMostrar(consulta: string, items: SugerenciaNominatim[]): SugerenciaDireccion[] {
+  const vistas = new Set<string>();
+  const resultado: SugerenciaDireccion[] = [];
+  for (const item of filtrarSugerencias(consulta, items)) {
+    const displayName = etiquetaSugerencia(consulta, item);
+    if (!displayName) continue;
+    const clave = claveEtiqueta(displayName);
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+    resultado.push({ displayName, lat: String(item.lat ?? ''), lon: String(item.lon ?? '') });
+  }
+  return resultado;
+}

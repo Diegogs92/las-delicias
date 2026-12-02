@@ -28,12 +28,9 @@ import {
   type ModalidadEntrega,
 } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
-import {
-  LOCALIDAD_ENVIOS,
-  etiquetaSugerencia,
-  filtrarSugerencias,
-  type SugerenciaNominatim,
-} from '@/lib/tiendaVirtual/direcciones';
+import { etiquetaSugerencia, filtrarSugerencias, type SugerenciaNominatim } from '@/lib/tiendaVirtual/direcciones';
+import { isDentroDeZonaEnvio, parametrosBusquedaDireccion } from '@/lib/tiendaVirtual/zonaEnvio';
+import { filtrarCatalogoPublico } from '@/lib/tiendaVirtual/catalogoPublico';
 
 type CatalogItem = {
   id: string;
@@ -139,49 +136,8 @@ const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
 const claseListaProductos =
   'divide-y divide-tv-borde rounded-3xl border border-tv-borde bg-tv-superficie px-4 shadow-(--tv-sombra) sm:px-5';
 
-// Zona de envíos: polígono real delimitado por Av. Avellaneda, General Paz,
-// Av. América y España. Vértices en [lon, lat], recorriendo el perímetro en orden.
-const DELIVERY_ZONE_POLYGON: Array<[number, number]> = [
-  [-65.24799554855868, -26.807985454964314], // NO
-  [-65.19387972385401, -26.81864012645304], // NE
-  [-65.19850178502627, -26.838304614974888], // SE
-  [-65.25265968615113, -26.826499944921938], // SO
-];
-
-// Bounding box del polígono, para orientar (viewbox) las sugerencias de Nominatim.
-const DELIVERY_ZONE_BOUNDS = DELIVERY_ZONE_POLYGON.reduce(
-  (acc, [lon, lat]) => ({
-    minLat: Math.min(acc.minLat, lat),
-    maxLat: Math.max(acc.maxLat, lat),
-    minLon: Math.min(acc.minLon, lon),
-    maxLon: Math.max(acc.maxLon, lon),
-  }),
-  { minLat: Infinity, maxLat: -Infinity, minLon: Infinity, maxLon: -Infinity }
-);
-
-// Margen alrededor de la zona para buscar direcciones (~1 km).
-const MARGEN_BUSQUEDA_GRADOS = 0.01;
-
-// Ray casting: ¿el punto (lat, lon) cae dentro del polígono de la zona de envíos?
-const puntoEnPoligono = (lat: number, lon: number, poly: Array<[number, number]>) => {
-  let dentro = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [lonI, latI] = poly[i];
-    const [lonJ, latJ] = poly[j];
-    const cruza = latI > lat !== latJ > lat && lon < ((lonJ - lonI) * (lat - latI)) / (latJ - latI) + lonI;
-    if (cruza) dentro = !dentro;
-  }
-  return dentro;
-};
-
-// Devuelve true solo si hay coordenadas válidas Y caen dentro del polígono.
-// Sin coordenadas válidas => false (bloqueo duro: no se puede confirmar el envío).
-const isDentroDeZonaEnvio = (lat: string, lon: string) => {
-  const latNum = Number(lat);
-  const lonNum = Number(lon);
-  if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return false;
-  return puntoEnPoligono(latNum, lonNum, DELIVERY_ZONE_POLYGON);
-};
+// La zona de envíos (polígono, bounding box y búsqueda acotada) vive en
+// lib/tiendaVirtual/zonaEnvio.ts: la comparten la tienda, Sanguchitos y el servidor.
 
 // ¿Ya pasaron las 13 hs en Argentina (GMT-3)?
 function pasoElCierreDePedidos(): boolean {
@@ -412,7 +368,9 @@ export default function TiendaVirtualClientesPage() {
         etiqueta: row.etiqueta ? String(row.etiqueta) : null,
       }));
 
-      setCatalogo(mapped);
+      // Con Sanguchitos habilitado, la Sanguchería se pide desde ahí: se saca
+      // del catálogo, y con eso de las secciones, la agrupación y la búsqueda.
+      setCatalogo(filtrarCatalogoPublico(mapped, SANGUCHITOS_HABILITADO));
     } catch (error) {
       console.error('Error cargando catalogo publico:', error);
       showToast('No se pudo cargar el catalogo.', 'error');
@@ -875,18 +833,8 @@ export default function TiendaVirtualClientesPage() {
     setAddressLoading(true);
     const timer = window.setTimeout(async () => {
       try {
-        const params = new URLSearchParams({
-          q: `${query}, ${LOCALIDAD_ENVIOS}`,
-          format: 'jsonv2',
-          addressdetails: '1',
-          countrycodes: 'ar',
-          limit: '5',
-          // Solo resultados dentro de la zona de envíos más un margen: así no
-          // aparece la misma calle en otras localidades, y una dirección apenas
-          // afuera igual se sugiere y se marca como fuera de zona.
-          viewbox: `${DELIVERY_ZONE_BOUNDS.minLon - MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.maxLat + MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.maxLon + MARGEN_BUSQUEDA_GRADOS},${DELIVERY_ZONE_BOUNDS.minLat - MARGEN_BUSQUEDA_GRADOS}`,
-          bounded: '1',
-        });
+        // Solo resultados dentro de la zona de envíos más un margen.
+        const params = parametrosBusquedaDireccion(query);
         const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
           signal: controller.signal,
           headers: {

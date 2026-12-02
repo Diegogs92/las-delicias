@@ -15,6 +15,7 @@ import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { fetchPreciosVigentes } from '@/lib/server/pedidosSanguchitos';
 import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { ordenDesdePedido, validarPedidoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
+import { getTiendaVirtualSettings } from '@/lib/tiendaVirtualSettings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,8 +23,10 @@ export const dynamic = 'force-dynamic';
 async function crearOrdenSanguchitos(entrada: unknown) {
   // Los precios salen siempre de `variedad_precios` (activo, destino 'pedidos'):
   // los que mande el cliente se ignoran.
-  const precios = await fetchPreciosVigentes();
-  const validado = validarPedidoSanguchitos(entrada, precios);
+  // Lo mismo con el envio: modalidad, zona, turno Manana, dias sin envio y
+  // costo se validan aca. El costo sale de la configuracion de la tienda.
+  const [precios, settings] = await Promise.all([fetchPreciosVigentes(), getTiendaVirtualSettings()]);
+  const validado = validarPedidoSanguchitos(entrada, precios, undefined, { costoEnvio: settings.deliveryCost });
   if (!validado.ok) {
     return NextResponse.json({ ok: false, error: validado.error }, { status: 400 });
   }

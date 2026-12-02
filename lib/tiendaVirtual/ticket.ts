@@ -233,13 +233,14 @@ export function buildTicketHtml(pedido: TicketPedido, textos: TicketTextos): str
     : '';
 
   // Un pedido de Sanguchitos puede tener seña: quien entrega necesita saber
-  // cuánto cobrar al retirar.
+  // cuánto cobrar al retirar o al entregar. La seña ya incluye el envío.
+  const etiquetaSaldo = pedido.modalidadEntrega === 'delivery' ? 'Saldo al entregar' : 'Saldo al retirar';
   const pagoHtml =
     pedido.tipo === 'sanguchitos' && pedido.modoPago
       ? (() => {
           const montos = calcularMontos(totalFinal, pedido.modoPago);
           const sena = Math.min(montos.total, Math.max(0, Number(pedido.montoSena ?? montos.sena)));
-          return `<p><strong>Pago:</strong> ${escapeHtml(etiquetaModoPago(pedido.modoPago))}</p><p><strong>Saldo al retirar:</strong> ${escapeHtml(
+          return `<p><strong>Pago:</strong> ${escapeHtml(etiquetaModoPago(pedido.modoPago))}</p><p><strong>${etiquetaSaldo}:</strong> ${escapeHtml(
             formatCurrency(montos.total - sena)
           )}</p>`;
         })()

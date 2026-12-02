@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { alturaEscrita, etiquetaSugerencia, filtrarSugerencias, type SugerenciaNominatim } from './direcciones';
+import {
+  alturaEscrita,
+  etiquetaSugerencia,
+  filtrarSugerencias,
+  sugerenciasParaMostrar,
+  type SugerenciaNominatim,
+} from './direcciones';
 
 const calle = (houseNumber?: string, extra: Partial<SugerenciaNominatim['address']> = {}): SugerenciaNominatim => ({
   display_name: 'x',
@@ -53,5 +59,18 @@ describe('filtrarSugerencias', () => {
   it('sin altura escrita no filtra', () => {
     const tramos = [calle(undefined), calle('25')];
     expect(filtrarSugerencias('25 de Mayo', tramos)).toEqual(tramos);
+  });
+});
+
+describe('sugerenciasParaMostrar', () => {
+  it('rotula, conserva coordenadas y no repite la misma etiqueta', () => {
+    const r = sugerenciasParaMostrar('25 de Mayo 145', [calle('145'), calle('145'), { display_name: '', lat: '1', lon: '1' }]);
+    expect(r).toEqual([
+      { displayName: '25 de Mayo de 1810 145, San Miguel de Tucumán, Tucumán, Argentina', lat: '-26.83', lon: '-65.20' },
+    ]);
+  });
+
+  it('sin resultados devuelve una lista vacía', () => {
+    expect(sugerenciasParaMostrar('x', [])).toEqual([]);
   });
 });

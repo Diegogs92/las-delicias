@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Copy, LoaderCircle, MessageCircle, Minus, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Bike, Check, Copy, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, X } from 'lucide-react';
 import Hoja from '@/components/tiendaVirtual/Hoja';
 import { ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
 import { BarraCarrito, CarritoVacio, FilaCarrito, PieCarrito } from '@/components/tiendaVirtual/Carrito';
@@ -14,16 +14,23 @@ import { useVariedadesCatalogo } from '@/hooks/useVariedadesCatalogo';
 import { formatCurrency } from '@/lib/format';
 import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
 import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD, TIPOS_PAN } from '@/lib/pedidos/form-constants';
-import { RETIRO_TURNOS, formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import {
   MAX_LINEAS_SANGUCHITOS,
+  TURNO_ENVIO,
   armarMensajeWhatsApp,
   calcularMontos,
+  envioPermitidoEn,
   fechaMinimaRetiro,
+  mensajeFechaSinEnvio,
   requiereComprobante,
+  turnosPara,
   validarPedidoSanguchitos,
+  type ModalidadSanguchitos,
   type ModoPagoSanguchitos,
 } from '@/lib/tiendaVirtual/sanguchitos';
+import { isDentroDeZonaEnvio } from '@/lib/tiendaVirtual/zonaEnvio';
+import { useSugerenciasDireccion } from '@/hooks/useSugerenciasDireccion';
 import {
   agregarUnidades,
   cambiarCantidad,
@@ -37,6 +44,8 @@ import {
 
 const DEFAULT_WHATSAPP_PHONE = '+543812011518';
 const DEFAULT_TRANSFER_ALIAS = 'DELICIAS.TIENDA';
+// Los Sanguchitos entran por Don Bosco (SUCURSAL_SANGUCHITOS).
+const DIRECCION_LOCAL = 'Don Bosco 1715, San Miguel de Tucumán';
 
 type PedidoCreado = {
   id: string;
@@ -46,13 +55,16 @@ type PedidoCreado = {
   clienteNombre: string;
   fechaRetiro: string;
   horaRetiro: string;
+  modalidadEntrega: 'takeaway' | 'delivery';
+  costoEnvio: number;
+  direccionEntrega: string | null;
   items: Array<{ id: string; cantidad: number; subtotal: number; tipoPan?: string | null }>;
 };
 
 const MODOS: Array<{ value: ModoPagoSanguchitos; titulo: string; detalle: string }> = [
-  { value: 'sena', titulo: 'Seña del 50%', detalle: 'Transferís la mitad ahora y el resto al retirar.' },
-  { value: 'total', titulo: 'Pago total', detalle: 'Transferís todo ahora y retirás sin pagar.' },
-  { value: 'sin_sena', titulo: 'Sin seña', detalle: 'Pagás todo al retirar. Un empleado confirma tu pedido.' },
+  { value: 'sena', titulo: 'Seña del 50%', detalle: 'Transferís la mitad ahora y el resto al recibirlo.' },
+  { value: 'total', titulo: 'Pago total', detalle: 'Transferís todo ahora y no pagás nada al recibirlo.' },
+  { value: 'sin_sena', titulo: 'Sin seña', detalle: 'Pagás todo al recibirlo. Un empleado confirma tu pedido.' },
 ];
 
 const sinTildes = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -72,6 +84,13 @@ export default function SanguchitosPage() {
   const [panModal, setPanModal] = useState<{ variedad: string; cantidad: number; pan: string | null } | null>(null);
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
+
+  const [modalidad, setModalidad] = useState<ModalidadSanguchitos | null>(null);
+  const [direccion, setDireccion] = useState('');
+  // Coordenadas de la dirección elegida de las sugerencias. null => no validada aún.
+  const [coordsDireccion, setCoordsDireccion] = useState<{ lat: string; lon: string } | null>(null);
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
+  const [deliveryCost, setDeliveryCost] = useState(0);
 
   const [fechaMin, setFechaMin] = useState('');
   const [fechaRetiro, setFechaRetiro] = useState('');
@@ -100,6 +119,8 @@ export default function SanguchitosPage() {
         const json = await response.json().catch(() => ({}));
         if (json?.settings?.whatsappPhone) setWhatsappPhone(String(json.settings.whatsappPhone));
         if (json?.settings?.transferAlias) setTransferAlias(String(json.settings.transferAlias));
+        // Mismo costo de envío que la tienda. Es informativo: el servidor lo vuelve a leer.
+        setDeliveryCost(Math.max(0, Math.round(Number(json?.settings?.deliveryCost || 0))));
         setTiendaAbierta(json?.settings?.enabled !== false);
       } catch {
         // Sin configuración se usan los valores por defecto.
@@ -126,9 +147,16 @@ export default function SanguchitosPage() {
     return opcionesVariedad.filter((o) => sinTildes(o.value).includes(termino));
   }, [opcionesVariedad, busqueda]);
 
+  const esEnvio = modalidad === 'envio';
+  const { sugerencias, cargando: buscandoDireccion } = useSugerenciasDireccion(direccion, showCheckout && esEnvio);
+  const direccionFueraDeZona = Boolean(coordsDireccion) && !isDentroDeZonaEnvio(coordsDireccion?.lat, coordsDireccion?.lon);
+  const fechaSinEnvio = esEnvio && Boolean(fechaRetiro) && !envioPermitidoEn(fechaRetiro);
+
   const items = Object.entries(seleccion);
   const { unidades, lineas, total } = totalesSeleccion(seleccion, preciosVigentes);
-  const montos = calcularMontos(total, modoPago);
+  const costoEnvio = esEnvio ? deliveryCost : 0;
+  // La seña y el pago total se calculan sobre productos + envío.
+  const montos = calcularMontos(total + costoEnvio, modoPago);
   const pideComprobante = requiereComprobante(modoPago);
   const carritoLleno = lineas >= MAX_LINEAS_SANGUCHITOS;
 
@@ -158,6 +186,12 @@ export default function SanguchitosPage() {
     setShowCheckout(true);
   };
 
+  const elegirModalidad = (nueva: ModalidadSanguchitos) => {
+    setModalidad(nueva);
+    // El envío es solo a la mañana: es el único turno que se ofrece.
+    if (nueva === 'envio') setTurno(TURNO_ENVIO);
+  };
+
   const copiarAlias = async () => {
     try {
       await navigator.clipboard.writeText(transferAlias);
@@ -185,6 +219,11 @@ export default function SanguchitosPage() {
     // valor viejo del estado y crearían dos pedidos iguales.
     if (confirmandoRef.current) return;
 
+    if (!modalidad) {
+      showToast('Elegí si lo retirás o te lo enviamos.', 'error');
+      return;
+    }
+
     const entrada = {
       tipo: 'sanguchitos',
       lineas: lineasDesdeSeleccion(seleccion),
@@ -193,9 +232,11 @@ export default function SanguchitosPage() {
       modoPago,
       clienteNombre,
       telefono,
+      modalidad,
+      ...(esEnvio ? { direccion, lat: coordsDireccion?.lat ?? '', lon: coordsDireccion?.lon ?? '' } : {}),
     };
 
-    const validado = validarPedidoSanguchitos(entrada, preciosVigentes, hoyIsoLocal());
+    const validado = validarPedidoSanguchitos(entrada, preciosVigentes, hoyIsoLocal(), { costoEnvio: deliveryCost });
     if (!validado.ok) {
       showToast(validado.error, 'error');
       return;
@@ -227,6 +268,9 @@ export default function SanguchitosPage() {
           modoPago: pedido.modoPago,
           total: pedido.total,
           montoSena,
+          modalidad: pedido.modalidadEntrega === 'delivery' ? 'envio' : 'retiro',
+          direccion: pedido.direccionEntrega,
+          costoEnvio: pedido.costoEnvio,
           lineas: pedido.items.map((item) => ({
             variedad: item.id,
             tipoPan: String(item.tipoPan ?? ''),
@@ -250,6 +294,10 @@ export default function SanguchitosPage() {
     setBusqueda('');
     setFechaRetiro('');
     setTurno('');
+    setModalidad(null);
+    setDireccion('');
+    setCoordsDireccion(null);
+    setMostrarSugerencias(false);
     setClienteNombre('');
     setTelefono('');
     setModoPago('sena');
@@ -274,7 +322,9 @@ export default function SanguchitosPage() {
   if (creado) {
     const { pedido } = creado;
     const faltaComprobante = requiereComprobante(pedido.modoPago);
-    const m = calcularMontos(pedido.total, pedido.modoPago);
+    const fueEnvio = pedido.modalidadEntrega === 'delivery';
+    const envioCreado = fueEnvio ? Math.max(0, Number(pedido.costoEnvio || 0)) : 0;
+    const m = calcularMontos(pedido.total + envioCreado, pedido.modoPago);
     return (
       <div className="tienda flex min-h-[100dvh] items-center py-10">
         <ToastContainer />
@@ -293,17 +343,29 @@ export default function SanguchitosPage() {
 
           <dl className="mt-6 w-full space-y-3 rounded-3xl border border-tv-borde bg-tv-superficie p-5 text-left">
             <div className="flex justify-between gap-3">
-              <dt className="text-base text-tv-tinta-2">Retiro</dt>
+              <dt className="text-base text-tv-tinta-2">{fueEnvio ? 'Envío' : 'Retiro'}</dt>
               <dd className="text-right text-base font-bold text-tv-tinta">
                 {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatHoraRetiroDisplay(pedido.horaRetiro)}
               </dd>
             </div>
-            <div className="flex justify-between gap-3 border-t border-tv-borde pt-3">
+            {fueEnvio && pedido.direccionEntrega && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-base text-tv-tinta-2">Dirección</dt>
+                <dd className="text-right text-base font-semibold text-tv-tinta">{pedido.direccionEntrega}</dd>
+              </div>
+            )}
+            {fueEnvio && (
+              <div className="flex justify-between gap-3 border-t border-tv-borde pt-3">
+                <dt className="text-base text-tv-tinta-2">Costo de envío</dt>
+                <dd className="text-base font-bold tabular-nums text-tv-tinta">{formatCurrency(envioCreado)}</dd>
+              </div>
+            )}
+            <div className={`flex justify-between gap-3 ${fueEnvio ? '' : 'border-t border-tv-borde pt-3'}`}>
               <dt className="text-base text-tv-tinta-2">Total</dt>
               <dd className="text-base font-bold tabular-nums text-tv-tinta">{formatCurrency(m.total)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-base text-tv-tinta-2">Saldo al retirar</dt>
+              <dt className="text-base text-tv-tinta-2">{fueEnvio ? 'Saldo al recibir' : 'Saldo al retirar'}</dt>
               <dd className="text-lg font-extrabold tabular-nums text-tv-tinta">{formatCurrency(m.saldo)}</dd>
             </div>
           </dl>
@@ -360,16 +422,26 @@ export default function SanguchitosPage() {
       onContinuar={abrirCheckout}
       deshabilitado={items.length === 0}
       etiqueta="Finalizar pedido"
-      siguiente="Después elegís el día de retiro y cómo pagás."
+      siguiente="Después elegís cómo lo recibís, el día y cómo pagás."
     />
   );
 
   const pasoDatos = Boolean(clienteNombre.trim() && telefono.trim());
-  const pasoRetiro = Boolean(fechaRetiro && turno);
+  const pasoEntrega = Boolean(modalidad) && (!esEnvio || (Boolean(coordsDireccion) && !direccionFueraDeZona));
+  const pasoRetiro = Boolean(fechaRetiro && turno) && !fechaSinEnvio;
+  const bloqueadoEnvio = esEnvio && (!coordsDireccion || direccionFueraDeZona || fechaSinEnvio);
   const queSigue = !pasoDatos
     ? 'Completá tu nombre y tu teléfono.'
+    : !modalidad
+    ? 'Elegí si lo retirás o te lo enviamos.'
+    : esEnvio && direccionFueraDeZona
+    ? 'Esa dirección está fuera de la zona de envío.'
+    : esEnvio && !coordsDireccion
+    ? 'Elegí tu dirección de la lista de sugerencias.'
+    : fechaSinEnvio
+    ? mensajeFechaSinEnvio(fechaRetiro)
     : !pasoRetiro
-    ? 'Elegí el día y el horario de retiro.'
+    ? esEnvio ? 'Elegí el día de entrega.' : 'Elegí el día y el horario de retiro.'
     : pideComprobante
     ? 'Se abre WhatsApp: mandá ahí el comprobante de la transferencia.'
     : 'Se abre WhatsApp con tu pedido listo para mandar.';
@@ -391,7 +463,7 @@ export default function SanguchitosPage() {
             Pedí tus sanguchitos
           </h1>
           <p className="mt-1 max-w-[60ch] text-base text-tv-tinta-2">
-            Se piden de a {MIN_CANTIDAD} por variedad. Retirás en el local desde mañana.
+            Se piden de a {MIN_CANTIDAD} por variedad. Retirás en el local o te los enviamos, desde mañana.
           </p>
         </div>
       </header>
@@ -604,14 +676,16 @@ export default function SanguchitosPage() {
           pie={
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-base font-semibold text-tv-tinta-2">{pideComprobante ? 'Transferís ahora' : 'Pagás al retirar'}</span>
+                <span className="text-base font-semibold text-tv-tinta-2">
+                  {pideComprobante ? 'Transferís ahora' : esEnvio ? 'Pagás al recibir' : 'Pagás al retirar'}
+                </span>
                 <span className="text-2xl font-extrabold tabular-nums text-tv-tinta">
                   {formatCurrency(pideComprobante ? montos.sena : montos.saldo)}
                 </span>
               </div>
               <button
                 type="button"
-                disabled={confirmando}
+                disabled={confirmando || bloqueadoEnvio}
                 onClick={() => void enviarPedido()}
                 className="tv-btn-primario tv-press mt-3 w-full"
               >
@@ -660,7 +734,105 @@ export default function SanguchitosPage() {
               </div>
             </Paso>
 
-            <Paso numero={2} titulo="¿Cuándo lo retirás?" completo={pasoRetiro} ayuda="Se retira en el local, desde mañana.">
+            <Paso numero={2} titulo="¿Cómo lo recibís?" completo={pasoEntrega}>
+              <div role="radiogroup" aria-label="Modalidad de entrega" className="grid gap-2 sm:grid-cols-2">
+                <Opcion
+                  seleccionada={modalidad === 'retiro'}
+                  onClick={() => elegirModalidad('retiro')}
+                  icono={<Store className="h-5 w-5" strokeWidth={2.25} />}
+                  titulo="Retiro en el local"
+                  detalle="Sin costo · Mañana, mediodía o tarde"
+                />
+                <Opcion
+                  seleccionada={esEnvio}
+                  onClick={() => elegirModalidad('envio')}
+                  icono={<Bike className="h-5 w-5" strokeWidth={2.25} />}
+                  titulo="Envío a domicilio"
+                  detalle={`Solo a la mañana · ${formatCurrency(deliveryCost)}`}
+                />
+              </div>
+
+              {modalidad === 'retiro' && (
+                <p className="mt-3 flex items-start gap-2 text-sm text-tv-tinta-2">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tv-cafe" strokeWidth={2.25} />
+                  {DIRECCION_LOCAL}
+                </p>
+              )}
+
+              {esEnvio && (
+                <div className="mt-4">
+                  <label htmlFor="direccion-entrega" className="tv-etiqueta">Dirección de entrega</label>
+                  <input
+                    id="direccion-entrega"
+                    type="text"
+                    value={direccion}
+                    onFocus={() => setMostrarSugerencias(true)}
+                    onChange={(e) => {
+                      setDireccion(e.target.value);
+                      setMostrarSugerencias(true);
+                      // Al editar a mano se pierde la validación: hay que reelegir de la lista.
+                      setCoordsDireccion(null);
+                    }}
+                    autoComplete="street-address"
+                    placeholder="Calle y número"
+                    className="tv-campo"
+                  />
+                  {mostrarSugerencias && (buscandoDireccion || sugerencias.length > 0) && (
+                    <div className="mt-2 max-h-56 overflow-y-auto rounded-2xl border border-tv-borde bg-tv-superficie shadow-[var(--tv-sombra)]">
+                      {buscandoDireccion ? (
+                        <p className="flex items-center gap-2 px-4 py-3 text-sm text-tv-tinta-2">
+                          <LoaderCircle className="h-4 w-4 animate-spin" /> Buscando direcciones
+                        </p>
+                      ) : (
+                        sugerencias.map((sugerencia, index) => (
+                          <button
+                            key={`${sugerencia.lat}-${sugerencia.lon}-${index}`}
+                            type="button"
+                            onClick={() => {
+                              setDireccion(sugerencia.displayName);
+                              setMostrarSugerencias(false);
+                              setCoordsDireccion({ lat: sugerencia.lat, lon: sugerencia.lon });
+                            }}
+                            className="flex min-h-12 w-full items-start gap-2.5 border-b border-tv-borde px-4 py-3 text-left text-sm text-tv-tinta transition-colors last:border-b-0 hover:bg-tv-manteca"
+                          >
+                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tv-tinta-3" />
+                            {sugerencia.displayName}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-3">
+                    {direccionFueraDeZona ? (
+                      <Aviso tono="error">
+                        Esta dirección está fuera de nuestra zona de envíos. No podemos entregar ahí; podés elegir retiro en el local.
+                      </Aviso>
+                    ) : coordsDireccion ? (
+                      <Aviso tono="ok">Dirección dentro de la zona de envío.</Aviso>
+                    ) : (
+                      <p className="text-sm text-tv-tinta-2">
+                        Elegí tu dirección de la lista. Solo enviamos dentro del área delimitada por{' '}
+                        <span className="font-semibold text-tv-tinta">Av. Avellaneda, General Paz, Av. América y España</span>.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </Paso>
+
+            <Paso
+              numero={3}
+              titulo={esEnvio ? '¿Cuándo te lo llevamos?' : '¿Cuándo lo retirás?'}
+              completo={pasoRetiro}
+              bloqueado={!modalidad}
+              ayuda={
+                !modalidad
+                  ? 'Primero elegí cómo lo recibís.'
+                  : esEnvio
+                  ? 'Desde mañana, solo a la mañana. El 23, 24, 30 y 31 de diciembre no hay envíos.'
+                  : 'Se retira en el local, desde mañana.'
+              }
+            >
               <label className="tv-etiqueta" htmlFor="fecha-retiro">Día</label>
               <input
                 id="fecha-retiro"
@@ -668,23 +840,30 @@ export default function SanguchitosPage() {
                 min={fechaMin}
                 value={fechaRetiro}
                 onChange={(e) => setFechaRetiro(e.target.value)}
+                disabled={!modalidad}
                 className="tv-campo"
               />
               {fechaRetiro && (
                 <p className="mt-1.5 text-sm font-semibold capitalize text-tv-cafe">{etiquetaDiaLarga(fechaRetiro)}</p>
               )}
+              {fechaSinEnvio && (
+                <div className="mt-3">
+                  <Aviso tono="error">{mensajeFechaSinEnvio(fechaRetiro)}</Aviso>
+                </div>
+              )}
 
               <p className="tv-etiqueta mt-4">Horario</p>
-              <div className="grid grid-cols-3 gap-2">
-                {RETIRO_TURNOS.map((opcion) => {
+              <div className={`grid gap-2 ${esEnvio ? 'grid-cols-1' : 'grid-cols-3'}`}>
+                {turnosPara(modalidad ?? 'retiro').map((opcion) => {
                   const elegido = turno === opcion.value;
                   return (
                     <button
                       key={opcion.value}
                       type="button"
                       onClick={() => setTurno(opcion.value)}
+                      disabled={!modalidad}
                       aria-pressed={elegido}
-                      className={`tv-press min-h-14 rounded-xl border-2 px-2 py-2 text-base font-bold transition-colors ${
+                      className={`tv-press min-h-14 rounded-xl border-2 px-2 py-2 text-base font-bold transition-colors disabled:opacity-50 ${
                         elegido
                           ? 'border-tv-accion bg-tv-accion text-tv-sobre-accion'
                           : 'border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo'
@@ -696,9 +875,10 @@ export default function SanguchitosPage() {
                   );
                 })}
               </div>
+              {esEnvio && <p className="mt-2 text-sm text-tv-tinta-2">Los envíos se entregan solo por la mañana.</p>}
             </Paso>
 
-            <Paso numero={3} titulo="¿Cómo pagás?" completo={pasoDatos && pasoRetiro}>
+            <Paso numero={4} titulo="¿Cómo pagás?" completo={pasoDatos && pasoEntrega && pasoRetiro}>
               <div role="radiogroup" aria-label="Forma de pago" className="space-y-2">
                 {MODOS.map((modo) => (
                   <Opcion
@@ -717,16 +897,28 @@ export default function SanguchitosPage() {
               </div>
 
               <dl className="mt-4 space-y-1.5 rounded-2xl bg-tv-canvas px-4 py-3 text-base">
+                {esEnvio && (
+                  <>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-tv-tinta-2">Sanguchitos</dt>
+                      <dd className="font-semibold tabular-nums text-tv-tinta">{formatCurrency(total)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-tv-tinta-2">Costo de envío</dt>
+                      <dd className="font-semibold tabular-nums text-tv-tinta">{formatCurrency(costoEnvio)}</dd>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between gap-3">
-                  <dt className="text-tv-tinta-2">Total del pedido</dt>
-                  <dd className="font-bold tabular-nums text-tv-tinta">{formatCurrency(total)}</dd>
+                  <dt className="text-tv-tinta-2">{esEnvio ? 'Total con envío' : 'Total del pedido'}</dt>
+                  <dd className="font-bold tabular-nums text-tv-tinta">{formatCurrency(montos.total)}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-tv-tinta-2">Transferís ahora</dt>
                   <dd className="font-extrabold tabular-nums text-tv-cafe">{formatCurrency(montos.sena)}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-tv-tinta-2">Pagás al retirar</dt>
+                  <dt className="text-tv-tinta-2">{esEnvio ? 'Pagás al recibir' : 'Pagás al retirar'}</dt>
                   <dd className="font-bold tabular-nums text-tv-tinta">{formatCurrency(montos.saldo)}</dd>
                 </div>
               </dl>

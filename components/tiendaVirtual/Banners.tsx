@@ -19,7 +19,6 @@ export function BannerSanguchitos({ href }: { href: string }) {
             Nuevo
           </span>
         </span>
-        <span className="mt-0.5 block text-sm opacity-80">De a 8 por variedad. Elegís el pan y lo retirás en el local.</span>
       </span>
       <ArrowRight
         className="relative h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-1"

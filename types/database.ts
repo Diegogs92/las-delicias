@@ -540,6 +540,14 @@ export interface Pedido {
   en_salon?: boolean;
   empleado_toma_pedido_id?: string | null;
   empleado_entrega_pedido_id?: string | null;
+  /** 'retiro' por defecto. Migración 20261227000000. */
+  modalidad_entrega?: 'retiro' | 'envio';
+  /** Solo envío. */
+  direccion_entrega?: string | null;
+  /** Solo envío: "lat,lon". */
+  ubicacion_pin?: string | null;
+  /** Solo envío. Ya está incluido en precio_total. */
+  costo_envio?: number;
   created_at: string;
   updated_at: string;
   cliente?: Cliente;

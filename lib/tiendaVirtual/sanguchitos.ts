@@ -19,14 +19,18 @@ import {
 import { normalizarTelefono } from '@/lib/pedidos/form-utils';
 import { getCategoriaBase } from '@/lib/variedades';
 import { RETIRO_TURNOS, formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { coordenadasValidas, isDentroDeZonaEnvio, ubicacionDesdePin, ubicacionPin } from '@/lib/tiendaVirtual/zonaEnvio';
 
 export type ModoPagoSanguchitos = 'sena' | 'total' | 'sin_sena';
+/** Cómo recibe el cliente el pedido. En `tienda_virtual_pedidos` es takeaway/delivery. */
+export type ModalidadSanguchitos = 'retiro' | 'envio';
 export type TipoPedidoTienda = 'tienda' | 'sanguchitos';
 
 export const MODOS_PAGO_SANGUCHITOS: ModoPagoSanguchitos[] = ['sena', 'total', 'sin_sena'];
 export const MAX_LINEAS_SANGUCHITOS = 12;
 const TELEFONO_MIN_DIGITOS = 8;
 const TELEFONO_MAX_DIGITOS = 15;
+const DIRECCION_MAX_CARACTERES = 200;
 
 export type LineaSanguchitosEntrada = {
   variedad: string;
@@ -41,6 +45,11 @@ export type LineaSanguchitos = LineaSanguchitosEntrada & {
 
 export type PedidoSanguchitosValidado = {
   lineas: LineaSanguchitos[];
+  /** Suma de las líneas, sin envío. */
+  totalProductos: number;
+  /** 0 en retiro. En envío, el costo vigente leído por el servidor. */
+  costoEnvio: number;
+  /** Lo que paga el cliente: productos + envío. La seña se calcula sobre esto. */
   total: number;
   totalUnidades: number;
   modoPago: ModoPagoSanguchitos;
@@ -50,6 +59,11 @@ export type PedidoSanguchitosValidado = {
   clienteNombre: string;
   /** Solo dígitos, con código de país si el cliente lo escribió. */
   telefono: string;
+  modalidad: ModalidadSanguchitos;
+  /** Solo en envío. */
+  direccion: string | null;
+  /** Solo en envío: punto elegido de las sugerencias, dentro de la zona. */
+  ubicacion: { lat: number; lon: number } | null;
 };
 
 // El proyecto no usa strict: sin `error?: undefined` en el caso ok, TypeScript
@@ -65,8 +79,10 @@ const aPesosEnteros = (valor: number) => (Number.isFinite(valor) && valor > 0 ? 
 /**
  * Lo que el cliente transfiere por adelantado.
  *
- * La seña es la mitad del total y, si el total es impar, se redondea hacia
- * arriba al peso: así nunca queda una seña menor al 50% prometido.
+ * `total` es lo que paga el cliente: productos + envío (si hay envío). La seña
+ * es la mitad de ese total y el pago total lo cubre entero, envío incluido. Si
+ * el total es impar, la seña se redondea hacia arriba al peso: así nunca queda
+ * una seña menor al 50% prometido.
  */
 export function calcularSena(total: number, modo: ModoPagoSanguchitos): number {
   const base = aPesosEnteros(total);
@@ -75,6 +91,7 @@ export function calcularSena(total: number, modo: ModoPagoSanguchitos): number {
   return 0;
 }
 
+/** `total` = productos + envío. Devuelve lo que se transfiere ahora y el saldo a cobrar. */
 export function calcularMontos(total: number, modo: ModoPagoSanguchitos) {
   const totalEntero = aPesosEnteros(total);
   const sena = calcularSena(totalEntero, modo);
@@ -144,6 +161,77 @@ export function validarTurno(turno: unknown): Resultado<{ turno: string }> {
     return { ok: true, turno: valor };
   }
   return { ok: false, error: 'Elegí un turno de retiro válido.' };
+}
+
+// ---------------------------------------------------------------------------
+// Envío a domicilio
+// ---------------------------------------------------------------------------
+
+/** El envío es solo a la mañana: mismo criterio que la tienda. */
+export const TURNO_ENVIO = '09:00:00';
+
+/** Días (MM-DD) sin envíos, todos los años: el reparto no sale en las fiestas. */
+export const DIAS_SIN_ENVIO = ['12-23', '12-24', '12-30', '12-31'] as const;
+
+/** ¿Se puede pedir envío para ese día? Una fecha inválida no permite envío. */
+export function envioPermitidoEn(fechaIso: string): boolean {
+  const valor = String(fechaIso ?? '').trim();
+  if (!esFechaReal(valor)) return false;
+  return !(DIAS_SIN_ENVIO as readonly string[]).includes(valor.slice(5));
+}
+
+export function mensajeFechaSinEnvio(fechaIso: string): string {
+  const dia = formatearFechaAR(fechaIso, { day: '2-digit', month: '2-digit' });
+  return `El ${dia} no hacemos envíos. Elegí otro día o retiralo en el local.`;
+}
+
+/** Turnos que se ofrecen según cómo se recibe el pedido. */
+export function turnosPara(modalidad: ModalidadSanguchitos) {
+  return modalidad === 'envio' ? RETIRO_TURNOS.filter((t) => t.value === TURNO_ENVIO) : [...RETIRO_TURNOS];
+}
+
+type EntregaValidada = Pick<PedidoSanguchitosValidado, 'modalidad' | 'direccion' | 'ubicacion' | 'costoEnvio'>;
+
+/**
+ * Valida cómo se recibe el pedido. Sin modalidad se toma como retiro: es lo
+ * que mandaban los clientes antes de que existiera el envío.
+ */
+function validarEntrega(
+  datos: Record<string, unknown>,
+  fecha: string,
+  turno: string,
+  costoEnvio: number
+): Resultado<{ entrega: EntregaValidada }> {
+  const modalidad = datos.modalidad == null || datos.modalidad === '' ? 'retiro' : datos.modalidad;
+  if (modalidad === 'retiro') {
+    return { ok: true, entrega: { modalidad: 'retiro', direccion: null, ubicacion: null, costoEnvio: 0 } };
+  }
+  if (modalidad !== 'envio') {
+    return { ok: false, error: 'Elegí si lo retirás o te lo enviamos.' };
+  }
+
+  const direccion = String(datos.direccion ?? '').trim();
+  if (!direccion) {
+    return { ok: false, error: 'Escribí la dirección de entrega.' };
+  }
+  if (direccion.length > DIRECCION_MAX_CARACTERES) {
+    return { ok: false, error: 'La dirección es demasiado larga.' };
+  }
+  const ubicacion = coordenadasValidas(datos.lat, datos.lon);
+  if (!ubicacion) {
+    return { ok: false, error: 'Elegí tu dirección de la lista de sugerencias.' };
+  }
+  if (!isDentroDeZonaEnvio(ubicacion.lat, ubicacion.lon)) {
+    return { ok: false, error: 'Esa dirección está fuera de la zona de envíos. Podés retirarlo en el local.' };
+  }
+  if (turno !== TURNO_ENVIO) {
+    return { ok: false, error: 'Los envíos se entregan solo a la mañana.' };
+  }
+  if (!envioPermitidoEn(fecha)) {
+    return { ok: false, error: mensajeFechaSinEnvio(fecha) };
+  }
+
+  return { ok: true, entrega: { modalidad: 'envio', direccion, ubicacion, costoEnvio: aPesosEnteros(costoEnvio) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -226,10 +314,16 @@ export function resolverLineas(
 // Pedido completo
 // ---------------------------------------------------------------------------
 
+export type ContextoValidacion = {
+  /** Costo de envío vigente (configuración de la tienda). El del cliente se ignora. */
+  costoEnvio?: number;
+};
+
 export function validarPedidoSanguchitos(
   entrada: unknown,
   preciosVigentes: Record<string, number>,
-  hoy: string = hoyIsoLocal()
+  hoy: string = hoyIsoLocal(),
+  contexto: ContextoValidacion = {}
 ): Resultado<{ pedido: PedidoSanguchitosValidado }> {
   if (!entrada || typeof entrada !== 'object') {
     return { ok: false, error: 'Pedido inválido.' };
@@ -257,16 +351,22 @@ export function validarPedidoSanguchitos(
   const turno = validarTurno(datos.turno);
   if (!turno.ok) return { ok: false, error: turno.error ?? "Pedido invalido." };
 
+  const entrega = validarEntrega(datos, fecha.fecha, turno.turno, contexto.costoEnvio ?? 0);
+  if (!entrega.ok) return { ok: false, error: entrega.error ?? "Pedido invalido." };
+
   const lineas = resolverLineas(datos.lineas, preciosVigentes);
   if (!lineas.ok) return { ok: false, error: lineas.error ?? "Pedido invalido." };
 
-  const total = lineas.lineas.reduce((acc, l) => acc + l.subtotal, 0);
+  const totalProductos = lineas.lineas.reduce((acc, l) => acc + l.subtotal, 0);
   const totalUnidades = lineas.lineas.reduce((acc, l) => acc + l.cantidad, 0);
+  const total = totalProductos + entrega.entrega.costoEnvio;
 
   return {
     ok: true,
     pedido: {
       lineas: lineas.lineas,
+      totalProductos,
+      costoEnvio: entrega.entrega.costoEnvio,
       total,
       totalUnidades,
       modoPago,
@@ -275,6 +375,9 @@ export function validarPedidoSanguchitos(
       turno: turno.turno,
       clienteNombre,
       telefono,
+      modalidad: entrega.entrega.modalidad,
+      direccion: entrega.entrega.direccion,
+      ubicacion: entrega.entrega.ubicacion,
     },
   };
 }
@@ -296,9 +399,24 @@ export type ContextoFilasPedido = {
  * Replica lo que inserta `components/PedidoForm.tsx` al tomar un pedido nuevo:
  * estado 'Pendiente de cocina', la seña como transferencia y el saldo marcado
  * como pagado solo cuando la seña cubre todo.
+ *
+ * Con envío, `precio_total` es productos + envío (lo que se cobra, para que
+ * la seña y el saldo cierren) y el envío se detalla en `observaciones`, que es
+ * lo que ven cocina y quien entrega. Las columnas de envío de `pedidos`
+ * (migración 20261227000000) se escriben solo en los envíos: un retiro se
+ * sigue pudiendo aprobar aunque esa migración todavía no esté aplicada.
  */
 export function armarFilasPedido(pedido: PedidoSanguchitosValidado, contexto: ContextoFilasPedido) {
   const saldoCubierto = pedido.montoSena >= pedido.total;
+  const esEnvio = pedido.modalidad === 'envio';
+  const envio = esEnvio
+    ? {
+        modalidad_entrega: 'envio' as const,
+        direccion_entrega: pedido.direccion,
+        ubicacion_pin: pedido.ubicacion ? ubicacionPin(pedido.ubicacion.lat, pedido.ubicacion.lon) : null,
+        costo_envio: pedido.costoEnvio,
+      }
+    : {};
 
   return {
     pedido: {
@@ -316,7 +434,10 @@ export function armarFilasPedido(pedido: PedidoSanguchitosValidado, contexto: Co
       estado_pago: saldoCubierto ? ('Pagado totalmente' as const) : ('Señado' as const),
       estado_pedido: 'Pendiente de cocina' as const,
       empleado_toma_pedido_id: contexto.empleadoId ?? null,
-      observaciones: null,
+      observaciones: esEnvio
+        ? `ENVÍO A DOMICILIO (mañana): ${pedido.direccion ?? '-'} · Costo de envío ${formatCurrency(pedido.costoEnvio)}`
+        : null,
+      ...envio,
     },
     sandwiches: pedido.lineas.map((linea) => ({
       variedad: linea.variedad,
@@ -337,28 +458,52 @@ export type DatosMensajeWhatsApp = {
   fechaRetiro: string;
   turno: string;
   modoPago: ModoPagoSanguchitos;
+  /** Total de productos, sin envío (como `TiendaOrder.total`). */
   total: number;
   montoSena: number;
+  /** Sin modalidad se toma como retiro. */
+  modalidad?: ModalidadSanguchitos;
+  direccion?: string | null;
+  costoEnvio?: number;
   lineas: Array<Pick<LineaSanguchitos, 'variedad' | 'tipoPan' | 'cantidad' | 'subtotal'>>;
 };
 
 export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
-  const { total, sena, saldo } = calcularMontos(datos.total, datos.modoPago);
+  const esEnvio = datos.modalidad === 'envio';
+  const costoEnvio = esEnvio ? aPesosEnteros(datos.costoEnvio ?? 0) : 0;
+  const { total, sena, saldo } = calcularMontos(datos.total + costoEnvio, datos.modoPago);
+  const etiquetaSaldo = esEnvio ? 'Saldo al recibir' : 'Saldo al retirar';
   const detalle = datos.lineas.map(
     (l) => `• ${l.cantidad} x ${l.variedad} (${l.tipoPan}) = ${formatCurrency(l.subtotal)}`
   );
 
+  const cuando = `${formatearFechaAR(datos.fechaRetiro)} · ${formatHoraRetiroDisplay(datos.turno)}`;
+  const lineasEntrega = esEnvio
+    ? [
+        `\u{1F6F5} Envío a domicilio: ${cuando}`,
+        `\u{1F3E0} Dirección: ${String(datos.direccion ?? '').trim() || '-'}`,
+      ]
+    : [`\u{1F4C5} Retiro en el local: ${cuando}`];
+
+  const lineasTotal = esEnvio
+    ? [
+        `Subtotal: ${formatCurrency(datos.total)}`,
+        `Costo de envío: ${formatCurrency(costoEnvio)}`,
+        `\u{1F4B0} Total: ${formatCurrency(total)}`,
+      ]
+    : [`\u{1F4B0} Total: ${formatCurrency(total)}`];
+
   const lineasPago =
     datos.modoPago === 'sin_sena'
       ? [
-          `\u{1F4B0} Total: ${formatCurrency(total)}`,
+          ...lineasTotal,
           'Sin seña: el pedido queda a la espera de aprobación.',
-          `Saldo al retirar: ${formatCurrency(saldo)}`,
+          `${etiquetaSaldo}: ${formatCurrency(saldo)}`,
         ]
       : [
-          `\u{1F4B0} Total: ${formatCurrency(total)}`,
+          ...lineasTotal,
           `Transferido (${etiquetaModoPago(datos.modoPago)}): ${formatCurrency(sena)}`,
-          `Saldo al retirar: ${formatCurrency(saldo)}`,
+          `${etiquetaSaldo}: ${formatCurrency(saldo)}`,
           '',
           // El comprobante viaja por este chat, no se sube al sitio.
           '\u{1F4CE} Te adjunto el comprobante de la transferencia.',
@@ -370,7 +515,7 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
     `\u{1F4DD} Nuevo pedido de Sanguchitos #${datos.id.toUpperCase()}`,
     '',
     `\u{1F464} Cliente: ${datos.clienteNombre}`,
-    `\u{1F4C5} Retiro: ${formatearFechaAR(datos.fechaRetiro)} · ${formatHoraRetiroDisplay(datos.turno)}`,
+    ...lineasEntrega,
     '',
     ...lineasPago,
     '',
@@ -453,7 +598,13 @@ export type OrdenSanguchitosGuardada = {
   horaRetiro: string | null;
   modoPago: ModoPagoSanguchitos | null;
   montoSena: number | null;
+  /** Total de productos, sin envío. */
   total: number;
+  /** Ausentes en órdenes de antes del envío: se toman como retiro. */
+  modalidadEntrega?: 'takeaway' | 'delivery';
+  costoEnvio?: number;
+  direccionEntrega?: string | null;
+  ubicacionPin?: string | null;
   items: Array<{
     id: string;
     precio: number;
@@ -482,6 +633,12 @@ export function pedidoDesdeOrden(orden: OrdenSanguchitosGuardada): Resultado<{ p
   if (orden.items.length === 0 || orden.items.some((item) => !item.tipoPan)) {
     return { ok: false, error: 'Al pedido le falta el detalle de variedades o el tipo de pan.' };
   }
+  const esEnvio = orden.modalidadEntrega === 'delivery';
+  const direccion = esEnvio ? String(orden.direccionEntrega ?? '').trim() : '';
+  if (esEnvio && !direccion) {
+    return { ok: false, error: 'Al pedido con envío le falta la dirección.' };
+  }
+  const costoEnvio = esEnvio ? aPesosEnteros(orden.costoEnvio ?? 0) : 0;
 
   const lineas: LineaSanguchitos[] = orden.items.map((item) => ({
     variedad: item.id,
@@ -495,7 +652,9 @@ export function pedidoDesdeOrden(orden: OrdenSanguchitosGuardada): Resultado<{ p
     ok: true,
     pedido: {
       lineas,
-      total: orden.total,
+      totalProductos: orden.total,
+      costoEnvio,
+      total: orden.total + costoEnvio,
       totalUnidades: lineas.reduce((acc, l) => acc + l.cantidad, 0),
       modoPago: orden.modoPago,
       montoSena: orden.montoSena,
@@ -503,6 +662,9 @@ export function pedidoDesdeOrden(orden: OrdenSanguchitosGuardada): Resultado<{ p
       turno: orden.horaRetiro,
       clienteNombre: orden.clienteNombre,
       telefono,
+      modalidad: esEnvio ? 'envio' : 'retiro',
+      direccion: esEnvio ? direccion : null,
+      ubicacion: esEnvio ? ubicacionDesdePin(orden.ubicacionPin) : null,
     },
   };
 }
@@ -519,24 +681,29 @@ export const CATEGORIA_SANGUCHITOS = 'Sanguchitos';
  * Orden que queda esperando comprobante o aprobacion. El retiro se copia
  * tambien a `fechaPedido` para que la agenda y el ticket del panel la
  * muestren sin cambios.
+ *
+ * Se usan las mismas columnas que la tienda: `total` es solo productos y el
+ * envio va en `costoEnvio` (el panel y el ticket suman los dos). `montoSena`
+ * ya incluye el envio.
  */
 export function ordenDesdePedido(
   pedido: PedidoSanguchitosValidado,
   datos: { id: string; creadoEn: string }
 ): TiendaOrder {
+  const esEnvio = pedido.modalidad === 'envio';
   return {
     id: datos.id,
     createdAt: datos.creadoEn,
-    total: pedido.total,
-    costoEnvio: 0,
+    total: pedido.totalProductos,
+    costoEnvio: esEnvio ? pedido.costoEnvio : 0,
     totalUnidades: pedido.totalUnidades,
     canal: 'manual',
     clienteNombre: pedido.clienteNombre,
-    modalidadEntrega: 'takeaway',
+    modalidadEntrega: esEnvio ? 'delivery' : 'takeaway',
     medioPago: 'transferencia',
     sucursal: SUCURSAL_SANGUCHITOS,
-    direccionEntrega: null,
-    ubicacionPin: null,
+    direccionEntrega: esEnvio ? pedido.direccion : null,
+    ubicacionPin: esEnvio && pedido.ubicacion ? ubicacionPin(pedido.ubicacion.lat, pedido.ubicacion.lon) : null,
     estado: 'pendiente_comprobante',
     comprobanteRecibido: false,
     comprobanteMonto: null,

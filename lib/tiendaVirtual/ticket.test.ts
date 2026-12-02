@@ -228,6 +228,26 @@ describe('buildTicketHtml', () => {
     expect(html).toContain('24.000');
   });
 
+  it('un Sanguchitos con envío cobra el saldo al entregar, con el envío incluido', () => {
+    const html = buildTicketHtml(
+      {
+        ...pedidoBase,
+        tipo: 'sanguchitos',
+        modoPago: 'sena',
+        montoSena: 13000,
+        modalidadEntrega: 'delivery',
+        costoEnvio: 2000,
+        direccionEntrega: 'San Martín 500',
+      },
+      textos
+    );
+    expect(html).toContain('Saldo al entregar');
+    expect(html).not.toContain('Saldo al retirar');
+    // 24.000 + 2.000 de envío - 13.000 de seña
+    expect(html).toContain('13.000');
+    expect(html).toContain('San Martín 500');
+  });
+
   it('un pedido de la tienda no imprime bloque de seña', () => {
     const html = buildTicketHtml(pedidoBase, textos);
     expect(html).not.toContain('Saldo al retirar');
