@@ -42,7 +42,7 @@ export function ControlCantidad({
           aria-label={`Agregar ${nombre}`}
           className={`tv-press flex ${lado} items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion shadow-[var(--tv-sombra)] transition-colors hover:bg-tv-accion-hover disabled:opacity-40`}
         >
-          <Plus className={icono} strokeWidth={2.75} />
+          <Plus className={icono} strokeWidth={3.5} />
         </button>
         {cantidad > 0 && (
           <span
@@ -69,7 +69,7 @@ export function ControlCantidad({
         aria-label={`Quitar ${sufijoPaso} de ${nombre}`}
         className={`tv-press flex ${lado} items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca`}
       >
-        <Minus className={icono} strokeWidth={2.75} />
+        <Minus className={icono} strokeWidth={3.5} />
       </button>
       <span className="min-w-7 text-center text-base font-extrabold tabular-nums text-tv-tinta" aria-live="polite">
         <span key={cantidad} className="tv-cuenta">
@@ -83,7 +83,7 @@ export function ControlCantidad({
         aria-label={`Sumar ${sufijoPaso} de ${nombre}`}
         className={`tv-press flex ${lado} items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion transition-colors hover:bg-tv-accion-hover disabled:opacity-40`}
       >
-        <Plus className={icono} strokeWidth={2.75} />
+        <Plus className={icono} strokeWidth={3.5} />
       </button>
     </div>
   );

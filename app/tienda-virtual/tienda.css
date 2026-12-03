@@ -202,6 +202,17 @@ body:has(.tienda-virtual-canvas) {
     color: var(--tv-tinta-3);
   }
 
+  /* Enviar por WhatsApp: verde de WhatsApp oscurecido para que el texto blanco
+     llegue a AA. Deshabilitado conserva el estilo apagado general. */
+  .tv-btn-whatsapp:not(:disabled) {
+    background-color: #128043;
+    color: #fdfdfb;
+  }
+
+  .tv-btn-whatsapp:hover:not(:disabled) {
+    background-color: #0e6b37;
+  }
+
   /* Presión: un 3% de escala alcanza para sentir el toque. */
   .tv-press:active:not(:disabled) {
     transform: scale(0.97);

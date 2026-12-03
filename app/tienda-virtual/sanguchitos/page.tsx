@@ -644,7 +644,7 @@ export default function SanguchitosPage() {
               aria-label={`Restar ${STEP_CANTIDAD}`}
               className="tv-press flex h-14 w-14 items-center justify-center rounded-full border-2 border-tv-borde bg-tv-superficie text-tv-tinta transition-colors hover:border-tv-borde-campo disabled:opacity-35"
             >
-              <Minus className="h-6 w-6" strokeWidth={2.5} />
+              <Minus className="h-6 w-6" strokeWidth={3.5} />
             </button>
             <div className="text-center" aria-live="polite">
               <p className="text-5xl font-extrabold leading-none tabular-nums text-tv-tinta">
@@ -659,7 +659,7 @@ export default function SanguchitosPage() {
               aria-label={`Sumar ${STEP_CANTIDAD}`}
               className="tv-press flex h-14 w-14 items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion transition-colors hover:bg-tv-accion-hover disabled:opacity-35"
             >
-              <Plus className="h-6 w-6" strokeWidth={2.5} />
+              <Plus className="h-6 w-6" strokeWidth={3.5} />
             </button>
           </div>
         </Hoja>
@@ -687,7 +687,7 @@ export default function SanguchitosPage() {
                 type="button"
                 disabled={confirmando || bloqueadoEnvio}
                 onClick={() => void enviarPedido()}
-                className="tv-btn-primario tv-press mt-3 w-full"
+                className="tv-btn-primario tv-btn-whatsapp tv-press mt-3 w-full"
               >
                 {confirmando ? (
                   <>

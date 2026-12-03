@@ -1110,23 +1110,26 @@ export default function TiendaVirtualClientesPage() {
           <MapPin className="h-4 w-4" strokeWidth={2.25} />
           Próximamente en Yerba Buena
         </span>
-        {logo('mt-4 h-56 w-56 sm:h-72 sm:w-72')}
-        <h1 className="mt-2 text-balance text-[2rem] font-extrabold leading-[1.1] tracking-tight text-tv-tinta sm:text-4xl">
-          Las Delicias, ahora desde tu casa
-        </h1>
-        <div className="mt-3 min-h-12">
-          {!branchOptionsLoaded ? (
-            <div className="tv-esqueleto mx-auto mt-2 h-4 w-64 rounded-full" aria-label="Cargando sucursal" />
-          ) : (
-            branchOptions
-              .filter((option) => option.key !== 'fanzolato')
-              .map((option) => (
-                <p key={option.key} className="text-base text-tv-tinta-2">
-                  Estás por entrar a la tienda de{' '}
-                  <span className="font-bold text-tv-tinta">{normalizeAddressLabel(option.direccion)}</span>.
-                </p>
-              ))
-          )}
+        {/* El bloque de marca se centra en el alto que deja libre el botón fijo. */}
+        <div className="flex w-full flex-1 flex-col items-center justify-center">
+          {logo('h-56 w-56 sm:h-72 sm:w-72')}
+          <h1 className="mt-2 text-balance text-[2rem] font-extrabold leading-[1.1] tracking-tight text-tv-tinta sm:text-4xl">
+            Las Delicias, ahora desde tu casa
+          </h1>
+          <div className="mt-3 min-h-12">
+            {!branchOptionsLoaded ? (
+              <div className="tv-esqueleto mx-auto mt-2 h-4 w-64 rounded-full" aria-label="Cargando sucursal" />
+            ) : (
+              branchOptions
+                .filter((option) => option.key !== 'fanzolato')
+                .map((option) => (
+                  <p key={option.key} className="text-base text-tv-tinta-2">
+                    Estás por entrar a la tienda de{' '}
+                    <span className="font-bold text-tv-tinta">{normalizeAddressLabel(option.direccion)}</span>.
+                  </p>
+                ))
+            )}
+          </div>
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">
@@ -1600,7 +1603,7 @@ export default function TiendaVirtualClientesPage() {
                           title={sinCupo ? 'Ya completaste los sabores' : 'Elegir de nuevo este sabor'}
                           className="tv-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-bold text-tv-cafe transition-colors hover:bg-tv-accion/10 disabled:opacity-35"
                         >
-                          <Plus className="h-4 w-4" strokeWidth={2.75} /> Repetir
+                          <Plus className="h-4 w-4" strokeWidth={3.5} /> Repetir
                         </button>
                       ) : (
                         <button
@@ -1610,7 +1613,7 @@ export default function TiendaVirtualClientesPage() {
                           aria-label={`Elegir ${opcion.value}`}
                           className="tv-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tv-accion text-tv-sobre-accion transition-colors hover:bg-tv-accion-hover disabled:opacity-35"
                         >
-                          <Plus className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.75} />
+                          <Plus className="h-[1.15rem] w-[1.15rem]" strokeWidth={3.5} />
                         </button>
                       )}
                     </div>
@@ -1642,7 +1645,7 @@ export default function TiendaVirtualClientesPage() {
                                       aria-label={`Quitar uno de ${tipo}`}
                                       className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca disabled:opacity-30"
                                     >
-                                      <Minus className="h-4 w-4" strokeWidth={2.75} />
+                                      <Minus className="h-4 w-4" strokeWidth={3.5} />
                                     </button>
                                     <span className="min-w-7 text-center text-base font-extrabold tabular-nums text-tv-tinta">{cant}</span>
                                     <button
@@ -1652,7 +1655,7 @@ export default function TiendaVirtualClientesPage() {
                                       aria-label={`Sumar uno de ${tipo}`}
                                       className="tv-press flex h-11 w-11 items-center justify-center rounded-full text-tv-cafe transition-colors hover:bg-tv-manteca disabled:opacity-30"
                                     >
-                                      <Plus className="h-4 w-4" strokeWidth={2.75} />
+                                      <Plus className="h-4 w-4" strokeWidth={3.5} />
                                     </button>
                                   </div>
                                 </div>
@@ -1752,7 +1755,7 @@ export default function TiendaVirtualClientesPage() {
                   type="button"
                   disabled={confirming || bloqueadoEnvio}
                   onClick={() => void confirmarCompra()}
-                  className="tv-btn-primario tv-press mt-3 w-full"
+                  className="tv-btn-primario tv-btn-whatsapp tv-press mt-3 w-full"
                 >
                   {confirming ? (
                     <>
@@ -2132,7 +2135,7 @@ export default function TiendaVirtualClientesPage() {
                 aria-label={`Quitar uno de ${detalleItem.nombre}`}
                 className="tv-press flex h-[3.25rem] w-12 items-center justify-center rounded-2xl text-tv-cafe transition-colors hover:bg-tv-manteca"
               >
-                <Minus className="h-5 w-5" strokeWidth={2.75} />
+                <Minus className="h-5 w-5" strokeWidth={3.5} />
               </button>
               <span className="min-w-8 pr-3 text-center text-lg font-extrabold tabular-nums text-tv-tinta">
                 <span key={inCart} className="tv-cuenta">{inCart}</span>
