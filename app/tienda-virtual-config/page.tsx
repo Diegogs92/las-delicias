@@ -15,8 +15,11 @@ import { etiquetaBotonConfirmar, etiquetaModoPago, calcularMontos, type ModoPago
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { agruparPorFranja, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
+import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
+import { contarConSaldoPendiente } from '@/lib/tiendaVirtual/cobrosSanguchitos';
+import SanguchitosCobros, { usePagosPedidosReales } from './SanguchitosCobros';
 
-type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'promos' | 'configuracion';
+type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'sanguchitos' | 'promos' | 'configuracion';
 
 type Promo = {
   id: string;
@@ -87,6 +90,10 @@ type VentaRegistro = {
   montoSena?: number | null;
   fechaRetiro?: string | null;
   horaRetiro?: string | null;
+  /** Solo digitos. Solo Sanguchitos. */
+  clienteTelefono?: string | null;
+  /** Pedido real creado al aprobar (solo Sanguchitos). */
+  pedidoRealId?: string | null;
   items: VentaItem[];
 };
 
@@ -163,6 +170,7 @@ export default function TiendaVirtualConfigPage() {
     const param = searchParams?.get('tab');
     if (param === 'ventas') return 'ventas';
     if (param === 'promos') return 'promos';
+    if (param === 'sanguchitos') return 'sanguchitos';
     if (param === 'configuracion') return 'configuracion';
     return 'catalogo';
   });
@@ -216,6 +224,8 @@ export default function TiendaVirtualConfigPage() {
   const [savingDeliveryCost, setSavingDeliveryCost] = useState(false);
   const [whatsappPhoneInput, setWhatsappPhoneInput] = useState('');
   const [transferAliasInput, setTransferAliasInput] = useState('');
+  // El guardado, no el del input: el recordatorio de pago no debe usar un alias a medio tipear.
+  const [transferAliasGuardado, setTransferAliasGuardado] = useState<string | null>(null);
   const [savingContact, setSavingContact] = useState(false);
   const [storeEnabled, setStoreEnabled] = useState(true);
   const [savingStoreEnabled, setSavingStoreEnabled] = useState(false);
@@ -233,6 +243,9 @@ export default function TiendaVirtualConfigPage() {
   const [pCantidad, setPCantidad] = useState('');
   const [pUnidad, setPUnidad] = useState('');
   const [pPrecio, setPPrecio] = useState('');
+
+  const pagosSanguchitos = usePagosPedidosReales(ventas, tab === 'sanguchitos');
+  const mostrarSanguchitos = SANGUCHITOS_HABILITADO || ventas.some((v) => v.tipo === 'sanguchitos');
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value);
@@ -263,6 +276,7 @@ export default function TiendaVirtualConfigPage() {
       setDeliveryCostInput(String(cost));
       setWhatsappPhoneInput(String(json?.settings?.whatsappPhone || ''));
       setTransferAliasInput(String(json?.settings?.transferAlias || ''));
+      setTransferAliasGuardado(String(json?.settings?.transferAlias || '').trim() || null);
       setStoreEnabled(json?.settings?.enabled !== false);
     } catch (error) {
       console.error('Error cargando configuracion de tienda:', error);
@@ -325,6 +339,7 @@ export default function TiendaVirtualConfigPage() {
       if (!response.ok || !json?.ok) {
         throw new Error(String(json?.error || 'No se pudo guardar.'));
       }
+      if (alias) setTransferAliasGuardado(alias);
       showToast('Datos de contacto actualizados.', 'success');
     } catch (error) {
       console.error('Error guardando datos de contacto:', error);
@@ -427,6 +442,8 @@ export default function TiendaVirtualConfigPage() {
       montoSena: venta?.montoSena == null ? null : Number(venta.montoSena),
       fechaRetiro: venta?.fechaRetiro ? String(venta.fechaRetiro) : null,
       horaRetiro: venta?.horaRetiro ? String(venta.horaRetiro) : null,
+      clienteTelefono: venta?.clienteTelefono ? String(venta.clienteTelefono) : null,
+      pedidoRealId: venta?.pedidoRealId ? String(venta.pedidoRealId) : null,
       items,
     };
   };
@@ -1133,6 +1150,9 @@ export default function TiendaVirtualConfigPage() {
           // `hoyIsoLocal()` y no `toISOString()`: este último devuelve la fecha
           // en UTC y desde las 21 hs local ya contaba los pedidos de mañana.
           { id: 'agenda' as const, label: 'Agenda', icon: CalendarDays, badge: ventas.filter((v) => v.fechaPedido === hoyIsoLocal() && v.estado !== 'rechazada').length || undefined },
+          ...(mostrarSanguchitos
+            ? [{ id: 'sanguchitos' as const, label: 'Sanguchitos', icon: Sandwich, badge: contarConSaldoPendiente(ventas, pagosSanguchitos.pagos) }]
+            : []),
           { id: 'promos' as const, label: 'Promos', icon: Tag },
         ].map((t) => {
           const Icon = t.icon;
@@ -1141,7 +1161,7 @@ export default function TiendaVirtualConfigPage() {
             <button
               key={t.id}
               type="button"
-              onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'agenda') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
+              onClick={() => { setTab(t.id); if (t.id === 'ventas' || t.id === 'agenda' || t.id === 'sanguchitos') void loadVentas(); if (t.id === 'promos') void loadPromos(); }}
               className={`module-tab inline-flex items-center gap-1.5 ${isActive ? 'module-tab-active' : ''}`}
             >
               <Icon className="h-4 w-4" />
@@ -1580,6 +1600,20 @@ export default function TiendaVirtualConfigPage() {
               </div>
             )}
           </>
+        )}
+
+        {tab === 'sanguchitos' && (
+          <div className="mt-1">
+            <SanguchitosCobros
+              ordenes={ventas}
+              pagos={pagosSanguchitos.pagos}
+              cargandoPagos={pagosSanguchitos.cargando}
+              errorPagos={pagosSanguchitos.error}
+              onRecargar={() => { void loadVentas(); void pagosSanguchitos.recargar(); }}
+              aliasTransferencia={transferAliasGuardado}
+              onCopiado={(mensaje, tipo) => showToast(mensaje, tipo)}
+            />
+          </div>
         )}
 
         {tab === 'agenda' && (() => {
