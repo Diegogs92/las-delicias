@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { getTiendaVirtualSettings, setTiendaVirtualSettings } from '@/lib/tiendaVirtualSettings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+// GET publico: la tienda lee alias, telefono, costo de envio y si esta encendida.
 export async function GET() {
   try {
     const settings = await getTiendaVirtualSettings();
@@ -15,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const body = await request.json().catch(() => null);
     const updates: Record<string, unknown> = {};

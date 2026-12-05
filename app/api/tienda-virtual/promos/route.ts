@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+// GET publico: la tienda muestra las promos. Las escrituras son del panel.
 export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
@@ -21,6 +24,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const body = await request.json().catch(() => null);
     const nombre = String(body?.nombre || '').trim();
@@ -44,6 +49,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const body = await request.json().catch(() => null);
     const id = String(body?.id || '').trim();
@@ -73,6 +80,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id')?.trim();

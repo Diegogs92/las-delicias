@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { updateOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const body = await request.json().catch(() => null);
     const orderId = String(body?.orderId || '').trim();

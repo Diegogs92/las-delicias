@@ -8,20 +8,14 @@ import React, {
   useMemo,
   useCallback,
 } from 'react';
-import { compare } from 'bcryptjs';
 import { supabase } from '@/lib/supabase';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { migrateRole, type SesionUsuario, type Sucursal, type UserRole } from '@/lib/auth/roles';
+import { CLAVE_AVISO_SESION_VENCIDA, EVENTO_SESION_VENCIDA } from '@/lib/auth/sesionCliente';
 
-export type UserRole = 'admin' | 'developer' | 'empleado' | 'estudio' | 'tienda_virtual' | 'stock';
-export type Sucursal = 'CC' | 'YB' | 'ambas' | null;
+export type { Sucursal, UserRole } from '@/lib/auth/roles';
 
-interface AuthSession {
-  role: UserRole;
-  name?: string | null;
-  username?: string | null;
-  employeeId?: string | null;
-  sucursal?: Sucursal;
-}
+type AuthSession = SesionUsuario;
 
 export interface OnlineUserPresence {
   key: string;
@@ -59,45 +53,18 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'delicias-admin';
+// La sesion real es una cookie httpOnly firmada por el servidor (/api/auth/*).
+// localStorage solo guarda una copia para pintar la UI sin esperar la red.
 const AUTH_STORAGE_KEY = 'lasdelicias-auth';
 
-const VALID_ROLES: UserRole[] = ['admin', 'developer', 'empleado', 'estudio', 'tienda_virtual', 'stock'];
-
-/** Convierte roles viejos (almacenados en localStorage) al nuevo sistema */
-function migrateRole(raw: string): UserRole {
-  switch (raw) {
-    case 'user':      return 'empleado';
-    case 'lector':    return 'estudio';
-    case 'salon':     return 'tienda_virtual';
-    case 'fanzolato': return 'empleado';
-    default:
-      return VALID_ROLES.includes(raw as UserRole) ? (raw as UserRole) : 'empleado';
-  }
+function normalizarSesion(stored: AuthSession & { role: string }): AuthSession {
+  return { ...stored, role: stored.username === 'dgarcias' ? 'developer' : migrateRole(stored.role) };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUserPresence[]>([]);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (raw) {
-        const stored = JSON.parse(raw) as AuthSession & { role: string };
-        if (stored?.role) {
-          stored.role = stored.username === 'dgarcias' ? 'developer' : migrateRole(stored.role);
-          setSession(stored as AuthSession);
-        }
-      }
-    } catch (error) {
-      console.warn('No se pudo restaurar la sesión guardada', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
 
   const persistSession = useCallback((value: AuthSession | null) => {
     if (value) {
@@ -107,47 +74,72 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    let stored: AuthSession | null = null;
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as AuthSession & { role: string };
+        if (parsed?.role) {
+          stored = normalizarSesion(parsed);
+          setSession(stored);
+        }
+      }
+    } catch (error) {
+      console.warn('No se pudo restaurar la sesión guardada', error);
+    } finally {
+      setIsLoading(false);
+    }
+
+    if (!stored) return;
+    // La copia local no alcanza: se confirma contra la cookie del servidor. Si
+    // no hay cookie (sesiones previas al login en servidor) o vencio, se pide
+    // ingresar de nuevo. Un error de red no cierra la sesion.
+    let cancelado = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/auth/sesion', { cache: 'no-store', credentials: 'same-origin' });
+        if (cancelado) return;
+        if (res.status === 401) {
+          sessionStorage.setItem(CLAVE_AVISO_SESION_VENCIDA, '1');
+          setSession(null);
+          persistSession(null);
+          return;
+        }
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.ok && json.session?.role && !cancelado) {
+          const servidor = normalizarSesion(json.session);
+          setSession(servidor);
+          persistSession(servidor);
+        }
+      } catch {
+        /* sin red: se conserva la sesion local */
+      }
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [persistSession]);
+
   const login = useCallback(
     async (username: string, password: string): Promise<{ role: UserRole; sucursal?: Sucursal } | null> => {
-      const trimmedUsername = username.trim().toLowerCase();
-      const trimmedPassword = password.trim();
-
-      if (!trimmedUsername || !trimmedPassword) return null;
-
-      if (trimmedUsername === ADMIN_USERNAME && trimmedPassword === ADMIN_PASSWORD) {
-        const adminSession: AuthSession = { role: 'admin', name: 'Administrador', username: ADMIN_USERNAME };
-        setSession(adminSession);
-        persistSession(adminSession);
-        return { role: 'admin' };
-      }
+      if (!username.trim() || !password.trim()) return null;
 
       try {
-        const { data: empleado, error } = await (supabase as any)
-          .from('empleados')
-          .select('id, nombre, usuario, password_hash, rol, sucursal')
-          .eq('usuario', trimmedUsername)
-          .maybeSingle();
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password }),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok || !json.session?.role) return null;
 
-        if (error || !empleado) return null;
-
-        const passwordOk = await compare(trimmedPassword, empleado.password_hash);
-        if (!passwordOk) return null;
-
-        let derivedRole: UserRole = trimmedUsername === 'dgarcias'
-          ? 'developer'
-          : migrateRole(empleado.rol as string ?? '');
-
-        const sucursal = (empleado.sucursal as Sucursal) ?? null;
-        const employeeSession: AuthSession = {
-          role: derivedRole,
-          name: empleado.nombre,
-          username: empleado.usuario,
-          employeeId: empleado.id,
-          sucursal,
-        };
-        setSession(employeeSession);
-        persistSession(employeeSession);
-        return { role: derivedRole, sucursal };
+        const nueva = normalizarSesion(json.session);
+        sessionStorage.removeItem(CLAVE_AVISO_SESION_VENCIDA);
+        setSession(nueva);
+        persistSession(nueva);
+        return { role: nueva.role, sucursal: nueva.sucursal ?? null };
       } catch (error) {
         console.error('Error verificando credenciales', error);
         return null;
@@ -159,7 +151,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     setSession(null);
     persistSession(null);
+    void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
   }, [persistSession]);
+
+  // Una ruta protegida respondio 401: la cookie vencio. Se cierra la sesion
+  // local y el login muestra el aviso.
+  useEffect(() => {
+    const alVencer = () => {
+      if (!localStorage.getItem(AUTH_STORAGE_KEY)) return;
+      sessionStorage.setItem(CLAVE_AVISO_SESION_VENCIDA, '1');
+      logout();
+    };
+    window.addEventListener(EVENTO_SESION_VENCIDA, alVencer);
+    return () => window.removeEventListener(EVENTO_SESION_VENCIDA, alVencer);
+  }, [logout]);
 
   useEffect(() => {
     if (!session) {

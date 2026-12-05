@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const runtime = 'nodejs';
@@ -6,7 +8,10 @@ export const dynamic = 'force-dynamic';
 
 const BUCKET = 'tienda-virtual-fotos';
 
-export async function GET() {
+// Galeria del panel (/tienda-virtual-config): solo con sesion.
+export async function GET(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase.storage.from(BUCKET).list('', {

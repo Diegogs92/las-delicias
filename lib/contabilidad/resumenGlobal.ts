@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { buildReventaResumen, getMonthRange } from '@/lib/reventa/resumen';
-import { PEDIDOS_TABLE } from '@/lib/tiendaVirtualOrders';
+import { fetchConSesion } from '@/lib/auth/sesionCliente';
 
 /**
  * Fuente única del resumen global de Contabilidad.
@@ -72,21 +72,15 @@ async function reventaTotales(from: string, to: string) {
   };
 }
 
-/** Tienda virtual: pedidos confirmados, con el envío incluido en el cobro. */
+/**
+ * Tienda virtual: pedidos confirmados, con el envío incluido en el cobro.
+ * Va por la API: la tabla de pedidos ya no es legible con la anon key.
+ */
 async function tiendaVirtualTotales(from: string, to: string) {
-  const { data, error } = await (supabase as any)
-    .from(PEDIDOS_TABLE)
-    .select('estado, total, costo_envio, created_at')
-    .eq('estado', 'confirmada')
-    .gte('created_at', new Date(`${from}T00:00:00-03:00`).toISOString())
-    .lte('created_at', new Date(`${to}T23:59:59.999-03:00`).toISOString());
-  if (error) throw error;
-
-  const ingresos = ((data ?? []) as any[]).reduce(
-    (acc, pedido) => acc + toNumber(pedido.total) + toNumber(pedido.costo_envio),
-    0,
-  );
-  return { ingresos, egresos: 0 };
+  const respuesta = await fetchConSesion(`/api/tienda-virtual/totales?desde=${from}&hasta=${to}`, { cache: 'no-store' });
+  const payload = await respuesta.json().catch(() => null);
+  if (!respuesta.ok || !payload?.ok) throw new Error(payload?.error ?? 'No se pudo cargar la tienda virtual.');
+  return { ingresos: toNumber(payload.ingresos), egresos: 0 };
 }
 
 /**

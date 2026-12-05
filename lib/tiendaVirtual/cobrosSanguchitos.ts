@@ -1,7 +1,7 @@
 /**
  * Cobros pendientes de los pedidos de Sanguchitos: reglas puras.
  *
- * La pestaña "Sanguchitos" del panel de la tienda lista quién encargó, cuánto
+ * La vista "Cobros" de /pedidos (Sanguchitos) lista quién encargó, cuánto
  * debe y arma el recordatorio por WhatsApp. Todo lo que decide montos, quién
  * debe plata o cómo queda el teléfono vive acá para poder probarlo.
  *

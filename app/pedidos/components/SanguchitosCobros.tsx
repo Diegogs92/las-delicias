@@ -298,7 +298,7 @@ export default function SanguchitosCobros({
                 </div>
 
                 {/* Montos */}
-                <div className="grid grid-cols-3 gap-2 text-center md:w-72 md:shrink-0">
+                <div className="grid grid-cols-3 gap-3 text-center md:w-80 md:shrink-0">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Total</p>
                     <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100">{formatCurrency(situacion.total)}</p>
@@ -318,9 +318,11 @@ export default function SanguchitosCobros({
                 </div>
 
                 {/* Motivo + acción */}
-                <div className="flex items-center justify-between gap-2 md:w-56 md:shrink-0 md:flex-col md:items-end">
+                {/* Sin ancho fijo: el botón toma lo que necesita y empuja a los montos,
+                    en vez de quedar encima de ellos. */}
+                <div className="flex flex-wrap items-center justify-between gap-2 md:shrink-0 md:flex-col md:items-end">
                   {situacion.motivo ? (
-                    <span className="rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                    <span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                       {situacion.motivo === 'falta_sena'
                         ? `${situacion.esPagoTotal ? 'Falta el pago' : 'Falta la seña'} · ${formatCurrency(situacion.montoARecordar)}`
                         : `Falta el saldo · ${formatCurrency(situacion.montoARecordar)}`}
@@ -337,6 +339,7 @@ export default function SanguchitosCobros({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Abrir WhatsApp con el recordatorio de pago"
+                        className="whitespace-nowrap"
                       >
                         <WhatsappIcon />
                         Recordar por WhatsApp

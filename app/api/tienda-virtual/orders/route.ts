@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_BORRAR_HISTORIAL_TIENDA, ROLES_VER_PEDIDOS_TIENDA } from '@/lib/server/permisos';
 import {
   assertStockDisponible,
   clearOrders,
@@ -47,7 +49,10 @@ async function crearOrdenSanguchitos(entrada: unknown) {
   return NextResponse.json({ ok: true, order });
 }
 
-export async function GET() {
+// GET y DELETE son del panel (con sesion). POST queda publico: es el checkout del cliente.
+export async function GET(request: Request) {
+  const sesion = requerirSesion(request, ROLES_VER_PEDIDOS_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const rows = await listOrders();
     return NextResponse.json({ ok: true, orders: rows.map((row) => row.order) });
@@ -204,7 +209,9 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const sesion = requerirSesion(request, ROLES_BORRAR_HISTORIAL_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     await clearOrders();
     return NextResponse.json({ ok: true });

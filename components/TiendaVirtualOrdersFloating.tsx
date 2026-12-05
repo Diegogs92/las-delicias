@@ -7,7 +7,7 @@ import { ShoppingBag, X, Bike, Store, MapPin, CheckCircle, XCircle } from 'lucid
 // Paths SVG para el efecto de borde ondulado de ticket de papel
 const SCALLOP_TOP    = 'M0,8 Q7.5,0 15,8 Q22.5,0 30,8 Q37.5,0 45,8 Q52.5,0 60,8 Q67.5,0 75,8 Q82.5,0 90,8 Q97.5,0 105,8 Q112.5,0 120,8 Q127.5,0 135,8 Q142.5,0 150,8 Q157.5,0 165,8 Q172.5,0 180,8 Q187.5,0 195,8 Q202.5,0 210,8 Q217.5,0 225,8 Q232.5,0 240,8 Q247.5,0 255,8 Q262.5,0 270,8 Q277.5,0 285,8 Q292.5,0 300,8 Z';
 const SCALLOP_BOTTOM = 'M0,0 Q7.5,8 15,0 Q22.5,8 30,0 Q37.5,8 45,0 Q52.5,8 60,0 Q67.5,8 75,0 Q82.5,8 90,0 Q97.5,8 105,0 Q112.5,8 120,0 Q127.5,8 135,0 Q142.5,8 150,0 Q157.5,8 165,0 Q172.5,8 180,0 Q187.5,8 195,0 Q202.5,8 210,0 Q217.5,8 225,0 Q232.5,8 240,0 Q247.5,8 255,0 Q262.5,8 270,0 Q277.5,8 285,0 Q292.5,8 300,0 Z';
-import { supabase } from '@/lib/supabase';
+import { fetchConSesion } from '@/lib/auth/sesionCliente';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/format';
 import { useToast } from '@/hooks/useToast';
@@ -23,11 +23,9 @@ import {
 } from '@/lib/tiendaVirtual/notificacion';
 import { Button } from '@/components/ui/button';
 
-// Los pedidos ya no son JSON adentro de `comentarios`: tienen tablas propias
-// (migracion 20261216000000_tienda_virtual_pedidos_normalizado). Este componente
-// dejo de parsear strings y de leer la base con la anon key: pide los pedidos a
-// la API y solo usa realtime como disparador para refrescar.
-const PEDIDOS_TABLE = 'tienda_virtual_pedidos';
+// Los pedidos viven en `tienda_virtual_pedidos`, que no es legible con la anon
+// key (RLS cerrado): este componente los pide a la API protegida por sesion y
+// se entera de los nuevos por polling, no por realtime.
 
 type PedidoPendiente = {
   rowId: string;
@@ -101,7 +99,7 @@ function mapPendiente(p: any): PedidoPendiente | null {
 }
 
 async function fetchPendientes(): Promise<PedidoPendiente[]> {
-  const res = await fetch('/api/tienda-virtual/orders', { cache: 'no-store' });
+  const res = await fetchConSesion('/api/tienda-virtual/orders', { cache: 'no-store' });
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.ok || !Array.isArray(json?.orders)) throw new Error('No se pudieron cargar los pedidos.');
   return (json.orders as any[])
@@ -109,7 +107,9 @@ async function fetchPendientes(): Promise<PedidoPendiente[]> {
     .filter((p): p is PedidoPendiente => p !== null);
 }
 
-const POLL_INTERVAL_MS = 15_000;
+const POLL_INTERVAL_MS = 20_000;
+// Al volver a la pestaña se refresca enseguida, pero no mas de una vez cada tanto.
+const MIN_REFRESH_GAP_MS = 3_000;
 const ALERT_DURATION_MS = 8_000;
 
 export default function TiendaVirtualOrdersFloating() {
@@ -130,12 +130,12 @@ export default function TiendaVirtualOrdersFloating() {
   const printBaselineRef = useRef(false);
   // Notificacion de escritorio: mismo esquema que la impresion (ids ya avisados
   // + baseline). No se puede colgar de `triggerAlert` ni de la rama `notify`,
-  // porque el evento realtime refresca SIN notify y para el poll siguiente el
-  // pedido ya figura en `knownIdsRef`: sonaria pero no avisaria nunca.
+  // porque un refresco SIN notify (al confirmar/rechazar) deja el pedido en
+  // `knownIdsRef` y el poll siguiente sonaria pero no avisaria nunca.
   const notifiedIdsRef = useRef<Set<string>>(new Set());
   const notifyBaselineRef = useRef(false);
   // Solo imprime la misma audiencia que ve el widget (admin/oficina), no empleados
-  // ni rutas publicas. Ref para no re-suscribir el realtime en cada navegacion.
+  // ni rutas publicas. Ref para no reiniciar el polling en cada navegacion.
   const canPrintRef = useRef(false);
 
   const triggerAlert = useCallback(() => {
@@ -145,7 +145,10 @@ export default function TiendaVirtualOrdersFloating() {
     alertTimerRef.current = setTimeout(() => setAlerting(false), ALERT_DURATION_MS);
   }, []);
 
+  const lastFetchRef = useRef(0);
+
   const fetchPendingCount = useCallback(async ({ notify = false } = {}) => {
+    lastFetchRef.current = Date.now();
     let pending: PedidoPendiente[];
     try {
       // Orden cronologico ascendente: si entran varios juntos, se imprimen en
@@ -162,7 +165,7 @@ export default function TiendaVirtualOrdersFloating() {
       }
     }
     // Auto-impresion al ENTRAR el pedido, una sola vez por pedido (dedup por
-    // printedIdsRef). Corre en cualquier via de refresco (poll o realtime); el
+    // printedIdsRef). Corre en cualquier via de refresco (poll o foco); el
     // dedup garantiza un unico ticket. En la primera carga sembramos el
     // historial como ya impreso para no reimprimirlo.
     if (!printBaselineRef.current) {
@@ -177,7 +180,7 @@ export default function TiendaVirtualOrdersFloating() {
       }
     }
     // Aviso de escritorio, una sola vez por pedido. Corre en cualquier via de
-    // refresco (poll o realtime); el dedup garantiza una unica burbuja. En la
+    // refresco (poll o foco); el dedup garantiza una unica burbuja. En la
     // primera carga se siembra el historial como ya avisado.
     if (!notifyBaselineRef.current) {
       for (const row of pending) notifiedIdsRef.current.add(row.id);
@@ -203,30 +206,28 @@ export default function TiendaVirtualOrdersFloating() {
     return registrarDesbloqueoRingtone();
   }, [isAuthenticated]);
 
+  // Los empleados no ven el widget ni pueden confirmar: no se consulta.
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isEmpleado) return;
     void fetchPendingCount().then(() => { initialLoadDone.current = true; });
+    // Se sigue consultando con la pestaña oculta: el aviso de escritorio, el
+    // sonido y la auto-impresion existen justamente para cuando nadie la mira.
+    // (El navegador puede espaciar los timers de pestañas ocultas.)
     const pollTimer = window.setInterval(() => void fetchPendingCount({ notify: true }), POLL_INTERVAL_MS);
-    // Antes escuchaba TODA la tabla `comentarios` y descartaba en el cliente lo
-    // que no fuera un pedido. Ahora la tabla ya es solo de pedidos, asi que cada
-    // evento que llega es relevante.
-    const channel = (supabase as any)
-      .channel('tienda-virtual-orders-notify')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: PEDIDOS_TABLE },
-        (payload: { new: { estado?: string } }) => {
-          if (payload.new?.estado && payload.new.estado !== 'pendiente_comprobante') return;
-          triggerAlert();
-          void fetchPendingCount();
-        })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: PEDIDOS_TABLE }, () => void fetchPendingCount())
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: PEDIDOS_TABLE }, () => void fetchPendingCount())
-      .subscribe();
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastFetchRef.current < MIN_REFRESH_GAP_MS) return;
+      void fetchPendingCount({ notify: true });
+    };
+    window.addEventListener('focus', alVolver);
+    document.addEventListener('visibilitychange', alVolver);
     return () => {
       window.clearInterval(pollTimer);
-      void supabase.removeChannel(channel);
+      window.removeEventListener('focus', alVolver);
+      document.removeEventListener('visibilitychange', alVolver);
       if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
     };
-  }, [isAuthenticated, fetchPendingCount, triggerAlert]);
+  }, [isAuthenticated, isEmpleado, fetchPendingCount]);
 
   const abrirModal = useCallback(async () => {
     setAlerting(false);
@@ -248,7 +249,7 @@ export default function TiendaVirtualOrdersFloating() {
   const handleConfirmar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
     try {
-      const res = await fetch('/api/tienda-virtual/orders/confirm', {
+      const res = await fetchConSesion('/api/tienda-virtual/orders/confirm', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: pedido.id }),
       });
@@ -266,7 +267,7 @@ export default function TiendaVirtualOrdersFloating() {
   const handleRechazar = useCallback(async (pedido: PedidoPendiente) => {
     setProcessingId(pedido.id);
     try {
-      const res = await fetch('/api/tienda-virtual/orders/reject', {
+      const res = await fetchConSesion('/api/tienda-virtual/orders/reject', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: pedido.id }),
       });

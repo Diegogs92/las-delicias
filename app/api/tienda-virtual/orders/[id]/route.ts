@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { deleteOrderById } from '@/lib/tiendaVirtualOrders';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const params = await context.params;
     const orderId = String(params?.id || '').trim();

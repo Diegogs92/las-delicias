@@ -13,6 +13,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { formatCurrency, formatNumber } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchConSesion } from '@/lib/auth/sesionCliente';
 import { normalizeEstado } from '@/lib/pedidos/utils';
 import { useSaldos } from '@/app/reventa/hooks/useSaldos';
 import { useClientes } from '@/app/reventa/hooks/useClientes';
@@ -146,7 +147,7 @@ export default function Home() {
         // ── Tienda Virtual ──
         if (veTienda) {
           try {
-            const res = await fetch('/api/tienda-virtual/orders', { cache: 'no-store' });
+            const res = await fetchConSesion('/api/tienda-virtual/orders', { cache: 'no-store' });
             const json = await res.json();
             const orders: Array<{ estado?: string; modalidadEntrega?: string; fechaPedido?: string | null }> =
               Array.isArray(json?.orders) ? json.orders : [];

@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_GESTIONAR_PEDIDOS_TIENDA } from '@/lib/server/permisos';
 import { discountStockForOrder, getOrderById, getOrderPayableTotal, updateOrderById } from '@/lib/tiendaVirtualOrders';
 import { aprobarOrdenSanguchitos } from '@/lib/server/pedidosSanguchitos';
 import { decidirAprobacion } from '@/lib/tiendaVirtual/sanguchitos';
@@ -7,6 +9,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const sesion = requerirSesion(request, ROLES_GESTIONAR_PEDIDOS_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const body = await request.json().catch(() => null);
     const orderId = String(body?.orderId || '').trim();
@@ -34,7 +38,8 @@ export async function POST(request: Request) {
       }
       // El comprobante llega por WhatsApp, no al sitio: quien aprueba es quien lo
       // verificó en el chat, así que no se exige un archivo subido.
-      const empleadoId = String(body?.empleadoId || '').trim() || null;
+      // Quien aprueba sale de la sesion; el body queda como respaldo.
+      const empleadoId = sesion.employeeId || String(body?.empleadoId || '').trim() || null;
       const aprobado = await aprobarOrdenSanguchitos(order, { empleadoId });
       return NextResponse.json({
         ok: true,

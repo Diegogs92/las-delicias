@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { requerirSesion } from '@/lib/server/sesion';
+import { ROLES_ADMIN_TIENDA } from '@/lib/server/permisos';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
 export const runtime = 'nodejs';
@@ -7,6 +9,8 @@ export const dynamic = 'force-dynamic';
 const SAFE_NAME = /[^a-zA-Z0-9._-]/g;
 
 export async function POST(request: Request) {
+  const sesion = requerirSesion(request, ROLES_ADMIN_TIENDA);
+  if (sesion instanceof NextResponse) return sesion;
   try {
     const formData = await request.formData();
     const orderId = String(formData.get('orderId') || '').trim();

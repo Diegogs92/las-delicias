@@ -44,6 +44,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import SkeletonLoader from '@/components/SkeletonLoader';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import PedidosSubnav from './components/PedidosSubnav';
+import SanguchitosCobros from './components/SanguchitosCobros';
+import { useCobrosOnline } from './components/useCobrosOnline';
 import { WhatsappButton } from '@/components/WhatsappButton';
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
@@ -266,6 +268,11 @@ export default function PedidosPage() {
   const { showToast, ToastContainer } = useToast();
   const { isAdmin, isDeveloper, isTiendaVirtual, employeeId, userName } = useAuth();
   const readOnlyPedidos = false;
+  // Vista "Cobros": recordatorio de pago de los Sanguchitos pedidos por la tienda.
+  const [vista, setVista] = useState<'pedidos' | 'cobros'>(() =>
+    searchParams?.get('vista') === 'cobros' ? 'cobros' : 'pedidos'
+  );
+  const cobrosOnline = useCobrosOnline(vista === 'cobros');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pedidosSeleccionados = useMemo(
     () => pedidos.filter((pedido) => selectedPedidos.includes(pedido.id)),
@@ -1324,6 +1331,53 @@ export default function PedidosPage() {
 
         <PedidosSubnav />
 
+        {(cobrosOnline.visible || vista === 'cobros') && (
+          <div className="module-subnav flex flex-wrap" role="tablist" aria-label="Vista de Sanguchitos">
+            {[
+              { id: 'pedidos' as const, label: 'Pedidos', badge: 0 },
+              { id: 'cobros' as const, label: 'Cobros', badge: cobrosOnline.pendientes },
+            ].map((t) => {
+              const activa = vista === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  onClick={() => {
+                    setVista(t.id);
+                    if (t.id === 'cobros') cobrosOnline.recargar();
+                  }}
+                  className={`module-tab inline-flex items-center gap-1.5 ${activa ? 'module-tab-active' : ''}`}
+                >
+                  {t.label}
+                  {t.badge > 0 && (
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
+                        activa ? 'bg-white text-brand' : 'bg-brand text-white'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {vista === 'cobros' ? (
+          <SanguchitosCobros
+            ordenes={cobrosOnline.ordenes}
+            pagos={cobrosOnline.pagos}
+            cargandoPagos={cobrosOnline.cargando}
+            errorPagos={cobrosOnline.error}
+            onRecargar={cobrosOnline.recargar}
+            aliasTransferencia={cobrosOnline.aliasTransferencia}
+            onCopiado={(mensaje, tipo) => showToast(mensaje, tipo)}
+          />
+        ) : (
+        <>
         <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pedidos hoy</p>
@@ -1884,6 +1938,8 @@ export default function PedidosPage() {
             </div >
           )}
         </div >
+        </>
+        )}
 
         {!readOnlyPedidos && editingPedido && (
           <ModalPortal>

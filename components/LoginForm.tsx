@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Moon, Sun, User } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { getSeasonalLogo } from '@/lib/seasonalAssets';
+import { CLAVE_AVISO_SESION_VENCIDA, MENSAJE_SESION_VENCIDA } from '@/lib/auth/sesionCliente';
 
 export default function LoginForm() {
   const [username, setUsername] = useState('');
@@ -15,15 +16,26 @@ export default function LoginForm() {
   const [isShaking, setIsShaking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [sesionVencida, setSesionVencida] = useState(false);
   const { login } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const router = useRouter();
+
+  // Lo deja el AuthContext cuando el servidor rechaza la sesion (vencida o
+  // anterior al login en servidor). Se lee al montar para no romper la hidratacion.
+  useEffect(() => {
+    if (sessionStorage.getItem(CLAVE_AVISO_SESION_VENCIDA)) {
+      sessionStorage.removeItem(CLAVE_AVISO_SESION_VENCIDA);
+      setSesionVencida(true);
+    }
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
 
     setIsSubmitting(true);
+    setSesionVencida(false);
     const result = await login(username, password);
     setIsSubmitting(false);
 
@@ -133,6 +145,12 @@ export default function LoginForm() {
                 </button>
               </div>
             </div>
+
+            {sesionVencida && !error && (
+              <div role="status" className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 px-4 py-3 rounded-xl text-sm">
+                {MENSAJE_SESION_VENCIDA}
+              </div>
+            )}
 
             {error && (
               <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-sm">
