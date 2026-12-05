@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bike, Check, Copy, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, X } from 'lucide-react';
+import { ArrowLeft, Bike, Check, Copy, Leaf, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, X } from 'lucide-react';
 import Hoja from '@/components/tiendaVirtual/Hoja';
-import { ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
+import { Chip, ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
 import { BarraCarrito, CarritoVacio, FilaCarrito, PieCarrito } from '@/components/tiendaVirtual/Carrito';
 import { Aviso, EsqueletoCatalogo, EstadoCentral, Paso } from '@/components/tiendaVirtual/Piezas';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -29,8 +29,11 @@ import {
   type ModalidadSanguchitos,
   type ModoPagoSanguchitos,
 } from '@/lib/tiendaVirtual/sanguchitos';
+import { esVariedadVeggie } from '@/lib/tiendaVirtual/veggie';
 import { isDentroDeZonaEnvio } from '@/lib/tiendaVirtual/zonaEnvio';
 import { useSugerenciasDireccion } from '@/hooks/useSugerenciasDireccion';
+import { useDisponibilidadCupo } from '@/hooks/useDisponibilidadCupo';
+import { evaluarCupo, mensajeCupoNoVerificado } from '@/lib/capacidad';
 import {
   agregarUnidades,
   cambiarCantidad,
@@ -141,11 +144,15 @@ export default function SanguchitosPage() {
     [opcionesVariedad, getPrecio]
   );
 
+  const [soloVeggie, setSoloVeggie] = useState(false);
+  const hayVeggies = useMemo(() => opcionesVariedad.some((o) => esVariedadVeggie(o.value)), [opcionesVariedad]);
+
   const variedadesVisibles = useMemo(() => {
     const termino = sinTildes(busqueda.trim());
-    if (!termino) return opcionesVariedad;
-    return opcionesVariedad.filter((o) => sinTildes(o.value).includes(termino));
-  }, [opcionesVariedad, busqueda]);
+    return opcionesVariedad.filter(
+      (o) => (!soloVeggie || esVariedadVeggie(o.value)) && (!termino || sinTildes(o.value).includes(termino))
+    );
+  }, [opcionesVariedad, busqueda, soloVeggie]);
 
   const esEnvio = modalidad === 'envio';
   const { sugerencias, cargando: buscandoDireccion } = useSugerenciasDireccion(direccion, showCheckout && esEnvio);
@@ -159,6 +166,20 @@ export default function SanguchitosPage() {
   const montos = calcularMontos(total + costoEnvio, modoPago);
   const pideComprobante = requiereComprobante(modoPago);
   const carritoLleno = lineas >= MAX_LINEAS_SANGUCHITOS;
+
+  // Cupo diario de producción (fiestas). El servidor lo vuelve a controlar al enviar.
+  const { cupo, recargar: recargarCupo } = useDisponibilidadCupo(fechaRetiro, showCheckout);
+  const evaluacionCupo =
+    cupo.estado === 'listo'
+      ? evaluarCupo({ fecha: fechaRetiro, restantes: cupo.disponibilidad.restantes, unidades })
+      : null;
+  const avisoCupo =
+    cupo.estado === 'verificando'
+      ? 'Verificando disponibilidad para ese día.'
+      : cupo.estado === 'error'
+      ? mensajeCupoNoVerificado(fechaRetiro)
+      : evaluacionCupo?.mensaje ?? null;
+  const bloqueadoCupo = Boolean(avisoCupo);
 
   const agregarConPan = () => {
     if (!panModal?.pan) return;
@@ -242,6 +263,11 @@ export default function SanguchitosPage() {
       return;
     }
 
+    if (avisoCupo) {
+      showToast(avisoCupo, 'error');
+      return;
+    }
+
     confirmandoRef.current = true;
     setConfirmando(true);
     try {
@@ -283,6 +309,8 @@ export default function SanguchitosPage() {
       console.error('Error generando pedido de Sanguchitos:', error);
       const detalle = error instanceof Error ? error.message.trim() : '';
       showToast(detalle || 'No se pudo enviar el pedido.', 'error');
+      // El rechazo pudo ser por cupo: se vuelve a consultar lo que queda.
+      recargarCupo();
     } finally {
       confirmandoRef.current = false;
       setConfirmando(false);
@@ -428,7 +456,7 @@ export default function SanguchitosPage() {
 
   const pasoDatos = Boolean(clienteNombre.trim() && telefono.trim());
   const pasoEntrega = Boolean(modalidad) && (!esEnvio || (Boolean(coordsDireccion) && !direccionFueraDeZona));
-  const pasoRetiro = Boolean(fechaRetiro && turno) && !fechaSinEnvio;
+  const pasoRetiro = Boolean(fechaRetiro && turno) && !fechaSinEnvio && !bloqueadoCupo;
   const bloqueadoEnvio = esEnvio && (!coordsDireccion || direccionFueraDeZona || fechaSinEnvio);
   const queSigue = !pasoDatos
     ? 'Completá tu nombre y tu teléfono.'
@@ -440,6 +468,8 @@ export default function SanguchitosPage() {
     ? 'Elegí tu dirección de la lista de sugerencias.'
     : fechaSinEnvio
     ? mensajeFechaSinEnvio(fechaRetiro)
+    : avisoCupo
+    ? avisoCupo
     : !pasoRetiro
     ? esEnvio ? 'Elegí el día de entrega.' : 'Elegí el día y el horario de retiro.'
     : pideComprobante
@@ -492,6 +522,16 @@ export default function SanguchitosPage() {
                 </button>
               )}
             </label>
+            {hayVeggies && (
+              <div className="mt-2 flex gap-2" role="group" aria-label="Filtrar variedades">
+                <Chip activo={!soloVeggie} onClick={() => setSoloVeggie(false)}>
+                  Todas
+                </Chip>
+                <Chip activo={soloVeggie} onClick={() => setSoloVeggie(true)} icono={<Leaf className="h-4 w-4" strokeWidth={2.5} />}>
+                  Veggies
+                </Chip>
+              </div>
+            )}
           </div>
 
           {carritoLleno && (
@@ -508,7 +548,14 @@ export default function SanguchitosPage() {
             <div className="flex flex-col items-center py-14 text-center">
               <p className="text-lg font-bold text-tv-tinta">No encontramos esa variedad</p>
               <p className="mt-1 text-base text-tv-tinta-2">Probá con otra palabra.</p>
-              <button type="button" onClick={() => setBusqueda('')} className="tv-btn-secundario tv-press mt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setBusqueda('');
+                  setSoloVeggie(false);
+                }}
+                className="tv-btn-secundario tv-press mt-5"
+              >
                 Ver todas las variedades
               </button>
             </div>
@@ -524,7 +571,14 @@ export default function SanguchitosPage() {
                       onClick={() => setPanModal({ variedad: nombre, cantidad: MIN_CANTIDAD, pan: null })}
                       className="-my-2 -ml-2 min-w-0 flex-1 rounded-2xl py-2 pl-2 pr-1 text-left transition-colors hover:bg-tv-manteca/70"
                     >
-                      <span className="block text-[1.0625rem] font-bold leading-snug text-tv-tinta">{nombre}</span>
+                      <span className="block text-[1.0625rem] font-bold leading-snug text-tv-tinta">
+                        {nombre}
+                        {esVariedadVeggie(nombre) && (
+                          <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-tv-ok-suave px-2 py-0.5 align-middle text-xs font-bold text-tv-ok">
+                            <Leaf className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" /> Veggie
+                          </span>
+                        )}
+                      </span>
                       <span className="mt-0.5 block text-sm text-tv-tinta-2">
                         De {MIN_CANTIDAD} a {MAX_CANTIDAD}, de a {STEP_CANTIDAD}
                       </span>
@@ -685,7 +739,7 @@ export default function SanguchitosPage() {
               </div>
               <button
                 type="button"
-                disabled={confirmando || bloqueadoEnvio}
+                disabled={confirmando || bloqueadoEnvio || bloqueadoCupo}
                 onClick={() => void enviarPedido()}
                 className="tv-btn-primario tv-btn-whatsapp tv-press mt-3 w-full"
               >
@@ -849,6 +903,22 @@ export default function SanguchitosPage() {
               {fechaSinEnvio && (
                 <div className="mt-3">
                   <Aviso tono="error">{mensajeFechaSinEnvio(fechaRetiro)}</Aviso>
+                </div>
+              )}
+              {cupo.estado !== 'sin_cupo' && !fechaSinEnvio && (
+                <div className="mt-3" aria-live="polite">
+                  {cupo.estado === 'verificando' ? (
+                    <Aviso>{avisoCupo}</Aviso>
+                  ) : avisoCupo ? (
+                    <Aviso tono="error">{avisoCupo}</Aviso>
+                  ) : (
+                    <Aviso tono="ok">Quedan {cupo.disponibilidad?.restantes} sanguchitos para ese día.</Aviso>
+                  )}
+                  {cupo.estado === 'error' && (
+                    <button type="button" onClick={recargarCupo} className="tv-btn-secundario tv-press mt-2">
+                      Reintentar
+                    </button>
+                  )}
                 </div>
               )}
 

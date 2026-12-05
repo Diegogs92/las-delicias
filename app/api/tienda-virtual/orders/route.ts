@@ -13,6 +13,8 @@ import { franjaValidaParaFecha, getFranja, horarioDeEntregaCompleto } from '@/li
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { fetchPreciosVigentes } from '@/lib/server/pedidosSanguchitos';
+import { verificarCupo } from '@/lib/server/capacidad';
+import { verificarLimiteCombos } from '@/lib/server/combos';
 import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { ordenDesdePedido, validarPedidoSanguchitos } from '@/lib/tiendaVirtual/sanguchitos';
 import { getTiendaVirtualSettings } from '@/lib/tiendaVirtualSettings';
@@ -34,6 +36,12 @@ async function crearOrdenSanguchitos(entrada: unknown) {
   const existingIds = new Set(await listOrderIds());
   const orderId = ensureSixDigitOrderId((entrada as { id?: string }).id, existingIds);
   const order = ordenDesdePedido(validado.pedido, { id: orderId, creadoEn: new Date().toISOString() });
+
+  // Cupo diario de producción: se controla lo más cerca posible del alta.
+  const cupo = await verificarCupo(validado.pedido.fechaRetiro, validado.pedido.totalUnidades);
+  if (!cupo.ok) {
+    return NextResponse.json({ ok: false, error: cupo.error }, { status: cupo.status });
+  }
 
   await createOrder(order);
   return NextResponse.json({ ok: true, order });
@@ -175,6 +183,11 @@ export async function POST(request: Request) {
         ...(item.categoria ? { categoria: String(item.categoria) } : {}),
       })),
     };
+
+    const combos = await verificarLimiteCombos(order.items);
+    if (!combos.ok) {
+      return NextResponse.json({ ok: false, error: combos.error }, { status: combos.status });
+    }
 
     // Ultima linea antes de guardar: la UI ya bloquea los productos sin stock,
     // pero el carrito pudo armarse antes de que se apagara la disponibilidad.

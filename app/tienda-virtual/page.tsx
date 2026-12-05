@@ -31,6 +31,12 @@ import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
 import { etiquetaSugerencia, filtrarSugerencias, type SugerenciaNominatim } from '@/lib/tiendaVirtual/direcciones';
 import { isDentroDeZonaEnvio, parametrosBusquedaDireccion } from '@/lib/tiendaVirtual/zonaEnvio';
 import { filtrarCatalogoPublico } from '@/lib/tiendaVirtual/catalogoPublico';
+import {
+  MENSAJE_LIMITE_COMBOS,
+  contarCombosEnCarrito,
+  entranCombos,
+  esProductoCombo,
+} from '@/lib/tiendaVirtual/combos';
 
 type CatalogItem = {
   id: string;
@@ -531,6 +537,23 @@ export default function TiendaVirtualClientesPage() {
     return groups;
   }, [filteredCatalogo, query]);
 
+  // Tope de combos por pedido: cuenta las promos y los productos que son combo.
+  const productosCombo = useMemo(
+    () => new Set(catalogo.filter((p) => esProductoCombo(p)).map((p) => p.id)),
+    [catalogo]
+  );
+  const combosEnCarrito = contarCombosEnCarrito(carrito, carritoPromos, productosCombo);
+  const sinLugarParaCombos = !entranCombos(combosEnCarrito);
+  const esCombo = (id: string) => promoIds.has(id) || productosCombo.has(id.split('__')[0]);
+  const comboBloqueado = (id: string) => sinLugarParaCombos && esCombo(id);
+
+  /** `false` (y avisa) si sumar esas unidades de ese ítem pasa el tope de combos. */
+  const permiteSumar = (id: string, cantidad = 1) => {
+    if (!esCombo(id) || entranCombos(combosEnCarrito, cantidad)) return true;
+    showToast(MENSAJE_LIMITE_COMBOS, 'info');
+    return false;
+  };
+
   const cartItems = useMemo(() => {
     const catalogItems = Object.entries(carrito)
       .map(([key, qty]) => {
@@ -653,6 +676,7 @@ export default function TiendaVirtualClientesPage() {
       showToast('Este producto ya no tiene mas stock disponible.', 'info');
       return;
     }
+    if (!permiteSumar(productId, qty)) return;
 
     setCarrito((prev) => ({ ...prev, [cartKey]: (prev[cartKey] || 0) + qty }));
 
@@ -683,6 +707,7 @@ export default function TiendaVirtualClientesPage() {
       showToast('Antes de agregar, elegi una sucursal.', 'info');
       return;
     }
+    if (!permiteSumar(promo.id)) return;
     setCarritoPromos((prev) => ({ ...prev, [promo.id]: (prev[promo.id] || 0) + 1 }));
   };
   const removePromoFromCart = (promoId: string) => {
@@ -703,6 +728,7 @@ export default function TiendaVirtualClientesPage() {
   };
   const smartAdd = (id: string) => {
     if (carritoPromos[id] !== undefined) {
+      if (!permiteSumar(id)) return;
       setCarritoPromos((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
     } else {
       const parts = id.split('__');
@@ -1051,6 +1077,11 @@ export default function TiendaVirtualClientesPage() {
       <CarritoVacio />
     ) : (
       <ul className="divide-y divide-tv-borde">
+        {sinLugarParaCombos && (
+          <li className="py-3">
+            <Aviso>{MENSAJE_LIMITE_COMBOS}</Aviso>
+          </li>
+        )}
         {cartItems.map((item) => {
           const extItem = item as CatalogItem & { qty: number; sabor?: string; tipoPan?: string; bundleSabores?: BundleSabor[] };
           const bundleSabores = extItem.bundleSabores;
@@ -1067,6 +1098,7 @@ export default function TiendaVirtualClientesPage() {
               onEliminar={() => smartDelete(item.id)}
               onSumar={bundleSabores ? undefined : () => smartAdd(item.id)}
               onRestar={bundleSabores ? undefined : () => smartRemove(item.id)}
+              deshabilitarSumar={comboBloqueado(item.id)}
             />
           );
         })}
@@ -1196,11 +1228,13 @@ export default function TiendaVirtualClientesPage() {
         nombre={item.nombre}
         onAgregar={() => promo && addPromoToCart(promo)}
         onQuitar={() => removePromoFromCart(item.id)}
+        deshabilitarAgregar={comboBloqueado(item.id)}
       />
     ) : requiereSeleccion ? (
       <ControlCantidad
         cantidad={inCart}
         nombre={item.nombre}
+        deshabilitarAgregar={comboBloqueado(item.id)}
         onAgregar={() =>
           requiereSeleccionDePan(item)
             ? setPanModal({ productId: item.id })
@@ -1213,6 +1247,7 @@ export default function TiendaVirtualClientesPage() {
         nombre={item.nombre}
         onAgregar={() => addToCart(item.id)}
         onQuitar={() => removeFromCart(item.id)}
+        deshabilitarAgregar={comboBloqueado(item.id)}
       />
     );
 
@@ -1241,6 +1276,9 @@ export default function TiendaVirtualClientesPage() {
             {esPromo && item.precio <= 0 ? 'Consultar' : formatCurrency(item.precio)}
           </span>
           {agotado && <span className="mt-0.5 block text-sm font-semibold text-tv-error">No disponible hoy</span>}
+          {!agotado && comboBloqueado(item.id) && (
+            <span className="mt-0.5 block text-sm font-semibold text-tv-aviso">{MENSAJE_LIMITE_COMBOS}</span>
+          )}
         </button>
 
         <div className="relative shrink-0">
@@ -1518,6 +1556,7 @@ export default function TiendaVirtualClientesPage() {
 
         const confirmar = () => {
           if (esBundle) {
+            if (!permiteSumar(saborModal.productId)) return;
             const key = `${saborModal.productId}__bdl__${Date.now()}`;
             setCarrito((prev) => ({ ...prev, [key]: 1 }));
             const bundleEntries: BundleSabor[] = [];
@@ -1555,8 +1594,15 @@ export default function TiendaVirtualClientesPage() {
               </span>
             }
             pie={
-              <button type="button" onClick={confirmar} disabled={!listo} className="tv-btn-primario tv-press w-full">
-                {selected.length === 0
+              <button
+                type="button"
+                onClick={confirmar}
+                disabled={!listo || comboBloqueado(saborModal.productId)}
+                className="tv-btn-primario tv-press w-full"
+              >
+                {comboBloqueado(saborModal.productId)
+                  ? MENSAJE_LIMITE_COMBOS
+                  : selected.length === 0
                   ? 'Elegí un sabor para empezar'
                   : selected.some((s) => s.tipoPan.length === 0 && !s.panCantidades)
                   ? 'Elegí el tipo de pan'
@@ -2155,13 +2201,19 @@ export default function TiendaVirtualClientesPage() {
               ) : esPromo ? (
                 <div className="flex items-center gap-3">
                   {restar(() => removePromoFromCart(detalleItem.id))}
-                  <button type="button" onClick={() => promo && addPromoToCart(promo)} className="tv-btn-primario tv-press flex-1">
+                  <button
+                    type="button"
+                    onClick={() => promo && addPromoToCart(promo)}
+                    disabled={comboBloqueado(detalleItem.id)}
+                    className="tv-btn-primario tv-press flex-1"
+                  >
                     {inCart > 0 ? 'Agregar otra' : 'Agregar al pedido'}
                   </button>
                 </div>
               ) : requiereSeleccion ? (
                 <button
                   type="button"
+                  disabled={comboBloqueado(detalleItem.id)}
                   onClick={() => {
                     if (requiereSeleccionDePan(detalleItem)) {
                       setPanModal({ productId: detalleItem.id });
@@ -2177,7 +2229,12 @@ export default function TiendaVirtualClientesPage() {
               ) : (
                 <div className="flex items-center gap-3">
                   {restar(() => removeFromCart(detalleItem.id))}
-                  <button type="button" onClick={() => addToCart(detalleItem.id)} className="tv-btn-primario tv-press flex-1">
+                  <button
+                    type="button"
+                    onClick={() => addToCart(detalleItem.id)}
+                    disabled={comboBloqueado(detalleItem.id)}
+                    className="tv-btn-primario tv-press flex-1"
+                  >
                     {inCart > 0 ? 'Agregar otro' : 'Agregar al pedido'}
                   </button>
                 </div>
@@ -2219,6 +2276,11 @@ export default function TiendaVirtualClientesPage() {
                 {esPromo && detalleItem.precio <= 0 ? 'Consultar' : formatCurrency(detalleItem.precio)}
               </p>
               {agotado && <p className="mt-1 text-base font-semibold text-tv-error">No disponible hoy en esta sucursal.</p>}
+              {!agotado && comboBloqueado(detalleItem.id) && (
+                <div className="mt-3">
+                  <Aviso tono="aviso">{MENSAJE_LIMITE_COMBOS}</Aviso>
+                </div>
+              )}
             </div>
           </Hoja>
         );
@@ -2238,6 +2300,11 @@ export default function TiendaVirtualClientesPage() {
             ) : undefined
           }
         >
+          {sinLugarParaCombos && (
+            <div className="mb-3" aria-live="polite">
+              <Aviso tono="aviso">{MENSAJE_LIMITE_COMBOS}</Aviso>
+            </div>
+          )}
           <ul className="divide-y divide-tv-borde">
             {promos.map((promo) => {
               const qty = carritoPromos[promo.id] || 0;
@@ -2266,6 +2333,7 @@ export default function TiendaVirtualClientesPage() {
                         nombre={promo.nombre}
                         onAgregar={() => addPromoToCart(promo)}
                         onQuitar={() => removePromoFromCart(promo.id)}
+                        deshabilitarAgregar={sinLugarParaCombos}
                       />
                     </div>
                   </div>

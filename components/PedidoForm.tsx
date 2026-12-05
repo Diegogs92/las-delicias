@@ -24,7 +24,13 @@ import {
   formatHoraRetiroDisplay,
   normalizeHoraRetiro,
 } from '@/lib/pedidos/turnos';
-import { formatFechaCortaEs, getCapacidadPorFecha } from '@/lib/capacidad';
+import {
+  consultarDisponibilidad,
+  formatFechaCortaEs,
+  getCapacidadPorFecha,
+  mensajeCupoNoVerificado,
+} from '@/lib/capacidad';
+import { useDisponibilidadCupo } from '@/hooks/useDisponibilidadCupo';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { isCodigoDuplicateError } from '@/lib/pedidos/form-utils';
@@ -119,8 +125,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const [fechaPagoSaldo, setFechaPagoSaldo] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
-  const [totalSandwichesExistentes, setTotalSandwichesExistentes] = useState(0);
-  const [verificandoLimite, setVerificandoLimite] = useState(true);
   const [successInfo, setSuccessInfo] = useState<PedidoSuccessInfo | null>(null);
   const [pendingSuccessFlag, setPendingSuccessFlag] = useState<boolean | null>(null);
   const codigoPedidoDisplay = pedido
@@ -184,6 +188,12 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
   const limiteActivo = Boolean(limiteActual);
 
+  // El total usado lo calcula el servidor: pedidos del local más Sanguchitos
+  // online en espera, para que los dos canales compartan el mismo cupo.
+  const { cupo, recargar: recargarCupo } = useDisponibilidadCupo(fechaRetiro);
+  const verificandoLimite = cupo.estado === 'verificando';
+  const limiteNoVerificado = cupo.estado === 'error';
+
   const totalSandwichesNuevos = useMemo(() => {
     return sandwiches.reduce(
       (sum, s) => sum + (cuentaParaLimite(s.variedad) ? Number(s.cantidad ?? 0) : 0),
@@ -216,10 +226,25 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
 
 
+  /** Unidades que este pedido ya ocupa en la fecha elegida (solo al editar). */
+  const unidadesPropias = useMemo(() => {
+    if (!pedido || pedido.fecha_retiro !== fechaRetiro) return 0;
+    return (pedido.sandwiches ?? []).reduce(
+      (sum, s) => sum + (cuentaParaLimite(s.variedad as VariedadNombre) ? Number(s.cantidad ?? 0) : 0),
+      0
+    );
+  }, [pedido, fechaRetiro, cuentaParaLimite]);
+
+  const totalSandwichesExistentes =
+    cupo.estado === 'listo' ? Math.max(0, cupo.disponibilidad.usadas - unidadesPropias) : 0;
+
   const limiteSuperado = useMemo(() => {
     if (!limiteActivo || !limiteActual) return false;
     return totalSandwichesExistentes + totalSandwichesNuevos > limiteActual;
   }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
+
+  // Registrar un pago no cambia las unidades: el cupo no lo frena.
+  const bloqueadoPorCupo = !paymentOnly && limiteActivo && (cupo.estado !== 'listo' || limiteSuperado);
 
   const cupoInfo = useMemo(() => {
     if (!limiteActivo || !limiteActual) {
@@ -425,83 +450,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   }, [fetchClientes]);
 
 
-
-  useEffect(() => {
-    let isMounted = true;
-    const abortController = new AbortController();
-    let didTimeout = false;
-    const timeoutId = setTimeout(() => {
-      didTimeout = true;
-      abortController.abort();
-    }, 10000);
-    const fetchTotalSandwiches = async () => {
-      if (!limiteActivo || !fechaRetiro) {
-        if (!isMounted) return;
-        setTotalSandwichesExistentes(0);
-        setVerificandoLimite(false);
-        clearTimeout(timeoutId);
-        return;
-      }
-
-      setVerificandoLimite(true);
-
-      try {
-        const { data: pedidos, error } = await supabase
-          .from('pedidos')
-          .select('id, fecha_retiro, sandwiches(cantidad, variedad)')
-          .eq('fecha_retiro', fechaRetiro)
-          .neq('estado_pedido', 'Cancelado')
-          .abortSignal(abortController.signal);
-
-        if (error) throw error;
-
-        let total =
-          (pedidos as any[])?.reduce((sum, pedidoRow) => {
-            const subtotal =
-              pedidoRow.sandwiches?.reduce((subSum: number, sandwich: any) => {
-                if (!cuentaParaLimite(sandwich.variedad as VariedadNombre)) {
-                  return subSum;
-                }
-                return subSum + Number(sandwich.cantidad ?? 0);
-              }, 0) ?? 0;
-            return sum + subtotal;
-          }, 0) ?? 0;
-
-        if (pedido && pedido.fecha_retiro === fechaRetiro) {
-          const totalPedidoRegistrado =
-            pedido.sandwiches?.reduce((sum, sandwich) => {
-              if (!cuentaParaLimite((sandwich as any).variedad as VariedadNombre)) {
-                return sum;
-              }
-              return sum + Number((sandwich as any).cantidad ?? 0);
-            }, 0) ?? 0;
-          total = Math.max(0, total - totalPedidoRegistrado);
-        }
-
-        if (!isMounted) return;
-        setTotalSandwichesExistentes(total);
-      } catch (err) {
-        if (!isMounted) return;
-        console.error('Error fetching total sandwiches:', err);
-        const isAbortError = err instanceof DOMException && err.name === 'AbortError';
-        if (didTimeout || isAbortError) return;
-        // Silenciar fallas puntuales: dejar capacidad en 0 y continuar
-        setTotalSandwichesExistentes(0);
-      } finally {
-        if (!isMounted) return;
-        clearTimeout(timeoutId);
-        setVerificandoLimite(false);
-      }
-    };
-
-    void fetchTotalSandwiches();
-
-    return () => {
-      isMounted = false;
-      clearTimeout(timeoutId);
-      abortController.abort();
-    };
-  }, [limiteActivo, fechaRetiro, pedido, cuentaParaLimite]);
 
   useEffect(() => {
     void cargarPedido();
@@ -751,7 +699,13 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     if (guardando) return;
 
     // Validar límite de sandwiches en fechas con cupo
-    if (limiteActivo && limiteSuperado && fechaRetiro && limiteActual) {
+    if (!paymentOnly && limiteActivo && cupo.estado !== 'listo') {
+      showToast(mensajeCupoNoVerificado(fechaRetiro), 'error');
+      setMostrarConfirmacion(false);
+      return;
+    }
+
+    if (!paymentOnly && limiteActivo && limiteSuperado && fechaRetiro && limiteActual) {
       showToast(
         `No hay capacidad para el ${formatFechaCortaEs(fechaRetiro)}. Límite diario: ${limiteActual.toLocaleString('es-AR')} sándwiches.`,
         'error'
@@ -800,6 +754,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     const debeImprimir = !paymentOnly && !pedido;
 
     try {
+      // Se vuelve a consultar justo antes de guardar: pudieron entrar pedidos
+      // online mientras el formulario estaba abierto.
+      if (!paymentOnly && limiteActivo && limiteActual) {
+        const actual = await consultarDisponibilidad(fechaRetiro);
+        if (Math.max(0, actual.usadas - unidadesPropias) + totalSandwichesNuevos > limiteActual) {
+          recargarCupo();
+          showToast(
+            `No hay capacidad para el ${formatFechaCortaEs(fechaRetiro)}. Límite diario: ${limiteActual.toLocaleString('es-AR')} sándwiches.`,
+            'error'
+          );
+          return;
+        }
+      }
+
       let clienteId = selectedClienteId;
 
       if (!clienteId) {
@@ -1255,7 +1223,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
 
       {/* Advertencia de límite */}
-      {limiteActivo && verificandoLimite && (
+      {!paymentOnly && limiteActivo && verificandoLimite && (
         <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
           <p className="text-sm text-zinc-600 dark:text-zinc-300">
             Verificando disponibilidad para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}...
@@ -1263,7 +1231,16 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       )}
 
-      {limiteActivo && !verificandoLimite && (
+      {!paymentOnly && limiteActivo && limiteNoVerificado && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+          <p className="text-sm font-semibold text-red-800 dark:text-red-200">{mensajeCupoNoVerificado(fechaRetiro)}</p>
+          <button type="button" onClick={recargarCupo} className="btn-secondary mt-2">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!paymentOnly && limiteActivo && !verificandoLimite && !limiteNoVerificado && (
         <div className={`p-4 border rounded-lg ${limiteSuperado
           ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
           : cupoInfo.porcentaje >= 90
@@ -1302,7 +1279,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         <button
           type="submit"
           className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          disabled={guardando || (limiteActivo && limiteSuperado)}
+          disabled={guardando || bloqueadoPorCupo}
         >
           {pedido ? 'Actualizar pedido' : 'Crear pedido'}
         </button>
