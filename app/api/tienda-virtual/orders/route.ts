@@ -39,8 +39,8 @@ async function crearOrdenSanguchitos(entrada: unknown) {
   const orderId = ensureSixDigitOrderId((entrada as { id?: string }).id, existingIds);
   const order = ordenDesdePedido(validado.pedido, { id: orderId, creadoEn: new Date().toISOString() });
 
-  // Cupo diario de producción: se controla lo más cerca posible del alta.
-  const cupo = await verificarCupo(validado.pedido.fechaRetiro, validado.pedido.totalUnidades);
+  // Cupo de producción (día y franja del turno): se controla lo más cerca posible del alta.
+  const cupo = await verificarCupo(validado.pedido.fechaRetiro, validado.pedido.turno, validado.pedido.totalUnidades);
   if (!cupo.ok) {
     return NextResponse.json({ ok: false, error: cupo.error }, { status: cupo.status });
   }

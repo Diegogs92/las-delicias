@@ -26,9 +26,15 @@ import {
 } from '@/lib/pedidos/turnos';
 import {
   consultarDisponibilidad,
+  controlarCupoInterno,
+  descontarPedidoPropio,
   formatFechaCortaEs,
+  franjaDeHora,
+  franjasDelTurno,
   getCapacidadPorFecha,
   mensajeCupoNoVerificado,
+  type DisponibilidadCupo,
+  type FranjaCupo,
 } from '@/lib/capacidad';
 import { useDisponibilidadCupo } from '@/hooks/useDisponibilidadCupo';
 import { formatCodigoDisplay } from '@/lib/pedidos/utils';
@@ -87,6 +93,11 @@ interface PedidoSuccessInfo {
 const getLocalISODate = () => formatDateToISO(new Date());
 
 const generarHorariosPermitidos = () => RETIRO_TURNOS;
+
+const ETIQUETA_FRANJA: Record<FranjaCupo, string> = {
+  manana: 'Mañana (9 y 12 hs)',
+  tarde: 'Tarde (18 hs)',
+};
 
 const ConfirmationPortal = ({ children }: { children: ReactNode }) => {
   const [mounted, setMounted] = useState(false);
@@ -235,26 +246,44 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
     );
   }, [pedido, fechaRetiro, cuentaParaLimite]);
 
-  const totalSandwichesExistentes =
-    cupo.estado === 'listo' ? Math.max(0, cupo.disponibilidad.usadas - unidadesPropias) : 0;
+  // El cupo del día se parte en mañana (9 y 12 hs) y tarde (18 hs): se controla
+  // el día y la franja del turno elegido. Al editar, este pedido se saca de la
+  // franja en la que estaba guardado para no contarlo dos veces.
+  const franjaPropia = useMemo(() => (pedido ? franjaDeHora(pedido.hora_retiro) : null), [pedido]);
+  const franjasControladas = useMemo(() => franjasDelTurno(horaRetiro), [horaRetiro]);
+  const sinPedidoPropio = useCallback(
+    (disponibilidad: DisponibilidadCupo) =>
+      descontarPedidoPropio(disponibilidad, { franja: franjaPropia, unidades: unidadesPropias }),
+    [franjaPropia, unidadesPropias]
+  );
 
-  const limiteSuperado = useMemo(() => {
-    if (!limiteActivo || !limiteActual) return false;
-    return totalSandwichesExistentes + totalSandwichesNuevos > limiteActual;
-  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
+  const controlCupo = useMemo(
+    () =>
+      cupo.estado === 'listo'
+        ? controlarCupoInterno(sinPedidoPropio(cupo.disponibilidad), franjasControladas, totalSandwichesNuevos)
+        : null,
+    [cupo, sinPedidoPropio, franjasControladas, totalSandwichesNuevos]
+  );
+
+  const totalSandwichesExistentes = controlCupo ? controlCupo.dia.total - totalSandwichesNuevos : 0;
+
+  const limiteSuperado = limiteActivo && Boolean(controlCupo?.mensaje);
 
   // Registrar un pago no cambia las unidades: el cupo no lo frena.
   const bloqueadoPorCupo = !paymentOnly && limiteActivo && (cupo.estado !== 'listo' || limiteSuperado);
 
   const cupoInfo = useMemo(() => {
-    if (!limiteActivo || !limiteActual) {
+    if (!limiteActivo || !controlCupo) {
       return { total: 0, restante: 0, porcentaje: 0 };
     }
-    const total = totalSandwichesExistentes + totalSandwichesNuevos;
-    const restante = Math.max(0, limiteActual - total);
-    const porcentaje = limiteActual === 0 ? 0 : (total / limiteActual) * 100;
+    const { total, restante, capacidad } = controlCupo.dia;
+    // El aviso de "cerca del límite" mira lo más ocupado: el día o la franja.
+    const porcentaje = Math.max(
+      capacidad === 0 ? 0 : (total / capacidad) * 100,
+      ...controlCupo.franjas.map((f) => (f.capacidad === 0 ? 0 : (f.total / f.capacidad) * 100))
+    );
     return { total, restante, porcentaje };
-  }, [limiteActivo, limiteActual, totalSandwichesExistentes, totalSandwichesNuevos]);
+  }, [limiteActivo, controlCupo]);
 
 
   const horariosDisponibles = useMemo(() => generarHorariosPermitidos(), []);
@@ -705,11 +734,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       return;
     }
 
-    if (!paymentOnly && limiteActivo && limiteSuperado && fechaRetiro && limiteActual) {
-      showToast(
-        `No hay capacidad para el ${formatFechaCortaEs(fechaRetiro)}. Límite diario: ${limiteActual.toLocaleString('es-AR')} sándwiches.`,
-        'error'
-      );
+    if (!paymentOnly && limiteActivo && limiteSuperado && controlCupo?.mensaje) {
+      showToast(controlCupo.mensaje, 'error');
       setMostrarConfirmacion(false);
       return;
     }
@@ -758,12 +784,14 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       // online mientras el formulario estaba abierto.
       if (!paymentOnly && limiteActivo && limiteActual) {
         const actual = await consultarDisponibilidad(fechaRetiro);
-        if (Math.max(0, actual.usadas - unidadesPropias) + totalSandwichesNuevos > limiteActual) {
+        const control = controlarCupoInterno(
+          sinPedidoPropio(actual),
+          franjasDelTurno(horaRetiroNormalizada),
+          totalSandwichesNuevos
+        );
+        if (control.mensaje) {
           recargarCupo();
-          showToast(
-            `No hay capacidad para el ${formatFechaCortaEs(fechaRetiro)}. Límite diario: ${limiteActual.toLocaleString('es-AR')} sándwiches.`,
-            'error'
-          );
+          showToast(control.mensaje, 'error');
           return;
         }
       }
@@ -1249,10 +1277,10 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           }`}>
           {limiteSuperado ? (
             <p className="text-sm font-semibold text-red-800 dark:text-red-200">
-              ⚠️ No se puede confirmar este pedido. El límite para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'} es de {limiteActual?.toLocaleString('es-AR')} sándwiches.
+              ⚠️ No se puede confirmar este pedido. {controlCupo?.mensaje}
               <br />
               <span className="text-xs">
-                Actualmente: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos.toLocaleString('es-AR')} = {cupoInfo.total.toLocaleString('es-AR')}
+                Día: {totalSandwichesExistentes.toLocaleString('es-AR')} + Este pedido: {totalSandwichesNuevos.toLocaleString('es-AR')} = {cupoInfo.total.toLocaleString('es-AR')} de {limiteActual?.toLocaleString('es-AR')}
               </span>
             </p>
           ) : cupoInfo.porcentaje >= 90 ? (
@@ -1266,6 +1294,20 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
           ) : (
             <p className="text-sm text-green-800 dark:text-green-200">
               ✅ Capacidad disponible: {cupoInfo.restante.toLocaleString('es-AR')} sándwiches para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}
+            </p>
+          )}
+          {controlCupo && controlCupo.franjas.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-xs text-zinc-700 dark:text-zinc-300">
+              {controlCupo.franjas.map((f) => (
+                <li key={f.franja}>
+                  {ETIQUETA_FRANJA[f.franja]}: {f.total.toLocaleString('es-AR')} de {f.capacidad.toLocaleString('es-AR')} con este pedido · quedan {f.restante.toLocaleString('es-AR')}
+                </li>
+              ))}
+            </ul>
+          )}
+          {controlCupo && controlCupo.franjas.length === 0 && (
+            <p className="mt-2 text-xs text-zinc-700 dark:text-zinc-300">
+              Elegí el turno: el cupo se controla por mañana (9 y 12 hs) y tarde (18 hs).
             </p>
           )}
         </div>

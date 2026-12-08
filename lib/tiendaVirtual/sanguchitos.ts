@@ -185,9 +185,20 @@ export function mensajeFechaSinEnvio(fechaIso: string): string {
   return `El ${dia} no hacemos envíos. Elegí otro día o retiralo en el local.`;
 }
 
-/** Turnos que se ofrecen según cómo se recibe el pedido. */
-export function turnosPara(modalidad: ModalidadSanguchitos) {
-  return modalidad === 'envio' ? RETIRO_TURNOS.filter((t) => t.value === TURNO_ENVIO) : [...RETIRO_TURNOS];
+const TURNO_TARDE = '18:00:00';
+
+export const MENSAJE_DOMINGO_SOLO_MANANA = 'Los domingos entregamos solo por la mañana.';
+
+/** Los domingos no se entrega a la tarde (mañana y mediodía sí). */
+export function turnoPermitidoEn(fechaIso: string, turno: string): boolean {
+  const esDomingo = new Date(`${fechaIso}T00:00:00Z`).getUTCDay() === 0;
+  return !(esDomingo && turno === TURNO_TARDE);
+}
+
+/** Turnos que se ofrecen según cómo se recibe el pedido y qué día. */
+export function turnosPara(modalidad: ModalidadSanguchitos, fechaIso?: string) {
+  const turnos = modalidad === 'envio' ? RETIRO_TURNOS.filter((t) => t.value === TURNO_ENVIO) : [...RETIRO_TURNOS];
+  return fechaIso ? turnos.filter((t) => turnoPermitidoEn(fechaIso, t.value)) : turnos;
 }
 
 type EntregaValidada = Pick<PedidoSanguchitosValidado, 'modalidad' | 'direccion' | 'ubicacion' | 'costoEnvio'>;
@@ -350,6 +361,8 @@ export function validarPedidoSanguchitos(
 
   const turno = validarTurno(datos.turno);
   if (!turno.ok) return { ok: false, error: turno.error ?? "Pedido invalido." };
+
+  if (!turnoPermitidoEn(fecha.fecha, turno.turno)) return { ok: false, error: MENSAJE_DOMINGO_SOLO_MANANA };
 
   const entrega = validarEntrega(datos, fecha.fecha, turno.turno, contexto.costoEnvio ?? 0);
   if (!entrega.ok) return { ok: false, error: entrega.error ?? "Pedido invalido." };

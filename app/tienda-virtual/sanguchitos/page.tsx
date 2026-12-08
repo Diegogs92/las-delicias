@@ -17,6 +17,7 @@ import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD, TIPOS_PAN } from '@/lib/pedi
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import {
   MAX_LINEAS_SANGUCHITOS,
+  MENSAJE_DOMINGO_SOLO_MANANA,
   TURNO_ENVIO,
   armarMensajeWhatsApp,
   calcularMontos,
@@ -24,6 +25,7 @@ import {
   fechaMinimaRetiro,
   mensajeFechaSinEnvio,
   requiereComprobante,
+  turnoPermitidoEn,
   turnosPara,
   validarPedidoSanguchitos,
   type ModalidadSanguchitos,
@@ -33,7 +35,15 @@ import { esVariedadVeggie } from '@/lib/tiendaVirtual/veggie';
 import { isDentroDeZonaEnvio } from '@/lib/tiendaVirtual/zonaEnvio';
 import { useSugerenciasDireccion } from '@/hooks/useSugerenciasDireccion';
 import { useDisponibilidadCupo } from '@/hooks/useDisponibilidadCupo';
-import { evaluarCupo, mensajeCupoNoVerificado } from '@/lib/capacidad';
+import {
+  FRANJAS_CUPO,
+  evaluarCupoDia,
+  evaluarCupoFranja,
+  franjaAgotada,
+  franjaDeHora,
+  mensajeCupoNoVerificado,
+  resumenFranjas,
+} from '@/lib/capacidad';
 import {
   agregarUnidades,
   cambiarCantidad,
@@ -167,12 +177,22 @@ export default function SanguchitosPage() {
   const pideComprobante = requiereComprobante(modoPago);
   const carritoLleno = lineas >= MAX_LINEAS_SANGUCHITOS;
 
-  // Cupo diario de producción (fiestas). El servidor lo vuelve a controlar al enviar.
+  // Cupo de producción (fiestas): el día y cada franja (mañana = 9 y 12 hs,
+  // tarde = 18 hs). El servidor lo vuelve a controlar al enviar.
   const { cupo, recargar: recargarCupo } = useDisponibilidadCupo(fechaRetiro, showCheckout);
   const evaluacionCupo =
-    cupo.estado === 'listo'
-      ? evaluarCupo({ fecha: fechaRetiro, restantes: cupo.disponibilidad.restantes, unidades })
-      : null;
+    cupo.estado !== 'listo'
+      ? null
+      : turno
+      ? evaluarCupoFranja({ disponibilidad: cupo.disponibilidad, franja: franjaDeHora(turno), unidades })
+      : evaluarCupoDia(cupo.disponibilidad, unidades);
+  const turnoAgotado = (valor: string) => {
+    if (cupo.estado !== 'listo') return false;
+    const franja = franjaDeHora(valor);
+    return franja ? franjaAgotada(cupo.disponibilidad, franja) : false;
+  };
+  const hayFranjaLibre =
+    cupo.estado === 'listo' && FRANJAS_CUPO.some((f) => !franjaAgotada(cupo.disponibilidad, f));
   const avisoCupo =
     cupo.estado === 'verificando'
       ? 'Verificando disponibilidad para ese día.'
@@ -893,7 +913,12 @@ export default function SanguchitosPage() {
                 type="date"
                 min={fechaMin}
                 value={fechaRetiro}
-                onChange={(e) => setFechaRetiro(e.target.value)}
+                onChange={(e) => {
+                  const fecha = e.target.value;
+                  setFechaRetiro(fecha);
+                  // Si el turno elegido no existe ese día (domingo a la tarde), se vuelve a elegir.
+                  if (turno && !turnoPermitidoEn(fecha, turno)) setTurno('');
+                }}
                 disabled={!modalidad}
                 className="tv-campo"
               />
@@ -912,7 +937,10 @@ export default function SanguchitosPage() {
                   ) : avisoCupo ? (
                     <Aviso tono="error">{avisoCupo}</Aviso>
                   ) : (
-                    <Aviso tono="ok">Quedan {cupo.disponibilidad?.restantes} sanguchitos para ese día.</Aviso>
+                    <Aviso tono="ok">{cupo.disponibilidad && resumenFranjas(cupo.disponibilidad)}</Aviso>
+                  )}
+                  {cupo.estado === 'listo' && avisoCupo && hayFranjaLibre && (
+                    <p className="mt-2 text-sm text-tv-tinta-2">{resumenFranjas(cupo.disponibilidad)}</p>
                   )}
                   {cupo.estado === 'error' && (
                     <button type="button" onClick={recargarCupo} className="tv-btn-secundario tv-press mt-2">
@@ -923,16 +951,25 @@ export default function SanguchitosPage() {
               )}
 
               <p className="tv-etiqueta mt-4">Horario</p>
-              <div className={`grid gap-2 ${esEnvio ? 'grid-cols-1' : 'grid-cols-3'}`}>
-                {turnosPara(modalidad ?? 'retiro').map((opcion) => {
+              {!esEnvio && Boolean(fechaRetiro) && !turnoPermitidoEn(fechaRetiro, '18:00:00') && (
+                <p className="mb-2 text-sm text-tv-tinta-2">{MENSAJE_DOMINGO_SOLO_MANANA}</p>
+              )}
+              <div
+                className={`grid gap-2 ${
+                  ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][turnosPara(modalidad ?? 'retiro', fechaRetiro).length - 1]
+                }`}
+              >
+                {turnosPara(modalidad ?? 'retiro', fechaRetiro).map((opcion) => {
                   const elegido = turno === opcion.value;
+                  const agotado = turnoAgotado(opcion.value);
                   return (
                     <button
                       key={opcion.value}
                       type="button"
                       onClick={() => setTurno(opcion.value)}
-                      disabled={!modalidad}
+                      disabled={!modalidad || agotado}
                       aria-pressed={elegido}
+                      aria-label={agotado ? `${opcion.label}: agotado` : undefined}
                       className={`tv-press min-h-14 rounded-xl border-2 px-2 py-2 text-base font-bold transition-colors disabled:opacity-50 ${
                         elegido
                           ? 'border-tv-accion bg-tv-accion text-tv-sobre-accion'
@@ -940,7 +977,9 @@ export default function SanguchitosPage() {
                       }`}
                     >
                       {opcion.label}
-                      <span className="block text-sm font-medium tabular-nums opacity-80">{opcion.value.slice(0, 5)} hs</span>
+                      <span className="block text-sm font-medium tabular-nums opacity-80">
+                        {agotado ? 'Agotado' : `${opcion.value.slice(0, 5)} hs`}
+                      </span>
                     </button>
                   );
                 })}
