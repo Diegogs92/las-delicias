@@ -3,6 +3,10 @@ import { calcularDisponibilidad, verificarCupo } from './capacidad';
 
 type Fila = Record<string, any>;
 
+// Como en la base real: `variedad_precios` no tiene columna `id` (su clave es
+// `variedad`). Ordenar por una columna que no existe es un error.
+const SIN_COLUMNA: Record<string, string[]> = { variedad_precios: ['id'] };
+
 /**
  * Supabase en memoria: aplica los filtros de verdad y corta cada respuesta en
  * `maxFilas`, como PostgREST con su límite de 1000.
@@ -16,6 +20,7 @@ function supabaseFalso(tablas: Record<string, Fila[]>, opciones: { maxFilas?: nu
       consultas.push(tabla);
       let filas = [...(tablas[tabla] ?? [])];
       let desde = 0;
+      let errorColumna: string | null = null;
       let hasta = Number.POSITIVE_INFINITY;
       const consulta: any = {
         select: () => consulta,
@@ -31,7 +36,10 @@ function supabaseFalso(tablas: Record<string, Fila[]>, opciones: { maxFilas?: nu
           filas = filas.filter((f) => (f[columna] ?? null) === valor);
           return consulta;
         },
-        order: () => consulta,
+        order: (columna: string) => {
+          if (SIN_COLUMNA[tabla]?.includes(columna)) errorColumna = `column ${tabla}.${columna} does not exist`;
+          return consulta;
+        },
         range: (a: number, b: number) => {
           desde = a;
           hasta = b;
@@ -39,8 +47,8 @@ function supabaseFalso(tablas: Record<string, Fila[]>, opciones: { maxFilas?: nu
         },
         then: (resolver: any, rechazar: any) =>
           Promise.resolve(
-            opciones.falla === tabla
-              ? { data: null, error: { message: 'boom' } }
+            opciones.falla === tabla || errorColumna
+              ? { data: null, error: { message: errorColumna ?? 'boom' } }
               : { data: filas.slice(desde, Math.min(hasta + 1, desde + maxFilas)), error: null }
           ).then(resolver, rechazar),
       };

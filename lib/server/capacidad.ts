@@ -35,11 +35,11 @@ const ESTADOS_SIN_PRODUCCION = ['cancelado', 'anulado'];
  * defecto, o menos si se configuró): se avanza por lo recibido hasta que venga
  * una página vacía.
  */
-async function traerTodo(consulta: () => any): Promise<any[]> {
+async function traerTodo(consulta: () => any, columnaOrden = 'id'): Promise<any[]> {
   const filas: any[] = [];
   for (;;) {
     const { data, error } = await consulta()
-      .order('id', { ascending: true })
+      .order(columnaOrden, { ascending: true })
       .range(filas.length, filas.length + TAMANO_PAGINA - 1);
     if (error) throw new Error(error.message);
     if (!data || data.length === 0) return filas;
@@ -72,7 +72,8 @@ async function contarUnidadesUsadas(fecha: string, supabase: any): Promise<UsoCu
         .select('id, hora_retiro, estado_pedido, sandwiches(cantidad, variedad)')
         .eq('fecha_retiro', fecha)
     ),
-    traerTodo(() => supabase.from('variedad_precios').select('variedad, categoria').eq('activo', true)),
+    // `variedad_precios` no tiene `id`: su clave es `variedad`.
+    traerTodo(() => supabase.from('variedad_precios').select('variedad, categoria').eq('activo', true), 'variedad'),
   ]);
 
   const categorias = categoriasPorVariedadDesdeFilas(variedades);
