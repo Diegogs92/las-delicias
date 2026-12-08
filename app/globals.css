@@ -2,6 +2,11 @@
 
 @import 'tailwindcss';
 
+/* Keyframes `animate-in` / `animate-out` / `fade-*` / `zoom-*` / `slide-in-from-*`
+   que usan los componentes de `components/ui/` (shadcn). Ya era dependencia,
+   pero no estaba importada: esas clases no hacían nada. */
+@import 'tw-animate-css';
+
 /* Tokens y piezas de la tienda pública, todo bajo `.tienda`. */
 @import './tienda-virtual/tienda.css';
 
@@ -15,11 +20,13 @@
 /* ═══════════════════════════════════════════════════════════════════
    ESCALA TIPOGRÁFICA — contrato, no sugerencia
    ───────────────────────────────────────────────────────────────────
-   UNA familia para todo: Inter (`font-sans`). El mono (IBM Plex) queda
-   reservado a códigos e identificadores — NUNCA a cantidades, importes
-   ni teléfonos. Mezclar dos fuentes dentro de una card la rompe.
-   Los números se alinean con `tabular-nums`, que Inter soporta: eso da
-   columnas prolijas SIN cambiar de fuente.
+   UNA familia para todo: Allo (`font-sans`), la Inter redondeada que ya
+   usaba la tienda. Se carga una sola vez con next/font en app/layout.tsx
+   desde public/fonts/allo/. El mono (IBM Plex) queda reservado a códigos
+   e identificadores — NUNCA a cantidades, importes ni teléfonos. Mezclar
+   dos fuentes dentro de una card la rompe.
+   Los números se alinean con `tabular-nums`, que Allo hereda de Inter:
+   eso da columnas prolijas SIN cambiar de fuente.
 
      Título de página     text-xl  font-semibold  tracking-tight
      Título de sección    text-lg  font-semibold
@@ -39,8 +46,38 @@
    falta un token: se agrega acá, no se parchea en el componente.
    ═══════════════════════════════════════════════════════════════════ */
 :root {
-  /* ── Radios ───────────────────────────────────────────────────── */
-  --radius: 0.5rem;
+  /* ── Radios: UNA escala ───────────────────────────────────────────
+     Las utilidades `rounded-sm|md|lg|xl|2xl` leen estas variables (ver
+     `@theme inline`), así que este es el único lugar donde se define un
+     radio. Cada escalón tiene un uso:
+       sm   6px   ítems de menú/lista dentro de un contenedor (concéntrico)
+       md   8px   chips, badges, controles chicos
+       lg  10px   inputs, selects, filas            → `rounded-control`
+       xl  14px   cards, paneles, bandas de aviso    → `rounded-card`
+       2xl 20px   modales y hojas                    → `rounded-modal`
+       Botones: pill (`rounded-full`), siempre.
+     La tienda pública vuelve a su escala anterior en `.tienda` (abajo). */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+  --r-2xl: 20px;
+  --r-control: var(--r-lg);
+  --r-card: var(--r-xl);
+  --r-modal: var(--r-2xl);
+  /* Botones de clase (.btn-primary…): 22px es pill para todo botón de hasta
+     44px de alto (el caso normal) y, si el texto parte en dos renglones en
+     un celular, queda un rectángulo redondeado en vez de una píldora inflada. */
+  --r-btn: 22px;
+  /* Alias shadcn (sonner y componentes que leen `--radius`). */
+  --radius: var(--r-control);
+
+  /* ── Campos de formulario ─────────────────────────────────────────
+     Fondo apenas hundido respecto de la card: se lee como "acá se
+     escribe" sin dibujar una caja pesada. */
+  --field: #f7f7f8;
+  --field-border: #dedee3;
+  --field-border-hover: #c9c9d0;
 
   /* ── Superficies y texto (neutro zinc) ────────────────────────── */
   --background: #fafafa;          /* canvas de la app */
@@ -139,6 +176,18 @@
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* La tienda pública conserva la escala de radios que tenía antes de la
+   unificación del panel (sm 4 · md 6 · lg 8 · xl 12 · 2xl 16). Va acá y no
+   en tienda.css porque es una excepción a ESTA escala. Sus portales también
+   llevan `.tienda`, así que heredan el reset. */
+.tienda {
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+  --r-2xl: 16px;
+}
+
 .dark {
   --background: #09090b;
   --foreground: #fafafa;
@@ -190,6 +239,11 @@
   --border: #27272a;
   --input: #33333a;
   --ring: #e0a85c;
+
+  /* En dark "hundido" es MÁS oscuro que la card (#131316). */
+  --field: #0d0d10;
+  --field-border: #33333a;
+  --field-border-hover: #46464f;
 }
 
 /* Mapeo a utilidades de Tailwind v4: bg-card, text-muted-foreground,
@@ -277,10 +331,19 @@
   --shadow-card-hover: var(--elevation-card-hover);
   --shadow-popover: var(--elevation-popover);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Radios: compilan a `var(--r-*)`, re-escribibles en runtime (la tienda
+     vuelve a su escala en `.tienda`). Ver la tabla en el bloque de tokens. */
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-2xl: var(--r-2xl);
+  --radius-control: var(--r-control);
+  --radius-card: var(--r-card);
+  --radius-modal: var(--r-modal);
+
+  --color-field: var(--field);
+  --color-field-border: var(--field-border);
 
   --font-sans: var(--font-sans), system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
@@ -323,15 +386,21 @@
   --color-danger-light: #fef2f2;
   --color-info: #c77a1f;
   --color-info-light: #fef7ed;
-  --radius-sm: 5px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
+  /* Los radios viven en el bloque DESIGN SYSTEM de arriba (`--r-*`). */
   --space-base: 4px;
   --motion-duration-fast: 120ms;
   --motion-duration-base: 150ms;
   --motion-duration-slow: 200ms;
   --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-emphasis: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Entradas (modales, hojas): arrancan rápido y se asientan. Sin rebote. */
+  --motion-ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --motion-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Hoja inferior estilo iOS (curva de Ionic). */
+  --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-duration-press: 140ms;
+  --motion-duration-modal: 200ms;
+  --motion-duration-sheet: 280ms;
   --sidebar-width: 240px;
   --sidebar-collapsed-width: 64px;
 }
@@ -552,6 +621,56 @@ table,
     outline: 2px solid rgba(199, 122, 31, 0.5);
     outline-offset: 2px;
   }
+
+  /* ── Campos de formulario escritos a mano ─────────────────────────
+     La mayoría de los formularios del panel usan <input>/<select> sueltos
+     con utilidades. Esta base les da el mismo vocabulario que `<Input>`:
+     fondo apenas hundido, borde suave, foco con anillo de marca, error con
+     `aria-invalid`. Va en @layer base, así que cualquier utilidad del
+     markup (bg-white, rounded-*, h-8, focus:ring-*) sigue ganando.
+
+     Solo campos de texto con borde propio: un <input> sin borde vive dentro
+     de un contenedor que ya dibuja el campo (combobox, buscador con ícono) y
+     pintarle fondo lo partiría en dos. Checkbox, radio, file, range y color
+     quedan afuera para no deformarlos.
+     La tienda pública (`.tienda`) queda afuera: tiene sus propios campos. */
+  :where(
+      input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="hidden"], [type="image"]),
+      select,
+      textarea
+    )[class*="border"]:not([class~="border-0"], [class~="border-none"], :where(.tienda, .tienda *)) {
+    border-color: var(--field-border);
+    border-radius: var(--r-control);
+    background-color: var(--field);
+    transition:
+      border-color var(--motion-duration-base) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-base) var(--motion-ease-standard),
+      background-color var(--motion-duration-base) var(--motion-ease-standard);
+  }
+
+  /* Alto mínimo de 40px para inputs y selects que no fijan su alto. Los que
+     traen `h-*` (filtros compactos, celdas de tabla) se respetan. */
+  :where(
+      input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"], [type="hidden"], [type="image"]),
+      select
+    )[class*="border"]:not([class^="h-"], [class*=" h-"], [class*="!h-"], [class~="border-0"], [class~="border-none"], :where(.tienda, .tienda *)) {
+    min-height: 2.5rem;
+  }
+
+  :where(input, select, textarea)[class*="border"]:not(:disabled, :focus, [aria-invalid="true"], :where(.tienda, .tienda *)):hover {
+    border-color: var(--field-border-hover);
+  }
+
+  :where(input, select, textarea)[class*="border"]:not([type="checkbox"], [type="radio"], :where(.tienda, .tienda *)):focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
+  }
+
+  :where(input, select, textarea)[aria-invalid="true"]:not(:where(.tienda, .tienda *)) {
+    border-color: var(--destructive);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 16%, transparent);
+  }
 }
 
 
@@ -566,14 +685,14 @@ table,
   }
 
   .app-section {
-    @apply rounded-md p-4 sm:p-5;
+    @apply rounded-xl p-4 sm:p-5;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
   }
 
   .app-page > section,
   .app-page > div > section {
-    @apply rounded-md p-4 sm:p-5;
+    @apply rounded-xl p-4 sm:p-5;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     box-shadow: none;
@@ -586,7 +705,7 @@ table,
     border-color: var(--color-border) !important;
     background-color: var(--color-surface) !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    border-radius: 8px !important;
+    border-radius: var(--r-card) !important;
   }
 
   .dark .app-page [class*="rounded-2xl border border-slate-200 bg-white"],
@@ -604,7 +723,7 @@ table,
 
   .app-page [class*="fixed inset-0"][class*="bg-black/"] > [class*="bg-white"] {
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--r-modal);
     background: var(--color-surface) !important;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
   }
@@ -681,19 +800,16 @@ table,
     color: var(--module-btn-secondary-text);
   }
 
-  .app-module input,
-  .app-module select,
-  .app-module textarea {
-    border-radius: 6px;
-    border-color: var(--color-border);
-    background-color: var(--color-surface);
+  /* Campos de texto del módulo: mismo vocabulario que la base de formularios
+     (ver @layer base). Checkbox, radio, file y range quedan afuera: con radio
+     y fondo de campo se deforman. */
+  .app-module :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
+    border-radius: var(--r-control);
+    border-color: var(--field-border);
+    background-color: var(--field);
   }
 
-  .dark .app-module input,
-  .dark .app-module select,
-  .dark .app-module textarea {
-    border-color: #262626;
-    background-color: #141414;
+  .dark .app-module :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
     color: #f1f5f9;
   }
 
@@ -709,7 +825,7 @@ table,
 
   .app-module [class*="fixed inset-0"][class*="bg-black/"] > div {
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--r-modal);
     background: var(--color-surface) !important;
   }
 
@@ -724,7 +840,7 @@ table,
 
   /* ── KPI Cards ── */
   .module-kpi {
-    @apply rounded-md border border-zinc-200 bg-white p-3 transition-colors duration-150 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-xl border border-zinc-200 bg-white p-3 transition-colors duration-150 dark:border-zinc-800 dark:bg-zinc-900;
   }
 
   /* ── Tab Navigation ── */
@@ -733,7 +849,7 @@ table,
   }
 
   .module-tab {
-    @apply rounded-full border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+    @apply rounded-full border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-zinc-500 transition-[color,background-color,box-shadow,scale] duration-150 hover:bg-zinc-100 hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-[0.97] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
   }
 
   .module-tab-active {
@@ -769,31 +885,46 @@ table,
   }
 
   /* Hover llamativo y simple: lift + sombra suave (GPU, no toca layout).
-     Ghost queda afuera: sin fondo, no debe elevarse. */
-  .btn-primary:hover:not(:disabled),
-  .btn-secondary:hover:not(:disabled),
-  .btn-danger:hover:not(:disabled),
-  .btn-success:hover:not(:disabled),
-  .btn-warning:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.12);
+     Ghost queda afuera: sin fondo, no debe elevarse. Solo en punteros
+     finos: en touch el hover se queda pegado después del toque. */
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled),
+    .btn-secondary:hover:not(:disabled),
+    .btn-danger:hover:not(:disabled),
+    .btn-success:hover:not(:disabled),
+    .btn-warning:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.12);
+    }
+
+    .dark .btn-primary:hover:not(:disabled),
+    .dark .btn-secondary:hover:not(:disabled),
+    .dark .btn-danger:hover:not(:disabled),
+    .dark .btn-success:hover:not(:disabled),
+    .dark .btn-warning:hover:not(:disabled) {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
   }
 
-  .dark .btn-primary:hover:not(:disabled),
-  .dark .btn-secondary:hover:not(:disabled),
-  .dark .btn-danger:hover:not(:disabled),
-  .dark .btn-success:hover:not(:disabled),
-  .dark .btn-warning:hover:not(:disabled) {
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-  }
-
+  /* Presión: baja a su lugar y se achica un 3%. Es la señal de "te escuché". */
   .btn-primary:active:not(:disabled),
   .btn-secondary:active:not(:disabled),
   .btn-danger:active:not(:disabled),
   .btn-success:active:not(:disabled),
   .btn-warning:active:not(:disabled) {
-    transform: translateY(0);
+    transform: translateY(0) scale(0.97);
     box-shadow: 0 1px 2px rgba(24, 24, 27, 0.12);
+  }
+
+  .btn-ghost:active:not(:disabled),
+  .btn-icon:active:not(:disabled),
+  .btn-outline-danger:active:not(:disabled),
+  .btn-outline-brand:active:not(:disabled),
+  .btn-action-purple:active:not(:disabled),
+  .btn-action-sky:active:not(:disabled),
+  .btn-action-emerald:active:not(:disabled),
+  .btn-action-amber:active:not(:disabled) {
+    transform: scale(0.97);
   }
 
   /* Botones neutros (secondary/ghost) se PINTAN de naranja SÓLIDO en hover */
@@ -822,7 +953,7 @@ table,
   }
 
   .btn-primary {
-    @apply rounded-md bg-brand px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-dark active:bg-brand-darker dark:text-zinc-950;
+    @apply rounded-(--r-btn) bg-brand px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-dark active:bg-brand-darker dark:text-zinc-950;
   }
 
   .btn-secondary {
@@ -881,7 +1012,7 @@ table,
   }
 
   .btn-outline-brand {
-    @apply rounded-lg border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand transition-colors duration-150 hover:bg-brand-light dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
+    @apply rounded-(--r-btn) border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand transition-colors duration-150 hover:bg-brand-light dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
   }
 
   /* Contextual action buttons — neutralizados a hairline neutro (sin color decorativo) */
@@ -889,12 +1020,43 @@ table,
   .btn-action-sky,
   .btn-action-emerald,
   .btn-action-amber {
-    @apply rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+    @apply rounded-(--r-btn) border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+  }
+
+  /* Transición de TODOS los botones de clase: los @apply de arriba traen
+     `transition-colors`, que deja afuera el transform y hacía que el lift y
+     la presión saltaran sin movimiento. Va después para ganarles. */
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-success,
+  .btn-warning,
+  .btn-ghost,
+  .btn-icon,
+  .btn-outline-danger,
+  .btn-outline-brand,
+  .btn-action-purple,
+  .btn-action-sky,
+  .btn-action-emerald,
+  .btn-action-amber {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: var(--motion-duration-press);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-danger:hover,
+    .btn-success:hover,
+    .btn-warning:hover {
+      transform: none;
+    }
   }
 
   /* ── Cards ── */
   .card {
-    @apply rounded-md border border-zinc-200 bg-white p-4 transition-colors duration-150 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-150 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900;
   }
 
   /* Card interactiva: se eleva, se pinta con el acento y enciende el borde.
@@ -964,8 +1126,24 @@ table,
   }
 
   /* ── Form Elements ── */
+  /* Mismo campo que la base de formularios (@layer base), en forma de clase
+     para el markup que la pide explícitamente. */
   .input-field {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+    @apply w-full rounded-control border border-field-border bg-field px-3 py-2 text-sm text-zinc-900 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20 dark:text-zinc-100;
+    min-height: 2.5rem;
+    transition:
+      border-color var(--motion-duration-base) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-base) var(--motion-ease-standard),
+      background-color var(--motion-duration-base) var(--motion-ease-standard);
+  }
+
+  .input-field:hover:not(:disabled, :focus) {
+    border-color: var(--field-border-hover);
+  }
+
+  .input-field[aria-invalid="true"] {
+    border-color: var(--destructive);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 18%, transparent);
   }
 
   .label-field {
@@ -978,19 +1156,19 @@ table,
 
   /* ── Alert Banners (borde completo + tinte sutil, sin stripe lateral) ── */
   .alert-success {
-    @apply rounded-md border border-green-200 bg-green-50 p-3.5 text-green-800 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-200;
+    @apply rounded-xl border border-green-200 bg-green-50 p-3.5 text-green-800 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-200;
   }
 
   .alert-warning {
-    @apply rounded-md border border-amber-200 bg-amber-50 p-3.5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200;
+    @apply rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200;
   }
 
   .alert-danger {
-    @apply rounded-md border border-red-200 bg-red-50 p-3.5 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200;
+    @apply rounded-xl border border-red-200 bg-red-50 p-3.5 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200;
   }
 
   .alert-info {
-    @apply rounded-md border border-brand/20 bg-brand-light p-3.5 text-brand-darker dark:border-brand-tint/20 dark:bg-brand/10 dark:text-brand-tint;
+    @apply rounded-xl border border-brand/20 bg-brand-light p-3.5 text-brand-darker dark:border-brand-tint/20 dark:bg-brand/10 dark:text-brand-tint;
   }
 
   /* ── Status Badges (punto + texto, sin bloque de color) ── */
@@ -1158,28 +1336,75 @@ table,
     color: var(--color-text);
   }
 
-  /* ── Modal Utilities ── */
+  /* ── Modal Utilities ──
+     Clases que pone `components/ModalStyleNormalizer.tsx` a los modales
+     escritos a mano (`div fixed inset-0 bg-black/…`). El normalizador salta
+     todo lo que esté dentro de `.tienda`.
+
+     Velo: oscuro + desenfoque leve, entra con fade.
+     Diálogo: radio de modal (20px), entra con fade + escala 0.97 y 6px de
+     recorrido (ease-out-expo, 200ms). Origen centrado: un modal no sale de
+     ningún disparador.
+     `backwards` y no `both`: al terminar, el transform se suelta. Un
+     transform que queda puesto convierte al diálogo en el bloque contenedor
+     de sus hijos `fixed` (menús, combobox) y los descoloca.
+     El bloque global de reduced-motion apaga las dos animaciones. */
   .unified-modal-overlay {
-    background: rgba(15, 23, 42, 0.5) !important;
-    backdrop-filter: blur(2px) !important;
-    -webkit-backdrop-filter: blur(2px) !important;
+    background: rgb(9 9 11 / 0.55) !important;
+    backdrop-filter: blur(3px) !important;
+    -webkit-backdrop-filter: blur(3px) !important;
+    animation: unifiedVelo var(--motion-duration-modal) var(--motion-ease-out-quart) backwards;
   }
 
   .dark .unified-modal-overlay {
-    background: rgba(2, 6, 23, 0.7) !important;
+    background: rgb(0 0 0 / 0.7) !important;
   }
 
   .unified-modal-dialog {
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 8px !important;
+    border: 1px solid #e4e4e7 !important;
+    border-radius: var(--r-modal) !important;
     background: #ffffff !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15) !important;
+    box-shadow: var(--elevation-popover) !important;
+    animation: unifiedDialogo var(--motion-duration-modal) var(--motion-ease-out-expo) backwards;
   }
 
   .dark .unified-modal-dialog {
-    border-color: #262626 !important;
-    background: #141414 !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4) !important;
+    border-color: #27272a !important;
+    background: #131316 !important;
+  }
+
+  /* Cajón lateral (velo con `justify-end`, panel de alto completo): se
+     redondea solo el lado que mira al contenido y entra desde la derecha. */
+  .unified-modal-overlay[class*="justify-end"] > .unified-modal-dialog {
+    border-radius: var(--r-modal) 0 0 var(--r-modal) !important;
+    animation: unifiedCajon var(--motion-duration-sheet) var(--motion-ease-drawer) backwards;
+  }
+
+  /* Celular: los modales centrados (velo flex con `items-center`) pasan a
+     hoja inferior. Ancho completo, apoyada abajo, esquinas de arriba
+     redondeadas y scroll propio para que el contenido largo no se corte. */
+  @media (max-width: 639px) {
+    .unified-modal-overlay[class*="items-center"]:not([class*="justify-end"]) {
+      align-items: flex-end !important;
+      padding-inline: 0 !important;
+      padding-bottom: 0 !important;
+    }
+
+    .unified-modal-overlay[class*="items-center"]:not([class*="justify-end"]) > .unified-modal-dialog {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 92dvh !important;
+      margin: 0 !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-bottom-width: 0 !important;
+      border-radius: var(--r-modal) var(--r-modal) 0 0 !important;
+      animation: unifiedHoja var(--motion-duration-sheet) var(--motion-ease-drawer) backwards;
+    }
+
+    .unified-modal-overlay[class*="justify-end"] > .unified-modal-dialog {
+      border-radius: 0 !important;
+    }
   }
 
   .unified-confirm-dialog {
@@ -1435,6 +1660,23 @@ input[type="number"] {
   animation: slideIn var(--motion-duration-slow) var(--motion-ease-emphasis) forwards;
 }
 
+/* Modales normalizados (ver `.unified-modal-*`). Solo opacity y transform. */
+@keyframes unifiedVelo {
+  from { opacity: 0; }
+}
+
+@keyframes unifiedDialogo {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+@keyframes unifiedHoja {
+  from { transform: translateY(100%); }
+}
+
+@keyframes unifiedCajon {
+  from { transform: translateX(100%); }
+}
+
 @keyframes pageEnter {
   from {
     opacity: 0;
@@ -1549,7 +1791,7 @@ input[type="number"] {
 /* ── DatePicker Override ── */
 .react-datepicker {
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: var(--r-xl);
   font-family: inherit;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   background: #ffffff;
@@ -1561,8 +1803,8 @@ input[type="number"] {
   background-color: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
   padding: 0.75rem 0.5rem 0.5rem;
-  border-top-left-radius: 8px;
-  border-top-right-radius: 8px;
+  border-top-left-radius: var(--r-xl);
+  border-top-right-radius: var(--r-xl);
 }
 
 .react-datepicker__triangle,
@@ -1571,8 +1813,8 @@ input[type="number"] {
 }
 
 .react-datepicker__month-container {
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: var(--r-xl);
+  border-bottom-right-radius: var(--r-xl);
   overflow: hidden;
   background: transparent;
 }
@@ -1587,9 +1829,9 @@ input[type="number"] {
 .dark select,
 .dark textarea,
 .dark .input-field {
-  background-color: #141414;
+  background-color: var(--field);
   color: #f1f5f9;
-  border-color: #262626;
+  border-color: var(--field-border);
 }
 
 .dark select option {

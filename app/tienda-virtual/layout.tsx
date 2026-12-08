@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { Inter } from 'next/font/google';
 import ForceLightTheme from '@/components/tienda-virtual/ForceLightTheme';
 
 // Allo (Josh Puckett, SIL OFL 1.1): Inter redondeada, solo para la tienda.
@@ -15,6 +16,15 @@ const allo = localFont({
   ],
   display: 'swap',
   fallback: ['system-ui', 'sans-serif'],
+});
+
+// El pie "Desarrollado por" lo pinta el layout raíz, FUERA de `.tienda`. El
+// panel pasó de Inter a Allo; este pie quedó excluido del rediseño y sigue en
+// Inter. Se carga solo acá, con los dos pesos que usa.
+const interPie = Inter({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -33,6 +43,7 @@ export default function TiendaVirtualLayout({ children }: { children: React.Reac
       <style>{`
         html, body { overflow-x: hidden; max-width: 100vw; }
         html { font-size: 16px !important; }
+        footer:not(.tienda footer) { font-family: ${interPie.style.fontFamily}; }
         :root {
           --font-allo: ${allo.style.fontFamily};
           --fs-xs: 0.75rem;

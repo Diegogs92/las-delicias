@@ -45,7 +45,8 @@ function AlertDialogOverlay({
         //   150000         este dialogo de confirmacion
         //   200000         LoadingOverlay (bloquea mientras se guarda)
         //   999999         Toast (avisa el resultado, siempre visible)
-        "fixed inset-0 z-150000 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        // Velo: mismo que Dialog (oscuro + desenfoque leve).
+        "fixed inset-0 z-150000 bg-zinc-950/55 backdrop-blur-[3px] duration-(--motion-duration-modal) ease-(--motion-ease-out-quart) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -68,7 +69,11 @@ function AlertDialogContent({
         data-size={size}
         className={cn(
           // Misma capa que el overlay: ver la nota en AlertDialogOverlay.
-          "group/alert-dialog-content fixed top-[50%] left-[50%] z-150000 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-popover duration-200 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg",
+          // Celular: hoja inferior (los botones quedan al alcance del pulgar).
+          // Desde sm: centrado, fade + escala 0.97. Ver la nota en dialog.tsx.
+          "group/alert-dialog-content fixed z-150000 grid w-full gap-4 border bg-background p-6 shadow-popover",
+          "inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-modal pb-[max(1.5rem,env(safe-area-inset-bottom))] duration-(--motion-duration-sheet) ease-(--motion-ease-drawer) data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-200",
+          "sm:inset-x-auto sm:bottom-auto sm:top-[50%] sm:left-[50%] sm:max-h-[calc(100dvh-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-modal sm:pb-6 sm:duration-(--motion-duration-modal) sm:ease-(--motion-ease-out-expo) sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:fade-in-0 sm:data-[state=open]:zoom-in-97 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:fade-out-0 sm:data-[state=closed]:zoom-out-97 sm:data-[state=closed]:duration-150 sm:data-[size=sm]:max-w-xs sm:data-[size=default]:max-w-lg",
           className
         )}
         {...props}
@@ -146,7 +151,7 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "mb-2 inline-flex size-16 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
+        "mb-2 inline-flex size-16 items-center justify-center rounded-xl bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
         className
       )}
       {...props}

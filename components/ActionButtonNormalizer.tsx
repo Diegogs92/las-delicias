@@ -8,6 +8,8 @@ const classifyElement = (element: Element) => {
   if (!(element instanceof HTMLButtonElement || element instanceof HTMLAnchorElement)) return;
 
   if (element.dataset.skipNormalize === 'true') return;
+  // La tienda pública tiene sus propios botones (`.tv-btn-*`).
+  if (element.closest('.tienda')) return;
 
   element.classList.remove(...ACTION_CLASSES);
   const label = (element.textContent ?? '').trim().toLowerCase();

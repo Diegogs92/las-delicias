@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Inter } from "next/font/google";
+import { IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -14,11 +15,20 @@ import TiendaVirtualOrdersFloating from "@/components/TiendaVirtualOrdersFloatin
 import AgenteChat from "@/components/agente/AgenteChat";
 import SalonUserGuard from "@/components/SalonUserGuard";
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// Allo (Josh Puckett, SIL OFL 1.1, licencia en public/fonts/allo/OFL.txt): la
+// Inter redondeada. Es la familia única del panel; la tienda pública la carga
+// por su lado en app/tienda-virtual/layout.tsx y la toma por `--font-allo`.
+const allo = localFont({
+  src: [
+    { path: "../public/fonts/allo/Allo-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../public/fonts/allo/Allo-Medium.woff2", weight: "500", style: "normal" },
+    { path: "../public/fonts/allo/Allo-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "../public/fonts/allo/Allo-Bold.woff2", weight: "700", style: "normal" },
+    { path: "../public/fonts/allo/Allo-ExtraBold.woff2", weight: "800", style: "normal" },
+  ],
   variable: "--font-sans",
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -62,7 +72,7 @@ export default function RootLayout({
   return (
     <html lang="es" className="bg-app-canvas">
       <body
-        className={`${inter.variable} ${plexMono.variable} font-sans bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark`}
+        className={`${allo.variable} ${plexMono.variable} font-sans bg-app-canvas text-app-ink dark:bg-app-canvas-dark dark:text-app-ink-dark`}
       >
         <AuthProvider>
           <EmployeePanelProvider>
