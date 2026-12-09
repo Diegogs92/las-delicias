@@ -18,12 +18,14 @@ import { formatTurnoConRango, rangoTurnoRetiro } from '@/lib/pedidos/turnos';
 import {
   MAX_LINEAS_SANGUCHITOS,
   MENSAJE_DOMINGO_SOLO_MANANA,
+  MENSAJE_ENVIO_PAGO_TOTAL,
   TURNO_ENVIO,
   armarMensajeWhatsApp,
   calcularMontos,
   envioPermitidoEn,
   fechaMinimaRetiro,
   mensajeFechaSinEnvio,
+  modosPagoPara,
   requiereComprobante,
   turnoPermitidoEn,
   turnosPara,
@@ -230,7 +232,11 @@ export default function SanguchitosPage() {
   const elegirModalidad = (nueva: ModalidadSanguchitos) => {
     setModalidad(nueva);
     // El envío es solo a la mañana: es el único turno que se ofrece.
-    if (nueva === 'envio') setTurno(TURNO_ENVIO);
+    if (nueva === 'envio') {
+      setTurno(TURNO_ENVIO);
+      // Un envío se paga siempre por completo.
+      setModoPago('total');
+    }
   };
 
   const copiarAlias = async () => {
@@ -989,7 +995,7 @@ export default function SanguchitosPage() {
 
             <Paso numero={4} titulo="¿Cómo pagás?" completo={pasoDatos && pasoEntrega && pasoRetiro}>
               <div role="radiogroup" aria-label="Forma de pago" className="space-y-2">
-                {MODOS.map((modo) => (
+                {MODOS.filter((modo) => modosPagoPara(modalidad).includes(modo.value)).map((modo) => (
                   <Opcion
                     key={modo.value}
                     seleccionada={modoPago === modo.value}
@@ -1004,6 +1010,8 @@ export default function SanguchitosPage() {
                   />
                 ))}
               </div>
+
+              {esEnvio && <p className="mt-2 text-sm text-tv-tinta-2">{MENSAJE_ENVIO_PAGO_TOTAL}</p>}
 
               <dl className="mt-4 space-y-1.5 rounded-2xl bg-tv-canvas px-4 py-3 text-base">
                 {esEnvio && (

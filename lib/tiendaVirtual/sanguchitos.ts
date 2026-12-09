@@ -27,6 +27,13 @@ export type ModalidadSanguchitos = 'retiro' | 'envio';
 export type TipoPedidoTienda = 'tienda' | 'sanguchitos';
 
 export const MODOS_PAGO_SANGUCHITOS: ModoPagoSanguchitos[] = ['sena', 'total', 'sin_sena'];
+
+export const MENSAJE_ENVIO_PAGO_TOTAL = 'Los pedidos con envío se pagan por completo antes de enviarse.';
+
+/** Formas de pago que se ofrecen: un envío se paga siempre por completo. */
+export function modosPagoPara(modalidad: string | null | undefined): ModoPagoSanguchitos[] {
+  return modalidad === 'envio' ? ['total'] : [...MODOS_PAGO_SANGUCHITOS];
+}
 export const MAX_LINEAS_SANGUCHITOS = 12;
 const TELEFONO_MIN_DIGITOS = 8;
 const TELEFONO_MAX_DIGITOS = 15;
@@ -366,6 +373,10 @@ export function validarPedidoSanguchitos(
 
   const entrega = validarEntrega(datos, fecha.fecha, turno.turno, contexto.costoEnvio ?? 0);
   if (!entrega.ok) return { ok: false, error: entrega.error ?? "Pedido invalido." };
+
+  if (entrega.entrega.modalidad === 'envio' && modoPago !== 'total') {
+    return { ok: false, error: MENSAJE_ENVIO_PAGO_TOTAL };
+  }
 
   const lineas = resolverLineas(datos.lineas, preciosVigentes);
   if (!lineas.ok) return { ok: false, error: lineas.error ?? "Pedido invalido." };
