@@ -18,7 +18,7 @@ import {
 } from '@/lib/pedidos/form-constants';
 import { normalizarTelefono } from '@/lib/pedidos/form-utils';
 import { getCategoriaBase } from '@/lib/variedades';
-import { RETIRO_TURNOS, formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { RETIRO_TURNOS, formatTurnoConRango } from '@/lib/pedidos/turnos';
 import { coordenadasValidas, isDentroDeZonaEnvio, ubicacionDesdePin, ubicacionPin } from '@/lib/tiendaVirtual/zonaEnvio';
 
 export type ModoPagoSanguchitos = 'sena' | 'total' | 'sin_sena';
@@ -490,7 +490,7 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
     (l) => `• ${l.cantidad} x ${l.variedad} (${l.tipoPan}) = ${formatCurrency(l.subtotal)}`
   );
 
-  const cuando = `${formatearFechaAR(datos.fechaRetiro)} · ${formatHoraRetiroDisplay(datos.turno)}`;
+  const cuando = `${formatearFechaAR(datos.fechaRetiro)} · ${formatTurnoConRango(datos.turno)}`;
   const lineasEntrega = esEnvio
     ? [
         `\u{1F6F5} Envío a domicilio: ${cuando}`,

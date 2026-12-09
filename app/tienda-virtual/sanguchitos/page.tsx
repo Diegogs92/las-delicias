@@ -14,7 +14,7 @@ import { useVariedadesCatalogo } from '@/hooks/useVariedadesCatalogo';
 import { formatCurrency } from '@/lib/format';
 import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
 import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD, TIPOS_PAN } from '@/lib/pedidos/form-constants';
-import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatTurnoConRango, rangoTurnoRetiro } from '@/lib/pedidos/turnos';
 import {
   MAX_LINEAS_SANGUCHITOS,
   MENSAJE_DOMINGO_SOLO_MANANA,
@@ -393,7 +393,7 @@ export default function SanguchitosPage() {
             <div className="flex justify-between gap-3">
               <dt className="text-base text-tv-tinta-2">{fueEnvio ? 'Envío' : 'Retiro'}</dt>
               <dd className="text-right text-base font-bold text-tv-tinta">
-                {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatHoraRetiroDisplay(pedido.horaRetiro)}
+                {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatTurnoConRango(pedido.horaRetiro)}
               </dd>
             </div>
             {fueEnvio && pedido.direccionEntrega && (
@@ -978,7 +978,7 @@ export default function SanguchitosPage() {
                     >
                       {opcion.label}
                       <span className="block text-sm font-medium tabular-nums opacity-80">
-                        {agotado ? 'Agotado' : `${opcion.value.slice(0, 5)} hs`}
+                        {agotado ? 'Agotado' : rangoTurnoRetiro(opcion.value) || `${opcion.value.slice(0, 5)} hs`}
                       </span>
                     </button>
                   );

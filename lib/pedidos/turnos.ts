@@ -54,3 +54,21 @@ export const formatHoraRetiroDisplay = (value?: string | null): string => {
 
   return value;
 };
+
+// Rango que se le muestra al cliente. El pedido se guarda con el valor del turno
+// (09:00, 12:00, 18:00); el rango es solo para leerlo. Mismos horarios que las
+// franjas del resto de la tienda (lib/tiendaVirtual/franjas.ts).
+const RANGO_POR_VALOR: Record<string, string> = {
+  '09:00:00': '9 a 11 hs',
+  '12:00:00': '11 a 13 hs',
+  '18:00:00': '16:30 a 19 hs',
+};
+
+export const rangoTurnoRetiro = (value?: string | null): string => RANGO_POR_VALOR[normalizeHoraRetiro(value)] ?? '';
+
+/** "Mediodía (11 a 13 hs)". Sin rango conocido, igual que formatHoraRetiroDisplay. */
+export const formatTurnoConRango = (value?: string | null): string => {
+  const etiqueta = formatHoraRetiroDisplay(value);
+  const rango = rangoTurnoRetiro(value);
+  return rango ? `${etiqueta} (${rango})` : etiqueta;
+};
