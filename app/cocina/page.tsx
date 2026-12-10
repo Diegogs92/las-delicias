@@ -94,12 +94,38 @@ export default function CocinaPage() {
     }
   }, [showToast]);
 
+  // Respaldo del realtime: solo corre con la pestaña visible. Al volver a
+  // verla refresca una vez y retoma el intervalo.
   useEffect(() => {
     void fetchPedidos();
-    const fallback = setInterval(() => {
-      void fetchPedidos({ silent: true });
-    }, 12000);
-    return () => clearInterval(fallback);
+    let fallback: ReturnType<typeof setInterval> | null = null;
+
+    const iniciar = () => {
+      if (fallback !== null) return;
+      fallback = setInterval(() => {
+        void fetchPedidos({ silent: true });
+      }, 12000);
+    };
+    const detener = () => {
+      if (fallback === null) return;
+      clearInterval(fallback);
+      fallback = null;
+    };
+    const handleVisibilidad = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchPedidos({ silent: true });
+        iniciar();
+      } else {
+        detener();
+      }
+    };
+
+    if (document.visibilityState === 'visible') iniciar();
+    document.addEventListener('visibilitychange', handleVisibilidad);
+    return () => {
+      detener();
+      document.removeEventListener('visibilitychange', handleVisibilidad);
+    };
   }, [fetchPedidos]);
 
   useEffect(() => {
