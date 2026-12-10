@@ -183,7 +183,8 @@
      tinte cálido muy suave. El color del texto no cambia nunca. */
   --hover-border: color-mix(in oklab, var(--brand) 32%, var(--border));
   --hover-row: color-mix(in oklab, var(--brand) 6%, transparent);
-  --hover-tab: color-mix(in oklab, var(--brand) 9%, transparent);
+  --hover-tab: color-mix(in oklab, var(--brand) 12%, transparent);
+  --hover-tile: color-mix(in oklab, var(--brand) 5%, var(--card));
   --selected-tab-bg: color-mix(in oklab, var(--brand) 14%, var(--card));
   --selected-tab-fg: oklch(0.42 0.1 58);
 
@@ -1153,7 +1154,8 @@ table,
     transition:
       transform var(--duration-slow) var(--ease-standard),
       box-shadow var(--duration-slow) var(--ease-standard),
-      border-color var(--duration-slow) var(--ease-standard);
+      border-color var(--duration-slow) var(--ease-standard),
+      background-color var(--duration-slow) var(--ease-standard);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -1163,6 +1165,13 @@ table,
       transform: translateY(-2px);
       border-color: color-mix(in oklab, var(--tc-bg, var(--brand)) 30%, var(--card-border));
       box-shadow: var(--elevation-card-hover);
+    }
+
+    /* Tarjetas chicas de datos (KPI, cupo): además un tinte cálido muy leve
+       en el fondo, para que el hover se note sin taparles el contenido. */
+    .module-kpi:hover {
+      background-color: var(--hover-tile);
+      border-color: color-mix(in oklab, var(--brand) 40%, var(--card-border));
     }
 
     /* Las cards grandes (pedidos) suben menos: con mucho contenido, 2px se

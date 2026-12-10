@@ -35,7 +35,7 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
   const agotada = cupo.restantes <= 0;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2 text-xs">
+      <div className="flex items-baseline justify-between gap-1.5 whitespace-nowrap text-[11px] 2xl:text-xs">
         <span className="font-medium text-zinc-700 dark:text-zinc-200">
           {etiqueta}{' '}
           <span className="tabular-nums font-normal text-zinc-500 dark:text-zinc-400">
@@ -67,7 +67,7 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
 function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
   const titulo = formatFechaLargaEs(fecha);
   return (
-    <div className="card-raise rounded-xl border border-card-border bg-card px-3.5 py-3 shadow-card">
+    <div className="module-kpi px-3.5 py-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-medium capitalize text-zinc-500 dark:text-zinc-400">{titulo}</p>
         {estado && !('error' in estado) && (

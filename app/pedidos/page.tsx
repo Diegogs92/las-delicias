@@ -1231,7 +1231,7 @@ export default function PedidosPage() {
           ].map((kpi) => (
             <div
               key={kpi.etiqueta}
-              className="card-raise flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl border border-card-border bg-card px-4 py-2.5 shadow-card"
+              className="module-kpi flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2.5"
             >
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{kpi.etiqueta}</p>
               <p className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{kpi.valor}</p>
