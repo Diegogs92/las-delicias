@@ -732,7 +732,9 @@ export default function TiendaVirtualConfigPage() {
       // Se confirma igual, pero el operador tiene que enterarse de que salio
       // mercaderia que el catalogo daba por agotada.
       const faltantes: string[] = Array.isArray(json.faltantes) ? json.faltantes : [];
-      if (updated.tipo === 'sanguchitos') {
+      if (updated.tipo === 'sanguchitos' && json.soloTienda) {
+        showToast('Pedido aprobado. Queda solo en la tienda virtual: no pasa a cocina.', 'success');
+      } else if (updated.tipo === 'sanguchitos') {
         showToast(
           json.codigo
             ? `Pedido aprobado. Quedó en cocina con el código ${json.codigo}.`

@@ -23,8 +23,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'Pedido no encontrado.' }, { status: 404 });
     }
 
-    // Un Sanguchito no toca el stock de la tienda: al aprobarlo se crea el
-    // pedido real (pedidos + sandwiches) para la cocina.
+    // Un Sanguchito no toca el stock de la tienda. Si es para las fiestas
+    // (23, 24, 30 y 31 de diciembre), al aprobarlo se crea el pedido real
+    // (pedidos + sandwiches) para la cocina; si no, queda solo en la tienda.
     if (order.tipo === 'sanguchitos') {
       const decision = decidirAprobacion(order);
       if (decision === 'bloqueada') {
@@ -34,7 +35,13 @@ export async function POST(request: Request) {
         );
       }
       if (decision === 'ya_aprobada') {
-        return NextResponse.json({ ok: true, order, pedidoId: order.pedidoRealId, faltantes: [] });
+        return NextResponse.json({
+          ok: true,
+          order,
+          pedidoId: order.pedidoRealId,
+          soloTienda: !order.pedidoRealId,
+          faltantes: [],
+        });
       }
       // El comprobante llega por WhatsApp, no al sitio: quien aprueba es quien lo
       // verificó en el chat, así que no se exige un archivo subido.
@@ -46,6 +53,7 @@ export async function POST(request: Request) {
         order: aprobado.order,
         pedidoId: aprobado.pedidoId,
         codigo: aprobado.codigo,
+        soloTienda: Boolean(aprobado.soloTienda),
         faltantes: [],
       });
     }

@@ -518,6 +518,32 @@ describe('decidirAprobacion', () => {
     expect(decidirAprobacion({ tipo: 'sanguchitos', estado: 'confirmada', pedidoRealId: null })).toBe('crear');
   });
 
+  it('fecha sin cupo de fiestas: queda solo en la tienda, sin pedido de cocina', () => {
+    expect(
+      decidirAprobacion({ tipo: 'sanguchitos', estado: 'pendiente_comprobante', pedidoRealId: null, fechaRetiro: '2026-12-15' })
+    ).toBe('solo_tienda');
+  });
+
+  it('fecha sin cupo ya confirmada: ya aprobada, no se reprocesa', () => {
+    expect(
+      decidirAprobacion({ tipo: 'sanguchitos', estado: 'confirmada', pedidoRealId: null, fechaRetiro: '2026-12-15' })
+    ).toBe('ya_aprobada');
+  });
+
+  it('fechas de fiestas (23, 24, 30 y 31 de diciembre): se crea el pedido de cocina', () => {
+    for (const fechaRetiro of ['2026-12-23', '2026-12-24', '2026-12-30', '2026-12-31']) {
+      expect(
+        decidirAprobacion({ tipo: 'sanguchitos', estado: 'pendiente_comprobante', pedidoRealId: null, fechaRetiro })
+      ).toBe('crear');
+    }
+  });
+
+  it('fecha sin cupo rechazada: bloqueada', () => {
+    expect(
+      decidirAprobacion({ tipo: 'sanguchitos', estado: 'rechazada', pedidoRealId: null, fechaRetiro: '2026-12-15' })
+    ).toBe('bloqueada');
+  });
+
   it('rechazada: bloqueada', () => {
     expect(decidirAprobacion({ tipo: 'sanguchitos', estado: 'rechazada', pedidoRealId: null })).toBe('bloqueada');
   });

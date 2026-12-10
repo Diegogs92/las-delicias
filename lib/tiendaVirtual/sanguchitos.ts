@@ -7,6 +7,7 @@
  * va a calcular el servidor.
  */
 
+import { getCapacidadPorFecha } from '@/lib/capacidad';
 import { formatCurrency } from '@/lib/format';
 import type { TiendaOrder } from '@/lib/tiendaVirtualOrders';
 import { TZ, formatearFechaAR, hoyIsoLocal, sumarDias } from '@/lib/fechas';
@@ -790,19 +791,31 @@ export function sufijoTelefono(telefono: string): string {
   return digitos.length >= 4 ? digitos.slice(-4) : '';
 }
 
-export type DecisionAprobacion = 'crear' | 'ya_aprobada' | 'bloqueada';
+export type DecisionAprobacion = 'crear' | 'solo_tienda' | 'ya_aprobada' | 'bloqueada';
+
+/**
+ * Solo los Sanguchitos de las fechas de fiestas (las que tienen cupo de
+ * producción: 23, 24, 30 y 31 de diciembre) pasan al circuito de cocina. El
+ * resto se aprueba y queda únicamente en la tienda virtual.
+ */
+export const entraEnCircuitoSanguchitos = (fechaRetiro: string | null | undefined): boolean =>
+  getCapacidadPorFecha(fechaRetiro) != null;
 
 /**
  * Que hacer al aprobar. Una orden 'confirmada' SIN pedido real quedo a medias
- * (se cayo el proceso despues de marcarla): hay que crear el pedido. Una
- * rechazada no se puede aprobar.
+ * (se cayo el proceso despues de marcarla): hay que crear el pedido, salvo que
+ * su fecha no entre en el circuito de cocina. Una rechazada no se puede aprobar.
+ * Sin `fechaRetiro` se mantiene el comportamiento anterior (crear).
  */
 export function decidirAprobacion(orden: {
   tipo: TipoPedidoTienda;
   estado: 'pendiente_comprobante' | 'confirmada' | 'rechazada';
   pedidoRealId: string | null;
+  fechaRetiro?: string | null;
 }): DecisionAprobacion {
   if (orden.estado === 'rechazada') return 'bloqueada';
   if (orden.estado === 'confirmada' && orden.pedidoRealId) return 'ya_aprobada';
+  const soloTienda = orden.fechaRetiro !== undefined && !entraEnCircuitoSanguchitos(orden.fechaRetiro);
+  if (soloTienda) return orden.estado === 'confirmada' ? 'ya_aprobada' : 'solo_tienda';
   return 'crear';
 }

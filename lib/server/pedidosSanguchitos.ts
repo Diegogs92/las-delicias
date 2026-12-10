@@ -143,6 +143,8 @@ export type ResultadoAprobacion = {
   pedidoId?: string;
   codigo?: string;
   yaConfirmada: boolean;
+  /** Fecha fuera de las fiestas: se aprobó sin crear pedido de cocina. */
+  soloTienda?: boolean;
 };
 
 /**
@@ -160,7 +162,20 @@ export async function aprobarOrdenSanguchitos(
 ): Promise<ResultadoAprobacion> {
   const decision = decidirAprobacion(order);
   if (decision === 'bloqueada') throw new Error('El pedido fue rechazado y no se puede aprobar.');
-  if (decision === 'ya_aprobada') return { order, pedidoId: order.pedidoRealId ?? undefined, yaConfirmada: true };
+  if (decision === 'ya_aprobada') {
+    return { order, pedidoId: order.pedidoRealId ?? undefined, yaConfirmada: true, soloTienda: !order.pedidoRealId };
+  }
+  if (decision === 'solo_tienda') {
+    // Fuera de las fiestas el pedido no entra a cocina: solo se confirma en la tienda.
+    const nowIso = new Date().toISOString();
+    const confirmada = await updateOrderById(order.id, (prev) => {
+      if (prev.estado === 'rechazada') throw new Error('El pedido fue rechazado y no se puede aprobar.');
+      if (prev.estado === 'confirmada') return prev;
+      return { ...prev, estado: 'confirmada', confirmadoAt: nowIso };
+    });
+    if (!confirmada) throw new Error('No se pudo actualizar el pedido.');
+    return { order: confirmada.order, yaConfirmada: false, soloTienda: true };
+  }
 
   const datos = pedidoDesdeOrden(order);
   if (!datos.ok) throw new Error(datos.error);
