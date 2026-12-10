@@ -36,13 +36,18 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-medium text-zinc-700 dark:text-zinc-200">{etiqueta}</span>
-        <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
-          {miles(cupo.usadas)} / {miles(cupo.capacidad)}
+        <span className="font-medium text-zinc-700 dark:text-zinc-200">
+          {etiqueta}{' '}
+          <span className="tabular-nums font-normal text-zinc-500 dark:text-zinc-400">
+            {miles(cupo.usadas)}/{miles(cupo.capacidad)}
+          </span>
+        </span>
+        <span className={`tabular-nums font-medium ${agotada ? 'text-red-600 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+          {agotada ? 'Agotada' : `quedan ${miles(cupo.restantes)}`}
         </span>
       </div>
       <div
-        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+        className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
         role="progressbar"
         aria-label={`Cupo ${etiqueta}`}
         aria-valuemin={0}
@@ -55,9 +60,6 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
           style={{ transform: `scaleX(${porcentaje / 100})` }}
         />
       </div>
-      <p className={`mt-1 text-[11px] font-medium ${agotada ? 'text-red-600 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
-        {agotada ? 'Agotada' : `Quedan ${miles(cupo.restantes)}`}
-      </p>
     </div>
   );
 }
@@ -65,8 +67,16 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
 function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
   const titulo = formatFechaLargaEs(fecha);
   return (
-    <div className="card-raise rounded-xl border border-card-border bg-card p-4 shadow-card">
-      <p className="text-xs font-medium capitalize text-zinc-500 dark:text-zinc-400">{titulo}</p>
+    <div className="card-raise rounded-xl border border-card-border bg-card px-3.5 py-3 shadow-card">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium capitalize text-zinc-500 dark:text-zinc-400">{titulo}</p>
+        {estado && !('error' in estado) && (
+          <p className="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+            {miles(estado.disponibilidad.usadas)}
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400"> / {miles(estado.disponibilidad.capacidad)}</span>
+          </p>
+        )}
+      </div>
       {estado === null ? (
         <div className="mt-2 animate-pulse space-y-3" aria-label="Cargando cupo">
           <div className="h-6 w-24 rounded-md bg-zinc-100 dark:bg-zinc-800" />
@@ -77,14 +87,7 @@ function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
         <p className="mt-2 text-xs text-red-600 dark:text-red-400">No se pudo calcular el cupo.</p>
       ) : (
         <>
-          <p className="mt-1 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
-            {miles(estado.disponibilidad.usadas)}
-            <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-              {' '}
-              / {miles(estado.disponibilidad.capacidad)}
-            </span>
-          </p>
-          <div className="mt-3 space-y-3">
+          <div className="mt-2 space-y-2">
             {FRANJAS_CUPO.map((franja) => (
               <Barra key={franja} etiqueta={ETIQUETA_FRANJA[franja]} cupo={estado.disponibilidad.franjas[franja]} />
             ))}
@@ -139,8 +142,8 @@ export default function CupoProduccionPanel() {
 
   return (
     <section aria-label="Cupo de producción">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Cupo de producción</h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Cupo de producción</h2>
         <button
           type="button"
           onClick={() => void cargar()}

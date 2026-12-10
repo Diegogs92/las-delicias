@@ -1114,7 +1114,7 @@ export default function PedidosPage() {
 
   return (
     <>
-      <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-8">
+      <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-5">
         <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
             {isTiendaVirtual && (
@@ -1169,10 +1169,12 @@ export default function PedidosPage() {
           </div>
         </header>
 
+        {/* Secciones y vista (Pedidos / Cobros) en una sola fila para no apilar espacio. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <PedidosSubnav />
 
         {(cobrosOnline.visible || vista === 'cobros') && (
-          <div className="module-subnav flex flex-wrap" role="tablist" aria-label="Vista de Sanguchitos">
+          <div className="module-subnav flex flex-wrap rounded-full bg-zinc-100/70 p-1 dark:bg-zinc-800/60" role="tablist" aria-label="Vista de Sanguchitos">
             {[
               { id: 'pedidos' as const, label: 'Pedidos', badge: 0 },
               { id: 'cobros' as const, label: 'Cobros', badge: cobrosOnline.pendientes },
@@ -1205,6 +1207,7 @@ export default function PedidosPage() {
             })}
           </div>
         )}
+        </div>
 
         {vista === 'cobros' ? (
           <SanguchitosCobros
@@ -1219,24 +1222,24 @@ export default function PedidosPage() {
         ) : (
         <>
         <CupoProduccionPanel />
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="module-kpi">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pedidos hoy</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosHoyCount)}</p>
-          </div>
-          <div className="module-kpi">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">En cocina</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosPendientesPrep)}</p>
-          </div>
-          <div className="module-kpi">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Ingresos hoy</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(ingresosHoy)}</p>
-          </div>
+        {/* Resumen del día: tres tarjetas bajas, separadas. */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { etiqueta: 'Pedidos hoy', valor: formatNumber(pedidosHoyCount) },
+            { etiqueta: 'En cocina', valor: formatNumber(pedidosPendientesPrep) },
+            { etiqueta: 'Ingresos hoy', valor: formatCurrency(ingresosHoy) },
+          ].map((kpi) => (
+            <div
+              key={kpi.etiqueta}
+              className="card-raise flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl border border-card-border bg-card px-4 py-2.5 shadow-card"
+            >
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{kpi.etiqueta}</p>
+              <p className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{kpi.valor}</p>
+            </div>
+          ))}
         </div>
 
-        <div className="card">
-
-
+        <div className="card py-3!">
           {/* Contador de resultados */}
           {searchTerm.trim() && (
             <div className="mb-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
@@ -1331,7 +1334,7 @@ export default function PedidosPage() {
             )}
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-1 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <div className="mt-3 flex flex-wrap gap-1 border-t border-zinc-100 pt-3 dark:border-zinc-800">
             {estadoChips.map((chip) => {
               const isActive = chip.value === activeEstado;
               return (
@@ -1354,8 +1357,8 @@ export default function PedidosPage() {
           </div>
         </div>
 
-        <div className="card">
-          <h2 className="mb-4 text-base font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
+        <div className="card py-4!">
+          <h2 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
           {loading ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
               {[...Array(7)].map((_, index) => (
