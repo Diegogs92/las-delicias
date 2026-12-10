@@ -527,7 +527,8 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
         ]
       : [
           ...lineasTotal,
-          `Transferido (${etiquetaModoPago(datos.modoPago)}): ${formatCurrency(sena)}`,
+          // "Seña" y no "Transferido": no está cobrado hasta que el operador revisa la transferencia.
+          `Seña: ${formatCurrency(sena)}`,
           `${etiquetaSaldo}: ${formatCurrency(saldo)}`,
         ];
 

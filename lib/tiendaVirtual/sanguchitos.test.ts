@@ -323,7 +323,7 @@ describe('armarMensajeWhatsApp', () => {
     expect(mensaje).toContain('María Pérez');
     expect(mensaje).toContain('19/11/2026');
     expect(mensaje).toContain('Mediodía');
-    expect(mensaje).toContain('Seña 50%');
+    expect(mensaje).toMatch(/^Seña: \$/m);
     expect(mensaje).toContain('16 x Ternera y queso (Miga blanco)');
     expect(mensaje).toMatch(/Saldo al retirar/);
   });
@@ -357,6 +357,9 @@ describe('armarMensajeWhatsApp', () => {
       });
       expect(mensaje).not.toMatch(/adjunto el comprobante/i);
       expect(mensaje.endsWith('El pedido se confirmará cuando se reciba el comprobante de la transferencia.')).toBe(true);
+      expect(mensaje).not.toMatch(/Transferido/);
+      const monto = modoPago === 'sena' ? '16\\.000' : '32\\.000';
+      expect(mensaje).toMatch(new RegExp(`^Seña: \\$\\s?${monto}$`, 'm'));
     }
   });
 });
