@@ -75,13 +75,17 @@ export default function Sidebar() {
     document.documentElement.setAttribute('data-sidebar-hovered', hovered ? 'true' : 'false');
   }, [hovered]);
 
-  useEffect(() => {
-    const shouldHideSidebar = !isAuthenticated || isPublicStoreRoute || isTiendaVirtual || isStock;
-    document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
-  }, [isAuthenticated, isPublicStoreRoute, isTiendaVirtual, isStock]);
-
   const vistaActual = searchParams.get('vista')?.toLowerCase();
-  if (vistaActual && VISTAS_SIN_CHROME.has(vistaActual)) return null;
+  const esVistaSinChrome = Boolean(vistaActual && VISTAS_SIN_CHROME.has(vistaActual));
+
+  useEffect(() => {
+    // Las vistas sin chrome (tablet, tv) tampoco reservan el lugar de la sidebar.
+    const shouldHideSidebar =
+      !isAuthenticated || isPublicStoreRoute || isTiendaVirtual || isStock || esVistaSinChrome;
+    document.documentElement.setAttribute('data-sidebar-hidden', shouldHideSidebar ? 'true' : 'false');
+  }, [isAuthenticated, isPublicStoreRoute, isTiendaVirtual, isStock, esVistaSinChrome]);
+
+  if (esVistaSinChrome) return null;
   if (isPublicStoreRoute) return null;
   if (!isAuthenticated) return null;
   if (isTiendaVirtual || isStock) return null;

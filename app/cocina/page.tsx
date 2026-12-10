@@ -14,6 +14,7 @@ import { normalizeEstado, stripLeadingZeros, formatCodigoDisplay } from '@/lib/p
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import { formatNumber } from '@/lib/format';
 import PedidosSubnav from '@/app/pedidos/components/PedidosSubnav';
+import ResumenProduccionPanel from './components/ResumenProduccionPanel';
 
 const contarSandwiches = (pedido: Pedido) =>
   (pedido.sandwiches ?? []).reduce((sum, item) => sum + Number(item.cantidad ?? 0), 0);
@@ -322,6 +323,8 @@ export default function CocinaPage() {
 
         {!esVistaTablet && <PedidosSubnav />}
 
+        <div className={esVistaTablet ? 'grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]' : ''}>
+        {esVistaTablet && <ResumenProduccionPanel pedidos={enPreparacion} />}
         <section className="space-y-4">
           <div className="flex items-center justify-between rounded-xl bg-white px-5 py-4 shadow-sm border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-800">
             <div className="flex items-center gap-3">
@@ -435,6 +438,7 @@ export default function CocinaPage() {
             </div>
           )}
         </section>
+        </div>
       </div>
       <ToastContainer />
       <style jsx global>{`
