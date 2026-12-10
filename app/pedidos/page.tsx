@@ -145,6 +145,7 @@ export default function PedidosPage() {
     recargar,
     refrescarPedidos,
     quitarPedido,
+    aplicarCambioOptimista,
     verAnteriores,
     asegurarDesde,
     buscarEnHistorial,
@@ -543,16 +544,26 @@ export default function PedidosPage() {
         return;
       }
 
+      const cambios = {
+        estado_pedido: 'Entregado',
+        empleado_entrega_pedido_id: employeeId,
+        en_espera: false,
+        en_salon: false,
+      } as const;
+      // Optimista: la tarjeta pasa a "Entregado" en el acto; si el guardado
+      // falla, vuelve a como estaba y se avisa.
+      const deshacer = aplicarCambioOptimista(pedido, {
+        ...cambios,
+        empleado_entrega_pedido: employeeId
+          ? { id: employeeId, nombre: userName || 'Empleado', usuario: '' }
+          : pedido.empleado_entrega_pedido ?? null,
+      });
+
       try {
         setPedidoEntregadoEnProgreso(pedido.id);
         const { error } = await (supabase as any)
           .from('pedidos')
-          .update({
-            estado_pedido: 'Entregado',
-            empleado_entrega_pedido_id: employeeId,
-            en_espera: false,
-            en_salon: false,
-          })
+          .update(cambios)
           .eq('id', pedido.id);
 
         if (error) throw error;
@@ -566,12 +577,13 @@ export default function PedidosPage() {
         }
       } catch (err) {
         console.error('Error actualizando pedido:', err);
-        showToast('No pudimos marcar el pedido como entregado.', 'error');
+        deshacer();
+        showToast('No pudimos marcar el pedido como entregado. Volvió a "Listo para entregar".', 'error');
       } finally {
         setPedidoEntregadoEnProgreso(null);
       }
     },
-    [refrescarPedidos, showToast, employeeId, userName, readOnlyPedidos, notifyReadOnly]
+    [refrescarPedidos, aplicarCambioOptimista, showToast, employeeId, userName, readOnlyPedidos, notifyReadOnly]
   );
 
   const handleRevertirEntrega = useCallback(
@@ -603,33 +615,39 @@ export default function PedidosPage() {
       return;
     }
     if (!pedidoParaRevertir) return;
+    const pedido = pedidoParaRevertir;
+    const cambios = {
+      estado_pedido: 'Listo para entregar',
+      empleado_entrega_pedido_id: null,
+      en_espera: false,
+      en_salon: false,
+    } as const;
+    // Optimista: se cierra la confirmación y la tarjeta vuelve a "Listo para
+    // entregar" en el acto; si el guardado falla, se deshace y se avisa.
+    setShowRevertConfirm(false);
+    setPedidoParaRevertir(null);
+    const deshacer = aplicarCambioOptimista(pedido, { ...cambios, empleado_entrega_pedido: null });
 
     try {
-      setPedidoReversionEnProgreso(pedidoParaRevertir.id);
+      setPedidoReversionEnProgreso(pedido.id);
       const { error } = await (supabase as any)
         .from('pedidos')
-        .update({
-          estado_pedido: 'Listo para entregar',
-          empleado_entrega_pedido_id: null,
-          en_espera: false,
-          en_salon: false,
-        })
-        .eq('id', pedidoParaRevertir.id);
+        .update(cambios)
+        .eq('id', pedido.id);
 
       if (error) throw error;
 
-      const codigoPedido = getCodigoDisplay(pedidoParaRevertir, 'Sin codigo');
+      const codigoPedido = getCodigoDisplay(pedido, 'Sin codigo');
       showToast(`Entrega revertida para el pedido ${codigoPedido}.`, 'success');
-      await refrescarPedidos([pedidoParaRevertir.id]);
+      await refrescarPedidos([pedido.id]);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
-      showToast('No pudimos revertir la entrega.', 'error');
+      deshacer();
+      showToast('No pudimos revertir la entrega. El pedido sigue como entregado.', 'error');
     } finally {
       setPedidoReversionEnProgreso(null);
-      setShowRevertConfirm(false);
-      setPedidoParaRevertir(null);
     }
-  }, [refrescarPedidos, pedidoParaRevertir, showToast, readOnlyPedidos, notifyReadOnly]);
+  }, [refrescarPedidos, aplicarCambioOptimista, pedidoParaRevertir, showToast, readOnlyPedidos, notifyReadOnly]);
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {

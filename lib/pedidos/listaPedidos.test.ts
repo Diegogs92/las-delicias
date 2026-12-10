@@ -11,11 +11,13 @@ import {
   fusionarPedidos,
   necesitaConsultarRango,
   ordenarPorCreacionDesc,
+  parchearPedido,
   patronIlike,
   perteneceALista,
   podarSeleccion,
   rangoInicial,
   reemplazarCarga,
+  revertirParche,
 } from './listaPedidos';
 
 const pedido = (id: string, extra: Partial<Pedido> = {}): Pedido =>
@@ -252,5 +254,60 @@ describe('filtroPendientesOr', () => {
     expect(filtro.startsWith('estado_pedido.is.null,estado_pedido.not.in.(')).toBe(true);
     expect(filtro).toContain('"Entregado"');
     expect(filtro).toContain('"Cancelado"');
+  });
+});
+
+describe('parchearPedido', () => {
+  it('cambia solo los campos pedidos y conserva el orden de la lista', () => {
+    const lista = [
+      pedido('a', { created_at: '2026-12-03T10:00:00Z' }),
+      pedido('b', { created_at: '2026-12-02T10:00:00Z', estado_pedido: 'Listo para entregar' }),
+      pedido('c', { created_at: '2026-12-01T10:00:00Z' }),
+    ];
+    const resultado = parchearPedido(lista, 'b', { estado_pedido: 'Entregado', en_espera: false });
+    expect(ids(resultado)).toEqual(['a', 'b', 'c']);
+    expect(resultado[1].estado_pedido).toBe('Entregado');
+    expect(resultado[1].en_espera).toBe(false);
+    expect(resultado[1].cliente_id).toBe('c-b');
+    expect(lista[1].estado_pedido).toBe('Listo para entregar');
+  });
+
+  it('devuelve la misma lista si el pedido no esta cargado', () => {
+    const lista = [pedido('a')];
+    expect(parchearPedido(lista, 'x', { estado_pedido: 'Entregado' })).toBe(lista);
+  });
+});
+
+describe('revertirParche', () => {
+  const anterior = pedido('b', {
+    estado_pedido: 'Listo para entregar',
+    en_espera: true,
+    empleado_entrega_pedido_id: null,
+  });
+  const cambios: Partial<Pedido> = {
+    estado_pedido: 'Entregado',
+    en_espera: false,
+    empleado_entrega_pedido_id: 'emp-1',
+  };
+
+  it('vuelve el pedido a como estaba antes del cambio optimista', () => {
+    const lista = parchearPedido([pedido('a'), anterior], 'b', cambios);
+    const revertida = revertirParche(lista, anterior, cambios);
+    expect(revertida[1].estado_pedido).toBe('Listo para entregar');
+    expect(revertida[1].en_espera).toBe(true);
+    expect(revertida[1].empleado_entrega_pedido_id).toBeNull();
+  });
+
+  it('no pisa un campo que mientras tanto cambio por otro lado', () => {
+    const lista = parchearPedido([anterior], 'b', cambios);
+    const conTiempoReal = parchearPedido(lista, 'b', { estado_pedido: 'Cancelado' as Pedido['estado_pedido'] });
+    const revertida = revertirParche(conTiempoReal, anterior, cambios);
+    expect(revertida[0].estado_pedido).toBe('Cancelado');
+    expect(revertida[0].en_espera).toBe(true);
+  });
+
+  it('no vuelve a agregar un pedido que ya no esta en la lista', () => {
+    const lista = [pedido('a')];
+    expect(revertirParche(lista, anterior, cambios)).toBe(lista);
   });
 });

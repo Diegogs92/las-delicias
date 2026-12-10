@@ -87,6 +87,41 @@ export function aplicarCambioRealtime(lista: Pedido[], cambio: CambioRealtime): 
   return fusionarPedidos(lista, [cambio.pedido]);
 }
 
+/**
+ * Cambio optimista: aplica `cambios` al pedido en la lista sin esperar a la
+ * base. No reordena (el orden depende de `created_at`, que no cambia) y no
+ * muta la lista recibida. Si el pedido no está cargado, devuelve la misma lista.
+ */
+export function parchearPedido(lista: Pedido[], id: string, cambios: Partial<Pedido>): Pedido[] {
+  const indice = lista.findIndex((p) => p.id === id);
+  if (indice === -1) return lista;
+  const siguiente = [...lista];
+  siguiente[indice] = { ...lista[indice], ...cambios };
+  return siguiente;
+}
+
+/**
+ * Deshace un cambio optimista que no se pudo guardar. Solo devuelve a su valor
+ * anterior los campos que siguen teniendo el valor optimista: si mientras tanto
+ * llegó otro cambio (tiempo real), ese gana. Un pedido que ya no está en la
+ * lista no se vuelve a agregar.
+ */
+export function revertirParche(lista: Pedido[], anterior: Pedido, cambios: Partial<Pedido>): Pedido[] {
+  const indice = lista.findIndex((p) => p.id === anterior.id);
+  if (indice === -1) return lista;
+  const actual = lista[indice];
+  const restaurado: Pedido = { ...actual };
+  const campos = Object.keys(cambios) as (keyof Pedido)[];
+  campos.forEach((campo) => {
+    if (actual[campo] === cambios[campo]) {
+      (restaurado as unknown as Record<string, unknown>)[campo] = anterior[campo];
+    }
+  });
+  const siguiente = [...lista];
+  siguiente[indice] = restaurado;
+  return siguiente;
+}
+
 /** Búsqueda en lo ya cargado: nombre, teléfono, código crudo y código mostrado. */
 export function buscarPedidosLocal(
   pedidos: Pedido[],

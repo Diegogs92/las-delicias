@@ -10,10 +10,12 @@ import {
   filtroPendientesOr,
   fusionarPedidos,
   necesitaConsultarRango,
+  parchearPedido,
   patronIlike,
   perteneceALista,
   rangoInicial,
   reemplazarCarga,
+  revertirParche,
 } from '@/lib/pedidos/listaPedidos';
 
 /** Mismo select que usaba la pantalla al traer todo el historial. */
@@ -156,6 +158,15 @@ export function usePedidosLista({ onError }: Opciones) {
 
   const quitarPedido = useCallback((id: string) => {
     setPedidos((prev) => aplicarCambioRealtime(prev, { tipo: 'DELETE', id }));
+  }, []);
+
+  /**
+   * Cambio optimista: la tarjeta cambia en el acto y el guardado sigue en
+   * segundo plano. Devuelve la función que lo deshace si el guardado falla.
+   */
+  const aplicarCambioOptimista = useCallback((pedido: Pedido, cambios: Partial<Pedido>) => {
+    setPedidos((prev) => parchearPedido(prev, pedido.id, cambios));
+    return () => setPedidos((prev) => revertirParche(prev, pedido, cambios));
   }, []);
 
   const verAnteriores = useCallback(async () => {
@@ -308,6 +319,7 @@ export function usePedidosLista({ onError }: Opciones) {
     recargar,
     refrescarPedidos,
     quitarPedido,
+    aplicarCambioOptimista,
     verAnteriores,
     asegurarDesde,
     buscarEnHistorial,
