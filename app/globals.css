@@ -72,37 +72,46 @@
   /* Alias shadcn (sonner y componentes que leen `--radius`). */
   --radius: var(--r-control);
 
-  /* ── Campos de formulario ─────────────────────────────────────────
-     Fondo apenas hundido respecto de la card: se lee como "acá se
-     escribe" sin dibujar una caja pesada. */
-  --field: #f7f7f8;
-  --field-border: #dedee3;
-  --field-border-hover: #c9c9d0;
+  /* ── Color ────────────────────────────────────────────────────────
+     Estrategia contenida: neutros cálidos (tintados apenas hacia el tono de
+     la marca, croma 0.003–0.014) y el naranja de marca solo para la acción
+     principal, la selección actual, el foco y los estados. OKLCH para que
+     los pasos de luminosidad sean parejos. Nunca #000 ni #fff puros.
 
-  /* ── Superficies y texto (neutro zinc) ────────────────────────── */
-  --background: #fafafa;          /* canvas de la app */
-  --foreground: #18181b;          /* texto principal */
-  --card: #ffffff;
-  --card-foreground: #18181b;
-  --popover: #ffffff;
-  --popover-foreground: #18181b;
+     Canvas crema casi blanco; las superficies (cards, paneles) van un toque
+     más claras que el canvas y se separan por un filo muy suave más una
+     sombra apenas perceptible, no por bordes grises pesados. */
 
-  /* ── Primario: near-black sobrio (shadcn) ─────────────────────── */
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
+  /* Campos de formulario: fondo apenas hundido respecto de la card, se lee
+     como "acá se escribe" sin dibujar una caja pesada. */
+  --field: oklch(0.975 0.005 78);
+  --field-border: oklch(0.885 0.01 70);
+  --field-border-hover: oklch(0.8 0.012 68);
 
-  /* ── Secundario / apagados ────────────────────────────────────── */
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;    /* texto secundario */
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
+  /* Superficies y texto */
+  --background: oklch(0.982 0.006 80);   /* canvas crema */
+  --foreground: oklch(0.22 0.012 60);    /* texto principal */
+  --card: oklch(0.996 0.003 80);
+  --card-foreground: oklch(0.22 0.012 60);
+  --popover: oklch(0.996 0.003 80);
+  --popover-foreground: oklch(0.22 0.012 60);
 
-  /* ── Marca: acento ÚNICO (nav activo, foco, links, selección) ─── */
+  /* Primario: casi negro cálido (shadcn) */
+  --primary: oklch(0.22 0.012 60);
+  --primary-foreground: oklch(0.985 0.004 80);
+
+  /* Secundario / apagados */
+  --secondary: oklch(0.955 0.008 75);
+  --secondary-foreground: oklch(0.22 0.012 60);
+  --muted: oklch(0.955 0.008 75);
+  --muted-foreground: oklch(0.5 0.014 60);   /* texto secundario, 5.6:1 sobre card */
+  --accent: oklch(0.955 0.008 75);
+  --accent-foreground: oklch(0.22 0.012 60);
+
+  /* Marca: acento ÚNICO (acción principal, selección, foco, estado) */
   --brand: #c77a1f;
-  --brand-foreground: #ffffff;
-  --brand-muted: #fef7ed;
+  --brand-foreground: oklch(0.99 0.004 80);
+  --brand-muted: oklch(0.97 0.025 75);
 
   /* ── Semánticos ───────────────────────────────────────────────────
      VERDE (`success`) = toda acción AFIRMATIVA que compromete algo:
@@ -112,68 +121,77 @@
        Eliminar · Borrar · Anular · Rechazar · Dar de baja
      NEUTRO (`default`/`outline`/`ghost`) = navegar, filtrar, cerrar,
        cancelar, exportar. No cambia el estado del negocio.
-
-     La regla se aplica por VARIANTE al escribir el componente, nunca
-     leyendo el texto del botón en runtime: así funcionaba el viejo
-     ActionButtonNormalizer y por eso se eliminó. */
-  /* #16a34a daba 3.30:1 con el texto blanco encima: por debajo del 4.5:1 que
-     pide WCAG AA para texto normal, y se notaba en el toast de exito, donde el
-     mensaje quedaba lavado sobre el verde. #15803d da 5.02:1 y ademas es el
-     valor que ya usaba `--color-success` mas abajo, asi que unifica las dos
-     escalas de verde que convivian en el archivo. */
+     Los colores con texto claro encima están elegidos para dar 4.5:1 o más
+     (WCAG AA): #15803d da 5.02:1, #b45309 da 5.02:1. */
   --success: #15803d;
-  --success-foreground: #ffffff;
-  --success-muted: #f0fdf4;
+  --success-foreground: oklch(0.99 0.004 80);
+  --success-muted: oklch(0.965 0.03 150);
   --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --destructive-muted: #fef2f2;
-  /* Mismo caso que `--success`: #d97706 daba 3.19:1 con texto blanco. #b45309
-     da 5.02:1 y es el valor que ya usaba `--color-warning` mas abajo. */
+  --destructive-foreground: oklch(0.99 0.004 80);
+  --destructive-muted: oklch(0.965 0.02 20);
   --warning: #b45309;
-  --warning-foreground: #ffffff;
-  --warning-muted: #fffbeb;
-  /* Informativo. Es un color de ESTADO, no un acento decorativo: pertenece a
-     la misma familia que success/warning/destructive. Hace falta un tercero
-     para distinguir estados que conviven en pantalla (ej. pedidos en salón
-     vs. señados vs. pagados). */
+  --warning-foreground: oklch(0.99 0.004 80);
+  --warning-muted: oklch(0.97 0.035 85);
+  /* Informativo: color de ESTADO, no acento decorativo. */
   --info: #2563eb;
-  --info-foreground: #ffffff;
-  --info-muted: #eff6ff;
+  --info-foreground: oklch(0.99 0.004 80);
+  --info-muted: oklch(0.965 0.02 255);
 
-  /* ── Marca de TERCEROS ────────────────────────────────────────────
-     No es un token semántico: es el color de otra empresa. Vive aparte
-     para que nadie lo confunda con `success`. Se usa #128C7E (verde
-     oscuro oficial de WhatsApp) y no #25D366: sobre el verde brillante
-     el texto blanco da 1.7:1 de contraste, o sea ilegible. */
+  /* ── Insignias de estado: fondo pastel + texto oscuro ─────────────
+     Para estados de cocina y de pago. Todas las parejas dan 7:1 o más. */
+  --badge-neutral-bg: oklch(0.94 0.008 75);
+  --badge-neutral-fg: oklch(0.32 0.014 60);
+  --badge-amber-bg: oklch(0.94 0.06 85);
+  --badge-amber-fg: oklch(0.36 0.08 60);
+  --badge-orange-bg: oklch(0.93 0.05 60);
+  --badge-orange-fg: oklch(0.38 0.1 50);
+  --badge-sky-bg: oklch(0.93 0.04 235);
+  --badge-sky-fg: oklch(0.34 0.08 245);
+  --badge-green-bg: oklch(0.93 0.06 150);
+  --badge-green-fg: oklch(0.33 0.08 150);
+  --badge-red-bg: oklch(0.93 0.04 20);
+  --badge-red-fg: oklch(0.4 0.14 25);
+
+  /* Marca de TERCEROS: el color de WhatsApp. Se usa #128C7E y no #25D366:
+     sobre el verde brillante el texto claro da 1.7:1. */
   --whatsapp: #128c7e;
-  --whatsapp-foreground: #ffffff;
+  --whatsapp-foreground: oklch(0.99 0.004 80);
 
   /* ── Bordes, inputs, foco ─────────────────────────────────────── */
-  --border: #e4e4e7;
-  --input: #e4e4e7;
+  --border: oklch(0.915 0.009 72);
+  --input: oklch(0.885 0.01 70);
   --ring: #c77a1f;                /* el foco usa la marca */
 
   /* ── Elevación ────────────────────────────────────────────────────
-     Las superficies se separan por SOMBRA, no por borde pintado.
-     El borde queda casi invisible: sólo define el filo, no dibuja.
-     En dark la sombra no se lee sobre fondo negro, así que ahí se
-     invierte: el borde toma el trabajo y la sombra se profundiza. */
-  --card-border: rgb(9 9 11 / 0.06);
+     Las superficies se separan por SOMBRA, no por borde pintado. El filo
+     queda casi invisible. En dark la sombra no se lee sobre el fondo, así
+     que ahí el filo toma el trabajo. */
+  --card-border: oklch(0.4 0.03 60 / 0.09);
   --elevation-card:
-    0 1px 2px rgb(9 9 11 / 0.04),
-    0 2px 6px rgb(9 9 11 / 0.05);
+    0 1px 2px oklch(0.35 0.03 60 / 0.05),
+    0 2px 8px oklch(0.35 0.03 60 / 0.04);
   --elevation-card-hover:
-    0 2px 4px rgb(9 9 11 / 0.05),
-    0 8px 20px rgb(9 9 11 / 0.09);
+    0 2px 4px oklch(0.35 0.03 60 / 0.05),
+    0 10px 24px oklch(0.35 0.04 60 / 0.09);
   --elevation-popover:
-    0 4px 10px rgb(9 9 11 / 0.06),
-    0 16px 40px rgb(9 9 11 / 0.12);
+    0 4px 12px oklch(0.3 0.03 60 / 0.07),
+    0 18px 44px oklch(0.3 0.03 60 / 0.14);
 
-  /* ── Movimiento: una duración, una curva. Uniforme en todo. ───── */
-  --duration-fast: 120ms;
-  --duration-base: 160ms;
-  --duration-slow: 240ms;
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  /* ── Hover: un solo vocabulario ───────────────────────────────────
+     Nada se rellena con la marca al pasar el mouse. Cards: suben 2px, la
+     sombra crece y el filo se tiñe apenas de marca. Filas y pestañas: un
+     tinte cálido muy suave. El color del texto no cambia nunca. */
+  --hover-border: color-mix(in oklab, var(--brand) 32%, var(--border));
+  --hover-row: color-mix(in oklab, var(--brand) 6%, transparent);
+  --hover-tab: color-mix(in oklab, var(--brand) 9%, transparent);
+  --selected-tab-bg: color-mix(in oklab, var(--brand) 14%, var(--card));
+  --selected-tab-fg: oklch(0.42 0.1 58);
+
+  /* ── Movimiento: una curva (ease-out-quart), 150–200ms ───────── */
+  --duration-fast: 150ms;
+  --duration-base: 180ms;
+  --duration-slow: 200ms;
+  --ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* La tienda pública conserva la escala de radios que tenía antes de la
@@ -189,61 +207,167 @@
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #131316;
-  --card-foreground: #fafafa;
-  --popover: #131316;
-  --popover-foreground: #fafafa;
+  --background: oklch(0.165 0.006 60);
+  --foreground: oklch(0.955 0.006 80);
+  --card: oklch(0.205 0.007 60);
+  --card-foreground: oklch(0.955 0.006 80);
+  --popover: oklch(0.225 0.008 60);
+  --popover-foreground: oklch(0.955 0.006 80);
 
-  --primary: #fafafa;
-  --primary-foreground: #18181b;
+  --primary: oklch(0.955 0.006 80);
+  --primary-foreground: oklch(0.2 0.01 60);
 
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
+  --secondary: oklch(0.27 0.008 60);
+  --secondary-foreground: oklch(0.955 0.006 80);
+  --muted: oklch(0.27 0.008 60);
+  --muted-foreground: oklch(0.72 0.012 70);
+  --accent: oklch(0.27 0.008 60);
+  --accent-foreground: oklch(0.955 0.006 80);
 
   --brand: #e0a85c;
-  --brand-foreground: #18181b;
-  --brand-muted: #2a1c0c;
+  --brand-foreground: oklch(0.2 0.01 60);
+  --brand-muted: oklch(0.26 0.04 60);
 
+  /* En dark el color va brillante y el texto encima MUY oscuro. */
   --success: #22c55e;
-  --success-foreground: #052e16;
-  --success-muted: #0c2417;
+  --success-foreground: oklch(0.2 0.04 150);
+  --success-muted: oklch(0.25 0.04 150);
   --destructive: #ef4444;
-  /* Era #fef2f2 (casi blanco) y daba 3.44:1. Ademas rompia el patron del resto
-     de la paleta dark, donde el color va brillante y el texto encima va MUY
-     oscuro: success #052e16, warning #1c1207, info #0a1a2e. Este era el unico
-     con texto claro. Volviendo al patron da 5.11:1 y el rojo mantiene toda su
-     presencia, que es justo lo que un destructive necesita. */
-  --destructive-foreground: #1f0709;
-  --destructive-muted: #2a1113;
+  --destructive-foreground: oklch(0.18 0.03 20);
+  --destructive-muted: oklch(0.25 0.04 20);
   --warning: #f59e0b;
-  --warning-foreground: #1c1207;
-  --warning-muted: #2a1e0a;
+  --warning-foreground: oklch(0.18 0.03 70);
+  --warning-muted: oklch(0.26 0.04 75);
   --info: #60a5fa;
-  --info-foreground: #0a1a2e;
-  --info-muted: #0e1c2e;
+  --info-foreground: oklch(0.2 0.04 250);
+  --info-muted: oklch(0.25 0.04 250);
+
+  --badge-neutral-bg: oklch(0.3 0.008 60);
+  --badge-neutral-fg: oklch(0.9 0.008 80);
+  --badge-amber-bg: oklch(0.32 0.05 75);
+  --badge-amber-fg: oklch(0.92 0.07 85);
+  --badge-orange-bg: oklch(0.32 0.06 55);
+  --badge-orange-fg: oklch(0.9 0.07 60);
+  --badge-sky-bg: oklch(0.31 0.05 240);
+  --badge-sky-fg: oklch(0.9 0.05 235);
+  --badge-green-bg: oklch(0.31 0.05 150);
+  --badge-green-fg: oklch(0.9 0.08 150);
+  --badge-red-bg: oklch(0.31 0.06 20);
+  --badge-red-fg: oklch(0.9 0.06 20);
 
   --whatsapp: #1ea896;
-  --whatsapp-foreground: #04211d;
+  --whatsapp-foreground: oklch(0.18 0.03 180);
 
-  --card-border: #27272a;
-  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.5);
-  --elevation-card-hover: 0 4px 16px rgb(0 0 0 / 0.6);
-  --elevation-popover: 0 16px 40px rgb(0 0 0 / 0.7);
+  --card-border: oklch(0.3 0.009 60);
+  --elevation-card: 0 1px 2px oklch(0.1 0.01 60 / 0.45);
+  --elevation-card-hover: 0 6px 18px oklch(0.1 0.01 60 / 0.55);
+  --elevation-popover: 0 16px 40px oklch(0.08 0.01 60 / 0.65);
 
-  --border: #27272a;
-  --input: #33333a;
+  --border: oklch(0.29 0.009 60);
+  --input: oklch(0.34 0.01 60);
   --ring: #e0a85c;
 
-  /* En dark "hundido" es MÁS oscuro que la card (#131316). */
-  --field: #0d0d10;
-  --field-border: #33333a;
-  --field-border-hover: #46464f;
+  --hover-row: color-mix(in oklab, var(--brand) 8%, transparent);
+  --hover-tab: color-mix(in oklab, var(--brand) 12%, transparent);
+  --selected-tab-bg: color-mix(in oklab, var(--brand) 20%, var(--card));
+  --selected-tab-fg: oklch(0.88 0.08 75);
+
+  /* En dark "hundido" es MÁS oscuro que la card. */
+  --field: oklch(0.18 0.006 60);
+  --field-border: oklch(0.34 0.01 60);
+  --field-border-hover: oklch(0.43 0.012 60);
+}
+
+/* ── Neutros cálidos para todo el panel ─────────────────────────────
+   El markup usa miles de utilidades `zinc-*`, `slate-*`, `gray-*`, `white`
+   y `dark-*`. En vez de tocar cada componente, se re-tintan acá sus
+   variables (Tailwind v4 compila `bg-zinc-200` a `var(--color-zinc-200)`):
+   misma luminosidad que la escala original, con un croma mínimo hacia el
+   tono de la marca. La tienda pública vuelve a los valores de Tailwind en
+   `.tienda` (más abajo), así que no cambia. */
+:root {
+  --color-zinc-50: oklch(0.985 0.004 80);
+  --color-zinc-100: oklch(0.965 0.006 78);
+  --color-zinc-200: oklch(0.92 0.008 72);
+  --color-zinc-300: oklch(0.871 0.009 70);
+  --color-zinc-400: oklch(0.705 0.012 65);
+  --color-zinc-500: oklch(0.552 0.013 62);
+  --color-zinc-600: oklch(0.442 0.012 60);
+  --color-zinc-700: oklch(0.37 0.011 60);
+  --color-zinc-800: oklch(0.274 0.008 60);
+  --color-zinc-900: oklch(0.21 0.007 60);
+  --color-zinc-950: oklch(0.141 0.006 60);
+  --color-slate-50: var(--color-zinc-50);
+  --color-slate-100: var(--color-zinc-100);
+  --color-slate-200: var(--color-zinc-200);
+  --color-slate-300: var(--color-zinc-300);
+  --color-slate-400: var(--color-zinc-400);
+  --color-slate-500: var(--color-zinc-500);
+  --color-slate-600: var(--color-zinc-600);
+  --color-slate-700: var(--color-zinc-700);
+  --color-slate-800: var(--color-zinc-800);
+  --color-slate-900: var(--color-zinc-900);
+  --color-gray-50: var(--color-zinc-50);
+  --color-gray-100: var(--color-zinc-100);
+  --color-gray-200: var(--color-zinc-200);
+  --color-gray-300: var(--color-zinc-300);
+  --color-gray-400: var(--color-zinc-400);
+  --color-gray-500: var(--color-zinc-500);
+  --color-gray-600: var(--color-zinc-600);
+  --color-gray-700: var(--color-zinc-700);
+  --color-gray-800: var(--color-zinc-800);
+  --color-gray-900: var(--color-zinc-900);
+  --color-white: oklch(0.996 0.003 80);
+  --color-black: oklch(0.15 0.008 60);
+  /* Paleta `dark.*` de tailwind.config.ts: pasa a leer los tokens. */
+  --color-dark-bg: var(--background);
+  --color-dark-card: var(--card);
+  --color-dark-border: var(--border);
+  --color-dark-hover: var(--muted);
+  --color-dark-text: var(--foreground);
+  --color-dark-text-secondary: var(--muted-foreground);
+}
+
+.tienda {
+  --color-zinc-50: oklch(98.5% 0 0);
+  --color-zinc-100: oklch(96.7% 0.001 286.375);
+  --color-zinc-200: oklch(92% 0.004 286.32);
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+  --color-zinc-700: oklch(37% 0.013 285.885);
+  --color-zinc-800: oklch(27.4% 0.006 286.033);
+  --color-zinc-900: oklch(21% 0.006 285.885);
+  --color-zinc-950: oklch(14.1% 0.005 285.823);
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-white: #fff;
+  --color-black: #000;
+  --color-dark-bg: #0a0a0a;
+  --color-dark-card: #141414;
+  --color-dark-border: #262626;
+  --color-dark-hover: #262626;
+  --color-dark-text: #ededed;
+  --color-dark-text-secondary: #a1a1aa;
 }
 
 /* Mapeo a utilidades de Tailwind v4: bg-card, text-muted-foreground,
@@ -350,55 +474,35 @@
 
   /* Movimiento por defecto de TODA utilidad `transition-*`. Una duración,
      una curva, en todo el sitio. No hace falta repetirlo por componente. */
-  --default-transition-duration: 160ms;
-  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* ============================================
-   DESIGN SYSTEM: Operational / Industrial
-   Semaphore colors: green=ok, amber=attention, red=urgent
-   Blue=primary actions, high contrast, readability first
-   ============================================ */
-
-/* ============================================
-   REDESIGN june-26 — Crypto-minimal (Linear/Vercel)
-   Neutros fríos (zinc), acento naranja con cuentagotas,
-   jerarquía por peso/espacio, bordes hairline, sin texturas.
-   ============================================ */
 :root {
-  --color-brand: #c77a1f;
+  /* Alias del sistema anterior: leen los tokens de arriba. No agregar
+     valores acá; si falta algo, se agrega un token. */
+  --color-brand: var(--brand);
   --color-brand-hover: #a0620f;
-  /* Canvas y superficies — neutro frío (zinc) */
-  --color-bg: #fafafa;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f4f5;
-  --color-border: #e8e8ea;          /* hairline casi invisible */
-  --color-border-strong: #d4d4d8;
-  --color-text: #18181b;
-  --color-text-secondary: #71717a;
-  --color-text-tertiary: #a1a1aa;
-  /* Semánticos apagados — señal de estado, no decoración */
-  --color-success: #15803d;
-  --color-success-light: #f0fdf4;
-  --color-warning: #b45309;
-  --color-warning-light: #fffbeb;
-  --color-danger: #dc2626;
-  --color-danger-light: #fef2f2;
-  --color-info: #c77a1f;
-  --color-info-light: #fef7ed;
-  /* Los radios viven en el bloque DESIGN SYSTEM de arriba (`--r-*`). */
+  --color-bg: var(--background);
+  --color-surface: var(--card);
+  --color-surface-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--field-border);
+  --color-text: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
+  --color-text-tertiary: oklch(0.65 0.012 65);
   --space-base: 4px;
-  --motion-duration-fast: 120ms;
-  --motion-duration-base: 150ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 180ms;
   --motion-duration-slow: 200ms;
-  --motion-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-ease-emphasis: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
+  --motion-ease-emphasis: cubic-bezier(0.25, 1, 0.5, 1);
   /* Entradas (modales, hojas): arrancan rápido y se asientan. Sin rebote. */
   --motion-ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --motion-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   /* Hoja inferior estilo iOS (curva de Ionic). */
   --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --motion-duration-press: 140ms;
+  --motion-duration-press: 150ms;
   --motion-duration-modal: 200ms;
   --motion-duration-sheet: 280ms;
   --sidebar-width: 240px;
@@ -406,16 +510,8 @@
 }
 
 .dark {
-  --color-bg: #0a0a0a;
-  --color-surface: #141414;
-  --color-surface-muted: #18181b;
-  --color-border: #262626;
-  --color-border-strong: #3f3f46;
-  --color-text: #ededed;
-  --color-text-secondary: #a1a1aa;
-  --color-text-tertiary: #71717a;
-  --color-brand: #e0a85c;
   --color-brand-hover: #c77a1f;
+  --color-text-tertiary: oklch(0.55 0.012 62);
 }
 
 html {
@@ -613,12 +709,24 @@ table,
       color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
+  /* Filas de tabla: al pasar el mouse, un tinte cálido muy suave. Va en
+     @layer base, así que una fila con fondo propio (utilidad) lo conserva. */
+  :where(tbody tr):not(:where(.tienda, .tienda *)) {
+    transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :where(tbody tr):not(:where(.tienda, .tienda *)):hover {
+      background-color: var(--hover-row);
+    }
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid rgba(199, 122, 31, 0.5);
+    outline: 2px solid color-mix(in oklab, var(--ring) 55%, transparent);
     outline-offset: 2px;
   }
 
@@ -686,93 +794,50 @@ table,
 
   .app-section {
     @apply rounded-xl p-4 sm:p-5;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--elevation-card);
   }
 
   .app-page > section,
   .app-page > div > section {
     @apply rounded-xl p-4 sm:p-5;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    box-shadow: none;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--elevation-card);
   }
 
-  /* Override legacy inline class selectors for cards/modals */
+  /* Cards legacy escritas a mano: mismo vocabulario que `.card`. */
   .app-page [class*="rounded-2xl border border-slate-200 bg-white"],
   .app-page [class*="rounded-xl border border-slate-200 bg-white"],
   .app-page [class*="rounded-lg border border-slate-200 bg-white"] {
-    border-color: var(--color-border) !important;
-    background-color: var(--color-surface) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-color: var(--card-border) !important;
+    background-color: var(--card) !important;
+    box-shadow: var(--elevation-card);
     border-radius: var(--r-card) !important;
   }
 
-  .dark .app-page [class*="rounded-2xl border border-slate-200 bg-white"],
-  .dark .app-page [class*="rounded-xl border border-slate-200 bg-white"],
-  .dark .app-page [class*="rounded-lg border border-slate-200 bg-white"] {
-    border-color: #262626 !important;
-    background-color: #141414 !important;
-    box-shadow: none;
-  }
-
-  /* Modal overlay normalization */
+  /* Modales legacy dentro de `.app-page` (el normalizador los completa). */
   .app-page [class*="fixed inset-0"][class*="bg-black/"] {
-    backdrop-filter: blur(2px);
+    backdrop-filter: blur(4px);
   }
 
   .app-page [class*="fixed inset-0"][class*="bg-black/"] > [class*="bg-white"] {
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--card-border);
     border-radius: var(--r-modal);
-    background: var(--color-surface) !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
-  }
-
-  .dark .app-page [class*="fixed inset-0"][class*="bg-black/"] > [class*="bg-white"] {
-    border-color: #262626;
-    background: #141414 !important;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    background: var(--popover) !important;
+    box-shadow: var(--elevation-popover);
   }
 
   /* ── Module System ── */
+  /* Botones dentro de un módulo: mismo primario de marca en todos. */
   .app-module {
     --module-btn-radius: 9999px;
-    --module-btn-primary-bg: #c77a1f;
-    --module-btn-primary-bg-hover: #a0620f;
-    --module-btn-secondary-bg: #ffffff;
-    --module-btn-secondary-border: #e2e8f0;
-    --module-btn-secondary-text: #0f172a;
-  }
-
-  .dark .app-module {
-    --module-btn-primary-bg: #e0a85c;
-    --module-btn-primary-bg-hover: #c77a1f;
-    --module-btn-secondary-bg: #141414;
-    --module-btn-secondary-border: #262626;
-    --module-btn-secondary-text: #f1f5f9;
-  }
-
-  /* All modules now use the same blue primary - no per-module colors */
-  .module-pedidos,
-  .module-reventa,
-  .module-estadisticas,
-  .module-empleados,
-  .module-precios,
-  .module-clientes,
-  .module-usuarios {
-    --module-btn-primary-bg: #c77a1f;
-    --module-btn-primary-bg-hover: #a0620f;
-  }
-
-  .dark .module-pedidos,
-  .dark .module-reventa,
-  .dark .module-estadisticas,
-  .dark .module-empleados,
-  .dark .module-precios,
-  .dark .module-clientes,
-  .dark .module-usuarios {
-    --module-btn-primary-bg: #e0a85c;
-    --module-btn-primary-bg-hover: #c77a1f;
+    --module-btn-primary-bg: var(--brand);
+    --module-btn-primary-bg-hover: color-mix(in oklab, var(--brand) 88%, var(--foreground));
+    --module-btn-secondary-bg: var(--card);
+    --module-btn-secondary-border: var(--field-border);
+    --module-btn-secondary-text: var(--foreground);
   }
 
   .app-module button,
@@ -784,9 +849,9 @@ table,
   .app-module .btn-primary {
     border-radius: var(--module-btn-radius);
     background-color: var(--module-btn-primary-bg);
-    color: #fff;
+    color: var(--brand-foreground);
     border: 1px solid transparent;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 2px oklch(0.35 0.05 60 / 0.12);
   }
 
   .app-module .btn-primary:hover {
@@ -810,28 +875,18 @@ table,
   }
 
   .dark .app-module :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
-    color: #f1f5f9;
+    color: var(--foreground);
   }
 
   .app-module [class*="rounded-2xl border"],
   .app-module [class*="rounded-xl border"] {
-    border-color: var(--color-border);
-  }
-
-  .dark .app-module [class*="rounded-2xl border"],
-  .dark .app-module [class*="rounded-xl border"] {
-    border-color: #262626;
+    border-color: var(--card-border);
   }
 
   .app-module [class*="fixed inset-0"][class*="bg-black/"] > div {
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--card-border);
     border-radius: var(--r-modal);
-    background: var(--color-surface) !important;
-  }
-
-  .dark .app-module [class*="fixed inset-0"][class*="bg-black/"] > div {
-    border-color: #262626;
-    background: #141414 !important;
+    background: var(--popover) !important;
   }
 
   .module-hero {
@@ -840,7 +895,10 @@ table,
 
   /* ── KPI Cards ── */
   .module-kpi {
-    @apply rounded-xl border border-zinc-200 bg-white p-3 transition-colors duration-150 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-xl border p-4;
+    border-color: var(--card-border);
+    background-color: var(--card);
+    box-shadow: var(--elevation-card);
   }
 
   /* ── Tab Navigation ── */
@@ -848,29 +906,35 @@ table,
     @apply flex flex-wrap items-center gap-1;
   }
 
+  /* Pestañas: pill. Hover = tinte cálido suave; activa = tinte de marca
+     con texto oscuro de marca (selección actual sin bloque sólido). */
   .module-tab {
-    @apply rounded-full border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-zinc-500 transition-[color,background-color,box-shadow,scale] duration-150 hover:bg-zinc-100 hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-[0.97] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+    @apply rounded-full border-0 bg-transparent px-3.5 py-1.5 text-sm font-medium text-zinc-500 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-[0.98] dark:text-zinc-400;
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard),
+      scale var(--duration-fast) var(--ease-standard);
   }
 
-  .module-tab-active {
-    @apply bg-brand font-semibold text-white shadow-none;
+  @media (hover: hover) and (pointer: fine) {
+    .module-tab:hover {
+      background-color: var(--hover-tab);
+      color: var(--foreground);
+    }
   }
 
+  .module-tab-active,
   .module-tab-active:hover {
-    @apply bg-brand-dark text-white;
-  }
-
-  .dark .module-tab-active {
-    @apply bg-brand-tint text-zinc-950 shadow-none;
-  }
-
-  .dark .module-tab-active:hover {
-    @apply bg-brand text-zinc-950;
+    background-color: var(--selected-tab-bg);
+    color: var(--selected-tab-fg);
+    font-weight: 600;
+    box-shadow: none;
   }
 
   /* ── Stat Chips ── */
   .stat-chip {
-    @apply inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200;
+    @apply inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200;
+    background-color: var(--muted);
   }
 
   /* ── Buttons ── */
@@ -884,38 +948,55 @@ table,
     @apply disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Hover llamativo y simple: lift + sombra suave (GPU, no toca layout).
-     Ghost queda afuera: sin fondo, no debe elevarse. Solo en punteros
-     finos: en touch el hover se queda pegado después del toque. */
+  /* Hover: un leve cambio de luminosidad (en cada variante, abajo) más
+     1px de subida y una sombra corta. Ghost e icono no tienen superficie y
+     no suben. Solo en punteros finos: en touch el hover se queda pegado. */
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover:not(:disabled),
     .btn-secondary:hover:not(:disabled),
     .btn-danger:hover:not(:disabled),
     .btn-success:hover:not(:disabled),
-    .btn-warning:hover:not(:disabled) {
+    .btn-warning:hover:not(:disabled),
+    .btn-outline-brand:hover:not(:disabled),
+    .btn-outline-danger:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(24, 24, 27, 0.12);
+      box-shadow: 0 4px 12px oklch(0.35 0.04 60 / 0.12);
     }
 
     .dark .btn-primary:hover:not(:disabled),
     .dark .btn-secondary:hover:not(:disabled),
     .dark .btn-danger:hover:not(:disabled),
     .dark .btn-success:hover:not(:disabled),
-    .dark .btn-warning:hover:not(:disabled) {
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    .dark .btn-warning:hover:not(:disabled),
+    .dark .btn-outline-brand:hover:not(:disabled),
+    .dark .btn-outline-danger:hover:not(:disabled) {
+      box-shadow: 0 4px 14px oklch(0.08 0.01 60 / 0.5);
+    }
+
+    /* Neutros: tinte cálido suave, nunca relleno de marca. */
+    .btn-secondary:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--brand) 6%, var(--card));
+      border-color: var(--hover-border);
+    }
+
+    .btn-ghost:hover:not(:disabled),
+    .btn-icon-ghost:hover:not(:disabled) {
+      background-color: var(--hover-tab);
+      color: var(--foreground);
+    }
+
+    .btn-icon-danger:hover:not(:disabled) {
+      background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+      color: var(--destructive);
     }
   }
 
-  /* Presión: baja a su lugar y se achica un 3%. Es la señal de "te escuché". */
+  /* Presión: vuelve a su lugar y se achica un 2%. Es el "te escuché". */
   .btn-primary:active:not(:disabled),
   .btn-secondary:active:not(:disabled),
   .btn-danger:active:not(:disabled),
   .btn-success:active:not(:disabled),
-  .btn-warning:active:not(:disabled) {
-    transform: translateY(0) scale(0.97);
-    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.12);
-  }
-
+  .btn-warning:active:not(:disabled),
   .btn-ghost:active:not(:disabled),
   .btn-icon:active:not(:disabled),
   .btn-outline-danger:active:not(:disabled),
@@ -924,56 +1005,53 @@ table,
   .btn-action-sky:active:not(:disabled),
   .btn-action-emerald:active:not(:disabled),
   .btn-action-amber:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: translateY(0) scale(0.98);
+    box-shadow: none;
   }
 
-  /* Botones neutros (secondary/ghost) se PINTAN de naranja SÓLIDO en hover */
-  .btn-secondary:hover:not(:disabled),
-  .btn-ghost:hover:not(:disabled),
-  .btn-icon-ghost:hover:not(:disabled) {
-    background-color: #c77a1f;
-    border-color: #c77a1f;
-    color: #ffffff;
-  }
-
-  .dark .btn-secondary:hover:not(:disabled),
-  .dark .btn-ghost:hover:not(:disabled),
-  .dark .btn-icon-ghost:hover:not(:disabled) {
-    background-color: #e0a85c;
-    border-color: #e0a85c;
-    color: #18181b;
-  }
-
-  /* Botón danger: se pinta rojo sólido en hover */
-  .btn-danger:hover:not(:disabled),
-  .btn-icon-danger:hover:not(:disabled) {
-    background-color: #dc2626;
-    border-color: #dc2626;
-    color: #ffffff;
-  }
-
+  /* Cada variante aclara u oscurece apenas su fondo al hover (~8%). */
   .btn-primary {
-    @apply rounded-(--r-btn) bg-brand px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-dark active:bg-brand-darker dark:text-zinc-950;
+    @apply rounded-(--r-btn) px-4 py-2 font-semibold;
+    background-color: var(--brand);
+    color: var(--brand-foreground);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--brand) 90%, var(--foreground));
   }
 
   .btn-secondary {
-    @apply rounded-full border border-zinc-200 bg-white px-4 py-2 font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+    @apply rounded-full border px-4 py-2 font-medium text-zinc-700 dark:text-zinc-200;
+    border-color: var(--field-border);
+    background-color: var(--card);
   }
 
   .btn-danger {
-    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-medium text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 active:bg-red-100 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40;
+    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-medium text-red-700 hover:bg-red-50 hover:border-red-300 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40;
   }
 
   .btn-success {
-    @apply rounded-full bg-green-700 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-green-800 active:bg-green-900;
+    @apply rounded-full px-4 py-2 font-medium;
+    background-color: var(--success);
+    color: var(--success-foreground);
+  }
+
+  .btn-success:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--success) 90%, var(--foreground));
   }
 
   .btn-warning {
-    @apply rounded-full bg-amber-600 px-4 py-2 font-medium text-white transition-colors duration-150 hover:bg-amber-700 active:bg-amber-800;
+    @apply rounded-full px-4 py-2 font-medium;
+    background-color: var(--warning);
+    color: var(--warning-foreground);
+  }
+
+  .btn-warning:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--warning) 90%, var(--foreground));
   }
 
   .btn-ghost {
-    @apply rounded-full bg-transparent px-4 py-2 font-medium text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200;
+    @apply rounded-full bg-transparent px-4 py-2 font-medium text-zinc-500 dark:text-zinc-400;
   }
 
   /* Size variants */
@@ -991,7 +1069,7 @@ table,
 
   /* Icon-only button (square, centered icon) */
   .btn-icon {
-    @apply inline-flex items-center justify-center rounded-full p-2 transition-colors duration-150;
+    @apply inline-flex items-center justify-center rounded-full p-2;
   }
 
   .btn-icon-sm {
@@ -999,28 +1077,30 @@ table,
   }
 
   .btn-icon-ghost {
-    @apply text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300;
+    @apply text-zinc-500 dark:text-zinc-400;
   }
 
   .btn-icon-danger {
-    @apply text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400;
+    @apply text-zinc-500 dark:text-zinc-400;
   }
 
   /* Outline variants (bordered, transparent bg) */
   .btn-outline-danger {
-    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-semibold text-red-600 transition-colors duration-150 hover:bg-red-50 hover:border-red-300 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30;
+    @apply rounded-full border border-red-200 bg-transparent px-4 py-2 font-semibold text-red-700 hover:bg-red-50 hover:border-red-300 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30;
   }
 
   .btn-outline-brand {
-    @apply rounded-(--r-btn) border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand transition-colors duration-150 hover:bg-brand-light dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
+    @apply rounded-(--r-btn) border border-brand/30 bg-transparent px-4 py-2 font-semibold text-brand-dark hover:bg-brand/8 dark:border-brand-tint/30 dark:text-brand-tint dark:hover:bg-brand/10;
   }
 
-  /* Contextual action buttons — neutralizados a hairline neutro (sin color decorativo) */
+  /* Acciones contextuales: hairline neutro, sin color decorativo. */
   .btn-action-purple,
   .btn-action-sky,
   .btn-action-emerald,
   .btn-action-amber {
-    @apply rounded-(--r-btn) border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+    @apply rounded-(--r-btn) border px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-(--hover-border) dark:text-zinc-200;
+    border-color: var(--field-border);
+    background-color: var(--card);
   }
 
   /* Transición de TODOS los botones de clase: los @apply de arriba traen
@@ -1045,79 +1125,54 @@ table,
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn-primary:hover,
-    .btn-secondary:hover,
-    .btn-danger:hover,
-    .btn-success:hover,
-    .btn-warning:hover {
+    :is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-outline-brand, .btn-outline-danger):hover,
+    :is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-ghost, .btn-icon, .btn-outline-danger, .btn-outline-brand):active {
       transform: none;
     }
   }
 
-  /* ── Cards ── */
+  /* ── Cards ──
+     Superficie un toque más clara que el canvas, filo casi invisible y una
+     sombra apenas perceptible. Sin bordes grises pesados. */
   .card {
-    @apply rounded-xl border border-zinc-200 bg-white p-4 transition-colors duration-150 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-xl border p-5 sm:p-6;
+    border-color: var(--card-border);
+    background-color: var(--card);
+    box-shadow: var(--elevation-card);
   }
 
-  /* Card interactiva: se eleva, se pinta con el acento y enciende el borde.
-     Solo en punteros finos (no se pega en touch). Movimiento off en reduced-motion. */
+  /* Cards con hover (KPI, tarjetas clickeables, pedidos): un solo
+     vocabulario. Sube 2px como mucho, la sombra crece suave y el filo se
+     tiñe de marca a baja opacidad. NUNCA se rellena ni cambia el color del
+     texto: el contenido (barras, insignias, texto apagado) queda intacto.
+     Las tarjetas del inicio pasan su color temático por `--tc-bg`; acá solo
+     tiñe el filo. */
   .card-interactive,
   .module-kpi,
   .card-raise {
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms ease,
-      background-color 200ms ease;
+      transform var(--duration-slow) var(--ease-standard),
+      box-shadow var(--duration-slow) var(--ease-standard),
+      border-color var(--duration-slow) var(--ease-standard);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    /* Cards chicas (KPI): se pintan con el color temático de cada card */
     .card-interactive:hover,
-    .module-kpi:hover {
-      transform: translateY(-4px);
-      border-color: var(--tc-bg, #c77a1f);
-      background-color: var(--tc-bg, #c77a1f);
-      box-shadow: var(--tc-shadow, 0 14px 32px rgba(199, 122, 31, 0.4));
-    }
-
-    .card-interactive:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div),
-    .module-kpi:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div) {
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.4);
-    }
-
-    .dark .card-interactive:hover,
-    .dark .module-kpi:hover {
-      border-color: var(--tc-bg, #e0a85c);
-      background-color: var(--tc-bg, #e0a85c);
-      box-shadow: var(--tc-shadow, 0 16px 36px rgba(0, 0, 0, 0.6));
-    }
-
-    .dark .card-interactive:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div),
-    .dark .module-kpi:hover :is(h1, h2, h3, h4, h5, h6, p, span, a, small, strong, svg, div) {
-      color: var(--tc-text-d, #18181b);
-    }
-
-    /* Cards grandes (pedidos): elevación + borde naranja sólido, sin rellenar */
+    .module-kpi:hover,
     .card-raise:hover {
-      transform: translateY(-3px);
-      border-color: #c77a1f;
-      box-shadow: 0 14px 32px rgba(199, 122, 31, 0.25);
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--tc-bg, var(--brand)) 30%, var(--card-border));
+      box-shadow: var(--elevation-card-hover);
     }
 
-    .dark .card-raise:hover {
-      border-color: #e0a85c;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+    /* Las cards grandes (pedidos) suben menos: con mucho contenido, 2px se
+       lee como un salto. */
+    .card-raise:hover {
+      transform: translateY(-1px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .card-interactive,
-    .module-kpi,
-    .card-raise {
-      transition: border-color 200ms ease, background-color 200ms ease;
-    }
     .card-interactive:hover,
     .module-kpi:hover,
     .card-raise:hover {
@@ -1129,7 +1184,7 @@ table,
   /* Mismo campo que la base de formularios (@layer base), en forma de clase
      para el markup que la pide explícitamente. */
   .input-field {
-    @apply w-full rounded-control border border-field-border bg-field px-3 py-2 text-sm text-zinc-900 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20 dark:text-zinc-100;
+    @apply w-full rounded-control border border-field-border bg-field px-3 py-2 text-sm text-foreground focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20;
     min-height: 2.5rem;
     transition:
       border-color var(--motion-duration-base) var(--motion-ease-standard),
@@ -1171,51 +1226,20 @@ table,
     @apply rounded-xl border border-brand/20 bg-brand-light p-3.5 text-brand-darker dark:border-brand-tint/20 dark:bg-brand/10 dark:text-brand-tint;
   }
 
-  /* ── Status Badges (punto + texto, sin bloque de color) ── */
+  /* ── Insignias de estado: fondo pastel + texto oscuro (AA) ── */
   .badge-success,
   .badge-warning,
   .badge-danger,
   .badge-info,
   .badge-neutral {
-    @apply inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium;
   }
 
-  .badge-success::before,
-  .badge-warning::before,
-  .badge-danger::before,
-  .badge-info::before,
-  .badge-neutral::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    flex-shrink: 0;
-  }
-
-  .badge-success {
-    @apply text-green-700 dark:text-green-400;
-  }
-  .badge-success::before { background-color: #16a34a; }
-
-  .badge-warning {
-    @apply text-amber-700 dark:text-amber-400;
-  }
-  .badge-warning::before { background-color: #d97706; }
-
-  .badge-danger {
-    @apply text-red-600 dark:text-red-400;
-  }
-  .badge-danger::before { background-color: #dc2626; }
-
-  .badge-info {
-    @apply text-brand dark:text-brand-tint;
-  }
-  .badge-info::before { background-color: var(--color-brand); }
-
-  .badge-neutral {
-    @apply text-zinc-600 dark:text-zinc-300;
-  }
-  .badge-neutral::before { background-color: #a1a1aa; }
+  .badge-success { background-color: var(--badge-green-bg); color: var(--badge-green-fg); }
+  .badge-warning { background-color: var(--badge-amber-bg); color: var(--badge-amber-fg); }
+  .badge-danger { background-color: var(--badge-red-bg); color: var(--badge-red-fg); }
+  .badge-info { background-color: var(--badge-orange-bg); color: var(--badge-orange-fg); }
+  .badge-neutral { background-color: var(--badge-neutral-bg); color: var(--badge-neutral-fg); }
 }
 
 @layer utilities {
@@ -1297,11 +1321,11 @@ table,
   }
   html[data-tablet-mode="true"] body,
   html[data-tablet-mode="true"] .sidebar-offset > main {
-    background-color: #ffffff !important;
+    background-color: var(--card) !important;
   }
   html.dark[data-tablet-mode="true"] body,
   html.dark[data-tablet-mode="true"] .sidebar-offset > main {
-    background-color: #000000 !important;
+    background-color: var(--background) !important;
   }
 
   .bg-app-canvas {
@@ -1350,27 +1374,22 @@ table,
      de sus hijos `fixed` (menús, combobox) y los descoloca.
      El bloque global de reduced-motion apaga las dos animaciones. */
   .unified-modal-overlay {
-    background: rgb(9 9 11 / 0.55) !important;
+    background: oklch(0.2 0.012 60 / 0.42) !important;
     backdrop-filter: blur(3px) !important;
     -webkit-backdrop-filter: blur(3px) !important;
     animation: unifiedVelo var(--motion-duration-modal) var(--motion-ease-out-quart) backwards;
   }
 
   .dark .unified-modal-overlay {
-    background: rgb(0 0 0 / 0.7) !important;
+    background: oklch(0.1 0.008 60 / 0.65) !important;
   }
 
   .unified-modal-dialog {
-    border: 1px solid #e4e4e7 !important;
+    border: 1px solid var(--card-border) !important;
     border-radius: var(--r-modal) !important;
-    background: #ffffff !important;
+    background: var(--popover) !important;
     box-shadow: var(--elevation-popover) !important;
-    animation: unifiedDialogo var(--motion-duration-modal) var(--motion-ease-out-expo) backwards;
-  }
-
-  .dark .unified-modal-dialog {
-    border-color: #27272a !important;
-    background: #131316 !important;
+    animation: unifiedDialogo var(--motion-duration-modal) var(--motion-ease-out-quart) backwards;
   }
 
   /* Cajón lateral (velo con `justify-end`, panel de alto completo): se
@@ -1414,44 +1433,26 @@ table,
 
   .unified-confirm-dialog h2,
   .unified-confirm-dialog h3 {
-    color: #0f172a !important;
-    font-weight: 700 !important;
-  }
-
-  .dark .unified-confirm-dialog h2,
-  .dark .unified-confirm-dialog h3 {
-    color: #f1f5f9 !important;
+    color: var(--foreground) !important;
+    font-weight: 600 !important;
   }
 
   .unified-confirm-dialog p {
-    color: #64748b !important;
-  }
-
-  .dark .unified-confirm-dialog p {
-    color: #94a3b8 !important;
+    color: var(--muted-foreground) !important;
   }
 
   .unified-confirm-dialog .unified-cancel-btn {
     border: 1px solid transparent !important;
     background: transparent !important;
-    color: #64748b !important;
+    color: var(--muted-foreground) !important;
     border-radius: 9999px !important;
     padding: 0.5rem 0.95rem !important;
     font-weight: 600 !important;
   }
 
   .unified-confirm-dialog .unified-cancel-btn:hover {
-    background: #f1f5f9 !important;
-    color: #262626 !important;
-  }
-
-  .dark .unified-confirm-dialog .unified-cancel-btn {
-    color: #94a3b8 !important;
-  }
-
-  .dark .unified-confirm-dialog .unified-cancel-btn:hover {
-    background: #262626 !important;
-    color: #f1f5f9 !important;
+    background: var(--hover-tab) !important;
+    color: var(--foreground) !important;
   }
 
   /* ── Action Buttons ── */
@@ -1830,13 +1831,13 @@ input[type="number"] {
 .dark textarea,
 .dark .input-field {
   background-color: var(--field);
-  color: #f1f5f9;
+  color: var(--foreground);
   border-color: var(--field-border);
 }
 
 .dark select option {
-  background-color: #141414;
-  color: #f1f5f9;
+  background-color: var(--popover);
+  color: var(--foreground);
 }
 
 .dark .react-datepicker__header {

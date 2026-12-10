@@ -10,15 +10,15 @@ import { cn } from "@/lib/utils"
 // `hover:` de Tailwind v4 ya va detrás de `@media (hover: hover)`, así que
 // no se queda pegado en touch. Con reduced-motion no se mueve.
 const elevar =
-  "hover:-translate-y-px hover:shadow-[0_4px_12px_rgb(9_9_11/0.12)] dark:hover:shadow-[0_4px_14px_rgb(0_0_0/0.5)] motion-reduce:hover:translate-y-0"
+  "hover:-translate-y-px hover:shadow-card-hover motion-reduce:hover:translate-y-0"
 
 const buttonVariants = cva(
   // Pill (`rounded-full`) en TODOS los botones del sitio. Los contenedores
   // (cards, inputs, modales) usan la escala `--r-*`: el contraste entre
   // superficie recta y acción redondeada es lo que hace legible el botón.
-  // Presión: scale 0.97 (feedback de "te escuché"), transición corta y solo
+  // Presión: scale 0.98 (feedback de "te escuché"), transición corta y solo
   // de propiedades del compositor + color. Nunca `transition-all`.
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,translate,scale] duration-(--motion-duration-press) ease-(--motion-ease-standard) active:scale-[0.97] motion-reduce:active:scale-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-busy:disabled:opacity-80 aria-busy:cursor-progress aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,translate,scale] duration-(--motion-duration-press) ease-(--motion-ease-standard) active:scale-[0.98] motion-reduce:active:scale-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-busy:disabled:opacity-80 aria-busy:cursor-progress aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -40,12 +40,12 @@ const buttonVariants = cva(
           elevar
         ),
         outline: cn(
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border border-field-border bg-card shadow-xs hover:border-(--hover-border) hover:bg-(--hover-row) dark:bg-input/30",
           elevar
         ),
         secondary: cn("bg-secondary text-secondary-foreground hover:bg-secondary/80", elevar),
         ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+          "hover:bg-(--hover-tab) hover:text-foreground",
         // Acciones de icono: apagadas en reposo, se declaran por color al hover.
         // Se usa `/10` y no los tokens `*-muted`: sobre card blanca esos tintes
         // quedaban casi invisibles. La opacidad además se adapta sola en dark.
