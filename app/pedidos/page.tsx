@@ -11,30 +11,23 @@ import {
   Calendar,
   CheckCircle,
   Clock,
-  ClipboardCheck,
-  Edit,
-  FileText,
   Filter,
-  Phone,
   Printer,
   Search,
   Tag,
   Timer,
-  Trash2,
   X,
   PlusCircle,
   DollarSign,
-  ChefHat,
   Sandwich,
   Store,
-  PackageCheck,
-  CheckCheck,
-  XCircle,
   ArrowUpDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { normalizeEstado, formatCodigoDisplay } from '@/lib/pedidos/utils';
-import { formatHoraRetiroDisplay, normalizeHoraRetiro } from '@/lib/pedidos/turnos';
+import { normalizeEstado } from '@/lib/pedidos/utils';
+import { normalizeHoraRetiro } from '@/lib/pedidos/turnos';
+import { filtrarPedidos, podarSeleccion } from '@/lib/pedidos/listaPedidos';
+import { formatearFechaAR } from '@/lib/fechas';
 import { buildPedidosPdfHtml } from '@/lib/pedidos/pdf';
 import { useToast } from '@/hooks/useToast';
 import PedidoForm from '@/components/PedidoForm';
@@ -47,7 +40,17 @@ import PedidosSubnav from './components/PedidosSubnav';
 import SanguchitosCobros from './components/SanguchitosCobros';
 import CupoProduccionPanel from './components/CupoProduccionPanel';
 import { useCobrosOnline } from './components/useCobrosOnline';
-import { WhatsappButton } from '@/components/WhatsappButton';
+import { usePedidosLista } from './components/usePedidosLista';
+import PedidoCard from './components/PedidoCard';
+import {
+  SIN_ESTADO_KEY,
+  formatEstadoLabel,
+  getCodigoDisplay,
+} from './components/pedidoPresentacion';
+import ModalPortal from '@/components/ModalPortal';
+
+/** Pedidos que se pintan de entrada y que se suman al llegar al final de la lista. */
+const PEDIDOS_POR_TANDA_VISIBLE = 50;
 
 const MEDIOS_PAGO = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia', 'QR', 'Efectivo'];
 
@@ -59,92 +62,6 @@ const ESTADO_ORDER = [
   'entregado',
   'cancelado',
 ];
-const ESTADO_LABELS: Record<string, string> = {
-  senado: 'Señado',
-  'en preparacion': 'En preparación',
-  'listo para entregar': 'Listo para entregar',
-  entregado: 'Entregado',
-  cancelado: 'Cancelado',
-};
-const SIN_ESTADO_KEY = 'sin-estado';
-const FALLBACK_ESTADO_LABEL = 'Sin estado';
-
-import ModalPortal from '@/components/ModalPortal';
-
-const formatEstadoLabel = (normalized: string, raw?: string | null) => {
-  if (ESTADO_LABELS[normalized]) {
-    return ESTADO_LABELS[normalized];
-  }
-
-  if (normalized === SIN_ESTADO_KEY) {
-    return FALLBACK_ESTADO_LABEL;
-  }
-
-  if (raw && raw.trim().length > 0) {
-    return raw;
-  }
-
-  if (!normalized) {
-    return FALLBACK_ESTADO_LABEL;
-  }
-
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
-};
-
-const getEstadoIcon = (estado?: string | null) => {
-  const current = normalizeEstado(estado ?? '');
-  const iconClass = "w-4 h-4 inline-block mr-1";
-
-  switch (current) {
-    case 'senado':
-      return <DollarSign className={iconClass} />;
-    case 'en preparacion':
-      return <ChefHat className={iconClass} />;
-    case 'listo para entregar':
-      return <PackageCheck className={iconClass} />;
-    case 'entregado':
-      return <CheckCheck className={iconClass} />;
-    case 'cancelado':
-      return <XCircle className={iconClass} />;
-    default:
-      return <Tag className={iconClass} />;
-  }
-};
-
-const getEstadoBadgeClass = (estado?: string | null) => {
-  const current = normalizeEstado(estado ?? '');
-  switch (current) {
-    case 'senado':
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
-    case 'en preparacion':
-      return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
-    case 'listo para entregar':
-      return 'bg-brand/10 text-brand-darker dark:bg-brand/15 dark:text-brand-tint';
-    case 'entregado':
-      return 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300';
-    case 'cancelado':
-      return 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300';
-    default:
-      return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
-  }
-};
-
-const formatDate = (dateString?: string | null) => {
-  if (!dateString) return 'Sin fecha';
-  const date = new Date(`${dateString}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return 'Sin fecha';
-  return date.toLocaleDateString('es-AR', {
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-  });
-};
-
-const formatTime = (timeString?: string | null) => {
-  const label = formatHoraRetiroDisplay(timeString);
-  return label || 'Sin turno';
-};
-
 const ordenarPedidosCronologicamente = (items: Pedido[]) =>
   [...items].sort((a, b) => {
     const fechaA = a.fecha_retiro ?? '9999-12-31';
@@ -166,11 +83,6 @@ const ordenarPorFechaPagoSena = (items: Pedido[]) =>
     }
     return (a.created_at || '').localeCompare(b.created_at || '');
   });
-const codigoFallback = (pedido: Pedido) => `#${pedido.id.slice(0, 4).toUpperCase()}`;
-
-const getCodigoDisplay = (pedido: Pedido, fallback?: string) =>
-  formatCodigoDisplay(pedido.codigo, fallback ?? codigoFallback(pedido));
-
 const formatFechaFiltro = (fecha?: string | null) => {
   if (!fecha) return '';
   try {
@@ -181,44 +93,6 @@ const formatFechaFiltro = (fecha?: string | null) => {
   } catch {
     return fecha ?? '';
   }
-};
-
-const generarMensajeWhatsApp = (pedido: Pedido) => {
-  const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
-  const fechaRetiro = pedido.fecha_retiro
-    ? new Date(`${pedido.fecha_retiro}T00:00:00`).toLocaleDateString('es-AR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-    : 'fecha a confirmar';
-  const horaRetiroDisplay = formatHoraRetiroDisplay(pedido.hora_retiro);
-  const horaRetiroMensaje = pedido.hora_retiro
-    ? horaRetiroDisplay && (horaRetiroDisplay === 'Mañana' || horaRetiroDisplay === 'Tarde')
-      ? `en el turno ${horaRetiroDisplay.toLowerCase()}`
-      : `a las ${horaRetiroDisplay}`
-    : 'en un horario a confirmar';
-  const sena = Number(pedido.sena ?? 0);
-  const total = Number(pedido.precio_total ?? 0);
-  const saldo = Math.max(0, total - sena);
-  const isNavidad2025 =
-    pedido.fecha_retiro === '2025-12-23' || pedido.fecha_retiro === '2025-12-24';
-
-  let mensajePago = '';
-  if (saldo === 0) {
-    mensajePago = 'Tu pedido ya se encuentra pagado.';
-  } else {
-    mensajePago = `Te recordamos que ya pagaste ${formatCurrency(sena)}, y te queda por pagar ${formatCurrency(saldo)}.`;
-  }
-
-  const navidadAviso = isNavidad2025
-    ? '*Importante: para retiros del 23 y 24/12 el pedido debe estar completamente pagado hasta el 20/12.*'
-    : '';
-
-  const mensaje = `Hola ${nombreCliente}, te escribimos de Las Delicias! Tu pedido estará listo el ${fechaRetiro}, ${horaRetiroMensaje}. ${mensajePago} ${navidadAviso} Te esperamos!`;
-
-  // Se devuelve CRUDO: la codificación la hace `WhatsappButton`.
-  return mensaje;
 };
 
 interface EstadoChip {
@@ -239,10 +113,7 @@ export default function PedidosPage() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [filteredPedidos, setFilteredPedidos] = useState<Pedido[]>([]);
   const [activeEstado, setActiveEstado] = useState<string>('todos');
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [medioPagoFiltro, setMedioPagoFiltro] = useState('');
   const [estadoPagoFiltro, setEstadoPagoFiltro] = useState('');
@@ -267,6 +138,21 @@ export default function PedidosPage() {
   const [ordenamiento, setOrdenamiento] = useState<'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido' | 'sena'>('reciente');
   const [showNewPedidoModal, setShowNewPedidoModal] = useState(false);
   const { showToast, ToastContainer } = useToast();
+  const mostrarErrorLista = useCallback((mensaje: string) => showToast(mensaje, 'error'), [showToast]);
+  const lista = usePedidosLista({ onError: mostrarErrorLista });
+  const {
+    pedidos,
+    loading,
+    recargar,
+    refrescarPedidos,
+    quitarPedido,
+    verAnteriores,
+    asegurarDesde,
+    buscarEnHistorial,
+  } = lista;
+  const [limiteVisible, setLimiteVisible] = useState(PEDIDOS_POR_TANDA_VISIBLE);
+  const [historialBuscado, setHistorialBuscado] = useState('');
+  const sentinelaRef = useRef<HTMLDivElement>(null);
   const { isAdmin, isDeveloper, isTiendaVirtual, employeeId, userName } = useAuth();
   const readOnlyPedidos = false;
   // Vista "Cobros": recordatorio de pago de los Sanguchitos pedidos por la tienda.
@@ -385,98 +271,21 @@ export default function PedidosPage() {
 
   useLockBodyScroll(Boolean(editingPedido));
 
-  const fetchPedidos = useCallback(async (options?: { silent?: boolean }) => {
-    try {
-      if (!options?.silent) {
-        setLoading(true);
-      }
-      const { data: pedidosData, error } = await supabase
-        .from('pedidos')
-        .select(`
-          *,
-          cliente:clientes(id, apellido_nombre, telefono),
-          sandwiches(id, cantidad, variedad, tipo_pan),
-          empleado_toma_pedido:empleados!empleado_toma_pedido_id(id, nombre, usuario),
-          empleado_entrega_pedido:empleados!empleado_entrega_pedido_id(id, nombre, usuario)
-        `)
-        .order('created_at', { ascending: false })
-        .order('fecha_pago_sena', { ascending: true, nullsFirst: false });
-
-      if (error) throw error;
-
-      const pedidosOrdenados = [...((pedidosData || []) as Pedido[])].sort((a, b) => {
-        const timeA = new Date(a.created_at || '').getTime();
-        const timeB = new Date(b.created_at || '').getTime();
-        if (Number.isFinite(timeA) && Number.isFinite(timeB)) {
-          return timeB - timeA;
-        }
-        if (!Number.isFinite(timeA) && !Number.isFinite(timeB)) return 0;
-        return Number.isFinite(timeB) ? 1 : -1;
-      });
-
-      setPedidos(pedidosOrdenados);
-      setSelectedPedidos((prev) =>
-        prev.filter((id) => {
-          const pedidoActualizado = pedidosOrdenados.find((p: Pedido) => p.id === id);
-          if (!pedidoActualizado) return false;
-          const estado = normalizeEstado(pedidoActualizado.estado_pedido);
-          return (
-            estado === 'pendiente de cocina' ||
-            estado === 'en preparacion' ||
-            estado === 'listo para entregar'
-          );
-        })
-      );
-    } catch (err) {
-      console.error('Error fetching pedidos:', err);
-      showToast('No pudimos cargar los pedidos.', 'error');
-    } finally {
-      if (!options?.silent) {
-        setLoading(false);
-      }
-    }
-  }, [showToast]);
-
+  // La carga, el tiempo real y el respaldo de 60 s viven en `usePedidosLista`.
+  // Acá solo se poda la selección cuando la lista cambia (antes corría tras cada fetch).
   useEffect(() => {
-    void fetchPedidos();
-  }, [fetchPedidos]);
+    setSelectedPedidos((prev) => podarSeleccion(prev, pedidos));
+  }, [pedidos]);
 
+  // Si el filtro "desde" pide días anteriores a lo cargado, se traen del servidor.
+  // Con una pausa corta para no consultar mientras se tipea la fecha.
   useEffect(() => {
-    const channel = supabase
-      .channel('pedidos-estado-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'pedidos' },
-        (payload) => {
-          const nuevoEstado = normalizeEstado((payload as any).new?.estado_pedido);
-          const estadoAnterior = normalizeEstado((payload as any).old?.estado_pedido);
-          const estadoRelevante = new Set(['en preparacion', 'listo para entregar']);
-
-          // Solo reconsultar cuando el pedido pasa a "Listo para entregar" o se mueve desde/hacia estados relevantes.
-          if (
-            nuevoEstado === 'listo para entregar' ||
-            estadoAnterior === 'listo para entregar' ||
-            (estadoRelevante.has(nuevoEstado) && estadoRelevante.has(estadoAnterior)) ||
-            // Si llega uno nuevo en preparación, refrescar para verlo al instante
-            (payload as any).eventType === 'INSERT'
-          ) {
-            void fetchPedidos({ silent: true });
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [fetchPedidos]);
-
-  useEffect(() => {
-    const fallback = setInterval(() => {
-      void fetchPedidos({ silent: true });
-    }, 7000);
-    return () => clearInterval(fallback);
-  }, [fetchPedidos]);
+    if (!fechaDesde) return;
+    const espera = setTimeout(() => {
+      void asegurarDesde(fechaDesde);
+    }, 500);
+    return () => clearTimeout(espera);
+  }, [fechaDesde, asegurarDesde]);
 
   // Atajo de teclado para búsqueda (Ctrl+F o /)
   useEffect(() => {
@@ -498,62 +307,21 @@ export default function PedidosPage() {
   }, [editingPedido]);
 
 
-  const applyFilters = useCallback(() => {
-    let filtered = [...pedidos];
-
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter((pedido) => {
-        const nombre = pedido.cliente?.apellido_nombre?.toLowerCase() ?? '';
-        const telefono = pedido.cliente?.telefono ?? '';
-        const codigo = pedido.codigo?.toLowerCase() ?? '';
-        const codigoNormalizado = getCodigoDisplay(pedido).toLowerCase();
-        return (
-          nombre.includes(term) ||
-          telefono.includes(term) ||
-          codigo.includes(term) ||
-          codigoNormalizado.includes(term)
-        );
-      });
-    }
-
-    if (medioPagoFiltro) {
-      filtered = filtered.filter(
-        (pedido) =>
-          pedido.medio_pago_sena === medioPagoFiltro ||
-          pedido.medio_pago_saldo === medioPagoFiltro
-      );
-    }
-
-    if (estadoPagoFiltro) {
-      filtered = filtered.filter((pedido) => pedido.estado_pago === estadoPagoFiltro);
-    }
-
-    if (estadoPagoFiltro) {
-      filtered = filtered.filter((pedido) => pedido.estado_pago === estadoPagoFiltro);
-    }
-
-    if (fechaDesde) {
-      filtered = filtered.filter((pedido) => pedido.fecha_retiro >= fechaDesde);
-    }
-    if (fechaHasta) {
-      filtered = filtered.filter((pedido) => pedido.fecha_retiro <= fechaHasta);
-    }
-
-    filtered.sort((a, b) => {
-      const timeA = new Date(a.created_at || '').getTime();
-      const timeB = new Date(b.created_at || '').getTime();
-      if (Number.isFinite(timeA) && Number.isFinite(timeB)) return timeB - timeA;
-      if (!Number.isFinite(timeA) && !Number.isFinite(timeB)) return 0;
-      return Number.isFinite(timeB) ? 1 : -1;
-    });
-
-    setFilteredPedidos(filtered);
-  }, [fechaDesde, fechaHasta, medioPagoFiltro, estadoPagoFiltro, pedidos, searchTerm]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [applyFilters]);
+  const filteredPedidos = useMemo(
+    () =>
+      filtrarPedidos(
+        pedidos,
+        {
+          termino: searchTerm,
+          medioPago: medioPagoFiltro,
+          estadoPago: estadoPagoFiltro,
+          fechaDesde,
+          fechaHasta,
+        },
+        (pedido) => getCodigoDisplay(pedido)
+      ),
+    [fechaDesde, fechaHasta, medioPagoFiltro, estadoPagoFiltro, pedidos, searchTerm]
+  );
 
   const pedidosSegunEstado = useMemo(() => {
     if (activeEstado === 'todos') {
@@ -793,7 +561,7 @@ export default function PedidosPage() {
         const codigoPedido = getCodigoDisplay(pedido, 'Sin código');
         const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
         showToast(`Pedido ${codigoPedido} (${nombreCliente}) entregado por ${userName || 'empleado'}.`, 'success');
-        await fetchPedidos();
+        await refrescarPedidos([pedido.id]);
         if (estabaEnEspera) {
           emitListaEsperaRefresh();
         }
@@ -804,7 +572,7 @@ export default function PedidosPage() {
         setPedidoEntregadoEnProgreso(null);
       }
     },
-    [fetchPedidos, showToast, employeeId, userName, readOnlyPedidos, notifyReadOnly]
+    [refrescarPedidos, showToast, employeeId, userName, readOnlyPedidos, notifyReadOnly]
   );
 
   const handleRevertirEntrega = useCallback(
@@ -853,7 +621,7 @@ export default function PedidosPage() {
 
       const codigoPedido = getCodigoDisplay(pedidoParaRevertir, 'Sin codigo');
       showToast(`Entrega revertida para el pedido ${codigoPedido}.`, 'success');
-      await fetchPedidos();
+      await refrescarPedidos([pedidoParaRevertir.id]);
     } catch (err) {
       console.error('Error revirtiendo entrega:', err);
       showToast('No pudimos revertir la entrega.', 'error');
@@ -862,7 +630,7 @@ export default function PedidosPage() {
       setShowRevertConfirm(false);
       setPedidoParaRevertir(null);
     }
-  }, [fetchPedidos, pedidoParaRevertir, showToast, readOnlyPedidos, notifyReadOnly]);
+  }, [refrescarPedidos, pedidoParaRevertir, showToast, readOnlyPedidos, notifyReadOnly]);
 
   const handleToggleEspera = useCallback(
     async (pedido: Pedido) => {
@@ -910,7 +678,7 @@ export default function PedidosPage() {
             : `Pedido ${codigoPedido} quitado de lista de espera.`,
           'success'
         );
-        await fetchPedidos();
+        await refrescarPedidos([pedido.id]);
         emitListaEsperaRefresh();
       } catch (err: any) {
         console.error('Error actualizando estado de espera:', err);
@@ -918,10 +686,10 @@ export default function PedidosPage() {
         showToast(mensaje, 'error');
       }
     },
-    [fetchPedidos, showToast, readOnlyPedidos, notifyReadOnly]
+    [refrescarPedidos, showToast, readOnlyPedidos, notifyReadOnly]
   );
 
-  const handleDelete = (id: string) => {
+  const handleDelete = useCallback((id: string) => {
     if (readOnlyPedidos) {
       notifyReadOnly();
       return;
@@ -932,9 +700,9 @@ export default function PedidosPage() {
     }
     setDeletingPedidoId(id);
     setShowDeleteConfirm(true);
-  };
+  }, [readOnlyPedidos, notifyReadOnly, isAdmin, showToast]);
 
-  const togglePedidoSeleccion = (pedidoId: string, checked: boolean) => {
+  const togglePedidoSeleccion = useCallback((pedidoId: string, checked: boolean) => {
     setSelectedPedidos((prev) => {
       if (checked) {
         if (prev.includes(pedidoId)) return prev;
@@ -942,7 +710,7 @@ export default function PedidosPage() {
       }
       return prev.filter((id) => id !== pedidoId);
     });
-  };
+  }, []);
 
   const handleImprimirComanda = async () => {
     if (readOnlyPedidos) {
@@ -1058,7 +826,7 @@ export default function PedidosPage() {
 
       showToast(`Comanda generada para ${formatNumber(ids.length)} pedido(s).`, 'success');
       setSelectedPedidos([]);
-      await fetchPedidos();
+      await refrescarPedidos(ids);
     } catch (err) {
       console.error('Error generando comanda:', err);
       showToast('Tuvimos un problema al generar la comanda.', 'error');
@@ -1098,7 +866,7 @@ export default function PedidosPage() {
       }
 
       setSelectedPedidos([]);
-      await fetchPedidos();
+      await refrescarPedidos(ids);
     } catch (err) {
       console.error('Error agregando pedidos a salón:', err);
       showToast('No pudimos agregar los pedidos a salón.', 'error');
@@ -1119,7 +887,7 @@ export default function PedidosPage() {
 
       if (error) throw error;
 
-      await fetchPedidos();
+      quitarPedido(deletingPedidoId);
       showToast('Pedido eliminado exitosamente.', 'success');
     } catch (err) {
       console.error('Error deleting pedido:', err);
@@ -1135,7 +903,7 @@ export default function PedidosPage() {
     setPaymentOnlyMode(false);
   };
 
-  const handleVerPdf = (pedido: Pedido) => {
+  const handleVerPdf = useCallback((pedido: Pedido) => {
     const htmlComanda = buildPedidosPdfHtml([pedido]);
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -1172,7 +940,7 @@ export default function PedidosPage() {
     };
     iframe.addEventListener('load', doPrint);
     window.setTimeout(doPrint, 0);
-  };
+  }, [showToast]);
 
   const handleEditarPedido = useCallback(
     (pedido: Pedido) => {
@@ -1190,14 +958,14 @@ export default function PedidosPage() {
     [showToast, readOnlyPedidos, notifyReadOnly]
   );
 
-  const handleSolicitarPagoSaldo = (pedido: Pedido) => {
+  const handleSolicitarPagoSaldo = useCallback((pedido: Pedido) => {
     if (readOnlyPedidos) {
       notifyReadOnly();
       return;
     }
     setPedidoParaPagar(pedido);
     setShowPaymentConfirm(true);
-  };
+  }, [readOnlyPedidos, notifyReadOnly]);
 
   const handleConfirmarPago = () => {
     if (readOnlyPedidos) {
@@ -1228,15 +996,69 @@ export default function PedidosPage() {
       notifyReadOnly();
       return;
     }
+    const pedidoEditadoId = editingPedido?.id;
     setEditingPedido(null);
     setPaymentOnlyMode(false);
     if (esNuevo) {
       showToast('Pedido guardado con éxito', 'success');
     }
-    void fetchPedidos();
+    if (pedidoEditadoId) {
+      void refrescarPedidos([pedidoEditadoId]);
+    } else {
+      void recargar({ silent: true });
+    }
   };
 
   const pedidosVisibles = pedidosSegunEstado.length;
+
+  const selectedPedidosSet = useMemo(() => new Set(selectedPedidos), [selectedPedidos]);
+
+  // Se pintan de a tandas: las primeras 50 (contando todas las secciones) y
+  // otras 50 cada vez que el final de la lista entra en pantalla.
+  const seccionesVisibles = useMemo(() => {
+    let restantes = limiteVisible;
+    const visibles: Array<(typeof estadoSections)[number] & { visibles: Pedido[] }> = [];
+    for (const section of estadoSections) {
+      if (restantes <= 0) break;
+      visibles.push({ ...section, visibles: section.pedidos.slice(0, restantes) });
+      restantes -= section.pedidos.length;
+    }
+    return visibles;
+  }, [estadoSections, limiteVisible]);
+  const hayMasParaMostrar = pedidosVisibles > limiteVisible;
+
+  useEffect(() => {
+    setLimiteVisible(PEDIDOS_POR_TANDA_VISIBLE);
+  }, [searchTerm, medioPagoFiltro, estadoPagoFiltro, fechaDesde, fechaHasta, activeEstado, ordenamiento]);
+
+  useEffect(() => {
+    const sentinela = sentinelaRef.current;
+    if (!sentinela || !hayMasParaMostrar) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLimiteVisible((prev) => prev + PEDIDOS_POR_TANDA_VISIBLE);
+        }
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(sentinela);
+    return () => observer.disconnect();
+  }, [hayMasParaMostrar, limiteVisible, loading, vista]);
+
+  // Búsqueda: primero en lo cargado; sin resultados, se ofrece ir al historial.
+  const terminoBusqueda = searchTerm.trim();
+  const puedeBuscarEnHistorial =
+    terminoBusqueda.length >= 2 && filteredPedidos.length === 0 && historialBuscado !== terminoBusqueda;
+  const historialSinResultados =
+    terminoBusqueda.length >= 2 && filteredPedidos.length === 0 && historialBuscado === terminoBusqueda;
+
+  const handleBuscarEnHistorial = useCallback(async () => {
+    const termino = searchTerm.trim();
+    if (termino.length < 2) return;
+    const encontrados = await buscarEnHistorial(termino);
+    if (encontrados !== null) setHistorialBuscado(termino);
+  }, [searchTerm, buscarEnHistorial]);
 
   const limpiarFlagNuevo = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -1262,9 +1084,9 @@ export default function PedidosPage() {
       }
       setShowNewPedidoModal(false);
       limpiarFlagNuevo();
-      void fetchPedidos();
+      void recargar({ silent: true });
     },
-    [fetchPedidos, limpiarFlagNuevo, showToast, readOnlyPedidos, notifyReadOnly]
+    [recargar, limpiarFlagNuevo, showToast, readOnlyPedidos, notifyReadOnly]
   );
 
   useEffect(() => {
@@ -1575,10 +1397,26 @@ export default function PedidosPage() {
                   ? 'No se encontraron pedidos con los filtros actuales.'
                   : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
               </p>
+              {puedeBuscarEnHistorial && (
+                <button
+                  type="button"
+                  onClick={handleBuscarEnHistorial}
+                  disabled={lista.buscandoHistorial}
+                  className="btn-secondary btn-sm mt-4 inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Search className="h-4 w-4" />
+                  {lista.buscandoHistorial ? 'Buscando...' : 'Buscar en todo el historial'}
+                </button>
+              )}
+              {historialSinResultados && (
+                <p className="mt-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
+                  Tampoco hay pedidos con ese dato en el historial.
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-10">
-              {estadoSections.map((section) => (
+              {seccionesVisibles.map((section) => (
                 <section key={section.key} className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 text-zinc-900 dark:text-dark-text">
                     <div className="flex items-center gap-2">
@@ -1592,352 +1430,49 @@ export default function PedidosPage() {
                   </div>
 
                   <div className="space-y-4">
-                    {section.pedidos.map((pedido) => {
-                      const telefonoLimpio = pedido.cliente?.telefono
-                        ? pedido.cliente.telefono.replace(/\D/g, '')
-                        : '';
-                      // La URL de wa.me la arma `WhatsappButton`; acá sólo
-                      // interesa saber si hay teléfono para mostrarlo o no.
-                      const tieneTelefono = Boolean(telefonoLimpio);
-                      const estadoNormalizado = normalizeEstado(pedido.estado_pedido);
-                      const estaPendienteCocina = estadoNormalizado === 'pendiente de cocina';
-                      const estaEnPreparacion = estadoNormalizado === 'en preparacion';
-                      const estaListo = estadoNormalizado === 'listo para entregar';
-                      const estaEntregado = estadoNormalizado === 'entregado';
-                      const estaCancelado = estadoNormalizado === 'cancelado';
-                      const estaPagadoTotalmente = pedido.estado_pago === 'Pagado totalmente';
-                      const estaSeleccionable = estaPendienteCocina || estaEnPreparacion || estaListo;
-                      // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
-                      const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
-                      const entregadoEnProgreso = pedidoEntregadoEnProgreso === pedido.id;
-                      const reversionEnProgreso = pedidoReversionEnProgreso === pedido.id;
-                      const puedeRevertirEntrega = (isAdmin || isDeveloper) && estaEntregado;
-                      const dynamicAction = (() => {
-                        if (estaListo) {
-                          const enProgreso = entregadoEnProgreso;
-                          return {
-                            label: enProgreso ? 'Entregando...' : 'Entregar pedido',
-                            icon: CheckCircle,
-                            action: () => handleMarcarEntregado(pedido),
-                            disabled: enProgreso,
-                            className: enProgreso
-                              ? 'bg-green-300 text-white cursor-wait'
-                              : 'bg-green-600 text-white hover:bg-green-700',
-                          };
-                        }
-
-                        if (estaEntregado) {
-                          return {
-                            label: 'Ver comanda',
-                            icon: FileText,
-                            action: () => handleVerPdf(pedido),
-                            disabled: false,
-                            className: 'bg-zinc-500 text-white hover:bg-zinc-600',
-                          };
-                        }
-
-                        // Si no está pendiente de cocina, significa que ya fue impreso → mostrar Ver PDF
-                        if (!estaPendienteCocina) {
-                          return {
-                            label: 'Ver comanda',
-                            icon: FileText,
-                            action: () => handleVerPdf(pedido),
-                            disabled: false,
-                            className: 'bg-zinc-500 text-white hover:bg-zinc-600',
-                          };
-                        }
-
-                        // Si está pendiente de cocina, no mostrar ningún botón de acción
-                        return {
-                          label: '',
-                          icon: ClipboardCheck,
-                          action: undefined,
-                          disabled: true,
-                          className: 'hidden',
-                        };
-                      })();
-
-                      const isSelected = estaSeleccionable && selectedPedidos.includes(pedido.id);
-                      const tieneSaldoPendiente =
-                        !pedido.saldo_restante_pagado &&
-                        (Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)) > 0;
-                      const saldoPendiente = Math.max(
-                        0,
-                        Number(pedido.precio_total ?? 0) - Number(pedido.sena ?? 0)
-                      );
-                      const saldoPagado = Boolean(pedido.saldo_restante_pagado) || saldoPendiente <= 0;
-                      const totalSandwiches =
-                        pedido.sandwiches?.reduce(
-                          (acc, sandwich) => acc + Number(sandwich.cantidad ?? 0),
-                          0
-                        ) ?? 0;
-                      return (
-                        <div
-                          key={pedido.id}
-                          className={`card-raise rounded-md border bg-white p-4 sm:p-5 dark:bg-zinc-900 ${isSelected ? 'border-brand/50 ring-1 ring-brand/30' : 'border-zinc-200 dark:border-zinc-800'
-                            }`}
-                        >
-                          <div className="flex flex-col gap-3">
-                            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                              <div className="flex flex-1 items-start gap-3">
-                                {estaSeleccionable ? (
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                                    className="mt-1 h-5 w-5 rounded-full border-2 border-brand/40 text-brand accent-brand focus:ring-brand"
-                                  />
-                                ) : !readOnlyPedidos ? (
-                                  <span className="mt-1 h-5 w-5" aria-hidden="true" />
-                                ) : null}
-                                <div className="space-y-2">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50 sm:text-2xl">
-                                      {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
-                                    </h3>
-                                    <span className="rounded-md bg-zinc-100 px-2.5 py-1 font-mono text-sm font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                                      {getCodigoDisplay(pedido, 'Sin código')}
-                                    </span>
-                                    {pedido.cliente?.telefono && (
-                                      <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
-                                        {pedido.cliente.telefono}
-                                      </span>
-                                    )}
-                                    {pedido.observaciones && (
-                                      <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-sm font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                                        <FileText className="h-3.5 w-3.5" />
-                                        {pedido.observaciones}
-                                      </span>
-                                    )}
-                                    {pedido.en_espera && (
-                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                                        En espera
-                                      </span>
-                                    )}
-                                    {pedido.en_salon && !estaEntregado && (
-                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
-                                        <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                                        En salón
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
-                                    <span className="inline-flex items-center gap-1 font-semibold">
-                                      <Tag className="h-4 w-4 text-brand" />
-                                      Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1">
-                                      <Calendar className="h-4 w-4 text-brand" />
-                                      Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
-                                    </span >
-                                    {
-                                      pedido.empleado_entrega_pedido && (
-                                        <span className="inline-flex items-center gap-1">
-                                          <CheckCircle className="h-4 w-4 text-emerald-500" />
-                                          Entregó: {pedido.empleado_entrega_pedido.nombre}
-                                        </span>
-                                      )
-                                    }
-                                  </div >
-                                  <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                                    <span
-                                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${getEstadoBadgeClass(
-                                        pedido.estado_pedido
-                                      )}`}
-                                    >
-                                      {getEstadoIcon(pedido.estado_pedido)}
-                                      {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
-                                    </span>
-                                    <span
-                                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${pedido.estado_pago === 'Pagado totalmente'
-                                        ? 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300'
-                                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                                        }`}
-                                    >
-                                      <DollarSign className="h-3.5 w-3.5" />
-                                      {pedido.estado_pago}
-                                    </span>
-                                  </div>
-                                </div >
-                              </div >
-                              <div className="flex flex-col items-end gap-3">
-                                <div className="flex items-center gap-2">
-                                  {!readOnlyPedidos && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleEditarPedido(pedido)}
-                                      disabled={estaEntregado}
-                                      className={`btn-icon btn-icon-sm btn-icon-ghost ${estaEntregado
-                                        ? 'cursor-not-allowed opacity-40'
-                                        : ''
-                                        }`}
-                                      title="Editar pedido"
-                                      aria-label="Editar pedido"
-                                    >
-                                      <Edit className="h-4 w-4" />
-                                    </button>
-                                  )}
-                                  {!readOnlyPedidos && isAdmin && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDelete(pedido.id)}
-                                      className="btn-icon btn-icon-sm btn-icon-danger"
-                                      title="Eliminar pedido"
-                                      aria-label="Eliminar pedido"
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </button>
-                                  )}
-                                </div>
-                                {!readOnlyPedidos && tieneTelefono ? (
-                                  <WhatsappButton
-                                    telefono={pedido.cliente?.telefono}
-                                    mensaje={generarMensajeWhatsApp(pedido)}
-                                  />
-                                ) : (
-                                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
-                                    <Phone className="h-4 w-4" />
-                                    Sin teléfono
-                                  </span>
-                                )}
-                              </div>
-                            </div >
-
-                            <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-                              <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/30">
-                                <div className="mb-2 flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                                  <span>Detalle</span>
-                                  <span className="tabular-nums">{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
-                                </div>
-                                <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                                  {pedido.sandwiches?.length ? (
-                                    pedido.sandwiches.map((sandwich) => (
-                                      <div
-                                        key={sandwich.id}
-                                        className="flex items-center justify-between py-1.5 text-sm"
-                                      >
-                                        <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                                          <span className="tabular-nums">{sandwich.cantidad}x</span> {sandwich.variedad ?? 'Sandwich'}
-                                        </span>
-                                        {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
-                                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                            Pan {sandwich.tipo_pan}
-                                          </span>
-                                        )}
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin ítems cargados.</p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex flex-col">
-                                <div className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
-                                  <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                                    Pagos
-                                  </h4>
-                                  <div className="mt-3 space-y-2 text-sm text-zinc-700 dark:text-zinc-200">
-                                    <div className="flex items-center justify-between">
-                                      <span>Total</span>
-                                      <span className="font-semibold">
-                                        {formatCurrency(Number(pedido.precio_total ?? 0))}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                      <span>
-                                        Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
-                                      </span>
-                                      <span className="font-semibold text-brand">
-                                        {formatCurrency(Number(pedido.sena ?? 0))}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                      <span>Saldo</span>
-                                      <span
-                                        className={`font-semibold ${saldoPagado ? 'text-emerald-600' : 'text-red-600'
-                                          }`}
-                                      >
-                                        {formatCurrency(saldoPendiente)}
-                                      </span>
-                                    </div>
-                                    {pedido.medio_pago_saldo && (
-                                      <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
-                                        Medio saldo: {pedido.medio_pago_saldo}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="mt-3 flex flex-wrap gap-2 border-t border-brand/10 pt-3">
-                              {!readOnlyPedidos && pedido.estado_pago !== 'Pagado totalmente' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleSolicitarPagoSaldo(pedido)}
-                                  className="btn-warning btn-sm inline-flex items-center gap-2"
-                                  title="Completar pago del saldo pendiente"
-                                >
-                                  <DollarSign className="h-4 w-4" />
-                                  Completar pago
-                                </button>
-                              )}
-                              {!readOnlyPedidos && puedeEstarEnEspera && !pedido.en_espera && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleEspera(pedido)}
-                                  className="btn-warning btn-sm inline-flex items-center gap-2 border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
-                                  title="Cliente llegó antes - Marcar en espera"
-                                >
-                                  <Timer className="h-4 w-4" />
-                                  Poner en espera
-                                </button>
-                              )}
-                              {!readOnlyPedidos && dynamicAction.action && dynamicAction.label && dynamicAction.label !== 'Ver comanda' && (
-                                <button
-                                  type="button"
-                                  onClick={() => dynamicAction.action?.()}
-                                  disabled={dynamicAction.disabled}
-                                  className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
-                                    } ${dynamicAction.className}`}
-                                >
-                                  <dynamicAction.icon className="h-4 w-4" />
-                                  {dynamicAction.label}
-                                </button>
-                              )}
-                              {!readOnlyPedidos && puedeRevertirEntrega && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRevertirEntrega(pedido)}
-                                  disabled={reversionEnProgreso}
-                                  className={`btn-warning btn-sm inline-flex items-center gap-2 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
-                                    }`}
-                                >
-                                  <ArrowUpDown className="h-4 w-4" />
-                                  {reversionEnProgreso ? 'Revirtiendo...' : 'Revertir entrega'}
-                                </button>
-                              )}
-                              {!estaPendienteCocina && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleVerPdf(pedido)}
-                                  className="btn-secondary btn-sm inline-flex items-center gap-2"
-                                >
-                                  <FileText className="h-4 w-4" />
-                                  Ver comanda
-                                </button>
-                              )}
-                            </div>
-                          </div >
-                        </div >
-                      );
-
-                    })}
+                    {section.visibles.map((pedido) => (
+                      <PedidoCard
+                        key={pedido.id}
+                        pedido={pedido}
+                        seleccionado={selectedPedidosSet.has(pedido.id)}
+                        entregadoEnProgreso={pedidoEntregadoEnProgreso === pedido.id}
+                        reversionEnProgreso={pedidoReversionEnProgreso === pedido.id}
+                        readOnlyPedidos={readOnlyPedidos}
+                        isAdmin={isAdmin}
+                        isDeveloper={isDeveloper}
+                        togglePedidoSeleccion={togglePedidoSeleccion}
+                        handleEditarPedido={handleEditarPedido}
+                        handleDelete={handleDelete}
+                        handleSolicitarPagoSaldo={handleSolicitarPagoSaldo}
+                        handleToggleEspera={handleToggleEspera}
+                        handleMarcarEntregado={handleMarcarEntregado}
+                        handleRevertirEntrega={handleRevertirEntrega}
+                        handleVerPdf={handleVerPdf}
+                      />
+                    ))}
                   </div >
                 </section >
               ))}
+              {hayMasParaMostrar && <div ref={sentinelaRef} aria-hidden="true" className="h-px" />}
             </div >
+          )}
+          {!loading && !hayMasParaMostrar && (
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void verAnteriores()}
+                disabled={lista.cargandoAnteriores}
+                className="btn-secondary btn-sm inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-60"
+              >
+                <Clock className="h-4 w-4" />
+                {lista.cargandoAnteriores ? 'Cargando...' : 'Ver anteriores'}
+              </button>
+              <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
+                {lista.cargandoRango
+                  ? 'Cargando pedidos de esas fechas...'
+                  : `Pedidos con retiro desde el ${formatearFechaAR(lista.desdeCargado)}, más los que siguen abiertos.`}
+              </p>
+            </div>
           )}
         </div >
         </>
