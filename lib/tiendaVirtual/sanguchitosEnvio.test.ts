@@ -293,6 +293,7 @@ describe('armarMensajeWhatsApp — modalidad', () => {
     expect(mensaje).toMatch(/Costo de envío: \$\s?2\.500/);
     expect(mensaje).toMatch(/Total: \$\s?34\.500/);
     expect(mensaje).toMatch(/Saldo al recibir/);
-    expect(mensaje).toMatch(/adjunto el comprobante/i);
+    expect(mensaje).not.toMatch(/adjunto el comprobante/i);
+    expect(mensaje).toContain('El pedido se confirmará cuando se reciba el comprobante de la transferencia.');
   });
 });

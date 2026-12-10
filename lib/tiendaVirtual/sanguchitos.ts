@@ -528,10 +528,13 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
           ...lineasTotal,
           `Transferido (${etiquetaModoPago(datos.modoPago)}): ${formatCurrency(sena)}`,
           `${etiquetaSaldo}: ${formatCurrency(saldo)}`,
-          '',
-          // El comprobante viaja por este chat, no se sube al sitio.
-          '\u{1F4CE} Te adjunto el comprobante de la transferencia.',
         ];
+
+  // El comprobante viaja por este chat, no se sube al sitio.
+  const avisoComprobante =
+    datos.modoPago === 'sin_sena'
+      ? []
+      : ['', 'El pedido se confirmará cuando se reciba el comprobante de la transferencia.'];
 
   return [
     '\u{1F44B} Hola Las Delicias...',
@@ -545,6 +548,7 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
     '',
     '\u{1F96A} Detalle del pedido:',
     ...detalle,
+    ...avisoComprobante,
   ].join('\n');
 }
 

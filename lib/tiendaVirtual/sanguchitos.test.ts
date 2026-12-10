@@ -355,7 +355,8 @@ describe('armarMensajeWhatsApp', () => {
         montoSena: modoPago === 'sena' ? 16000 : 32000,
         lineas: PEDIDO_WEB.lineas,
       });
-      expect(mensaje).toMatch(/adjunto el comprobante/i);
+      expect(mensaje).not.toMatch(/adjunto el comprobante/i);
+      expect(mensaje.endsWith('El pedido se confirmará cuando se reciba el comprobante de la transferencia.')).toBe(true);
     }
   });
 });
