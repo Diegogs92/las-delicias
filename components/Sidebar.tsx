@@ -12,8 +12,6 @@ import {
   Menu,
   Moon,
   Package,
-  Pin,
-  PinOff,
   Receipt,
   Repeat,
   Sandwich,
@@ -51,13 +49,12 @@ export default function Sidebar() {
   const searchParams = useSearchParams();
   const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, sucursal, logout: authLogout, userName, username } = useAuth();
 
-  // collapsed = true → sidebar en modo rail (hover para expandir)
-  // collapsed = false → sidebar anclada/pinned (siempre expandida)
   const { isDark, toggleTheme } = useTheme();
   const displayName = userName || username || 'Operador';
   const logout = authLogout;
 
-  const [collapsed, setCollapsed] = useState(true);
+  // En escritorio la sidebar queda siempre anclada (expandida); no se puede desanclar.
+  const collapsed = false;
   const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -254,26 +251,6 @@ export default function Sidebar() {
               <LogOut />
             </Button>
           </div>
-        )}
-      </div>
-
-      {/* Botón pin — solo en desktop, visible cuando expandida */}
-      <div className="border-t border-border p-2">
-        {isExpanded ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden w-full text-muted-foreground lg:inline-flex"
-            aria-label={collapsed ? 'Anclar menú' : 'Desanclar menú'}
-          >
-            {collapsed ? <Pin /> : <PinOff />}
-            <span>{collapsed ? 'Anclar' : 'Desanclar'}</span>
-          </Button>
-        ) : (
-          /* Placeholder para mantener altura consistente cuando está colapsada */
-          <div className="hidden h-8 lg:block" />
         )}
       </div>
     </div>
