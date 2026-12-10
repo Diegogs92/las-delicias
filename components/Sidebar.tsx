@@ -99,7 +99,8 @@ export default function Sidebar() {
         { href: '/pedidos',             label: 'Sanguchitos',     icon: Sandwich,   enabled: esOperativo || esYB },
         { href: '/reventa',             label: 'Reventa',         icon: Repeat,     enabled: esOperativo },
         { href: '/fanzolato',           label: 'Fanzolato',       icon: MapPin,     enabled: veFanzolato },
-        { href: '/stock',               label: 'Stock',           icon: Package,    enabled: esOperativo },
+        // Stock oculto del menú por decisión del dueño; la ruta /stock sigue existiendo.
+        { href: '/stock',               label: 'Stock',           icon: Package,    enabled: false },
         { href: '/despacho',            label: 'Despacho',        icon: Receipt,    enabled: isAdmin || isDeveloper },
         { href: '/tienda-virtual-config', label: 'Tienda virtual', icon: Store,     enabled: isAdmin || isDeveloper },
         { href: '/asistencias',         label: 'Empleados',       icon: Users,      enabled: isAdmin || isDeveloper || isEstudio },
