@@ -14,7 +14,6 @@ import {
   Filter,
   Printer,
   Search,
-  Tag,
   Timer,
   X,
   PlusCircle,
@@ -41,7 +40,7 @@ import SanguchitosCobros from './components/SanguchitosCobros';
 import CupoProduccionPanel from './components/CupoProduccionPanel';
 import { useCobrosOnline } from './components/useCobrosOnline';
 import { usePedidosLista } from './components/usePedidosLista';
-import PedidoCard from './components/PedidoCard';
+import PedidoCard, { PedidoCardSkeleton } from './components/PedidoCard';
 import {
   SIN_ESTADO_KEY,
   formatEstadoLabel,
@@ -251,19 +250,19 @@ export default function PedidosPage() {
         key: 'hoy',
         label: 'Hoy',
         action: applyTodayFilter,
-        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+        className: 'module-tab',
       },
       {
         key: 'manana',
         label: 'Mañana',
         action: applyTomorrowFilter,
-        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+        className: 'module-tab',
       },
       {
         key: 'semana',
         label: 'Semana',
         action: applyWeekFilter,
-        className: 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+        className: 'module-tab',
       },
     ],
     [applyTodayFilter, applyTomorrowFilter, applyWeekFilter, clearDateFilters]
@@ -1097,21 +1096,21 @@ export default function PedidosPage() {
 
   return (
     <>
-      <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-6">
+      <div className="app-module module-pedidos max-w-screen-2xl mx-auto space-y-8">
         <header className="module-hero flex flex-wrap items-center justify-between gap-3">
           <div>
             {isTiendaVirtual && (
               <Link
                 href="/tienda-virtual-config"
-                className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="btn-ghost btn-xs mb-2 inline-flex items-center gap-1.5"
               >
                 <Store className="h-3.5 w-3.5" />
                 Volver a Tienda virtual
               </Link>
             )}
             <div className="flex items-center gap-2">
-              <Sandwich className="h-5 w-5 text-brand dark:text-dark-accent" />
-              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">Sanguchitos</h1>
+              <Sandwich className="h-5 w-5 text-brand" aria-hidden="true" />
+              <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Sanguchitos</h1>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1176,8 +1175,8 @@ export default function PedidosPage() {
                   {t.label}
                   {t.badge > 0 && (
                     <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                        activa ? 'bg-white text-brand' : 'bg-brand text-white'
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
+                        activa ? 'bg-card text-(--selected-tab-fg)' : 'bg-(--badge-orange-bg) text-(--badge-orange-fg)'
                       }`}
                     >
                       {t.badge}
@@ -1202,18 +1201,18 @@ export default function PedidosPage() {
         ) : (
         <>
         <CupoProduccionPanel />
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           <div className="module-kpi">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pedidos hoy</p>
-            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosHoyCount)}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosHoyCount)}</p>
           </div>
           <div className="module-kpi">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">En cocina</p>
-            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosPendientesPrep)}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(pedidosPendientesPrep)}</p>
           </div>
           <div className="module-kpi">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Ingresos hoy</p>
-            <p className="mt-1.5 text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(ingresosHoy)}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(ingresosHoy)}</p>
           </div>
         </div>
 
@@ -1226,10 +1225,10 @@ export default function PedidosPage() {
               <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
             </div>
           )}
-          <div className="mt-4 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50/50 p-3 dark:border-zinc-700 dark:bg-zinc-800/50">
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium text-zinc-500 dark:text-dark-text-secondary">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   Agenda
                 </span>
                 {quickDatePresets.map((preset) => (
@@ -1237,14 +1236,14 @@ export default function PedidosPage() {
                     key={preset.key}
                     type="button"
                     onClick={preset.action}
-                    className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${preset.className}`}
+                    className={preset.className}
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
+                <div className="flex h-9 items-center gap-2 rounded-full px-3 transition-colors hover:bg-(--hover-tab)">
                   <ArrowUpDown className="h-4 w-4 text-zinc-400 dark:text-zinc-500" />
                   <select
                     value={ordenamiento}
@@ -1263,7 +1262,7 @@ export default function PedidosPage() {
                 <button
                   type="button"
                   onClick={() => setShowFilters(true)}
-                  className="btn-secondary btn-sm flex items-center gap-2"
+                  className="btn-ghost btn-sm flex items-center gap-2"
                 >
                   <Filter className="h-4 w-4" />
                   <span className="hidden sm:inline">Panel</span>
@@ -1287,7 +1286,7 @@ export default function PedidosPage() {
                   return (
                     <span
                       key={chip.key}
-                      className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                      className="flex items-center gap-2 rounded-full bg-zinc-100 py-1 pl-3 pr-1 text-sm font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                     >
                       <Icon className="h-3.5 w-3.5 text-brand" />
                       <span>
@@ -1314,7 +1313,7 @@ export default function PedidosPage() {
             )}
           </div>
 
-          <div className="mt-4 mb-3 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-1 border-t border-zinc-100 pt-4 dark:border-zinc-800">
             {estadoChips.map((chip) => {
               const isActive = chip.value === activeEstado;
               return (
@@ -1326,7 +1325,7 @@ export default function PedidosPage() {
                 >
                   <span>{chip.label}</span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-xs font-medium tabular-nums ${isActive ? 'bg-white/25 text-white dark:bg-zinc-950/20 dark:text-zinc-950' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    className={`rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums ${isActive ? 'bg-card text-(--selected-tab-fg)' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
                       }`}
                   >
                     {formatNumber(chip.count)}
@@ -1337,10 +1336,10 @@ export default function PedidosPage() {
           </div>
         </div>
 
-        <div className="card mb-6">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50 mb-3">Resumen</h2>
+        <div className="card">
+          <h2 className="mb-4 text-base font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
           {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
               {[...Array(7)].map((_, index) => (
                 <SkeletonLoader key={`resumen-pedidos-${index}`} type="metric" />
               ))}
@@ -1348,38 +1347,38 @@ export default function PedidosPage() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
               <div className="text-center">
-                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatNumber(filteredPedidos.length)}</p>
-                <p className="text-zinc-500 text-xs mt-0.5">Pedidos</p>
+                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(filteredPedidos.length)}</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Pedidos</p>
               </div>
               <div className="text-center">
-                <p className="text-xl font-bold text-zinc-900 dark:text-white">{totales.totalSandwiches}</p>
-                <p className="text-zinc-500 text-xs mt-0.5">Sandwiches</p>
+                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{totales.totalSandwiches}</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Sandwiches</p>
               </div>
               <div className="text-center" title="Suma de precio_total de todos los pedidos">
-                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatCurrency(totales.valorTotalPedidos)}</p>
-                <p className="text-zinc-500 text-xs mt-0.5">Valor total</p>
+                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(totales.valorTotalPedidos)}</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Valor total</p>
               </div>
               <div className="text-center" title="Señas + saldos pagados">
-                <p className="text-xl font-bold text-emerald-600">
+                <p className="text-xl font-semibold tabular-nums text-green-700 dark:text-green-400">
                   {formatCurrency(totales.cobradoTotal)}
                 </p>
-                <p className="text-zinc-500 text-xs mt-0.5">Cobrado</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Cobrado</p>
               </div>
               <div className="text-center" title="Total de señas recibidas">
-                <p className="text-xl font-bold text-zinc-900 dark:text-white">{formatCurrency(totales.senas)}</p>
-                <p className="text-zinc-500 text-xs mt-0.5">Señas</p>
+                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(totales.senas)}</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Señas</p>
               </div>
               <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
-                <p className="text-xl font-bold text-green-600">
+                <p className="text-xl font-semibold tabular-nums text-green-700 dark:text-green-400">
                   {formatCurrency(totales.saldosPagados)}
                 </p>
-                <p className="text-zinc-500 text-xs mt-0.5">Saldos pagados</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Saldos pagados</p>
               </div>
               <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
-                <p className="text-xl font-bold text-red-600">
+                <p className="text-xl font-semibold tabular-nums text-red-700 dark:text-red-300">
                   {formatCurrency(totales.saldosPendientes)}
                 </p>
-                <p className="text-zinc-500 text-xs mt-0.5">Saldos pend.</p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Saldos pend.</p>
               </div>
             </div>
           )}
@@ -1387,12 +1386,14 @@ export default function PedidosPage() {
 
         <div className="min-h-[420px]">
           {loading ? (
-            <div className="space-y-4">
-              <SkeletonLoader type="list" />
+            <div className="space-y-4" aria-busy="true" aria-label="Cargando pedidos">
+              {[0, 1, 2].map((indice) => (
+                <PedidoCardSkeleton key={indice} />
+              ))}
             </div>
           ) : pedidosVisibles === 0 ? (
             <div className="card text-center py-12">
-              <p className="text-xl text-brand-dark dark:text-brand-tint">
+              <p className="text-base text-zinc-600 dark:text-zinc-300">
                 {activeEstado === 'todos'
                   ? 'No se encontraron pedidos con los filtros actuales.'
                   : `No hay pedidos en el estado "${formatEstadoLabel(activeEstado)}".`}
@@ -1418,12 +1419,9 @@ export default function PedidosPage() {
             <div className="space-y-10">
               {seccionesVisibles.map((section) => (
                 <section key={section.key} className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-zinc-900 dark:text-dark-text">
-                    <div className="flex items-center gap-2">
-                      <Tag className="w-5 h-5 text-brand" />
-                      <h2 className="text-2xl font-semibold">{section.label}</h2>
-                    </div>
-                    <span className="text-sm text-zinc-500 dark:text-dark-text-secondary">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 text-zinc-900 dark:text-zinc-50">
+                    <h2 className="text-lg font-semibold">{section.label}</h2>
+                    <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
                       {formatNumber(section.pedidos.length)}{' '}
                       {section.pedidos.length === 1 ? 'pedido' : 'pedidos'}
                     </span>
@@ -1481,8 +1479,8 @@ export default function PedidosPage() {
         {!readOnlyPedidos && editingPedido && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4 py-6 overflow-y-auto">
-              <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-                <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-lg border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="w-full max-w-4xl max-h-[95vh] my-auto overflow-y-auto rounded-modal border border-card-border bg-popover shadow-popover">
+                <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-modal border-b border-zinc-100 bg-popover px-5 py-4 dark:border-zinc-800">
                   <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
                     {paymentOnlyMode ? 'Completar pago del pedido' : 'Editar pedido'}
                   </h2>
@@ -1507,8 +1505,8 @@ export default function PedidosPage() {
         {!readOnlyPedidos && showNewPedidoModal && (
           <ModalPortal>
             <div className="fixed inset-0 z-[100000] overflow-y-auto bg-black/55 p-2 backdrop-blur-[2px] sm:p-4">
-              <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 sm:my-4">
-                <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900 sm:px-4 sm:py-3">
+              <div className="mx-auto my-2 flex w-full max-w-5xl flex-col overflow-hidden rounded-modal border border-card-border bg-popover shadow-popover sm:my-4">
+                <div className="flex items-center justify-between border-b border-zinc-100 bg-popover px-4 py-3 dark:border-zinc-800 sm:px-6 sm:py-4">
                   <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Formulario de nuevo pedido</h2>
                   <button
                     type="button"
@@ -1519,7 +1517,7 @@ export default function PedidosPage() {
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <div className="max-h-[calc(100vh-7rem)] overflow-y-auto px-3 py-3 sm:max-h-[calc(100vh-8rem)] sm:px-4 sm:py-4">
+                <div className="max-h-[calc(100vh-7rem)] overflow-y-auto px-4 py-4 sm:max-h-[calc(100vh-8rem)] sm:px-6 sm:py-5">
                   <PedidoForm
                     key={`nuevo-pedido-${showNewPedidoModal ? 'open' : 'closed'}`}
                     pedido={null}
@@ -1790,7 +1788,7 @@ export default function PedidosPage() {
                 type="button"
                 onClick={handleAgregarSalon}
                 disabled={agregandoSalon || pedidosElegiblesSalon.length === 0}
-                className="flex items-center gap-2 rounded-md bg-zinc-900 px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+                className="flex items-center gap-2 rounded-full bg-zinc-900 px-5 py-3 font-medium text-zinc-50 shadow-popover transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-50"
                 title="Agregar pedidos seleccionados a salón"
               >
                 <Timer className="h-5 w-5" />
@@ -1805,7 +1803,7 @@ export default function PedidosPage() {
                   type="button"
                   onClick={handleImprimirComanda}
                   disabled={imprimiendoComandas}
-                  className="flex items-center gap-2 rounded-md bg-brand px-5 py-3 font-medium text-white shadow-lg transition-colors duration-150 hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-950"
+                  className="btn-primary flex items-center gap-2 px-5 py-3 shadow-popover"
                   title="Imprimir comanda de pedidos seleccionados"
                 >
                   <Printer className="w-5 h-5" />

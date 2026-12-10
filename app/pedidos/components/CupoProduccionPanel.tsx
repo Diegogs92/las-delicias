@@ -36,20 +36,24 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold text-zinc-700 dark:text-zinc-200">{etiqueta}</span>
+        <span className="font-medium text-zinc-700 dark:text-zinc-200">{etiqueta}</span>
         <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
           {miles(cupo.usadas)} / {miles(cupo.capacidad)}
         </span>
       </div>
       <div
-        className="mt-1 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"
+        className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
         role="progressbar"
         aria-label={`Cupo ${etiqueta}`}
         aria-valuemin={0}
         aria-valuemax={cupo.capacidad}
         aria-valuenow={Math.min(cupo.usadas, cupo.capacidad)}
       >
-        <div className={`h-full rounded-full transition-all ${colorBarra(porcentaje)}`} style={{ width: `${porcentaje}%` }} />
+        {/* Se anima la escala y no el ancho: el compositor la resuelve sin recalcular layout. */}
+        <div
+          className={`h-full w-full origin-left rounded-full transition-transform duration-200 ease-(--ease-standard) ${colorBarra(porcentaje)}`}
+          style={{ transform: `scaleX(${porcentaje / 100})` }}
+        />
       </div>
       <p className={`mt-1 text-[11px] font-medium ${agotada ? 'text-red-600 dark:text-red-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
         {agotada ? 'Agotada' : `Quedan ${miles(cupo.restantes)}`}
@@ -61,10 +65,14 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
 function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
   const titulo = formatFechaLargaEs(fecha);
   return (
-    <div className="card-raise rounded-md border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="text-xs font-semibold capitalize text-zinc-700 dark:text-zinc-200">{titulo}</p>
+    <div className="card-raise rounded-xl border border-card-border bg-card p-4 shadow-card">
+      <p className="text-xs font-medium capitalize text-zinc-500 dark:text-zinc-400">{titulo}</p>
       {estado === null ? (
-        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Cargando…</p>
+        <div className="mt-2 animate-pulse space-y-3" aria-label="Cargando cupo">
+          <div className="h-6 w-24 rounded-md bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        </div>
       ) : 'error' in estado ? (
         <p className="mt-2 text-xs text-red-600 dark:text-red-400">No se pudo calcular el cupo.</p>
       ) : (
@@ -131,13 +139,13 @@ export default function CupoProduccionPanel() {
 
   return (
     <section aria-label="Cupo de producción">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Cupo de producción</h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Cupo de producción</h2>
         <button
           type="button"
           onClick={() => void cargar()}
           disabled={cargando}
-          className="btn-secondary btn-sm inline-flex items-center gap-1.5"
+          className="btn-ghost btn-sm inline-flex items-center gap-1.5"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${cargando ? 'animate-spin' : ''}`} />
           Actualizar

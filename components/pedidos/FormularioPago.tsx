@@ -97,13 +97,13 @@ export default function FormularioPago({
   if (paymentOnly) {
     // Modo solo pago: Vista simplificada
     return (
-      <div className="card space-y-6">
-        <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+      <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-6">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
           Completar pago del pedido
         </h2>
 
         {/* Resumen de pagos */}
-        <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+        <div className="rounded-lg bg-card p-4 dark:bg-zinc-900/60">
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Total del pedido:</span>
@@ -155,9 +155,9 @@ export default function FormularioPago({
 
   // Modo normal: formulario completo de pago
   return (
-    <div className="card space-y-5">
+    <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Detalle del pago</h3>
+        <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Detalle del pago</h3>
         <label className="flex shrink-0 items-center gap-2 font-semibold text-brand-dark dark:text-dark-text">
           <input
             type="checkbox"
@@ -219,7 +219,7 @@ export default function FormularioPago({
         </div>
       )}
 
-      <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+      <div className="rounded-lg bg-card p-4 dark:bg-zinc-900/60">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h4 className="text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-50">
             Pago de saldo restante

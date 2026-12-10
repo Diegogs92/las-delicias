@@ -191,7 +191,7 @@ export default function SelectorSandwiches({
           return (
             <div
               key={sandwich.id ?? `sandwich-${index}`}
-              className={`rounded-md border border-zinc-200 bg-zinc-50 p-4 transition-transform duration-300 dark:border-zinc-800 dark:bg-zinc-800/30 ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
+              className={`rounded-lg bg-card p-4 dark:bg-zinc-900/60 transition-transform duration-300 ${isRecentlyAdded ? 'animate-pedido-heartbeat' : ''
                 }`}
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -347,7 +347,7 @@ export default function SelectorSandwiches({
 
       {/* Sugerencia de combo */}
       {comboSugerido && !comboSeleccionado && (
-        <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+        <div className="space-y-3 rounded-lg bg-card p-4 dark:bg-zinc-900/60">
           <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
             Completa tu pedido para llegar a {comboSugerido.target}
           </h3>
@@ -362,10 +362,7 @@ export default function SelectorSandwiches({
                 key={opcion.value}
                 onClick={() => handleComboSelection(opcion.value)}
                 disabled={disabled}
-                className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${comboSeleccionado === opcion.value
-                    ? 'border-brand bg-brand text-white dark:text-zinc-950'
-                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                  }`}
+                className={`module-tab ${comboSeleccionado === opcion.value ? 'module-tab-active' : ''}`}
               >
                 {comboSugerido.count} x {opcion.label}
               </button>

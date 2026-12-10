@@ -1125,9 +1125,9 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   };
 
   return (
-    <form onSubmit={manejarSubmit} className="space-y-8" noValidate>
+    <form onSubmit={manejarSubmit} className="space-y-6" noValidate>
       {!paymentOnly && (
-        <div className="card space-y-4">
+        <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-4">
           <FormularioCliente
             clientes={clientes}
             selectedClienteId={selectedClienteId}
@@ -1139,7 +1139,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
 
       {!paymentOnly && (
-        <div className="card space-y-6">
+        <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-6">
           <SelectorSandwiches
             sandwiches={sandwiches}
             onSandwichesChange={setSandwiches}
@@ -1176,8 +1176,8 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
                 (!requiereTipoPan(s.variedad) || s.tipo_pan) &&
                 s.cantidad > 0
             ) && (
-              <div className="card space-y-3">
-                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
+              <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-2">
+                <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
                 {totalesPorCategoria.sandwiches > 0 && (
                   <p className="text-sm text-zinc-700 dark:text-zinc-200">
                     Sandwiches: <span className="font-semibold">{totalesPorCategoria.sandwiches}</span>
@@ -1252,7 +1252,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
 
       {/* Advertencia de límite */}
       {!paymentOnly && limiteActivo && verificandoLimite && (
-        <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+        <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40">
           <p className="text-sm text-zinc-600 dark:text-zinc-300">
             Verificando disponibilidad para el {fechaRetiro ? formatFechaCortaEs(fechaRetiro) : 'día seleccionado'}...
           </p>
@@ -1260,7 +1260,7 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
 
       {!paymentOnly && limiteActivo && limiteNoVerificado && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
+        <div className="rounded-xl bg-(--badge-red-bg) p-5">
           <p className="text-sm font-semibold text-red-800 dark:text-red-200">{mensajeCupoNoVerificado(fechaRetiro)}</p>
           <button type="button" onClick={recargarCupo} className="btn-secondary mt-2">
             Reintentar
@@ -1269,11 +1269,11 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
       )}
 
       {!paymentOnly && limiteActivo && !verificandoLimite && !limiteNoVerificado && (
-        <div className={`p-4 border rounded-lg ${limiteSuperado
-          ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+        <div className={`rounded-xl p-5 ${limiteSuperado
+          ? 'bg-(--badge-red-bg)'
           : cupoInfo.porcentaje >= 90
-            ? 'bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'
-            : 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+            ? 'bg-(--badge-orange-bg)'
+            : 'bg-(--badge-green-bg)'
           }`}>
           {limiteSuperado ? (
             <p className="text-sm font-semibold text-red-800 dark:text-red-200">
@@ -1313,8 +1313,17 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
         </div>
       )}
 
-      <div className="flex flex-wrap justify-end gap-4">
-        <button type="button" onClick={onCancel} className="btn-secondary flex items-center gap-2">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap justify-end gap-3 border-t border-zinc-100 bg-popover px-4 py-4 dark:border-zinc-800 sm:-mx-6 sm:px-6">
+        {/* El total queda siempre a la vista mientras se arma el pedido. */}
+        {!paymentOnly && (
+          <p className="mr-auto self-center text-sm text-zinc-500 dark:text-zinc-400">
+            Total{' '}
+            <span className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+              {formatCurrency(precioTotal)}
+            </span>
+          </p>
+        )}
+        <button type="button" onClick={onCancel} className="btn-ghost flex items-center gap-2">
           <X className="w-4 h-4" />
           Cancelar
         </button>
@@ -1418,7 +1427,7 @@ Saldo
                     {resumenSandwiches.map((item) => (
                       <li
                         key={`resumen-sandwich-${item.id}`}
-                        className="flex items-center justify-between rounded-md border border-zinc-200 px-3 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-200"
+                        className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700 dark:bg-zinc-800/40 dark:text-zinc-200"
                       >
                         <span className="mr-3">
                           {item.cantidad} × {item.descripcion}

@@ -82,8 +82,8 @@ export default function FormularioRetiro({
   );
 
   return (
-    <div className="card space-y-4">
-      <label className="label-field">Fecha de retiro</label>
+    <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-800/40 space-y-4">
+      <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Fecha de retiro</h3>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Fecha de retiro */}

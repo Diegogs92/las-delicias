@@ -119,9 +119,9 @@ export default function FormularioCliente({
     return (
       <div className="space-y-3">
         {etiqueta}
-        <div className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-900/60 dark:bg-emerald-900/20">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-4 py-3 shadow-card dark:bg-zinc-900/60">
           <div className="flex min-w-0 items-center gap-2">
-            <Check className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <Check className="h-4 w-4 shrink-0 text-green-700 dark:text-green-400" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">{seleccionado.apellido_nombre}</p>
               {seleccionado.telefono && (
@@ -148,10 +148,10 @@ export default function FormularioCliente({
     return (
       <div className="space-y-3">
         {etiqueta}
-        <div className="space-y-3 rounded-md border border-brand/40 bg-brand/5 p-4">
+        <div className="space-y-3 rounded-lg bg-card p-4 shadow-card dark:bg-zinc-900/60">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-brand dark:text-dark-accent" />
+              <UserPlus className="h-4 w-4 text-brand" />
               <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Cliente nuevo: {nuevoNombre}</p>
             </div>
             <button
@@ -241,7 +241,7 @@ export default function FormularioCliente({
           <ul
             id={`${idLista}-lista`}
             role="listbox"
-            className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+            className="absolute z-30 mt-1.5 max-h-72 w-full overflow-auto rounded-lg border border-card-border bg-popover p-1 shadow-popover"
           >
             {resultados.map((c, i) => (
               <li
@@ -253,8 +253,8 @@ export default function FormularioCliente({
                   e.preventDefault();
                   elegir(c.id);
                 }}
-                className={`cursor-pointer px-3 py-2 text-sm ${
-                  i === resaltado ? 'bg-brand/10 text-zinc-900 dark:text-zinc-50' : 'text-zinc-700 dark:text-zinc-200'
+                className={`cursor-pointer rounded-md px-3 py-2 text-sm ${
+                  i === resaltado ? 'bg-(--hover-tab) text-zinc-900 dark:text-zinc-50' : 'text-zinc-700 dark:text-zinc-200'
                 }`}
               >
                 <span className="font-medium">{c.apellido_nombre}</span>
@@ -270,9 +270,9 @@ export default function FormularioCliente({
                   e.preventDefault();
                   empezarNuevo();
                 }}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-brand-dark dark:text-dark-accent ${
+                className={`flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-brand-dark dark:text-brand-tint ${
                   resultados.length > 0 ? 'border-t border-zinc-100 dark:border-zinc-800' : ''
-                } ${resaltado === resultados.length ? 'bg-brand/10' : ''}`}
+                } ${resaltado === resultados.length ? 'bg-(--hover-tab)' : ''}`}
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Agregar «{texto.trim()}» como cliente nuevo</span>

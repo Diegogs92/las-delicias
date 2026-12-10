@@ -56,23 +56,40 @@ export const getEstadoIcon = (estado?: string | null) => {
   }
 };
 
+/**
+ * Insignias de estado: fondo pastel con texto oscuro (AA). Los colores viven
+ * en globals.css (`--badge-*`) y ya resuelven el modo oscuro.
+ */
+export const BADGE_PASTEL = {
+  neutral: 'bg-(--badge-neutral-bg) text-(--badge-neutral-fg)',
+  amber: 'bg-(--badge-amber-bg) text-(--badge-amber-fg)',
+  orange: 'bg-(--badge-orange-bg) text-(--badge-orange-fg)',
+  sky: 'bg-(--badge-sky-bg) text-(--badge-sky-fg)',
+  green: 'bg-(--badge-green-bg) text-(--badge-green-fg)',
+  red: 'bg-(--badge-red-bg) text-(--badge-red-fg)',
+} as const;
+
 export const getEstadoBadgeClass = (estado?: string | null) => {
   const current = normalizeEstado(estado ?? '');
   switch (current) {
     case 'senado':
-      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+      return BADGE_PASTEL.amber;
     case 'en preparacion':
-      return 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300';
+      return BADGE_PASTEL.sky;
     case 'listo para entregar':
-      return 'bg-brand/10 text-brand-darker dark:bg-brand/15 dark:text-brand-tint';
+      return BADGE_PASTEL.orange;
     case 'entregado':
-      return 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300';
+      return BADGE_PASTEL.green;
     case 'cancelado':
-      return 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300';
+      return BADGE_PASTEL.red;
     default:
-      return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
+      return BADGE_PASTEL.neutral;
   }
 };
+
+/** Estado de pago: verde si está pagado, ámbar si solo está señado. */
+export const getEstadoPagoBadgeClass = (estadoPago?: string | null) =>
+  estadoPago === 'Pagado totalmente' ? BADGE_PASTEL.green : BADGE_PASTEL.amber;
 
 export const formatDate = (dateString?: string | null) => {
   if (!dateString) return 'Sin fecha';

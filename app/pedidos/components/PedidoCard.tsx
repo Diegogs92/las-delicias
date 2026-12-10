@@ -9,7 +9,6 @@ import {
   Edit,
   FileText,
   Phone,
-  Tag,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -22,8 +21,10 @@ import {
   formatTime,
   generarMensajeWhatsApp,
   getCodigoDisplay,
+  BADGE_PASTEL,
   getEstadoBadgeClass,
   getEstadoIcon,
+  getEstadoPagoBadgeClass,
 } from './pedidoPresentacion';
 
 interface PedidoCardProps {
@@ -90,8 +91,8 @@ function PedidoCard({
         action: () => handleMarcarEntregado(pedido),
         disabled: enProgreso,
         className: enProgreso
-          ? 'bg-green-300 text-white cursor-wait'
-          : 'bg-green-600 text-white hover:bg-green-700',
+          ? 'btn-success cursor-wait opacity-70'
+          : 'btn-success',
       };
     }
 
@@ -141,76 +142,47 @@ function PedidoCard({
       0
     ) ?? 0;
   return (
-    <div
-      className={`card-raise rounded-md border bg-white p-4 sm:p-5 dark:bg-zinc-900 ${isSelected ? 'border-brand/50 ring-1 ring-brand/30' : 'border-zinc-200 dark:border-zinc-800'
+    <article
+      className={`card-raise rounded-xl border bg-card p-5 shadow-card sm:p-6 ${isSelected ? 'border-brand/50 ring-1 ring-brand/30' : 'border-card-border'
         }`}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex flex-1 items-start gap-3">
+      <div className="flex flex-col gap-4">
+        {/* Encabezado: lo que se busca de un vistazo. Cliente, cuándo se
+            entrega y cuánto falta cobrar; el resto va en gris suave. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
             {estaSeleccionable ? (
               <input
                 type="checkbox"
                 checked={isSelected}
                 onChange={(e) => togglePedidoSeleccion(pedido.id, e.target.checked)}
-                className="mt-1 h-5 w-5 rounded-full border-2 border-brand/40 text-brand accent-brand focus:ring-brand"
+                aria-label={`Seleccionar pedido de ${pedido.cliente?.apellido_nombre || 'cliente'}`}
+                className="mt-1.5 h-5 w-5 shrink-0 rounded border-zinc-300 accent-brand focus:ring-brand"
               />
             ) : !readOnlyPedidos ? (
-              <span className="mt-1 h-5 w-5" aria-hidden="true" />
+              <span className="mt-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
             ) : null}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50 sm:text-2xl">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 sm:text-xl">
                   {pedido.cliente?.apellido_nombre || 'Cliente desconocido'}
                 </h3>
-                <span className="rounded-md bg-zinc-100 px-2.5 py-1 font-mono text-sm font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                <span className="font-mono text-xs tabular-nums text-zinc-400 dark:text-zinc-500">
                   {getCodigoDisplay(pedido, 'Sin código')}
                 </span>
                 {pedido.cliente?.telefono && (
-                  <span className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+                  <span className="text-sm tabular-nums text-zinc-400 dark:text-zinc-500">
                     {pedido.cliente.telefono}
                   </span>
                 )}
-                {pedido.observaciones && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-sm font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                    <FileText className="h-3.5 w-3.5" />
-                    {pedido.observaciones}
-                  </span>
-                )}
-                {pedido.en_espera && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                    En espera
-                  </span>
-                )}
-                {pedido.en_salon && !estaEntregado && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                    En salón
-                  </span>
-                )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-dark-text-secondary">
-                <span className="inline-flex items-center gap-1 font-semibold">
-                  <Tag className="h-4 w-4 text-brand" />
-                  Tomó: {pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-4 w-4 text-brand" />
-                  Entrega {formatDate(pedido.fecha_retiro)} | {formatTime(pedido.hora_retiro)}
-                </span >
-                {
-                  pedido.empleado_entrega_pedido && (
-                    <span className="inline-flex items-center gap-1">
-                      <CheckCircle className="h-4 w-4 text-emerald-500" />
-                      Entregó: {pedido.empleado_entrega_pedido.nombre}
-                    </span>
-                  )
-                }
-              </div >
-              <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+              <p className="inline-flex items-center gap-1.5 text-base font-medium text-zinc-800 dark:text-zinc-100">
+                <Calendar className="h-4 w-4 text-brand" aria-hidden="true" />
+                Entrega {formatDate(pedido.fecha_retiro)} · {formatTime(pedido.hora_retiro)}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${getEstadoBadgeClass(
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${getEstadoBadgeClass(
                     pedido.estado_pedido
                   )}`}
                 >
@@ -218,19 +190,29 @@ function PedidoCard({
                   {formatEstadoLabel(estadoNormalizado, pedido.estado_pedido)}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs ${pedido.estado_pago === 'Pagado totalmente'
-                    ? 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300'
-                    : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                    }`}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${getEstadoPagoBadgeClass(
+                    pedido.estado_pago
+                  )}`}
                 >
-                  <DollarSign className="h-3.5 w-3.5" />
+                  <DollarSign className="h-3.5 w-3.5" aria-hidden="true" />
                   {pedido.estado_pago}
                 </span>
+                {pedido.en_espera && (
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${BADGE_PASTEL.amber}`}>
+                    En espera
+                  </span>
+                )}
+                {pedido.en_salon && !estaEntregado && (
+                  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${BADGE_PASTEL.sky}`}>
+                    En salón
+                  </span>
+                )}
               </div>
-            </div >
-          </div >
-          <div className="flex flex-col items-end gap-3">
-            <div className="flex items-center gap-2">
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-row-reverse items-start justify-between gap-3 sm:flex-col sm:items-end">
+            <div className="flex items-center gap-1">
               {!readOnlyPedidos && (
                 <button
                   type="button"
@@ -258,88 +240,104 @@ function PedidoCard({
                 </button>
               )}
             </div>
-            {!readOnlyPedidos && tieneTelefono ? (
-              <WhatsappButton
-                telefono={pedido.cliente?.telefono}
-                mensaje={generarMensajeWhatsApp(pedido)}
-              />
-            ) : (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-red-500">
-                <Phone className="h-4 w-4" />
-                Sin teléfono
-              </span>
-            )}
-          </div>
-        </div >
-
-        <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/30">
-            <div className="mb-2 flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              <span>Detalle</span>
-              <span className="tabular-nums">{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
-            </div>
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-              {pedido.sandwiches?.length ? (
-                pedido.sandwiches.map((sandwich) => (
-                  <div
-                    key={sandwich.id}
-                    className="flex items-center justify-between py-1.5 text-sm"
-                  >
-                    <span className="font-medium text-zinc-700 dark:text-zinc-200">
-                      <span className="tabular-nums">{sandwich.cantidad}x</span> {sandwich.variedad ?? 'Sandwich'}
-                    </span>
-                    {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Pan {sandwich.tipo_pan}
-                      </span>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin ítems cargados.</p>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <div className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
-              <h4 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Pagos
-              </h4>
-              <div className="mt-3 space-y-2 text-sm text-zinc-700 dark:text-zinc-200">
-                <div className="flex items-center justify-between">
-                  <span>Total</span>
-                  <span className="font-semibold">
+            <div className="text-left sm:text-right">
+              {saldoPagado ? (
+                <>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Total pagado</p>
+                  <p className="text-lg font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">
                     {formatCurrency(Number(pedido.precio_total ?? 0))}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>
-                    Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}
-                  </span>
-                  <span className="font-semibold text-brand">
-                    {formatCurrency(Number(pedido.sena ?? 0))}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Saldo</span>
-                  <span
-                    className={`font-semibold ${saldoPagado ? 'text-emerald-600' : 'text-red-600'
-                      }`}
-                  >
-                    {formatCurrency(saldoPendiente)}
-                  </span>
-                </div>
-                {pedido.medio_pago_saldo && (
-                  <p className="text-xs text-zinc-500 dark:text-dark-text-secondary">
-                    Medio saldo: {pedido.medio_pago_saldo}
                   </p>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Falta cobrar</p>
+                  <p className="text-xl font-semibold tabular-nums text-red-700 dark:text-red-300">
+                    {formatCurrency(saldoPendiente)}
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-brand/10 pt-3">
+        {/* Detalle y pagos: en gris suave, sin cajas dentro de la card. */}
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[1.3fr_0.7fr]">
+          <div className="rounded-lg bg-zinc-50 px-4 py-3 dark:bg-zinc-800/40">
+            <div className="mb-1 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+              <span>Detalle</span>
+              <span className="tabular-nums">{totalSandwiches} {totalSandwiches === 1 ? 'unidad' : 'unidades'}</span>
+            </div>
+            <ul className="divide-y divide-zinc-200/70 dark:divide-zinc-700/60">
+              {pedido.sandwiches?.length ? (
+                pedido.sandwiches.map((sandwich) => (
+                  <li
+                    key={sandwich.id}
+                    className="flex items-center justify-between gap-3 py-1.5 text-sm"
+                  >
+                    <span className="text-zinc-700 dark:text-zinc-200">
+                      <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{sandwich.cantidad}×</span> {sandwich.variedad ?? 'Sandwich'}
+                    </span>
+                    {sandwich.tipo_pan && sandwich.tipo_pan !== 'Sin pan' && (
+                      <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
+                        {sandwich.tipo_pan}
+                      </span>
+                    )}
+                  </li>
+                ))
+              ) : (
+                <li className="py-1.5 text-sm text-zinc-500 dark:text-zinc-400">Sin ítems cargados.</li>
+              )}
+            </ul>
+          </div>
+          <dl className="space-y-2 self-start text-sm text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center justify-between gap-3">
+              <dt>Total</dt>
+              <dd className="tabular-nums text-zinc-700 dark:text-zinc-200">
+                {formatCurrency(Number(pedido.precio_total ?? 0))}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt>Seña {pedido.medio_pago_sena ? `(${pedido.medio_pago_sena})` : ''}</dt>
+              <dd className="tabular-nums text-zinc-700 dark:text-zinc-200">
+                {formatCurrency(Number(pedido.sena ?? 0))}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt>Saldo</dt>
+              <dd
+                className={`tabular-nums font-medium ${saldoPagado ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-300'
+                  }`}
+              >
+                {saldoPagado ? 'Pagado' : formatCurrency(saldoPendiente)}
+              </dd>
+            </div>
+            {pedido.medio_pago_saldo && (
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <dt>Medio saldo</dt>
+                <dd>{pedido.medio_pago_saldo}</dd>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3 pt-1 text-xs">
+              <dt>Tomó</dt>
+              <dd>{pedido.empleado_toma_pedido?.nombre ?? 'Sin registrar'}</dd>
+            </div>
+            {pedido.empleado_entrega_pedido && (
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <dt>Entregó</dt>
+                <dd>{pedido.empleado_entrega_pedido.nombre}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {pedido.observaciones && (
+          <p className="flex items-start gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+            {pedido.observaciones}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
           {!readOnlyPedidos && pedido.estado_pago !== 'Pagado totalmente' && (
             <button
               type="button"
@@ -355,7 +353,7 @@ function PedidoCard({
             <button
               type="button"
               onClick={() => handleToggleEspera(pedido)}
-              className="btn-warning btn-sm inline-flex items-center gap-2 border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
+              className="btn-secondary btn-sm inline-flex items-center gap-2"
               title="Cliente llegó antes - Marcar en espera"
             >
               <Timer className="h-4 w-4" />
@@ -367,8 +365,7 @@ function PedidoCard({
               type="button"
               onClick={() => dynamicAction.action?.()}
               disabled={dynamicAction.disabled}
-              className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${dynamicAction.disabled ? 'cursor-not-allowed opacity-60' : ''
-                } ${dynamicAction.className}`}
+              className={`btn-sm inline-flex items-center gap-2 ${dynamicAction.className}`}
             >
               <dynamicAction.icon className="h-4 w-4" />
               {dynamicAction.label}
@@ -379,7 +376,7 @@ function PedidoCard({
               type="button"
               onClick={() => handleRevertirEntrega(pedido)}
               disabled={reversionEnProgreso}
-              className={`btn-warning btn-sm inline-flex items-center gap-2 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
+              className={`btn-ghost btn-sm inline-flex items-center gap-2 ${reversionEnProgreso ? 'cursor-not-allowed opacity-60' : ''
                 }`}
             >
               <ArrowUpDown className="h-4 w-4" />
@@ -396,9 +393,64 @@ function PedidoCard({
               Ver comanda
             </button>
           )}
+          {!readOnlyPedidos && tieneTelefono ? (
+            <span className="ml-auto">
+              <WhatsappButton
+                telefono={pedido.cliente?.telefono}
+                mensaje={generarMensajeWhatsApp(pedido)}
+              />
+            </span>
+          ) : (
+            <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              Sin teléfono
+            </span>
+          )}
         </div>
-      </div >
-    </div >
+      </div>
+    </article>
+  );
+}
+
+/** Esqueleto con la forma de la tarjeta de pedido, mientras carga la lista. */
+export function PedidoCardSkeleton() {
+  return (
+    <div
+      className="rounded-xl border border-card-border bg-card p-5 shadow-card sm:p-6"
+      aria-hidden="true"
+    >
+      <div className="flex animate-pulse flex-col gap-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-1 items-start gap-3">
+            <div className="mt-1.5 h-5 w-5 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="flex-1 space-y-2.5">
+              <div className="h-6 w-56 max-w-full rounded-md bg-zinc-100 dark:bg-zinc-800" />
+              <div className="h-4 w-40 rounded-md bg-zinc-100 dark:bg-zinc-800" />
+              <div className="flex gap-1.5">
+                <div className="h-5 w-28 rounded-md bg-zinc-100 dark:bg-zinc-800" />
+                <div className="h-5 w-20 rounded-md bg-zinc-100 dark:bg-zinc-800" />
+              </div>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="ml-auto h-3 w-20 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-6 w-28 rounded-md bg-zinc-100 dark:bg-zinc-800" />
+          </div>
+        </div>
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[1.3fr_0.7fr]">
+          <div className="h-28 rounded-lg bg-zinc-50 dark:bg-zinc-800/40" />
+          <div className="space-y-2.5">
+            <div className="h-4 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-4 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-4 w-2/3 rounded bg-zinc-100 dark:bg-zinc-800" />
+          </div>
+        </div>
+        <div className="flex gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <div className="h-9 w-32 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+          <div className="ml-auto h-9 w-28 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        </div>
+      </div>
+    </div>
   );
 }
 

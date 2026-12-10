@@ -8,6 +8,7 @@ import { WhatsappIcon } from '@/components/icons/whatsapp';
 import { etiquetaDiaCorta, formatearFechaAR, hoyIsoLocal } from '@/lib/fechas';
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { formatCurrency } from '@/lib/format';
+import { BADGE_PASTEL } from './pedidoPresentacion';
 import { etiquetaModoPago } from '@/lib/tiendaVirtual/sanguchitos';
 import {
   armarRecordatorioPago,
@@ -101,14 +102,14 @@ export function usePagosPedidosReales(ordenes: OrdenCobro[], activo: boolean) {
 const ESTADO_CONFIG: Record<EstadoCobro, { label: string; cls: string }> = {
   pendiente_aprobacion: {
     label: 'Pendiente de aprobación',
-    cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    cls: BADGE_PASTEL.amber,
   },
-  aprobado: { label: 'Aprobado', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' },
+  aprobado: { label: 'Aprobado', cls: BADGE_PASTEL.sky },
   saldo_pagado: {
     label: 'Saldo pagado',
-    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+    cls: BADGE_PASTEL.green,
   },
-  rechazado: { label: 'Rechazado', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
+  rechazado: { label: 'Rechazado', cls: BADGE_PASTEL.red },
 };
 
 type Props = {
@@ -158,11 +159,7 @@ export default function SanguchitosCobros({
   };
 
   const chip = (activa: boolean) =>
-    `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-      activa
-        ? 'border-brand bg-brand text-white'
-        : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
-    }`;
+    `module-tab inline-flex shrink-0 items-center gap-1.5 text-xs ${activa ? 'module-tab-active' : ''}`;
 
   return (
     <div className="space-y-3">
@@ -175,7 +172,7 @@ export default function SanguchitosCobros({
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar por nombre o teléfono..."
-            className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-10 pr-3 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="input-field pl-10"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -190,7 +187,7 @@ export default function SanguchitosCobros({
             onClick={onRecargar}
             disabled={cargandoPagos}
             title="Actualizar pagos"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            className="btn-icon btn-icon-ghost disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${cargandoPagos ? 'animate-spin' : ''}`} />
           </button>
@@ -214,7 +211,7 @@ export default function SanguchitosCobros({
               {f.pendientes > 0 && (
                 <span
                   className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                    fecha === f.fecha ? 'bg-white text-brand' : 'bg-amber-500 text-white'
+                    fecha === f.fecha ? 'bg-card text-(--selected-tab-fg)' : BADGE_PASTEL.amber
                   }`}
                   title={`${f.pendientes} con pago pendiente`}
                 >
@@ -227,7 +224,7 @@ export default function SanguchitosCobros({
       )}
 
       {errorPagos && (
-        <p className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-amber-900/20 dark:text-amber-300">
+        <p className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${BADGE_PASTEL.amber}`}>
           <AlertTriangle className="h-4 w-4 shrink-0" />
           No se pudo leer el saldo desde Pedidos. Los montos de los aprobados se calculan con la seña de la tienda.
         </p>
@@ -240,7 +237,7 @@ export default function SanguchitosCobros({
             : 'No hay pedidos de Sanguchitos con ese filtro.'}
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {filas.map((fila) => {
             const { orden, situacion } = fila;
             const wa = telefonoWhatsAppAR(orden.clienteTelefono);
@@ -251,7 +248,7 @@ export default function SanguchitosCobros({
             return (
               <div
                 key={orden.id}
-                className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/60 md:flex-row md:items-center"
+                className="card-raise flex flex-col gap-3 rounded-xl border border-card-border bg-card px-4 py-4 shadow-card md:flex-row md:items-center"
               >
                 {/* Cliente */}
                 <div className="min-w-0 flex-1">
@@ -322,7 +319,7 @@ export default function SanguchitosCobros({
                     en vez de quedar encima de ellos. */}
                 <div className="flex flex-wrap items-center justify-between gap-2 md:shrink-0 md:flex-col md:items-end">
                   {situacion.motivo ? (
-                    <span className="whitespace-nowrap rounded-md bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                    <span className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold tabular-nums ${BADGE_PASTEL.amber}`}>
                       {situacion.motivo === 'falta_sena'
                         ? `${situacion.esPagoTotal ? 'Falta el pago' : 'Falta la seña'} · ${formatCurrency(situacion.montoARecordar)}`
                         : `Falta el saldo · ${formatCurrency(situacion.montoARecordar)}`}
