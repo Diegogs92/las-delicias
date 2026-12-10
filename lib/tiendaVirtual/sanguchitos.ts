@@ -18,7 +18,7 @@ import {
 } from '@/lib/pedidos/form-constants';
 import { normalizarTelefono } from '@/lib/pedidos/form-utils';
 import { getCategoriaBase } from '@/lib/variedades';
-import { RETIRO_TURNOS, formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { RETIRO_TURNOS, formatTurnoConRango } from '@/lib/pedidos/turnos';
 import { coordenadasValidas, isDentroDeZonaEnvio, ubicacionDesdePin, ubicacionPin } from '@/lib/tiendaVirtual/zonaEnvio';
 
 export type ModoPagoSanguchitos = 'sena' | 'total' | 'sin_sena';
@@ -27,6 +27,13 @@ export type ModalidadSanguchitos = 'retiro' | 'envio';
 export type TipoPedidoTienda = 'tienda' | 'sanguchitos';
 
 export const MODOS_PAGO_SANGUCHITOS: ModoPagoSanguchitos[] = ['sena', 'total', 'sin_sena'];
+
+export const MENSAJE_ENVIO_PAGO_TOTAL = 'Los pedidos con envío se pagan por completo antes de enviarse.';
+
+/** Formas de pago que se ofrecen: un envío se paga siempre por completo. */
+export function modosPagoPara(modalidad: string | null | undefined): ModoPagoSanguchitos[] {
+  return modalidad === 'envio' ? ['total'] : [...MODOS_PAGO_SANGUCHITOS];
+}
 export const MAX_LINEAS_SANGUCHITOS = 12;
 const TELEFONO_MIN_DIGITOS = 8;
 const TELEFONO_MAX_DIGITOS = 15;
@@ -185,9 +192,20 @@ export function mensajeFechaSinEnvio(fechaIso: string): string {
   return `El ${dia} no hacemos envíos. Elegí otro día o retiralo en el local.`;
 }
 
-/** Turnos que se ofrecen según cómo se recibe el pedido. */
-export function turnosPara(modalidad: ModalidadSanguchitos) {
-  return modalidad === 'envio' ? RETIRO_TURNOS.filter((t) => t.value === TURNO_ENVIO) : [...RETIRO_TURNOS];
+const TURNO_TARDE = '18:00:00';
+
+export const MENSAJE_DOMINGO_SOLO_MANANA = 'Los domingos entregamos solo por la mañana.';
+
+/** Los domingos no se entrega a la tarde (mañana y mediodía sí). */
+export function turnoPermitidoEn(fechaIso: string, turno: string): boolean {
+  const esDomingo = new Date(`${fechaIso}T00:00:00Z`).getUTCDay() === 0;
+  return !(esDomingo && turno === TURNO_TARDE);
+}
+
+/** Turnos que se ofrecen según cómo se recibe el pedido y qué día. */
+export function turnosPara(modalidad: ModalidadSanguchitos, fechaIso?: string) {
+  const turnos = modalidad === 'envio' ? RETIRO_TURNOS.filter((t) => t.value === TURNO_ENVIO) : [...RETIRO_TURNOS];
+  return fechaIso ? turnos.filter((t) => turnoPermitidoEn(fechaIso, t.value)) : turnos;
 }
 
 type EntregaValidada = Pick<PedidoSanguchitosValidado, 'modalidad' | 'direccion' | 'ubicacion' | 'costoEnvio'>;
@@ -351,8 +369,14 @@ export function validarPedidoSanguchitos(
   const turno = validarTurno(datos.turno);
   if (!turno.ok) return { ok: false, error: turno.error ?? "Pedido invalido." };
 
+  if (!turnoPermitidoEn(fecha.fecha, turno.turno)) return { ok: false, error: MENSAJE_DOMINGO_SOLO_MANANA };
+
   const entrega = validarEntrega(datos, fecha.fecha, turno.turno, contexto.costoEnvio ?? 0);
   if (!entrega.ok) return { ok: false, error: entrega.error ?? "Pedido invalido." };
+
+  if (entrega.entrega.modalidad === 'envio' && modoPago !== 'total') {
+    return { ok: false, error: MENSAJE_ENVIO_PAGO_TOTAL };
+  }
 
   const lineas = resolverLineas(datos.lineas, preciosVigentes);
   if (!lineas.ok) return { ok: false, error: lineas.error ?? "Pedido invalido." };
@@ -477,7 +501,7 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
     (l) => `• ${l.cantidad} x ${l.variedad} (${l.tipoPan}) = ${formatCurrency(l.subtotal)}`
   );
 
-  const cuando = `${formatearFechaAR(datos.fechaRetiro)} · ${formatHoraRetiroDisplay(datos.turno)}`;
+  const cuando = `${formatearFechaAR(datos.fechaRetiro)} · ${formatTurnoConRango(datos.turno)}`;
   const lineasEntrega = esEnvio
     ? [
         `\u{1F6F5} Envío a domicilio: ${cuando}`,
@@ -504,10 +528,13 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
           ...lineasTotal,
           `Transferido (${etiquetaModoPago(datos.modoPago)}): ${formatCurrency(sena)}`,
           `${etiquetaSaldo}: ${formatCurrency(saldo)}`,
-          '',
-          // El comprobante viaja por este chat, no se sube al sitio.
-          '\u{1F4CE} Te adjunto el comprobante de la transferencia.',
         ];
+
+  // El comprobante viaja por este chat, no se sube al sitio.
+  const avisoComprobante =
+    datos.modoPago === 'sin_sena'
+      ? []
+      : ['', 'El pedido se confirmará cuando se reciba el comprobante de la transferencia.'];
 
   return [
     '\u{1F44B} Hola Las Delicias...',
@@ -521,6 +548,7 @@ export function armarMensajeWhatsApp(datos: DatosMensajeWhatsApp): string {
     '',
     '\u{1F96A} Detalle del pedido:',
     ...detalle,
+    ...avisoComprobante,
   ].join('\n');
 }
 

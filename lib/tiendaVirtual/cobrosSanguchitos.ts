@@ -12,7 +12,7 @@
 
 import { formatCurrency } from '@/lib/format';
 import { formatearFechaAR } from '@/lib/fechas';
-import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
+import { formatTurnoConRango } from '@/lib/pedidos/turnos';
 import { calcularMontos, claveTelefono, type ModoPagoSanguchitos, type TipoPedidoTienda } from '@/lib/tiendaVirtual/sanguchitos';
 
 /** Lo que hace falta de una orden de `tienda_virtual_pedidos`. */
@@ -289,7 +289,7 @@ export function armarRecordatorioPago(
   const dia = orden.fechaRetiro
     ? formatearFechaAR(orden.fechaRetiro, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
     : '';
-  const turno = formatHoraRetiroDisplay(orden.horaRetiro);
+  const turno = formatTurnoConRango(orden.horaRetiro);
   const cuando = [dia, turno].filter(Boolean).join(' · ');
   const lineaEntrega = cuando
     ? esEnvio

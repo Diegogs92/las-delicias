@@ -34,6 +34,8 @@ const ENTRADA_RETIRO = {
 const ENTRADA_ENVIO = {
   ...ENTRADA_RETIRO,
   turno: '09:00:00',
+  // Un envío siempre se paga por completo.
+  modoPago: 'total',
   modalidad: 'envio',
   direccion: '  San Martín 500, San Miguel de Tucumán ',
   lat: String(DENTRO.lat),
@@ -144,14 +146,14 @@ describe('validarPedidoSanguchitos — modalidad', () => {
 });
 
 describe('validarPedidoSanguchitos — envío', () => {
-  it('usa el costo de envío del servidor (no el del cliente) y calcula la seña sobre el total con envío', () => {
+  it('usa el costo de envío del servidor (no el del cliente) y transfiere el total con envío (pago total)', () => {
     const r = validarPedidoSanguchitos({ ...ENTRADA_ENVIO, costoEnvio: 1 }, PRECIOS, '2026-11-18', CON_ENVIO);
-    expect(r).toEqual({ ok: true, pedido: PEDIDO_ENVIO });
+    expect(r).toEqual({ ok: true, pedido: { ...PEDIDO_ENVIO, modoPago: 'total', montoSena: 34500 } });
   });
 
   it('sin contexto el envío no tiene costo', () => {
     const r = validarPedidoSanguchitos(ENTRADA_ENVIO, PRECIOS, '2026-11-18');
-    expect(r).toMatchObject({ ok: true, pedido: { costoEnvio: 0, total: 32000, montoSena: 16000 } });
+    expect(r).toMatchObject({ ok: true, pedido: { costoEnvio: 0, total: 32000, montoSena: 32000 } });
   });
 
   it('exige dirección', () => {
@@ -291,6 +293,7 @@ describe('armarMensajeWhatsApp — modalidad', () => {
     expect(mensaje).toMatch(/Costo de envío: \$\s?2\.500/);
     expect(mensaje).toMatch(/Total: \$\s?34\.500/);
     expect(mensaje).toMatch(/Saldo al recibir/);
-    expect(mensaje).toMatch(/adjunto el comprobante/i);
+    expect(mensaje).not.toMatch(/adjunto el comprobante/i);
+    expect(mensaje).toContain('El pedido se confirmará cuando se reciba el comprobante de la transferencia.');
   });
 });

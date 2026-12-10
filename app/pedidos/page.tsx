@@ -45,6 +45,7 @@ import SkeletonLoader from '@/components/SkeletonLoader';
 import { emitListaEsperaRefresh } from '@/lib/listaEsperaEvents';
 import PedidosSubnav from './components/PedidosSubnav';
 import SanguchitosCobros from './components/SanguchitosCobros';
+import CupoProduccionPanel from './components/CupoProduccionPanel';
 import { useCobrosOnline } from './components/useCobrosOnline';
 import { WhatsappButton } from '@/components/WhatsappButton';
 
@@ -1378,6 +1379,7 @@ export default function PedidosPage() {
           />
         ) : (
         <>
+        <CupoProduccionPanel />
         <div className="grid gap-3 md:grid-cols-3">
           <div className="module-kpi">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pedidos hoy</p>
