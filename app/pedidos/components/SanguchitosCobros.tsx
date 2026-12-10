@@ -211,7 +211,7 @@ export default function SanguchitosCobros({
               {f.pendientes > 0 && (
                 <span
                   className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                    fecha === f.fecha ? 'bg-card text-(--selected-tab-fg)' : BADGE_PASTEL.amber
+                    fecha === f.fecha ? 'bg-white/25 text-current' : BADGE_PASTEL.amber
                   }`}
                   title={`${f.pendientes} con pago pendiente`}
                 >

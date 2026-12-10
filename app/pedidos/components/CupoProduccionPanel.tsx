@@ -64,10 +64,10 @@ function Barra({ etiqueta, cupo }: { etiqueta: string; cupo: CupoFranja }) {
   );
 }
 
-function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
+function TarjetaDia({ fecha, estado, plano = false }: { fecha: string; estado: EstadoDia; plano?: boolean }) {
   const titulo = formatFechaLargaEs(fecha);
   return (
-    <div className="module-kpi px-3.5 py-3">
+    <div className={plano ? 'py-2.5' : 'module-kpi px-3.5 py-3'}>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-medium capitalize text-zinc-500 dark:text-zinc-400">{titulo}</p>
         {estado && !('error' in estado) && (
@@ -108,7 +108,7 @@ function TarjetaDia({ fecha, estado }: { fecha: string; estado: EstadoDia }) {
  * (mañana = turnos 9 y 12 hs, tarde = 18 hs). Cuenta pedidos del local y
  * Sanguchitos online.
  */
-export default function CupoProduccionPanel() {
+export default function CupoProduccionPanel({ vertical = false }: { vertical?: boolean }) {
   const [estados, setEstados] = useState<Record<string, EstadoDia>>({});
   const [cargando, setCargando] = useState(false);
 
@@ -148,15 +148,25 @@ export default function CupoProduccionPanel() {
           type="button"
           onClick={() => void cargar()}
           disabled={cargando}
-          className="btn-ghost btn-sm inline-flex items-center gap-1.5"
+          className="btn-ghost btn-xs inline-flex items-center gap-1.5"
+          aria-label="Actualizar cupo"
+          title="Actualizar cupo"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${cargando ? 'animate-spin' : ''}`} />
-          Actualizar
+          {!vertical && 'Actualizar'}
         </button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* En columna lateral: los días van uno debajo del otro dentro de una
+          sola tarjeta, separados por una línea, para no apilar cuatro cajas. */}
+      <div
+        className={
+          vertical
+            ? 'card divide-y divide-zinc-100 px-3.5! py-1! dark:divide-zinc-800'
+            : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-4'
+        }
+      >
         {FECHAS_CON_CUPO.map((fecha) => (
-          <TarjetaDia key={fecha} fecha={fecha} estado={estados[fecha] ?? null} />
+          <TarjetaDia key={fecha} fecha={fecha} estado={estados[fecha] ?? null} plano={vertical} />
         ))}
       </div>
     </section>

@@ -1196,7 +1196,7 @@ export default function PedidosPage() {
                   {t.badge > 0 && (
                     <span
                       className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums ${
-                        activa ? 'bg-card text-(--selected-tab-fg)' : 'bg-(--badge-orange-bg) text-(--badge-orange-fg)'
+                        activa ? 'bg-white/25 text-current' : 'bg-(--badge-orange-bg) text-(--badge-orange-fg)'
                       }`}
                     >
                       {t.badge}
@@ -1220,36 +1220,96 @@ export default function PedidosPage() {
             onCopiado={(mensaje, tipo) => showToast(mensaje, tipo)}
           />
         ) : (
-        <>
-        <CupoProduccionPanel />
-        {/* Resumen del día: tres tarjetas bajas, separadas. */}
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            { etiqueta: 'Pedidos hoy', valor: formatNumber(pedidosHoyCount) },
-            { etiqueta: 'En cocina', valor: formatNumber(pedidosPendientesPrep) },
-            { etiqueta: 'Ingresos hoy', valor: formatCurrency(ingresosHoy) },
-          ].map((kpi) => (
-            <div
-              key={kpi.etiqueta}
-              className="module-kpi flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2.5"
-            >
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{kpi.etiqueta}</p>
-              <p className="text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{kpi.valor}</p>
-            </div>
-          ))}
-        </div>
+        // En pantallas anchas: pedidos a la izquierda y una columna angosta a la
+        // derecha con el cupo y los resúmenes, para que la lista empiece arriba.
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <aside className="space-y-4 xl:col-start-2 xl:row-start-1" aria-label="Cupo y resumen">
+          <CupoProduccionPanel vertical />
 
-        <div className="card py-3!">
+          <div className="card space-y-3 px-4! py-3!">
+            <div>
+              <h2 className="mb-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50">Hoy</h2>
+              <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {[
+                  { etiqueta: 'Pedidos hoy', valor: formatNumber(pedidosHoyCount) },
+                  { etiqueta: 'En cocina', valor: formatNumber(pedidosPendientesPrep) },
+                  { etiqueta: 'Ingresos hoy', valor: formatCurrency(ingresosHoy) },
+                ].map((kpi) => (
+                  <div key={kpi.etiqueta} className="flex items-baseline justify-between gap-3 py-1.5">
+                    <dt className="text-xs text-zinc-500 dark:text-zinc-400">{kpi.etiqueta}</dt>
+                    <dd className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{kpi.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800">
+              <h2 className="mb-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
+              {loading ? (
+                <div className="space-y-2 py-1" aria-busy="true">
+                  {[...Array(7)].map((_, index) => (
+                    <div key={`resumen-pedidos-${index}`} className="h-4 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" />
+                  ))}
+                </div>
+              ) : (
+                <dl className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {[
+                    { etiqueta: 'Pedidos', valor: formatNumber(filteredPedidos.length) },
+                    { etiqueta: 'Sandwiches', valor: formatNumber(totales.totalSandwiches) },
+                    { etiqueta: 'Valor total', valor: formatCurrency(totales.valorTotalPedidos), titulo: 'Suma de precio_total de todos los pedidos' },
+                    { etiqueta: 'Cobrado', valor: formatCurrency(totales.cobradoTotal), titulo: 'Señas + saldos pagados', color: 'text-green-700 dark:text-green-400' },
+                    { etiqueta: 'Señas', valor: formatCurrency(totales.senas), titulo: 'Total de señas recibidas' },
+                    { etiqueta: 'Saldos pagados', valor: formatCurrency(totales.saldosPagados), titulo: 'Saldo cobrado (total - seña) en pedidos con saldo pagado', color: 'text-green-700 dark:text-green-400' },
+                    { etiqueta: 'Saldos pend.', valor: formatCurrency(totales.saldosPendientes), titulo: 'Saldo pendiente (total - seña) en pedidos sin saldo pagado', color: 'text-red-700 dark:text-red-300' },
+                  ].map((fila) => (
+                    <div key={fila.etiqueta} className="flex items-baseline justify-between gap-3 py-1.5" title={fila.titulo}>
+                      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{fila.etiqueta}</dt>
+                      <dd className={`text-sm font-semibold tabular-nums ${fila.color ?? 'text-zinc-900 dark:text-zinc-50'}`}>{fila.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-5 xl:col-start-1 xl:row-start-1">
+        <div className="card px-3! py-2.5!">
           {/* Contador de resultados */}
           {searchTerm.trim() && (
             <div className="mb-4 text-sm text-zinc-500 dark:text-dark-text-secondary">
               <span className="font-semibold">{formatNumber(filteredPedidos.length)}</span> resultado{filteredPedidos.length !== 1 ? 's' : ''} encontrado{filteredPedidos.length !== 1 ? 's' : ''}
             </div>
           )}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="mr-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          {/* Estados primero (es lo que más se usa); debajo, en una línea chica,
+              agenda, orden y panel de filtros. */}
+          <div className="flex flex-wrap gap-1">
+            {estadoChips.map((chip) => {
+              const isActive = chip.value === activeEstado;
+              return (
+                <button
+                  type="button"
+                  key={chip.value}
+                  onClick={() => setActiveEstado(chip.value)}
+                  aria-pressed={isActive}
+                  className={`module-tab flex items-center gap-1.5 px-3! py-1! ${isActive ? 'module-tab-active' : ''}`}
+                >
+                  <span>{chip.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 text-xs font-semibold tabular-nums ${isActive ? 'bg-white/25 text-current' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                      }`}
+                  >
+                    {formatNumber(chip.count)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-2 space-y-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-0.5">
+                <span className="mr-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   Agenda
                 </span>
                 {quickDatePresets.map((preset) => (
@@ -1257,21 +1317,21 @@ export default function PedidosPage() {
                     key={preset.key}
                     type="button"
                     onClick={preset.action}
-                    className={preset.className}
+                    className="module-tab px-2.5! py-0.5! text-xs!"
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex h-9 items-center gap-2 rounded-full px-3 transition-colors hover:bg-(--hover-tab)">
-                  <ArrowUpDown className="h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+              <div className="flex flex-wrap items-center gap-1">
+                <div className="flex h-7 items-center gap-1.5 rounded-full px-2.5 transition-colors hover:bg-(--hover-tab)">
+                  <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
                   <select
                     value={ordenamiento}
                     onChange={(e) =>
                       setOrdenamiento(e.target.value as 'reciente' | 'fecha' | 'hora' | 'monto' | 'apellido')
                     }
-                    className="bg-transparent text-sm font-medium text-zinc-700 focus:outline-none dark:text-zinc-200"
+                    className="h-7! min-h-0! border-0! bg-transparent! p-0! text-xs! font-medium text-zinc-700 shadow-none! focus:outline-none dark:text-zinc-200"
                   >
                     <option value="reciente">Pedidos recientes</option>
                     <option value="fecha">Fecha de retiro</option>
@@ -1283,9 +1343,9 @@ export default function PedidosPage() {
                 <button
                   type="button"
                   onClick={() => setShowFilters(true)}
-                  className="btn-ghost btn-sm flex items-center gap-2"
+                  className="btn-ghost btn-xs flex items-center gap-1.5"
                 >
-                  <Filter className="h-4 w-4" />
+                  <Filter className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Panel</span>
                   {appliedFiltersCount > 0 && (
                     <span className="rounded-full bg-white/60 px-2 text-xs text-brand-dark dark:bg-white/20 dark:text-white">
@@ -1333,76 +1393,6 @@ export default function PedidosPage() {
               </div>
             )}
           </div>
-
-          <div className="mt-3 flex flex-wrap gap-1 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-            {estadoChips.map((chip) => {
-              const isActive = chip.value === activeEstado;
-              return (
-                <button
-                  type="button"
-                  key={chip.value}
-                  onClick={() => setActiveEstado(chip.value)}
-                  className={`module-tab flex items-center gap-2 ${isActive ? 'module-tab-active' : ''}`}
-                >
-                  <span>{chip.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums ${isActive ? 'bg-card text-(--selected-tab-fg)' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
-                      }`}
-                  >
-                    {formatNumber(chip.count)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="card py-4!">
-          <h2 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">Resumen</h2>
-          {loading ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
-              {[...Array(7)].map((_, index) => (
-                <SkeletonLoader key={`resumen-pedidos-${index}`} type="metric" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-              <div className="text-center">
-                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatNumber(filteredPedidos.length)}</p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Pedidos</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{totales.totalSandwiches}</p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Sandwiches</p>
-              </div>
-              <div className="text-center" title="Suma de precio_total de todos los pedidos">
-                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(totales.valorTotalPedidos)}</p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Valor total</p>
-              </div>
-              <div className="text-center" title="Señas + saldos pagados">
-                <p className="text-xl font-semibold tabular-nums text-green-700 dark:text-green-400">
-                  {formatCurrency(totales.cobradoTotal)}
-                </p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Cobrado</p>
-              </div>
-              <div className="text-center" title="Total de señas recibidas">
-                <p className="text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{formatCurrency(totales.senas)}</p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Señas</p>
-              </div>
-              <div className="text-center" title="Saldo cobrado (total - seña) en pedidos con saldo pagado">
-                <p className="text-xl font-semibold tabular-nums text-green-700 dark:text-green-400">
-                  {formatCurrency(totales.saldosPagados)}
-                </p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Saldos pagados</p>
-              </div>
-              <div className="text-center" title="Saldo pendiente (total - seña) en pedidos sin saldo pagado">
-                <p className="text-xl font-semibold tabular-nums text-red-700 dark:text-red-300">
-                  {formatCurrency(totales.saldosPendientes)}
-                </p>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Saldos pend.</p>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="min-h-[420px]">
@@ -1494,7 +1484,8 @@ export default function PedidosPage() {
             </div>
           )}
         </div >
-        </>
+        </div>
+        </div>
         )}
 
         {!readOnlyPedidos && editingPedido && (

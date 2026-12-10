@@ -185,8 +185,10 @@
   --hover-row: color-mix(in oklab, var(--brand) 6%, transparent);
   --hover-tab: color-mix(in oklab, var(--brand) 12%, transparent);
   --hover-tile: color-mix(in oklab, var(--brand) 5%, var(--card));
-  --selected-tab-bg: color-mix(in oklab, var(--brand) 14%, var(--card));
-  --selected-tab-fg: oklch(0.42 0.1 58);
+  /* Pestaña activa: relleno de marca (algo más oscuro que la marca para que
+     el texto claro pase AA) — la selección tiene que verse de un vistazo. */
+  --selected-tab-bg: oklch(0.52 0.13 55);
+  --selected-tab-fg: oklch(0.99 0.006 75);
 
   /* ── Movimiento: una curva (ease-out-quart), 150–200ms ───────── */
   --duration-fast: 150ms;
@@ -270,8 +272,8 @@
 
   --hover-row: color-mix(in oklab, var(--brand) 8%, transparent);
   --hover-tab: color-mix(in oklab, var(--brand) 12%, transparent);
-  --selected-tab-bg: color-mix(in oklab, var(--brand) 20%, var(--card));
-  --selected-tab-fg: oklch(0.88 0.08 75);
+  --selected-tab-bg: oklch(0.74 0.13 65);
+  --selected-tab-fg: oklch(0.2 0.02 55);
 
   /* En dark "hundido" es MÁS oscuro que la card. */
   --field: oklch(0.18 0.006 60);
@@ -924,8 +926,12 @@ table,
     }
   }
 
+  /* `.dark .module-tab-active` también: el `dark:text-*` de `.module-tab`
+     tiene más especificidad y dejaba el texto activo sin contraste. */
   .module-tab-active,
-  .module-tab-active:hover {
+  .module-tab-active:hover,
+  .dark .module-tab-active,
+  .dark .module-tab-active:hover {
     background-color: var(--selected-tab-bg);
     color: var(--selected-tab-fg);
     font-weight: 600;
