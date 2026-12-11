@@ -8,10 +8,10 @@ import { getCategoriaBase } from '@/lib/variedades';
  * del local y los Sanguchitos online. Las fechas que no figuran no tienen cupo.
  */
 export const CAPACIDAD_PRODUCCION: Record<string, number> = {
-  '2026-12-23': 12000,
-  '2026-12-24': 8000,
-  '2026-12-30': 12000,
-  '2026-12-31': 8000,
+  '2026-12-23': 10000,
+  '2026-12-24': 10000,
+  '2026-12-30': 10000,
+  '2026-12-31': 10000,
 };
 
 export const FECHAS_CAPACIDAD_DESTACADAS = Object.entries(CAPACIDAD_PRODUCCION).map(([date, capacidad]) => ({
@@ -37,14 +37,14 @@ export const FRANJAS_CUPO: readonly FranjaCupo[] = ['manana', 'tarde'];
 export const HORA_INICIO_TARDE = 15;
 
 /**
- * Cada mitad se agota por su lado y el total del día nunca pasa de
+ * Cada franja se agota por su lado y el total del día nunca pasa de
  * CAPACIDAD_PRODUCCION. Mismas fechas que CAPACIDAD_PRODUCCION.
  */
 export const CAPACIDAD_POR_FRANJA: Record<string, Record<FranjaCupo, number>> = {
-  '2026-12-23': { manana: 6000, tarde: 6000 },
-  '2026-12-24': { manana: 4000, tarde: 4000 },
-  '2026-12-30': { manana: 6000, tarde: 6000 },
-  '2026-12-31': { manana: 4000, tarde: 4000 },
+  '2026-12-23': { manana: 3000, tarde: 7000 },
+  '2026-12-24': { manana: 4000, tarde: 6000 },
+  '2026-12-30': { manana: 3000, tarde: 7000 },
+  '2026-12-31': { manana: 4000, tarde: 6000 },
 };
 
 export const getCapacidadFranja = (fecha: string | null | undefined, franja: FranjaCupo): number | null => {

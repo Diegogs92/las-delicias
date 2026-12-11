@@ -25,10 +25,10 @@ import {
 describe('CAPACIDAD_PRODUCCION', () => {
   it('tiene los cupos de las fiestas 2026 y nada más', () => {
     expect(CAPACIDAD_PRODUCCION).toEqual({
-      '2026-12-23': 12000,
-      '2026-12-24': 8000,
-      '2026-12-30': 12000,
-      '2026-12-31': 8000,
+      '2026-12-23': 10000,
+      '2026-12-24': 10000,
+      '2026-12-30': 10000,
+      '2026-12-31': 10000,
     });
   });
 
@@ -132,12 +132,12 @@ describe('evaluarCupo', () => {
 });
 
 describe('CAPACIDAD_POR_FRANJA', () => {
-  it('parte cada día con cupo en mañana y tarde iguales', () => {
+  it('parte cada día con cupo en mañana y tarde', () => {
     expect(CAPACIDAD_POR_FRANJA).toEqual({
-      '2026-12-23': { manana: 6000, tarde: 6000 },
-      '2026-12-24': { manana: 4000, tarde: 4000 },
-      '2026-12-30': { manana: 6000, tarde: 6000 },
-      '2026-12-31': { manana: 4000, tarde: 4000 },
+      '2026-12-23': { manana: 3000, tarde: 7000 },
+      '2026-12-24': { manana: 4000, tarde: 6000 },
+      '2026-12-30': { manana: 3000, tarde: 7000 },
+      '2026-12-31': { manana: 4000, tarde: 6000 },
     });
   });
 
@@ -148,8 +148,8 @@ describe('CAPACIDAD_POR_FRANJA', () => {
   });
 
   it('getCapacidadFranja: null en fechas sin cupo', () => {
-    expect(getCapacidadFranja('2026-12-24', 'tarde')).toBe(4000);
-    expect(getCapacidadFranja('2026-12-23', 'manana')).toBe(6000);
+    expect(getCapacidadFranja('2026-12-24', 'tarde')).toBe(6000);
+    expect(getCapacidadFranja('2026-12-23', 'manana')).toBe(3000);
     expect(getCapacidadFranja('2026-12-22', 'manana')).toBeNull();
     expect(getCapacidadFranja(null, 'tarde')).toBeNull();
   });
@@ -186,13 +186,13 @@ describe('armarDisponibilidad', () => {
   it('arma el día y cada franja', () => {
     expect(armarDisponibilidad(FECHA, { manana: 1000, tarde: 300, sinHorario: 0 })).toEqual({
       fecha: FECHA,
-      capacidad: 8000,
+      capacidad: 10000,
       usadas: 1300,
-      restantes: 6700,
+      restantes: 8700,
       sinHorario: 0,
       franjas: {
         manana: { capacidad: 4000, usadas: 1000, restantes: 3000 },
-        tarde: { capacidad: 4000, usadas: 300, restantes: 3700 },
+        tarde: { capacidad: 6000, usadas: 300, restantes: 5700 },
       },
     });
   });
@@ -200,13 +200,13 @@ describe('armarDisponibilidad', () => {
   it('los pedidos sin horario cuentan una vez en el día y ocupan las dos franjas', () => {
     const disponibilidad = armarDisponibilidad(FECHA, { manana: 1000, tarde: 300, sinHorario: 200 })!;
     expect(disponibilidad.usadas).toBe(1500);
-    expect(disponibilidad.restantes).toBe(6500);
+    expect(disponibilidad.restantes).toBe(8500);
     expect(disponibilidad.franjas.manana).toEqual({ capacidad: 4000, usadas: 1200, restantes: 2800 });
-    expect(disponibilidad.franjas.tarde).toEqual({ capacidad: 4000, usadas: 500, restantes: 3500 });
+    expect(disponibilidad.franjas.tarde).toEqual({ capacidad: 6000, usadas: 500, restantes: 5500 });
   });
 
   it('una franja nunca ofrece más de lo que queda en el día ni baja de cero', () => {
-    const disponibilidad = armarDisponibilidad(FECHA, { manana: 5000, tarde: 2900, sinHorario: 0 })!;
+    const disponibilidad = armarDisponibilidad(FECHA, { manana: 5000, tarde: 4900, sinHorario: 0 })!;
     expect(disponibilidad.restantes).toBe(100);
     expect(disponibilidad.franjas.manana.restantes).toBe(0);
     expect(disponibilidad.franjas.tarde.restantes).toBe(100);
@@ -253,13 +253,13 @@ describe('evaluarCupoFranja', () => {
   });
 
   it('la tarde agotada no frena a la mañana', () => {
-    expect(evaluarCupoFranja({ disponibilidad: disp(0, 4000), franja: 'manana', unidades: 48 })).toEqual({
+    expect(evaluarCupoFranja({ disponibilidad: disp(0, 6000), franja: 'manana', unidades: 48 })).toEqual({
       estado: 'disponible',
     });
   });
 
   it('avisa la tarde agotada y ofrece la mañana', () => {
-    expect(evaluarCupoFranja({ disponibilidad: disp(0, 4000), franja: 'tarde', unidades: 8 })).toEqual({
+    expect(evaluarCupoFranja({ disponibilidad: disp(0, 6000), franja: 'tarde', unidades: 8 })).toEqual({
       estado: 'agotado',
       mensaje: 'Ya no quedan sanguchitos para la tarde del 24/12. Elegí la mañana u otro día.',
     });
@@ -273,21 +273,21 @@ describe('evaluarCupoFranja', () => {
   });
 
   it('dice cuántos quedan en la franja cuando el pedido se pasa', () => {
-    expect(evaluarCupoFranja({ disponibilidad: disp(0, 3960), franja: 'tarde', unidades: 48 })).toEqual({
+    expect(evaluarCupoFranja({ disponibilidad: disp(0, 5960), franja: 'tarde', unidades: 48 })).toEqual({
       estado: 'excedido',
       mensaje: 'Para la tarde del 24/12 solo quedan 40 sanguchitos. Bajá la cantidad, elegí la mañana u otro día.',
     });
   });
 
   it('con las dos franjas agotadas avisa el día entero', () => {
-    expect(evaluarCupoFranja({ disponibilidad: disp(0, 0, 4000), franja: 'tarde', unidades: 8 })).toEqual({
+    expect(evaluarCupoFranja({ disponibilidad: disp(0, 0, 6000), franja: 'tarde', unidades: 8 })).toEqual({
       estado: 'agotado',
       mensaje: 'Ya no quedan sanguchitos para el 24/12. Elegí otro día.',
     });
   });
 
   it('sin franja conocida exige lugar en las dos', () => {
-    expect(evaluarCupoFranja({ disponibilidad: disp(0, 3960), franja: null, unidades: 48 })).toMatchObject({
+    expect(evaluarCupoFranja({ disponibilidad: disp(0, 5960), franja: null, unidades: 48 })).toMatchObject({
       estado: 'excedido',
     });
     expect(evaluarCupoFranja({ disponibilidad: disp(0, 0), franja: null, unidades: 48 })).toEqual({
@@ -306,7 +306,7 @@ describe('evaluarCupoDia', () => {
   });
 
   it('con las dos franjas agotadas el día está agotado aunque sobre total', () => {
-    expect(evaluarCupoDia(disp(0, 0, 4000), 8)).toEqual({
+    expect(evaluarCupoDia(disp(0, 0, 6000), 8)).toEqual({
       estado: 'agotado',
       mensaje: 'Ya no quedan sanguchitos para el 24/12. Elegí otro día.',
     });
@@ -314,7 +314,7 @@ describe('evaluarCupoDia', () => {
 
   it('respeta el total del día', () => {
     expect(evaluarCupoDia(disp(3000, 2000), 48)).toEqual({ estado: 'disponible' });
-    expect(evaluarCupoDia(disp(3990, 3970), 48)).toMatchObject({ estado: 'excedido' });
+    expect(evaluarCupoDia(disp(3990, 5970), 48)).toMatchObject({ estado: 'excedido' });
   });
 });
 
@@ -323,16 +323,16 @@ describe('resumenFranjas', () => {
   const disp = (manana: number, tarde: number) => armarDisponibilidad(FECHA, { manana, tarde, sinHorario: 0 })!;
 
   it('dice cuánto queda en cada franja', () => {
-    expect(resumenFranjas(disp(132, 0))).toBe('Quedan 3868 sanguchitos para la mañana y 4000 para la tarde.');
+    expect(resumenFranjas(disp(132, 0))).toBe('Quedan 3868 sanguchitos para la mañana y 6000 para la tarde.');
   });
 
   it('avisa la franja agotada y lo que queda en la otra', () => {
-    expect(resumenFranjas(disp(4000, 100))).toBe('La mañana está agotada. Quedan 3900 sanguchitos para la tarde.');
-    expect(resumenFranjas(disp(10, 3995))).toBe('La tarde está agotada. Quedan 3990 sanguchitos para la mañana.');
+    expect(resumenFranjas(disp(4000, 100))).toBe('La mañana está agotada. Quedan 5900 sanguchitos para la tarde.');
+    expect(resumenFranjas(disp(10, 5995))).toBe('La tarde está agotada. Quedan 3990 sanguchitos para la mañana.');
   });
 
   it('con todo agotado lo dice', () => {
-    expect(resumenFranjas(disp(4000, 4000))).toBe('Ya no quedan sanguchitos para el 24/12.');
+    expect(resumenFranjas(disp(4000, 6000))).toBe('Ya no quedan sanguchitos para el 24/12.');
   });
 });
 
@@ -353,22 +353,22 @@ describe('controlarCupoInterno', () => {
 
   it('informa el día y la franja del turno', () => {
     expect(controlarCupoInterno(disp(1000, 500), ['manana'], 200)).toEqual({
-      dia: { capacidad: 8000, total: 1700, restante: 6300 },
+      dia: { capacidad: 10000, total: 1700, restante: 8300 },
       franjas: [{ franja: 'manana', capacidad: 4000, total: 1200, restante: 2800 }],
       mensaje: null,
     });
   });
 
   it('frena si la franja del turno se pasa aunque el día tenga lugar', () => {
-    expect(controlarCupoInterno(disp(0, 3900), ['tarde'], 200).mensaje).toBe(
-      'No hay capacidad para la tarde del 24/12. Límite de la tarde: 4.000 sándwiches.'
+    expect(controlarCupoInterno(disp(0, 5900), ['tarde'], 200).mensaje).toBe(
+      'No hay capacidad para la tarde del 24/12. Límite de la tarde: 6.000 sándwiches.'
     );
-    expect(controlarCupoInterno(disp(0, 3900), ['manana'], 200).mensaje).toBeNull();
+    expect(controlarCupoInterno(disp(0, 5900), ['manana'], 200).mensaje).toBeNull();
   });
 
   it('frena primero por el día', () => {
-    expect(controlarCupoInterno(disp(3990, 3990), ['manana'], 100).mensaje).toBe(
-      'No hay capacidad para el 24/12. Límite diario: 8.000 sándwiches.'
+    expect(controlarCupoInterno(disp(3990, 5990), ['manana'], 100).mensaje).toBe(
+      'No hay capacidad para el 24/12. Límite diario: 10.000 sándwiches.'
     );
   });
 
@@ -403,13 +403,13 @@ describe('consultarDisponibilidad', () => {
   const RESPUESTA = {
     ok: true,
     fecha: '2026-12-24',
-    capacidad: 8000,
+    capacidad: 10000,
     usadas: 100,
-    restantes: 7900,
+    restantes: 9900,
     sinHorario: 0,
     franjas: {
       manana: { capacidad: 4000, usadas: 60, restantes: 3940 },
-      tarde: { capacidad: 4000, usadas: 40, restantes: 3960 },
+      tarde: { capacidad: 6000, usadas: 40, restantes: 5960 },
     },
   };
 
@@ -429,14 +429,14 @@ describe('consultarDisponibilidad', () => {
   });
 
   it('falla si la respuesta no trae números', async () => {
-    responder(200, { ok: true, capacidad: 8000 });
+    responder(200, { ok: true, capacidad: 10000 });
     await expect(consultarDisponibilidad('2026-12-24')).rejects.toThrow();
   });
 
   it('falla si falta una franja o trae algo que no es número', async () => {
     responder(200, { ...RESPUESTA, franjas: { manana: RESPUESTA.franjas.manana } });
     await expect(consultarDisponibilidad('2026-12-24')).rejects.toThrow();
-    responder(200, { ...RESPUESTA, franjas: { ...RESPUESTA.franjas, tarde: { capacidad: 4000, usadas: '1', restantes: 1 } } });
+    responder(200, { ...RESPUESTA, franjas: { ...RESPUESTA.franjas, tarde: { capacidad: 6000, usadas: '1', restantes: 1 } } });
     await expect(consultarDisponibilidad('2026-12-24')).rejects.toThrow();
   });
 });

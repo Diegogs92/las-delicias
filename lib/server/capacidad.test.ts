@@ -97,13 +97,13 @@ describe('calcularDisponibilidad', () => {
     });
     await expect(calcularDisponibilidad(FECHA, supabase)).resolves.toEqual({
       fecha: FECHA,
-      capacidad: 8000,
+      capacidad: 10000,
       usadas: 132,
-      restantes: 7868,
+      restantes: 9868,
       sinHorario: 0,
       franjas: {
         manana: { capacidad: 4000, usadas: 132, restantes: 3868 },
-        tarde: { capacidad: 4000, usadas: 0, restantes: 4000 },
+        tarde: { capacidad: 6000, usadas: 0, restantes: 6000 },
       },
     });
   });
@@ -217,7 +217,7 @@ describe('verificarCupo', () => {
   });
 
   it('rechaza la franja agotada', async () => {
-    const supabase = supabaseFalso({ pedidos: [pedido('a', 4000, { hora_retiro: '18:00:00' })] });
+    const supabase = supabaseFalso({ pedidos: [pedido('a', 6000, { hora_retiro: '18:00:00' })] });
     await expect(verificarCupo(FECHA, '18:00:00', 8, supabase)).resolves.toEqual({
       ok: false,
       status: 409,
@@ -227,7 +227,7 @@ describe('verificarCupo', () => {
 
   it('rechaza el día agotado', async () => {
     const supabase = supabaseFalso({
-      pedidos: [pedido('a', 4000), pedido('b', 4000, { hora_retiro: '18:00:00' })],
+      pedidos: [pedido('a', 4000), pedido('b', 6000, { hora_retiro: '18:00:00' })],
     });
     await expect(verificarCupo(FECHA, '09:00:00', 8, supabase)).resolves.toMatchObject({
       ok: false,
