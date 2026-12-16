@@ -16,6 +16,7 @@ import { etiquetaBotonConfirmar, etiquetaModoPago, calcularMontos, type ModoPago
 import { formatHoraRetiroDisplay } from '@/lib/pedidos/turnos';
 import { agruparPorFranja, labelFranja, soloManana } from '@/lib/tiendaVirtual/franjas';
 import { fetchFeriados } from '@/lib/tiendaVirtual/feriados';
+import { existeNombre, normalizarNombreCatalogo } from '@/lib/tiendaVirtual/nombresCatalogo';
 
 type TiendaTab = 'catalogo' | 'ventas' | 'agenda' | 'promos' | 'configuracion';
 
@@ -624,6 +625,10 @@ export default function TiendaVirtualConfigPage() {
   }, [ventas, selectedVenta]);
 
   const secciones = useMemo(() => Array.from(new Set(catalogo.map((p) => p.seccion))), [catalogo]);
+  const categoriasDeSeccion = useMemo(() => {
+    const seccion = normalizarNombreCatalogo(secciones, newSeccion);
+    return Array.from(new Set(catalogo.filter((p) => !seccion || p.seccion === seccion).map((p) => p.categoria)));
+  }, [catalogo, secciones, newSeccion]);
 
   const categoriasDeLaSeccion = useMemo(
     () => selectedSeccion
@@ -908,8 +913,13 @@ export default function TiendaVirtualConfigPage() {
       return;
     }
 
-    const seccionClean = newSeccion.trim();
-    const categoriaClean = newCategoria.trim();
+    // Si coincide con una existente (sin importar mayúsculas) se usa esa; si es
+    // nueva se guarda en mayúsculas, como el resto del catálogo.
+    const seccionClean = normalizarNombreCatalogo(secciones, newSeccion);
+    const categoriaClean = normalizarNombreCatalogo(
+      Array.from(new Set(catalogo.filter((p) => p.seccion === seccionClean).map((p) => p.categoria))),
+      newCategoria
+    );
     if (!seccionClean || !categoriaClean) {
       showToast('Sección y categoría son obligatorias.', 'error');
       return;
@@ -2384,15 +2394,21 @@ export default function TiendaVirtualConfigPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Sección <span className="text-rose-500">*</span></label>
-                    <select
+                    <input
+                      type="text"
                       required
+                      list="secciones-list"
                       value={newSeccion}
                       onChange={(e) => setNewSeccion(e.target.value)}
+                      placeholder="Elegí o escribí una nueva"
                       className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                    >
-                      <option value="">Seleccionar...</option>
-                      {secciones.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    />
+                    <datalist id="secciones-list">
+                      {secciones.map((s) => <option key={s} value={s} />)}
+                    </datalist>
+                    {newSeccion.trim() && !existeNombre(secciones, newSeccion) && (
+                      <p className="mt-1 text-xs text-brand">Se crea la sección nueva.</p>
+                    )}
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold tracking-[0.08em] text-zinc-500">Categoría <span className="text-rose-500">*</span></label>
@@ -2402,14 +2418,17 @@ export default function TiendaVirtualConfigPage() {
                       list="categorias-list"
                       value={newCategoria}
                       onChange={(e) => setNewCategoria(e.target.value)}
-                      placeholder="Ej: PAN, FACTURAS..."
+                      placeholder="Elegí o escribí una nueva"
                       className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700 focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                     />
                     <datalist id="categorias-list">
-                      {Array.from(new Set(catalogo.filter((p) => !newSeccion || p.seccion === newSeccion).map((p) => p.categoria))).map((c) => (
+                      {categoriasDeSeccion.map((c) => (
                         <option key={c} value={c} />
                       ))}
                     </datalist>
+                    {newCategoria.trim() && !existeNombre(categoriasDeSeccion, newCategoria) && (
+                      <p className="mt-1 text-xs text-brand">Se crea la categoría nueva.</p>
+                    )}
                   </div>
                 </div>
                 <div>
