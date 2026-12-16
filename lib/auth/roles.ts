@@ -1,7 +1,7 @@
 // Roles y sesion de usuario. Puro: lo usan tanto el AuthContext (cliente) como
 // las rutas API (servidor), asi la derivacion de rol es una sola.
 
-export type UserRole = 'admin' | 'developer' | 'empleado' | 'estudio' | 'tienda_virtual' | 'stock';
+export type UserRole = 'admin' | 'developer' | 'empleado' | 'estudio' | 'tienda_virtual' | 'stock' | 'sanguchitos';
 export type Sucursal = 'CC' | 'YB' | 'ambas' | null;
 
 /** Lo que el cliente guarda y lo que viaja firmado en la cookie de sesion. */
@@ -13,7 +13,7 @@ export interface SesionUsuario {
   sucursal?: Sucursal;
 }
 
-export const VALID_ROLES: UserRole[] = ['admin', 'developer', 'empleado', 'estudio', 'tienda_virtual', 'stock'];
+export const VALID_ROLES: UserRole[] = ['admin', 'developer', 'empleado', 'estudio', 'tienda_virtual', 'stock', 'sanguchitos'];
 
 /** El usuario que siempre entra como developer, tenga el rol que tenga cargado. */
 export const USUARIO_DEVELOPER = 'dgarcias';

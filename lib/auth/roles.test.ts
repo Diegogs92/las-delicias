@@ -9,6 +9,7 @@ describe('migrateRole', () => {
     ['fanzolato', 'empleado'],
     ['admin', 'admin'],
     ['stock', 'stock'],
+    ['sanguchitos', 'sanguchitos'],
     ['tienda_virtual', 'tienda_virtual'],
     ['cualquiera', 'empleado'],
     ['', 'empleado'],

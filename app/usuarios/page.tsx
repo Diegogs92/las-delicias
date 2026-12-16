@@ -19,6 +19,7 @@ const ROLE_META: Record<UserRole, { label: string; description: string; color: s
   empleado:       { label: 'Empleado',       description: 'Acceso operativo. Sin asistencias, contabilidad ni tienda.', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
   tienda_virtual: { label: 'Tienda virtual', description: 'Solo administración de tienda virtual.',                color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
   stock:          { label: 'Stock',          description: 'Solo acceso a la sección Stock.',                       color: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
+  sanguchitos:    { label: 'Sanguchitos',    description: 'Solo acceso a la sección Sanguchitos.',                 color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
   estudio:        { label: 'Estudio',        description: 'Solo lectura: empleados, contabilidad y reportes.',     color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
 };
 

@@ -41,6 +41,8 @@ interface AuthContextType {
   isTiendaVirtual: boolean;
   /** rol stock: solo accede a /stock */
   isStock: boolean;
+  /** rol sanguchitos: solo accede a /pedidos (Sanguchitos) */
+  isSanguchitos: boolean;
   sucursal: Sucursal;
   userName: string | null;
   username: string | null;
@@ -233,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isEmpleado: role === 'empleado',
       isTiendaVirtual: role === 'tienda_virtual',
       isStock: role === 'stock',
+      isSanguchitos: role === 'sanguchitos',
       sucursal: session?.sucursal ?? null,
       userName: session?.name ?? null,
       username: session?.username ?? null,

@@ -47,7 +47,7 @@ type NavGroup = {
 export default function Sidebar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, sucursal, logout: authLogout, userName, username } = useAuth();
+  const { isAuthenticated, isAdmin, isDeveloper, isEstudio, isEmpleado, isTiendaVirtual, isStock, isSanguchitos, sucursal, logout: authLogout, userName, username } = useAuth();
 
   const { isDark, toggleTheme } = useTheme();
   const displayName = userName || username || 'Operador';
@@ -99,8 +99,8 @@ export default function Sidebar() {
   const navGroups: NavGroup[] = [
     {
       items: [
-        { href: '/admin',               label: 'Inicio',          icon: Home,       enabled: !isEstudio && !esYB },
-        { href: '/pedidos',             label: 'Sanguchitos',     icon: Sandwich,   enabled: esOperativo || esYB },
+        { href: '/admin',               label: 'Inicio',          icon: Home,       enabled: !isEstudio && !esYB && !isSanguchitos },
+        { href: '/pedidos',             label: 'Sanguchitos',     icon: Sandwich,   enabled: esOperativo || esYB || isSanguchitos },
         { href: '/reventa',             label: 'Reventa',         icon: Repeat,     enabled: esOperativo },
         { href: '/fanzolato',           label: 'Fanzolato',       icon: MapPin,     enabled: veFanzolato },
         // Stock oculto del menú por decisión del dueño; la ruta /stock sigue existiendo.

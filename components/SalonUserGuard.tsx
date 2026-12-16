@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
  * a rutas no autorizadas para su rol.
  *
  * - tienda_virtual: /tienda-virtual-config, /pedidos (Sanguchitos) y /tienda-virtual (tienda pública)
+ * - sanguchitos: solo /pedidos (Sanguchitos)
  * - estudio: solo /asistencias, /empleados, /contabilidad
  * - empleado: todo salvo /asistencias, /contabilidad,
  *             /tienda-virtual-config, /sandbox, /usuarios, /configuracion
@@ -16,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function SalonUserGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isTiendaVirtual, isStock, isEstudio, isEmpleado, isLoading, sucursal } = useAuth();
+  const { isTiendaVirtual, isStock, isSanguchitos, isEstudio, isEmpleado, isLoading, sucursal } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
@@ -33,6 +34,12 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     if (isStock) {
       const allowed = pathname === '/stock' || pathname.startsWith('/stock/');
       if (!allowed) router.replace('/stock');
+      return;
+    }
+
+    if (isSanguchitos) {
+      const allowed = pathname === '/pedidos' || pathname.startsWith('/pedidos/');
+      if (!allowed) router.replace('/pedidos');
       return;
     }
 
@@ -77,7 +84,7 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
       }
       return;
     }
-  }, [isTiendaVirtual, isEstudio, isEmpleado, isLoading, pathname, router, sucursal]);
+  }, [isTiendaVirtual, isStock, isSanguchitos, isEstudio, isEmpleado, isLoading, pathname, router, sucursal]);
 
   return <>{children}</>;
 }

@@ -114,7 +114,9 @@ const ALERT_DURATION_MS = 8_000;
 
 export default function TiendaVirtualOrdersFloating() {
   const pathname = usePathname();
-  const { isAuthenticated, isEmpleado } = useAuth();
+  const { isAuthenticated, isEmpleado: esEmpleado, isSanguchitos } = useAuth();
+  // El widget confirma y rechaza pedidos: no es para empleados ni para el rol Sanguchitos.
+  const isEmpleado = esEmpleado || isSanguchitos;
   const [pendingCount, setPendingCount] = useState(0);
   const [alerting, setAlerting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);

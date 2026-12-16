@@ -50,6 +50,7 @@ export default function LoginForm() {
       router.replace(
         role === 'tienda_virtual' ? '/tienda-virtual-config' :
         role === 'stock'          ? '/stock' :
+        role === 'sanguchitos'    ? '/pedidos' :
         role === 'estudio'        ? '/contabilidad' :
         sucursal === 'YB'         ? '/fanzolato' :
         '/admin'
