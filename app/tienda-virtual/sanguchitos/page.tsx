@@ -38,13 +38,11 @@ import { isDentroDeZonaEnvio } from '@/lib/tiendaVirtual/zonaEnvio';
 import { useSugerenciasDireccion } from '@/hooks/useSugerenciasDireccion';
 import { useDisponibilidadCupo } from '@/hooks/useDisponibilidadCupo';
 import {
-  FRANJAS_CUPO,
   evaluarCupoDia,
   evaluarCupoFranja,
   franjaAgotada,
   franjaDeHora,
   mensajeCupoNoVerificado,
-  resumenFranjas,
 } from '@/lib/capacidad';
 import {
   agregarUnidades,
@@ -193,8 +191,6 @@ export default function SanguchitosPage() {
     const franja = franjaDeHora(valor);
     return franja ? franjaAgotada(cupo.disponibilidad, franja) : false;
   };
-  const hayFranjaLibre =
-    cupo.estado === 'listo' && FRANJAS_CUPO.some((f) => !franjaAgotada(cupo.disponibilidad, f));
   const avisoCupo =
     cupo.estado === 'verificando'
       ? 'Verificando disponibilidad para ese día.'
@@ -936,17 +932,14 @@ export default function SanguchitosPage() {
                   <Aviso tono="error">{mensajeFechaSinEnvio(fechaRetiro)}</Aviso>
                 </div>
               )}
-              {cupo.estado !== 'sin_cupo' && !fechaSinEnvio && (
+              {/* El cupo restante no se muestra al público: solo se avisa
+                  cuando el pedido no entra. */}
+              {cupo.estado !== 'sin_cupo' && !fechaSinEnvio && avisoCupo && (
                 <div className="mt-3" aria-live="polite">
                   {cupo.estado === 'verificando' ? (
                     <Aviso>{avisoCupo}</Aviso>
-                  ) : avisoCupo ? (
-                    <Aviso tono="error">{avisoCupo}</Aviso>
                   ) : (
-                    <Aviso tono="ok">{cupo.disponibilidad && resumenFranjas(cupo.disponibilidad)}</Aviso>
-                  )}
-                  {cupo.estado === 'listo' && avisoCupo && hayFranjaLibre && (
-                    <p className="mt-2 text-sm text-tv-tinta-2">{resumenFranjas(cupo.disponibilidad)}</p>
+                    <Aviso tono="error">{avisoCupo}</Aviso>
                   )}
                   {cupo.estado === 'error' && (
                     <button type="button" onClick={recargarCupo} className="tv-btn-secundario tv-press mt-2">
