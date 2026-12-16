@@ -3,13 +3,14 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { rutaPermitidaSanguchitos } from '@/lib/auth/rutasSanguchitos';
 
 /**
  * Redirige automáticamente a usuarios con acceso restringido si intentan navegar
  * a rutas no autorizadas para su rol.
  *
  * - tienda_virtual: /tienda-virtual-config, /pedidos (Sanguchitos) y /tienda-virtual (tienda pública)
- * - sanguchitos: solo /pedidos (Sanguchitos)
+ * - sanguchitos: Sanguchitos y sus subsecciones (cocina, en espera, producción)
  * - estudio: solo /asistencias, /empleados, /contabilidad
  * - empleado: todo salvo /asistencias, /contabilidad,
  *             /tienda-virtual-config, /sandbox, /usuarios, /configuracion
@@ -38,8 +39,7 @@ export default function SalonUserGuard({ children }: { children: React.ReactNode
     }
 
     if (isSanguchitos) {
-      const allowed = pathname === '/pedidos' || pathname.startsWith('/pedidos/');
-      if (!allowed) router.replace('/pedidos');
+      if (!rutaPermitidaSanguchitos(pathname)) router.replace('/pedidos');
       return;
     }
 
