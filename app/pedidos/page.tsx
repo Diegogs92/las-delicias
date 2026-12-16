@@ -818,7 +818,7 @@ export default function PedidosPage() {
       const iframeWindow = iframe.contentWindow;
       if (!iframeWindow) {
         document.body.removeChild(iframe);
-        showToast('No se pudo abrir la impresiÃ³n de la comanda.', 'error');
+        showToast('No se pudo abrir la impresión de la comanda.', 'error');
       } else {
         const iframeDoc = iframeWindow.document;
         iframeDoc.open();
@@ -935,7 +935,7 @@ export default function PedidosPage() {
     const iframeWindow = iframe.contentWindow;
     if (!iframeWindow) {
       document.body.removeChild(iframe);
-      showToast('No se pudo abrir la impresiÃ³n del pedido.', 'error');
+      showToast('No se pudo abrir la impresión del pedido.', 'error');
       return;
     }
     const iframeDoc = iframeWindow.document;

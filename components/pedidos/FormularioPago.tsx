@@ -6,7 +6,7 @@ import { MEDIOS_PAGO, type SandwichInput } from '@/lib/pedidos/form-constants';
 import type { MedioPago, Pedido } from '@/types/database';
 
 interface FormularioPagoProps {
-  // Pago de seÃ±a
+  // Pago de seña
   montoSena: number;
   onMontoSenaChange: (monto: number) => void;
   medioPagoSena: MedioPago;
@@ -147,7 +147,7 @@ export default function FormularioPago({
         </div>
 
         <p className="text-xs text-brand-dark/60 dark:text-dark-text-secondary">
-          La fecha de pago se registrarÃ¡ automÃ¡ticamente al guardar.
+          La fecha de pago se registrará automáticamente al guardar.
         </p>
       </div>
     );
