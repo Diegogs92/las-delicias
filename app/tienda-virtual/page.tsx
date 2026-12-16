@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Landmark, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, Sun, Sunset, Tag, X } from 'lucide-react';
+import { Banknote, Bike, Check, Clock, Gift, Landmark, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, Sun, Sunset, Tag, TreePine, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
 import Hoja from '@/components/tiendaVirtual/Hoja';
 import { Chip, ControlCantidad, Opcion } from '@/components/tiendaVirtual/Controles';
+import { esSeccionFiestas, ordenarSecciones } from '@/lib/tiendaVirtual/seccionesFiestas';
 import { BarraCarrito, CarritoVacio, FilaCarrito, PieCarrito } from '@/components/tiendaVirtual/Carrito';
 import { Aviso, EsqueletoCatalogo, EstadoCentral, Paso } from '@/components/tiendaVirtual/Piezas';
 import { BannerPromos, BannerSanguchitos } from '@/components/tiendaVirtual/Banners';
@@ -114,6 +115,16 @@ type BundleSabor = { sabor: string; tipoPan: string; cantidad: number };
 
 const STOCK_UNLIMITED = 9999; // cuando stock es NULL = sin control
 const PROMOS_SECCION = 'Promos';
+
+function iconoSeccion(seccion: string) {
+  if (seccion === PROMOS_SECCION) return <Tag className="h-4 w-4" strokeWidth={2.25} />;
+  if (!esSeccionFiestas(seccion)) return undefined;
+  return seccion.trim().toUpperCase() === 'NAVIDAD' ? (
+    <TreePine className="h-4 w-4" strokeWidth={2.25} />
+  ) : (
+    <Gift className="h-4 w-4" strokeWidth={2.25} />
+  );
+}
 
 const PROMOS_CATEGORIA = '🔥 PROMOS DEL DIA';
 const SUCURSAL_DEFAULTS: Record<SucursalTienda, SucursalOption> = {
@@ -502,7 +513,7 @@ export default function TiendaVirtualClientesPage() {
         result.push(p.seccion);
       }
     }
-    return result;
+    return ordenarSecciones(result);
   }, [catalogoConPromos]);
 
   const filteredCatalogo = useMemo(() => {
@@ -1371,7 +1382,8 @@ export default function TiendaVirtualClientesPage() {
                     key={s}
                     activo={selectedSeccion === s}
                     onClick={() => setSelectedSeccion(s === selectedSeccion ? null : s)}
-                    icono={s === PROMOS_SECCION ? <Tag className="h-4 w-4" strokeWidth={2.25} /> : undefined}
+                    festivo={esSeccionFiestas(s)}
+                    icono={iconoSeccion(s)}
                   >
                     {s}
                   </Chip>

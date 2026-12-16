@@ -94,19 +94,30 @@ type ChipProps = {
   onClick: () => void;
   children: ReactNode;
   icono?: ReactNode;
+  /** Secciones de fiestas: rojo, verde y blanco. */
+  festivo?: boolean;
 };
 
 /** Chip de sección. 44px de alto: se toca con el pulgar sin apuntar. */
-export function Chip({ activo, onClick, children, icono }: ChipProps) {
+const CHIP_FESTIVO_ACTIVO =
+  'border-2 border-[#1f7a3a] bg-[#c8102e] text-white shadow-[0_0_0_2px_#fff_inset]';
+const CHIP_FESTIVO =
+  'border-2 border-[#1f7a3a] bg-white text-[#c8102e] hover:bg-[#fdecee]';
+
+export function Chip({ activo, onClick, children, icono, festivo = false }: ChipProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={activo}
       className={`tv-press inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[0.9375rem] font-semibold transition-colors ${
-        activo
-          ? 'bg-tv-tinta text-tv-canvas'
-          : 'border border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo hover:bg-tv-manteca'
+        festivo
+          ? activo
+            ? CHIP_FESTIVO_ACTIVO
+            : CHIP_FESTIVO
+          : activo
+            ? 'bg-tv-tinta text-tv-canvas'
+            : 'border border-tv-borde bg-tv-superficie text-tv-tinta hover:border-tv-borde-campo hover:bg-tv-manteca'
       }`}
     >
       {icono}
