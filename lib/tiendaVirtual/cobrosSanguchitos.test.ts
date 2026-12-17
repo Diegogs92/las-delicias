@@ -254,6 +254,20 @@ describe('armarRecordatorioPago', () => {
     expect(msg).not.toContain('alias');
   });
 
+  it('el 24 de diciembre la tarde va hasta las 17 y avisa el horario', () => {
+    const o = orden({ horaRetiro: '18:00:00' });
+    const msg = armarRecordatorioPago(o, situacionCobro(o), { alias: 'X' });
+    expect(msg).toContain('Tarde (13 a 17 hs)');
+    expect(msg).toMatch(/atendemos de 7 a 17 hs/);
+  });
+
+  it('otro día no avisa horario especial', () => {
+    const o = orden({ fechaRetiro: '2026-12-23', horaRetiro: '18:00:00' });
+    const msg = armarRecordatorioPago(o, situacionCobro(o), { alias: 'X' });
+    expect(msg).toContain('Tarde (16:30 a 19 hs)');
+    expect(msg).not.toMatch(/atendemos de/);
+  });
+
   it('sin nombre saluda igual', () => {
     const o = orden({ clienteNombre: '' });
     expect(armarRecordatorioPago(o, situacionCobro(o), {})).toMatch(/^¡Hola!/);

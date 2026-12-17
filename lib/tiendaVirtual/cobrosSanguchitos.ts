@@ -12,7 +12,7 @@
 
 import { formatCurrency } from '@/lib/format';
 import { formatearFechaAR } from '@/lib/fechas';
-import { formatTurnoConRango } from '@/lib/pedidos/turnos';
+import { formatTurnoConRango, horarioAtencionEspecial } from '@/lib/pedidos/turnos';
 import { calcularMontos, claveTelefono, type ModoPagoSanguchitos, type TipoPedidoTienda } from '@/lib/tiendaVirtual/sanguchitos';
 
 /** Lo que hace falta de una orden de `tienda_virtual_pedidos`. */
@@ -289,7 +289,8 @@ export function armarRecordatorioPago(
   const dia = orden.fechaRetiro
     ? formatearFechaAR(orden.fechaRetiro, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
     : '';
-  const turno = formatTurnoConRango(orden.horaRetiro);
+  const turno = formatTurnoConRango(orden.horaRetiro, orden.fechaRetiro);
+  const atencion = horarioAtencionEspecial(orden.fechaRetiro);
   const cuando = [dia, turno].filter(Boolean).join(' · ');
   const lineaEntrega = cuando
     ? esEnvio
@@ -313,6 +314,7 @@ export function armarRecordatorioPago(
   return [
     `${saludo} Te escribimos de Las Delicias por tu pedido de Sanguchitos #${orden.id.toUpperCase()}.`,
     ...(lineaEntrega ? [lineaEntrega] : []),
+    ...(atencion ? [`\u{1F552} Ese día atendemos de ${atencion}.`] : []),
     '',
     lineaMonto,
     lineaPago,

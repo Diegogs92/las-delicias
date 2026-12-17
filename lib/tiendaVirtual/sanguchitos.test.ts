@@ -308,6 +308,39 @@ describe('armarFilasPedido', () => {
 });
 
 describe('armarMensajeWhatsApp', () => {
+  it('el 24 y el 31 de diciembre avisa el horario de 7 a 17 hs y la tarde hasta las 17', () => {
+    for (const fechaRetiro of ['2026-12-24', '2026-12-31']) {
+      const mensaje = armarMensajeWhatsApp({
+        id: 'ped-123456',
+        clienteNombre: 'Ana',
+        fechaRetiro,
+        turno: '18:00:00',
+        modoPago: 'sena',
+        total: 32000,
+        montoSena: 16000,
+        lineas: PEDIDO_WEB.lineas,
+      });
+      expect(mensaje).toContain('Tarde (13 a 17 hs)');
+      expect(mensaje).not.toContain('16:30 a 19 hs');
+      expect(mensaje).toMatch(/atendemos de 7 a 17 hs/);
+    }
+  });
+
+  it('los demás días no agrega el aviso de horario', () => {
+    const mensaje = armarMensajeWhatsApp({
+      id: 'ped-123456',
+      clienteNombre: 'Ana',
+      fechaRetiro: '2026-12-23',
+      turno: '18:00:00',
+      modoPago: 'sena',
+      total: 32000,
+      montoSena: 16000,
+      lineas: PEDIDO_WEB.lineas,
+    });
+    expect(mensaje).toContain('Tarde (16:30 a 19 hs)');
+    expect(mensaje).not.toMatch(/atendemos de/);
+  });
+
   it('resume pedido, retiro, montos y detalle', () => {
     const mensaje = armarMensajeWhatsApp({
       id: 'ped-123456',

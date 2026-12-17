@@ -64,11 +64,31 @@ const RANGO_POR_VALOR: Record<string, string> = {
   '18:00:00': '16:30 a 19 hs',
 };
 
-export const rangoTurnoRetiro = (value?: string | null): string => RANGO_POR_VALOR[normalizeHoraRetiro(value)] ?? '';
+// Días con horario reducido: el local atiende de 7 a 17 hs, así que la tarde
+// termina a las 17. Se indexa por mes-día ('MM-DD') para que valga todos los años.
+const HORARIO_ESPECIAL: Record<string, { atencion: string; rangos: Record<string, string> }> = {
+  '12-24': { atencion: '7 a 17 hs', rangos: { '18:00:00': '13 a 17 hs' } },
+  '12-31': { atencion: '7 a 17 hs', rangos: { '18:00:00': '13 a 17 hs' } },
+};
+
+const especialDe = (fecha?: string | null) => {
+  const match = /^\d{4}-(\d{2}-\d{2})/.exec(fecha ?? '');
+  return match ? HORARIO_ESPECIAL[match[1]] : undefined;
+};
+
+/** Horario de atención del local ese día si es especial ("7 a 17 hs"); si no, null. */
+export const horarioAtencionEspecial = (fecha?: string | null): string | null =>
+  especialDe(fecha)?.atencion ?? null;
+
+/** Rango del turno; con `fecha` (YYYY-MM-DD) respeta los días de horario especial. */
+export const rangoTurnoRetiro = (value?: string | null, fecha?: string | null): string => {
+  const turno = normalizeHoraRetiro(value);
+  return especialDe(fecha)?.rangos[turno] ?? RANGO_POR_VALOR[turno] ?? '';
+};
 
 /** "Mediodía (11 a 13 hs)". Sin rango conocido, igual que formatHoraRetiroDisplay. */
-export const formatTurnoConRango = (value?: string | null): string => {
+export const formatTurnoConRango = (value?: string | null, fecha?: string | null): string => {
   const etiqueta = formatHoraRetiroDisplay(value);
-  const rango = rangoTurnoRetiro(value);
+  const rango = rangoTurnoRetiro(value, fecha);
   return rango ? `${etiqueta} (${rango})` : etiqueta;
 };

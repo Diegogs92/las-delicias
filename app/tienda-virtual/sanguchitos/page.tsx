@@ -395,7 +395,7 @@ export default function SanguchitosPage() {
             <div className="flex justify-between gap-3">
               <dt className="text-base text-tv-tinta-2">{fueEnvio ? 'Envío' : 'Retiro'}</dt>
               <dd className="text-right text-base font-bold text-tv-tinta">
-                {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatTurnoConRango(pedido.horaRetiro)}
+                {etiquetaDiaLarga(pedido.fechaRetiro)} · {formatTurnoConRango(pedido.horaRetiro, pedido.fechaRetiro)}
               </dd>
             </div>
             {fueEnvio && pedido.direccionEntrega && (
@@ -977,7 +977,7 @@ export default function SanguchitosPage() {
                     >
                       {opcion.label}
                       <span className="block text-sm font-medium tabular-nums opacity-80">
-                        {agotado ? 'Agotado' : rangoTurnoRetiro(opcion.value) || `${opcion.value.slice(0, 5)} hs`}
+                        {agotado ? 'Agotado' : rangoTurnoRetiro(opcion.value, fechaRetiro) || `${opcion.value.slice(0, 5)} hs`}
                       </span>
                     </button>
                   );
