@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENSAJE_ENVIO_PAGO_TOTAL, modosPagoPara, validarPedidoSanguchitos } from './sanguchitos';
+import { MENSAJE_ENVIO_PAGO_TOTAL, MENSAJE_PAGO_TOTAL, modosPagoPara, validarPedidoSanguchitos } from './sanguchitos';
 
 const PRECIOS = { 'Ternera y queso': 1300 };
 
@@ -30,14 +30,15 @@ describe('envío: siempre pagado por completo', () => {
     if (r.ok) expect(r.pedido.montoSena).toBe(r.pedido.total);
   });
 
-  it('el retiro sigue pudiendo pagar con seña o sin seña', () => {
-    expect(validar('sena', { modalidad: 'retiro' }).ok).toBe(true);
-    expect(validar('sin_sena', { modalidad: 'retiro' }).ok).toBe(true);
+  it('el retiro también exige el pago total por adelantado', () => {
+    expect(validar('sena', { modalidad: 'retiro' })).toMatchObject({ ok: false, error: MENSAJE_PAGO_TOTAL });
+    expect(validar('sin_sena', { modalidad: 'retiro' })).toMatchObject({ ok: false, error: MENSAJE_PAGO_TOTAL });
+    expect(validar('total', { modalidad: 'retiro' }).ok).toBe(true);
   });
 
-  it('modosPagoPara ofrece solo el pago total para el envío', () => {
+  it('modosPagoPara ofrece solo el pago total, sea envío o retiro', () => {
     expect(modosPagoPara('envio')).toEqual(['total']);
-    expect(modosPagoPara('retiro')).toEqual(['sena', 'total', 'sin_sena']);
-    expect(modosPagoPara(null)).toEqual(['sena', 'total', 'sin_sena']);
+    expect(modosPagoPara('retiro')).toEqual(['total']);
+    expect(modosPagoPara(null)).toEqual(['total']);
   });
 });

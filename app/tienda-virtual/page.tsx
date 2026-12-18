@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Banknote, Bike, Check, Clock, Gift, Landmark, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, Sun, Sunset, Tag, TreePine, X } from 'lucide-react';
+import { Bike, Check, Clock, Gift, Landmark, LoaderCircle, MapPin, MessageCircle, Minus, Plus, Search, Store, Sun, Sunset, Tag, TreePine, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import ModalPortal from '@/components/ModalPortal';
@@ -2034,26 +2034,17 @@ export default function TiendaVirtualClientesPage() {
                 titulo="¿Cómo pagás?"
                 completo={pasoPago}
                 bloqueado={!modalidadEntrega}
-                ayuda={!modalidadEntrega ? 'Aparece cuando elegís cómo lo recibís.' : esDelivery ? 'Los envíos se pagan por transferencia.' : undefined}
+                ayuda={!modalidadEntrega ? 'Aparece cuando elegís cómo lo recibís.' : 'Los pedidos se pagan completos por transferencia, por adelantado.'}
               >
                 {modalidadEntrega && (
                   <>
-                    <div role="radiogroup" aria-label="Medio de pago" className={`grid gap-2 ${modalidadEntrega === 'takeaway' ? 'sm:grid-cols-2' : ''}`}>
+                    <div role="radiogroup" aria-label="Medio de pago" className="grid gap-2">
                       <Opcion
                         seleccionada={medioPago === 'transferencia'}
                         onClick={() => setMedioPago('transferencia')}
                         icono={<Landmark className="h-5 w-5" strokeWidth={2.25} />}
                         titulo="Transferencia"
                       />
-                      {modalidadEntrega === 'takeaway' && (
-                        <Opcion
-                          seleccionada={medioPago === 'efectivo'}
-                          onClick={() => setMedioPago('efectivo')}
-                          icono={<Banknote className="h-5 w-5" strokeWidth={2.25} />}
-                          titulo="Efectivo"
-                          detalle="Pagás al retirar."
-                        />
-                      )}
                     </div>
                     {medioPago === 'transferencia' && (
                       <div className="mt-3">

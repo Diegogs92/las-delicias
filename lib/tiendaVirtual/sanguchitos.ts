@@ -30,10 +30,15 @@ export type TipoPedidoTienda = 'tienda' | 'sanguchitos';
 export const MODOS_PAGO_SANGUCHITOS: ModoPagoSanguchitos[] = ['sena', 'total', 'sin_sena'];
 
 export const MENSAJE_ENVIO_PAGO_TOTAL = 'Los pedidos con envío se pagan por completo antes de enviarse.';
+export const MENSAJE_PAGO_TOTAL = 'Los pedidos se aceptan solo con el pago total por adelantado.';
 
-/** Formas de pago que se ofrecen: un envío se paga siempre por completo. */
-export function modosPagoPara(modalidad: string | null | undefined): ModoPagoSanguchitos[] {
-  return modalidad === 'envio' ? ['total'] : [...MODOS_PAGO_SANGUCHITOS];
+/**
+ * Formas de pago que se ofrecen hoy: solo el pago total por adelantado, sea
+ * envío o retiro. 'sena' y 'sin_sena' quedan en el tipo porque hay pedidos
+ * viejos guardados así, pero ya no se aceptan pedidos nuevos con esos modos.
+ */
+export function modosPagoPara(_modalidad?: string | null): ModoPagoSanguchitos[] {
+  return ['total'];
 }
 export const MAX_LINEAS_SANGUCHITOS = 12;
 const TELEFONO_MIN_DIGITOS = 8;
@@ -375,8 +380,11 @@ export function validarPedidoSanguchitos(
   const entrega = validarEntrega(datos, fecha.fecha, turno.turno, contexto.costoEnvio ?? 0);
   if (!entrega.ok) return { ok: false, error: entrega.error ?? "Pedido invalido." };
 
-  if (entrega.entrega.modalidad === 'envio' && modoPago !== 'total') {
-    return { ok: false, error: MENSAJE_ENVIO_PAGO_TOTAL };
+  if (modoPago !== 'total') {
+    return {
+      ok: false,
+      error: entrega.entrega.modalidad === 'envio' ? MENSAJE_ENVIO_PAGO_TOTAL : MENSAJE_PAGO_TOTAL,
+    };
   }
 
   const lineas = resolverLineas(datos.lineas, preciosVigentes);

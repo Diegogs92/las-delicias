@@ -26,7 +26,7 @@ const ENTRADA_RETIRO = {
   ],
   fechaRetiro: '2026-11-19',
   turno: '12:00:00',
-  modoPago: 'sena',
+  modoPago: 'total',
   clienteNombre: 'María Pérez',
   telefono: '+54 381 555-1234',
 };
@@ -74,6 +74,9 @@ const PEDIDO_ENVIO: PedidoSanguchitosValidado = {
   direccion: 'San Martín 500, San Miguel de Tucumán',
   ubicacion: DENTRO,
 };
+
+// Lo que devuelve la validación hoy: todo pedido nuevo se paga completo.
+const RETIRO_PAGO_TOTAL: PedidoSanguchitosValidado = { ...PEDIDO_RETIRO, modoPago: 'total', montoSena: 32000 };
 
 const CONTEXTO_FILAS = { clienteId: 'cli-1', codigo: 'X-1', hoy: '2026-11-18' };
 
@@ -125,7 +128,7 @@ describe('calcularMontos con envío', () => {
 describe('validarPedidoSanguchitos — modalidad', () => {
   it('sin modalidad se toma como retiro (clientes que todavía no la mandan)', () => {
     const r = validarPedidoSanguchitos(ENTRADA_RETIRO, PRECIOS, '2026-11-18', CON_ENVIO);
-    expect(r).toEqual({ ok: true, pedido: PEDIDO_RETIRO });
+    expect(r).toEqual({ ok: true, pedido: RETIRO_PAGO_TOTAL });
   });
 
   it('rechaza una modalidad desconocida', () => {
@@ -141,7 +144,7 @@ describe('validarPedidoSanguchitos — modalidad', () => {
       '2026-11-18',
       CON_ENVIO
     );
-    expect(r).toEqual({ ok: true, pedido: PEDIDO_RETIRO });
+    expect(r).toEqual({ ok: true, pedido: RETIRO_PAGO_TOTAL });
   });
 });
 

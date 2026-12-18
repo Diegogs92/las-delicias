@@ -190,24 +190,24 @@ const ENTRADA_OK = {
   ],
   fechaRetiro: '2026-11-19',
   turno: '12:00:00',
-  modoPago: 'sena',
+  modoPago: 'total',
   clienteNombre: '  María Pérez ',
   telefono: '+54 381 555-1234',
 };
 
 describe('validarPedidoSanguchitos', () => {
-  it('arma el pedido con total, seña y saldo recalculados', () => {
+  it('arma el pedido con el total recalculado y lo cobra completo', () => {
     const r = validarPedidoSanguchitos(ENTRADA_OK, PRECIOS, '2026-11-18');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.pedido.total).toBe(16 * 1300 + 8 * 1400);
-    expect(r.pedido.montoSena).toBe(Math.ceil((16 * 1300 + 8 * 1400) / 2));
+    expect(r.pedido.montoSena).toBe(16 * 1300 + 8 * 1400);
     expect(r.pedido.totalUnidades).toBe(24);
     expect(r.pedido.clienteNombre).toBe('María Pérez');
     expect(r.pedido.telefono).toBe('543815551234');
     expect(r.pedido.fechaRetiro).toBe('2026-11-19');
     expect(r.pedido.turno).toBe('12:00:00');
-    expect(r.pedido.modoPago).toBe('sena');
+    expect(r.pedido.modoPago).toBe('total');
   });
 
   it('rechaza modo de pago desconocido', () => {

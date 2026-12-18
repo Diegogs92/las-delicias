@@ -19,6 +19,7 @@ import {
   MAX_LINEAS_SANGUCHITOS,
   MENSAJE_DOMINGO_SOLO_MANANA,
   MENSAJE_ENVIO_PAGO_TOTAL,
+  MENSAJE_PAGO_TOTAL,
   TURNO_ENVIO,
   armarMensajeWhatsApp,
   calcularMontos,
@@ -110,7 +111,8 @@ export default function SanguchitosPage() {
   const [turno, setTurno] = useState('');
   const [clienteNombre, setClienteNombre] = useState('');
   const [telefono, setTelefono] = useState('');
-  const [modoPago, setModoPago] = useState<ModoPagoSanguchitos>('sena');
+  // Solo se acepta el pago total por adelantado (modosPagoPara).
+  const [modoPago, setModoPago] = useState<ModoPagoSanguchitos>('total');
 
   const [whatsappPhone, setWhatsappPhone] = useState(DEFAULT_WHATSAPP_PHONE);
   const [transferAlias, setTransferAlias] = useState(DEFAULT_TRANSFER_ALIAS);
@@ -350,7 +352,7 @@ export default function SanguchitosPage() {
     setMostrarSugerencias(false);
     setClienteNombre('');
     setTelefono('');
-    setModoPago('sena');
+    setModoPago('total');
     setCreado(null);
   };
 
@@ -1004,7 +1006,7 @@ export default function SanguchitosPage() {
                 ))}
               </div>
 
-              {esEnvio && <p className="mt-2 text-sm text-tv-tinta-2">{MENSAJE_ENVIO_PAGO_TOTAL}</p>}
+              <p className="mt-2 text-sm text-tv-tinta-2">{esEnvio ? MENSAJE_ENVIO_PAGO_TOTAL : MENSAJE_PAGO_TOTAL}</p>
 
               <dl className="mt-4 space-y-1.5 rounded-2xl bg-tv-canvas px-4 py-3 text-base">
                 {esEnvio && (

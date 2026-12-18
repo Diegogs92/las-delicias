@@ -10,7 +10,7 @@ const pedido = (fechaRetiro: string, turno: string) => ({
   telefono: '3815551234',
   fechaRetiro,
   turno,
-  modoPago: 'sena',
+  modoPago: 'total',
   lineas: [{ variedad: 'Ternera y queso', tipoPan: 'Miga blanco', cantidad: 8 }],
 });
 

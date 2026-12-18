@@ -86,12 +86,9 @@ export async function POST(request: Request) {
     const totalUnidades = Math.round(Number(input.totalUnidades || 0));
     const clienteNombre = String(input.clienteNombre || '').trim();
     const modalidadEntrega = input.modalidadEntrega === 'delivery' ? 'delivery' : 'takeaway';
-    const medioPago =
-      modalidadEntrega === 'delivery'
-        ? 'transferencia'
-        : input.medioPago === 'efectivo'
-          ? 'efectivo'
-          : 'transferencia';
+    // Los pedidos se aceptan solo con el pago total por adelantado: siempre
+    // transferencia (el efectivo al retirar ya no se ofrece).
+    const medioPago = 'transferencia' as const;
     const sucursal = input.sucursal === 'don_bosco' ? 'don_bosco' : 'fanzolato';
     const direccionEntrega = modalidadEntrega === 'delivery' ? String(input.direccionEntrega || '').trim() : '';
     const ubicacionPin = modalidadEntrega === 'delivery' ? String(input.ubicacionPin || '').trim() : '';
@@ -104,12 +101,6 @@ export async function POST(request: Request) {
     if (modalidadEntrega === 'delivery' && !direccionEntrega) {
       return NextResponse.json(
         { ok: false, error: 'Para delivery indica una direccion.' },
-        { status: 400 }
-      );
-    }
-    if (modalidadEntrega === 'delivery' && medioPago === 'efectivo') {
-      return NextResponse.json(
-        { ok: false, error: 'Efectivo solo esta disponible para retiro en sucursal.' },
         { status: 400 }
       );
     }
