@@ -16,7 +16,6 @@ import { etiquetaDiaLarga, hoyIsoLocal } from '@/lib/fechas';
 import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD, TIPOS_PAN } from '@/lib/pedidos/form-constants';
 import { formatTurnoConRango, rangoTurnoRetiro } from '@/lib/pedidos/turnos';
 import {
-  MAX_LINEAS_SANGUCHITOS,
   MENSAJE_DOMINGO_SOLO_MANANA,
   MENSAJE_ENVIO_PAGO_TOTAL,
   MENSAJE_PAGO_TOTAL,
@@ -177,7 +176,6 @@ export default function SanguchitosPage() {
   // La seña y el pago total se calculan sobre productos + envío.
   const montos = calcularMontos(total + costoEnvio, modoPago);
   const pideComprobante = requiereComprobante(modoPago);
-  const carritoLleno = lineas >= MAX_LINEAS_SANGUCHITOS;
 
   // Cupo de producción (fiestas): el día y cada franja (mañana = 9 y 12 hs,
   // tarde = 18 hs). El servidor lo vuelve a controlar al enviar.
@@ -206,12 +204,7 @@ export default function SanguchitosPage() {
     const antes = seleccion;
     const despues = agregarUnidades(antes, panModal.variedad, panModal.pan, panModal.cantidad);
     if (despues === antes) {
-      showToast(
-        carritoLleno
-          ? `El pedido admite hasta ${MAX_LINEAS_SANGUCHITOS} líneas.`
-          : `El máximo es ${MAX_CANTIDAD} por variedad y pan.`,
-        'info'
-      );
+      showToast(`El máximo es ${MAX_CANTIDAD} por variedad y pan.`, 'info');
     } else {
       setSeleccion(despues);
     }
@@ -557,12 +550,6 @@ export default function SanguchitosPage() {
               </div>
             )}
           </div>
-
-          {carritoLleno && (
-            <div className="mb-2">
-              <Aviso tono="aviso">Llegaste al máximo de {MAX_LINEAS_SANGUCHITOS} líneas por pedido.</Aviso>
-            </div>
-          )}
 
           {opcionesVariedad.length === 0 ? (
             <div className="mt-2">

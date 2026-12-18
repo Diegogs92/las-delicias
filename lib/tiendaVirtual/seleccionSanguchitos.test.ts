@@ -42,11 +42,11 @@ describe('agregarUnidades', () => {
     expect(agregarUnidades(inicial, 'Lomito', BLANCO)).toEqual(inicial);
   });
 
-  it('no crea una línea nueva cuando ya hay el máximo de líneas', () => {
-    const llena = seleccionCon(...Array.from({ length: 12 }, (_, i): [string, string, number] => [`Variedad ${i}`, BLANCO, 8]));
-    expect(agregarUnidades(llena, 'Otra', BLANCO)).toEqual(llena);
-    // Pero sí puede seguir sumando a una línea que ya existe.
-    expect(agregarUnidades(llena, 'Variedad 0', BLANCO)[claveLinea('Variedad 0', BLANCO)].cantidad).toBe(16);
+  it('no tiene tope de líneas: con 12 variedades se puede sumar otra', () => {
+    const doce = seleccionCon(...Array.from({ length: 12 }, (_, i): [string, string, number] => [`Variedad ${i}`, BLANCO, 8]));
+    const trece = agregarUnidades(doce, 'Otra', BLANCO);
+    expect(Object.keys(trece)).toHaveLength(13);
+    expect(trece[claveLinea('Otra', BLANCO)].cantidad).toBe(8);
   });
 
   it('no muta la selección original', () => {

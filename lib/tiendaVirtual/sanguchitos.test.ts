@@ -176,10 +176,12 @@ describe('resolverLineas', () => {
     expect(r).toMatchObject({ ok: true });
   });
 
-  it('rechaza más de 12 líneas', () => {
-    const variedades = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`V${i}`, 1000]));
+  it('no tiene tope de líneas: acepta más de 12 variedades', () => {
+    const variedades = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`V${i}`, 1000]));
     const lineas = Object.keys(variedades).map((variedad) => ({ variedad, tipoPan: 'Miga blanco', cantidad: 8 }));
-    expect(resolverLineas(lineas, variedades)).toMatchObject({ ok: false });
+    const r = resolverLineas(lineas, variedades);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.lineas).toHaveLength(30);
   });
 });
 

@@ -40,7 +40,6 @@ export const MENSAJE_PAGO_TOTAL = 'Los pedidos se aceptan solo con el pago total
 export function modosPagoPara(_modalidad?: string | null): ModoPagoSanguchitos[] {
   return ['total'];
 }
-export const MAX_LINEAS_SANGUCHITOS = 12;
 const TELEFONO_MIN_DIGITOS = 8;
 const TELEFONO_MAX_DIGITOS = 15;
 const DIRECCION_MAX_CARACTERES = 200;
@@ -274,9 +273,6 @@ export function resolverLineas(
 ): Resultado<{ lineas: LineaSanguchitos[] }> {
   if (!Array.isArray(lineas) || lineas.length === 0) {
     return { ok: false, error: 'Agregá al menos una variedad al pedido.' };
-  }
-  if (lineas.length > MAX_LINEAS_SANGUCHITOS) {
-    return { ok: false, error: `Podés pedir hasta ${MAX_LINEAS_SANGUCHITOS} variedades por pedido.` };
   }
 
   const resueltas: LineaSanguchitos[] = [];

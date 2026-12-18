@@ -1,5 +1,5 @@
 import { MAX_CANTIDAD, MIN_CANTIDAD, STEP_CANTIDAD } from '@/lib/pedidos/form-constants';
-import { MAX_LINEAS_SANGUCHITOS, type LineaSanguchitosEntrada } from './sanguchitos';
+import type { LineaSanguchitosEntrada } from './sanguchitos';
 
 /**
  * Carrito de Sanguchitos: una línea por variedad y pan, como en el resto de la
@@ -23,9 +23,9 @@ export function normalizarCantidad(cantidad: number): number {
 
 /**
  * Agrega `cantidad` unidades (por defecto 8) a la línea de esa variedad y pan,
- * creándola si no existe. No crea líneas nuevas pasado el máximo de líneas, y
- * si la suma pasa del máximo por línea la deja en el máximo. Devuelve una
- * selección nueva, o la misma si no cambió nada.
+ * creándola si no existe. No hay tope de variedades por pedido; si la suma pasa
+ * del máximo por línea la deja en el máximo. Devuelve una selección nueva, o la
+ * misma si no cambió nada.
  */
 export function agregarUnidades(
   seleccion: SeleccionSanguchitos,
@@ -38,7 +38,6 @@ export function agregarUnidades(
   const aAgregar = normalizarCantidad(cantidad);
 
   if (!actual) {
-    if (Object.keys(seleccion).length >= MAX_LINEAS_SANGUCHITOS) return seleccion;
     return { ...seleccion, [clave]: { variedad, pan, cantidad: aAgregar } };
   }
 
