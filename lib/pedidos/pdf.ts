@@ -17,8 +17,6 @@ const describeSandwichForDisplay = (sandwich: Sandwich) => {
   return `${cantidad} x ${descripcion}`.trim();
 };
 
-const MAX_VARIEDADES = 18;
-
 const buildVariedadRows = (sandwiches: Sandwich[] = []) => {
   const entries = (Array.isArray(sandwiches) ? sandwiches : [])
     .map((sandwich) => describeSandwichForDisplay(sandwich))
@@ -28,15 +26,8 @@ const buildVariedadRows = (sandwiches: Sandwich[] = []) => {
     return ['Sin variedades registradas'];
   }
 
-  const limited = entries.slice(0, MAX_VARIEDADES);
-
-  if (entries.length > MAX_VARIEDADES && limited.length > 0) {
-    const extras = entries.length - MAX_VARIEDADES;
-    const lastIndex = limited.length - 1;
-    limited[lastIndex] = `${limited[lastIndex]} (+${extras} mas)`;
-  }
-
-  return limited;
+  // Se imprimen todas: lo que no sale en la comanda, cocina no lo prepara.
+  return entries;
 };
 
 const formatTableValue = (value?: string | number | null) => {

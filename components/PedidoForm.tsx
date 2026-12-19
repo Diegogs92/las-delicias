@@ -78,7 +78,6 @@ const TIPOS_PAN: TipoPan[] = ['Miga blanco', 'Miga negro'];
 const TIPOS_BOCADITOS: TipoPan[] = ['Arolladito', 'Tarteleta', 'Surtido'];
 const TIPO_PAN_SIN_PAN: TipoPan = 'Sin pan';
 const VARIEDADES_CANTIDAD_LIBRE_NOMBRE = new Set<VariedadNombre>(['Surtidos', 'Surtidos sin verduras']);
-const MAX_VARIEDADES = 12;
 
 interface PedidoSuccessInfo {
   message: string;
@@ -544,11 +543,6 @@ export default function PedidoForm({ pedido, onSuccess, onCancel, paymentOnly = 
   const validarSandwiches = () => {
     if (!sandwiches.length) {
       showToast('Agrega al menos una variedad.', 'error');
-      return false;
-    }
-
-    if (sandwiches.length > MAX_VARIEDADES) {
-      showToast(`M?ximo ${MAX_VARIEDADES} variedades por pedido.`, 'error');
       return false;
     }
 
