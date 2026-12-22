@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Timer, Clock, CheckCircle } from 'lucide-react';
+import { Timer, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { estadoEntrega, MENSAJE_NO_ENTREGABLE } from '@/lib/pedidos/entrega';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -38,11 +39,12 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
   const [pedidosEnEspera, setPedidosEnEspera] = useState<Pedido[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [confirmingPedido, setConfirmingPedido] = useState<Pedido | null>(null);
+  const [quitandoPedido, setQuitandoPedido] = useState<Pedido | null>(null);
   const [loading, setLoading] = useState(true);
   const { showToast, ToastContainer } = useToast();
   const { employeeId } = useAuth();
 
-  useLockBodyScroll(showModal || !!confirmingPedido);
+  useLockBodyScroll(showModal || !!confirmingPedido || !!quitandoPedido);
 
   const fetchPedidosEnEspera = useCallback(
     async (options?: { broadcast?: ListaEsperaEventSource; silent?: boolean }) => {
@@ -149,12 +151,21 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
     setConfirmingPedido(pedido);
   };
 
+  const refrescarTrasCambio = async () => {
+    const restantes = await fetchPedidosEnEspera({ broadcast: 'manual', silent: true });
+    emitListaEsperaRefresh();
+    // Cerrar modal si ya no hay pedidos en espera
+    if (restantes.length === 0) {
+      setShowModal(false);
+    }
+  };
+
   const marcarListoPedido = async (pedido: Pedido) => {
     setConfirmingPedido(null);
     try {
-      // Validar que el pedido esté completamente pagado
-      if (pedido.estado_pago !== 'Pagado totalmente') {
-        showToast('El pedido debe estar pagado totalmente para poder entregarse.', 'error');
+      const entrega = estadoEntrega(pedido);
+      if ('motivo' in entrega) {
+        showToast(MENSAJE_NO_ENTREGABLE[entrega.motivo], 'error');
         return;
       }
 
@@ -163,6 +174,7 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
         .update({
           estado_pedido: 'Entregado',
           en_espera: false,
+          en_salon: false,
           empleado_entrega_pedido_id: employeeId
         })
         .eq('id', pedido.id);
@@ -173,16 +185,30 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
       const nombreCliente = pedido.cliente?.apellido_nombre || 'Cliente';
       showToast(`Pedido entregado: ${codigoPedido} (${nombreCliente})`, 'success');
 
-      await fetchPedidosEnEspera({ broadcast: 'manual', silent: true });
-      emitListaEsperaRefresh();
-
-      // Cerrar modal si ya no hay pedidos en espera
-      if (pedidosEnEspera.length <= 1) {
-        setShowModal(false);
-      }
+      await refrescarTrasCambio();
     } catch (err) {
       console.error('Error entregando pedido:', err);
       showToast('No pudimos entregar el pedido.', 'error');
+    }
+  };
+
+  const quitarDeEspera = async (pedido: Pedido) => {
+    setQuitandoPedido(null);
+    try {
+      const { error } = await (supabase as any)
+        .from('pedidos')
+        .update({ en_espera: false })
+        .eq('id', pedido.id);
+
+      if (error) throw error;
+
+      const codigoPedido = formatCodigoDisplay(pedido.codigo, `#${pedido.id}`);
+      showToast(`Pedido ${codigoPedido} quitado de la lista de espera`, 'success');
+
+      await refrescarTrasCambio();
+    } catch (err) {
+      console.error('Error quitando pedido de lista de espera:', err);
+      showToast('No pudimos quitar el pedido de la lista de espera.', 'error');
     }
   };
 
@@ -263,7 +289,19 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
                     </div>
                   </div>
 
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQuitandoPedido(pedido);
+                      }}
+                    >
+                      <XCircle />
+                      Quitar de lista de espera
+                    </Button>
                     {/* Entregar = confirmar → verde, según la semántica del sistema. */}
                     <Button
                       type="button"
@@ -314,6 +352,40 @@ export default function ListaEsperaGlobal({ compact = false }: { compact?: boole
               }}
             >
               Entregar pedido
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={Boolean(quitandoPedido)}
+        onOpenChange={(open) => {
+          if (!open) setQuitandoPedido(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Quitar de lista de espera</AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Quitar el pedido{' '}
+              <span className="font-medium text-foreground">
+                {quitandoPedido
+                  ? formatCodigoDisplay(quitandoPedido.codigo, `#${quitandoPedido.id}`)
+                  : ''}
+              </span>{' '}
+              ({quitandoPedido?.cliente?.apellido_nombre || 'Cliente'}) de la lista de espera? El
+              pedido no cambia de estado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (quitandoPedido) void quitarDeEspera(quitandoPedido);
+              }}
+            >
+              Quitar de lista de espera
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
