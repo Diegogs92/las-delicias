@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
+import { estadoEntrega } from '@/lib/pedidos/entrega';
 import { formatCurrency } from '@/lib/format';
 import { WhatsappButton } from '@/components/WhatsappButton';
 import {
@@ -82,8 +83,11 @@ function PedidoCard({
   // Solo puede estar en espera si está pagado totalmente y NO está entregado ni cancelado
   const puedeEstarEnEspera = estaPagadoTotalmente && !estaEntregado && !estaCancelado;
   const puedeRevertirEntrega = (isAdmin || isDeveloper) && estaEntregado;
+  // Se entrega directo desde cualquier estado abierto (lib/pedidos/entrega):
+  // listo, o pagado aunque siga en cocina.
+  const puedeEntregarDirecto = estaListo || estadoEntrega(pedido).ok;
   const dynamicAction = (() => {
-    if (estaListo) {
+    if (puedeEntregarDirecto) {
       const enProgreso = entregadoEnProgreso;
       return {
         label: enProgreso ? 'Entregando...' : 'Entregar pedido',

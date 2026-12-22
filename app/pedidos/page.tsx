@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { normalizeEstado } from '@/lib/pedidos/utils';
+import { MENSAJE_NO_ENTREGABLE, estadoEntrega } from '@/lib/pedidos/entrega';
 import { normalizeHoraRetiro } from '@/lib/pedidos/turnos';
 import { filtrarPedidos, podarSeleccion } from '@/lib/pedidos/listaPedidos';
 import { formatearFechaAR } from '@/lib/fechas';
@@ -523,24 +524,13 @@ export default function PedidosPage() {
         notifyReadOnly();
         return;
       }
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
       const estabaEnEspera = Boolean(pedido.en_espera);
+      const estadoAnterior = pedido.estado_pedido || 'su estado anterior';
 
-      if (pedido.estado_pago !== 'Pagado totalmente') {
-        showToast(
-          'Primero tenés que completar el pago del pedido. Usá el botón "Completar pago".',
-          'info'
-        );
-        return;
-      }
-
-      if (estadoActual === 'entregado') {
-        showToast('Este pedido ya fue entregado.', 'info');
-        return;
-      }
-
-      if (estadoActual !== 'listo para entregar') {
-        showToast('Marcá el pedido como listo antes de entregarlo.', 'info');
+      // Se entrega directo desde cualquier estado abierto (lib/pedidos/entrega).
+      const entrega = estadoEntrega(pedido);
+      if ('motivo' in entrega) {
+        showToast(MENSAJE_NO_ENTREGABLE[entrega.motivo], 'info');
         return;
       }
 
@@ -578,7 +568,7 @@ export default function PedidosPage() {
       } catch (err) {
         console.error('Error actualizando pedido:', err);
         deshacer();
-        showToast('No pudimos marcar el pedido como entregado. Volvió a "Listo para entregar".', 'error');
+        showToast(`No pudimos marcar el pedido como entregado. Volvió a "${estadoAnterior}".`, 'error');
       } finally {
         setPedidoEntregadoEnProgreso(null);
       }

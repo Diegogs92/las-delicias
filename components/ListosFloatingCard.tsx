@@ -6,7 +6,8 @@ import { CheckCircle, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Pedido } from '@/types/database';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
-import { formatCodigoDisplay, normalizeEstado } from '@/lib/pedidos/utils';
+import { formatCodigoDisplay } from '@/lib/pedidos/utils';
+import { MENSAJE_NO_ENTREGABLE, estadoEntrega } from '@/lib/pedidos/entrega';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -189,15 +190,11 @@ export default function ListosFloatingCard() {
 
   const handleEntregarPedido = useCallback(
     async (pedido: Pedido) => {
-      const estadoActual = normalizeEstado(pedido.estado_pedido);
-
-      if (pedido.estado_pago !== 'Pagado totalmente') {
-        showToast('Primero complet\xE1 el pago del pedido.', 'info');
-        return;
-      }
-
-      if (estadoActual !== 'listo para entregar') {
-        showToast('El pedido debe estar listo para entregar.', 'info');
+      // En el salón puede haber pedidos que todavía no pasaron por "Listo":
+      // se entregan igual (lib/pedidos/entrega).
+      const entrega = estadoEntrega(pedido);
+      if ('motivo' in entrega) {
+        showToast(MENSAJE_NO_ENTREGABLE[entrega.motivo], 'info');
         return;
       }
 
@@ -305,7 +302,7 @@ export default function ListosFloatingCard() {
                 const disableActions = isRemoving || isDelivering;
 
                 return (
-                  <div className="flex flex-col gap-1 rounded-md border border-card-border bg-card px-3 py-2">
+                  <div key={pedido.id} className="flex flex-col gap-1 rounded-md border border-card-border bg-card px-3 py-2">
                     <p className="text-xs text-muted-foreground">
                       Pedido {formatCodigoDisplay(pedido.codigo, pedido.id.slice(0, 4))}
                     </p>
