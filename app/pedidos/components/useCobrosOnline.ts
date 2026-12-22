@@ -2,11 +2,79 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchConSesion } from '@/lib/auth/sesionCliente';
-import { contarConSaldoPendiente, type OrdenCobro } from '@/lib/tiendaVirtual/cobrosSanguchitos';
+import { supabase } from '@/lib/supabase';
+import {
+  combinarConPedidosManuales,
+  contarConSaldoPendiente,
+  type OrdenCobro,
+  type PedidoManualCobro,
+} from '@/lib/tiendaVirtual/cobrosSanguchitos';
 import { SANGUCHITOS_HABILITADO } from '@/lib/tiendaVirtual/featureFlags';
 import { usePagosPedidosReales } from './SanguchitosCobros';
 
 const REFRESCO_ORDENES_MS = 60_000;
+/** Pedidos del panel con retiro desde hace estos días en adelante. */
+const DIAS_ATRAS_MANUALES = 60;
+const PAGINA_PEDIDOS = 1000;
+
+function fechaDesdeManuales(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - DIAS_ATRAS_MANUALES);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/**
+ * Pedidos de Sanguchitos cargados en el panel (no cancelados). Los que
+ * vienen de la tienda se descartan despues, al combinar.
+ */
+function usePedidosManuales(activo: boolean) {
+  const [pedidos, setPedidos] = useState<PedidoManualCobro[]>([]);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    try {
+      const desde = fechaDesdeManuales();
+      const todos: PedidoManualCobro[] = [];
+      for (let inicio = 0; ; inicio += PAGINA_PEDIDOS) {
+        const { data, error: err } = await (supabase as any)
+          .from('pedidos')
+          .select(
+            'id, codigo, precio_total, sena, estado_pago, saldo_restante_pagado, fecha_retiro, hora_retiro, modalidad_entrega, cliente:clientes(apellido_nombre, telefono)'
+          )
+          .neq('estado_pedido', 'Cancelado')
+          .gte('fecha_retiro', desde)
+          .order('fecha_retiro', { ascending: true })
+          .order('id', { ascending: true })
+          .range(inicio, inicio + PAGINA_PEDIDOS - 1);
+        if (err) throw new Error(err.message);
+        const lote = (data || []) as PedidoManualCobro[];
+        todos.push(...lote);
+        if (lote.length < PAGINA_PEDIDOS) break;
+      }
+      setPedidos(todos);
+      setError(false);
+    } catch (err) {
+      // Se conserva lo ultimo que se pudo leer; la vista avisa.
+      console.error('Error cargando pedidos del panel para Cobros:', err);
+      setError(true);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargar();
+    if (!activo) return;
+    const timer = window.setInterval(() => void cargar(), REFRESCO_ORDENES_MS);
+    return () => window.clearInterval(timer);
+  }, [activo, cargar]);
+
+  return { pedidos, cargando, error, recargar: cargar };
+}
 
 /**
  * Datos de la vista "Cobros" de /pedidos: las ordenes de Sanguchitos de
@@ -62,21 +130,32 @@ export function useCobrosOnline(activo: boolean) {
 
   const pagos = usePagosPedidosReales(ordenes, activo);
   const recargarPagos = pagos.recargar;
-  const pendientes = useMemo(() => contarConSaldoPendiente(ordenes, pagos.pagos), [ordenes, pagos.pagos]);
+  const manuales = usePedidosManuales(activo);
+  const recargarManuales = manuales.recargar;
+
+  const combinado = useMemo(
+    () => combinarConPedidosManuales(ordenes, pagos.pagos, manuales.pedidos),
+    [ordenes, pagos.pagos, manuales.pedidos]
+  );
+  const pendientes = useMemo(
+    () => contarConSaldoPendiente(combinado.ordenes, combinado.pagos),
+    [combinado]
+  );
 
   const recargar = useCallback(() => {
     void cargarOrdenes();
     void cargarAlias();
     void recargarPagos();
-  }, [cargarOrdenes, cargarAlias, recargarPagos]);
+    void recargarManuales();
+  }, [cargarOrdenes, cargarAlias, recargarPagos, recargarManuales]);
 
   return {
     /** La vista se muestra si el canal esta habilitado o si quedaron ordenes. */
-    visible: SANGUCHITOS_HABILITADO || ordenes.length > 0,
-    ordenes,
-    pagos: pagos.pagos,
-    cargando: cargandoOrdenes || pagos.cargando,
-    error: errorOrdenes || pagos.error,
+    visible: SANGUCHITOS_HABILITADO || combinado.ordenes.length > 0,
+    ordenes: combinado.ordenes,
+    pagos: combinado.pagos,
+    cargando: cargandoOrdenes || pagos.cargando || manuales.cargando,
+    error: errorOrdenes || pagos.error || manuales.error,
     pendientes,
     aliasTransferencia,
     recargar,

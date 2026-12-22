@@ -31,7 +31,27 @@ export type OrdenCobro = {
   montoSena?: number | null;
   estado: 'pendiente_comprobante' | 'confirmada' | 'rechazada';
   pedidoRealId?: string | null;
+  /** Código del pedido cargado a mano en el panel; las órdenes de la tienda usan su id. */
+  codigo?: string | null;
 };
+
+/** Pedido cargado a mano en el panel (`pedidos`), con su cliente. */
+export type PedidoManualCobro = {
+  id: string;
+  codigo?: string | null;
+  precio_total: number | null;
+  sena: number | null;
+  estado_pago: string | null;
+  saldo_restante_pagado: boolean | null;
+  fecha_retiro?: string | null;
+  hora_retiro?: string | null;
+  modalidad_entrega?: 'retiro' | 'envio' | null;
+  cliente?: { apellido_nombre?: string | null; telefono?: string | null } | null;
+};
+
+/** Lo que se muestra como "#ID": el código del panel o el id de la tienda. */
+export const idVisibleCobro = (orden: OrdenCobro) =>
+  (String(orden.codigo ?? '').trim() || orden.id).toUpperCase();
 
 /** Columnas de pago del pedido real (`pedidos`) creado al aprobar. */
 export type PagoPedidoReal = {
@@ -235,6 +255,61 @@ export function filtrarCobros(
     .sort(compararPorRetiro);
 }
 
+/**
+ * Un pedido cargado a mano se cobra igual que una orden aprobada de la
+ * tienda: la verdad es el propio pedido.
+ */
+export function ordenDesdePedidoManual(pedido: PedidoManualCobro): { orden: OrdenCobro; pago: PagoPedidoReal } {
+  const precioTotal = pedido.precio_total == null ? null : Number(pedido.precio_total);
+  const sena = pedido.sena == null ? null : Number(pedido.sena);
+  return {
+    orden: {
+      id: pedido.id,
+      codigo: pedido.codigo ?? null,
+      tipo: 'sanguchitos',
+      clienteNombre: pedido.cliente?.apellido_nombre ?? null,
+      clienteTelefono: pedido.cliente?.telefono ?? null,
+      fechaRetiro: pedido.fecha_retiro ?? null,
+      horaRetiro: pedido.hora_retiro ?? null,
+      modalidadEntrega: pedido.modalidad_entrega === 'envio' ? 'delivery' : 'takeaway',
+      // El envío ya está incluido en precio_total.
+      total: pesos(precioTotal),
+      costoEnvio: 0,
+      modoPago: null,
+      montoSena: sena,
+      estado: 'confirmada',
+      pedidoRealId: pedido.id,
+    },
+    pago: {
+      id: pedido.id,
+      precioTotal,
+      sena,
+      estadoPago: pedido.estado_pago ?? null,
+      saldoRestantePagado: pedido.saldo_restante_pagado ?? null,
+    },
+  };
+}
+
+/**
+ * Suma los pedidos de `pedidos` a las órdenes de la tienda. Los que son el
+ * pedido real de una orden de la tienda no se repiten: solo aportan su pago.
+ */
+export function combinarConPedidosManuales(
+  ordenesTienda: OrdenCobro[],
+  pagosTienda: Map<string, PagoPedidoReal>,
+  pedidos: PedidoManualCobro[]
+): { ordenes: OrdenCobro[]; pagos: Map<string, PagoPedidoReal> } {
+  const deLaTienda = new Set(ordenesTienda.map((o) => o.pedidoRealId).filter(Boolean) as string[]);
+  const ordenes = [...ordenesTienda];
+  const pagos = new Map(pagosTienda);
+  for (const pedido of pedidos) {
+    const { orden, pago } = ordenDesdePedidoManual(pedido);
+    pagos.set(pago.id, pago);
+    if (!deLaTienda.has(pedido.id)) ordenes.push(orden);
+  }
+  return { ordenes, pagos };
+}
+
 /** Para el contador de la pestaña. */
 export const contarConSaldoPendiente = (ordenes: OrdenCobro[], pagos: Map<string, PagoPedidoReal>) =>
   filtrarCobros(ordenes, pagos, { filtro: 'pendientes' }).length;
@@ -312,7 +387,7 @@ export function armarRecordatorioPago(
     : 'Cuando transfieras, mandanos el comprobante por acá.';
 
   return [
-    `${saludo} Te escribimos de Las Delicias por tu pedido de Sanguchitos #${orden.id.toUpperCase()}.`,
+    `${saludo} Te escribimos de Las Delicias por tu pedido de Sanguchitos #${idVisibleCobro(orden)}.`,
     ...(lineaEntrega ? [lineaEntrega] : []),
     ...(atencion ? [`\u{1F552} Ese día atendemos de ${atencion}.`] : []),
     '',

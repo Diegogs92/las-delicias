@@ -15,6 +15,7 @@ import {
   fechasDeRetiro,
   filtrarCobros,
   formatearTelefonoAR,
+  idVisibleCobro,
   partirEnLotes,
   telefonoWhatsAppAR,
   urlWhatsApp,
@@ -256,7 +257,7 @@ export default function SanguchitosCobros({
                     <p className="truncate text-sm font-bold text-zinc-900 dark:text-white">
                       {orden.clienteNombre || 'Sin nombre'}
                     </p>
-                    <span className="text-[11px] font-semibold text-zinc-400">#{orden.id.toUpperCase()}</span>
+                    <span className="text-[11px] font-semibold text-zinc-400">#{idVisibleCobro(orden)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] ${estado.cls}`}>
                       {estado.label}
                     </span>
